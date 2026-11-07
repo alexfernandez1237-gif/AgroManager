@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom'
 import { ChevronDown, ChevronsLeft, ChevronsRight, FlaskConical, Search, X } from 'lucide-react'
 import { NAV } from './nav'
 import { useUI } from './ui-state'
-import { LogoMark } from './Logo'
+import { BrandMark } from './Logo'
 import { NewMenu } from './NewMenu'
 import { useNavBadges, type NavBadge } from './useNavBadges'
 import { useStore } from '@/data/store'
@@ -22,7 +22,7 @@ function useCollapsedSections() {
 }
 
 function Badge({ b, collapsed }: { b: NavBadge; collapsed: boolean }) {
-  const tone = b.tone === 'negative' ? 'bg-negative text-white' : b.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-black/[0.06] text-ink-2'
+  const tone = b.tone === 'negative' ? 'bg-negative text-white' : b.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-ink/[0.06] text-ink-2'
   if (collapsed) return <span className={cn('absolute top-1 right-1 size-2 rounded-full ring-2 ring-surface', b.tone === 'negative' ? 'bg-negative' : b.tone === 'warning' ? 'bg-warning' : 'bg-faint')} />
   return <span title={b.title} className={cn('ml-auto min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] font-semibold grid place-items-center tabular', tone)}>{b.count}</span>
 }
@@ -31,7 +31,7 @@ function NavContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
   const badges = useNavBadges()
   const [closed, toggle] = useCollapsedSections()
   return (
-    <nav className="flex-1 overflow-y-auto scrollbar-thin px-2.5 pb-4">
+    <nav data-tour="nav" className="flex-1 overflow-y-auto scrollbar-thin px-2.5 pb-4">
       {NAV.map((sec, si) => {
         const isClosed = !collapsed && closed.includes(sec.section) && si > 0
         return (
@@ -57,7 +57,7 @@ function NavContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                         cn(
                           'group flex items-center gap-2.5 rounded-lg text-[13.5px] transition-colors relative',
                           collapsed ? 'justify-center h-9 w-9 mx-auto' : 'h-[34px] px-2.5',
-                          isActive ? 'bg-surface text-ink font-medium shadow-[0_1px_2px_rgb(20_30_22/0.08),0_0_0_1px_rgb(20_30_22/0.06)]' : 'text-ink-2 hover:bg-black/[0.04] hover:text-ink',
+                          isActive ? 'bg-surface text-ink font-medium shadow-[0_1px_2px_rgb(20_30_22/0.08),0_0_0_1px_rgb(20_30_22/0.06)]' : 'text-ink-2 hover:bg-ink/[0.04] hover:text-ink',
                         )
                       }
                     >
@@ -102,21 +102,21 @@ export function Sidebar() {
   const { db } = useStore()
   const header = (mobile: boolean) => (
     <div className={cn('flex items-center h-[60px] shrink-0', collapsed && !mobile ? 'justify-center' : 'px-4 gap-2.5')}>
-      <LogoMark className="size-8 shrink-0" />
+      <BrandMark className="size-8 shrink-0" />
       {(!collapsed || mobile) && (
         <div className="min-w-0 flex-1">
           <div className="text-[14.5px] font-semibold tracking-[-0.015em] text-ink leading-none">AgroManager</div>
           <div className="text-[11.5px] text-muted truncate mt-1">{db.settings.companyName}</div>
         </div>
       )}
-      {mobile && <button onClick={() => setMobileNav(false)} aria-label="Cerrar menú" className="p-1.5 rounded-md text-muted hover:bg-black/[0.04] cursor-pointer"><X className="size-5" /></button>}
+      {mobile && <button onClick={() => setMobileNav(false)} aria-label="Cerrar menú" className="p-1.5 rounded-md text-muted hover:bg-ink/[0.04] cursor-pointer"><X className="size-5" /></button>}
     </div>
   )
   const actions = (c: boolean) => (
     <div className={cn('flex flex-col gap-1.5 mb-3', c ? 'px-2' : 'px-3')}>
       <NewMenu collapsed={c} />
       {!c && (
-        <button onClick={() => { setMobileNav(false); setSearchOpen(true) }} className="h-8 flex items-center gap-2 rounded-lg px-2.5 text-[13px] text-muted hover:bg-black/[0.04] hover:text-ink cursor-pointer">
+        <button onClick={() => { setMobileNav(false); setSearchOpen(true) }} className="h-8 flex items-center gap-2 rounded-lg px-2.5 text-[13px] text-muted hover:bg-ink/[0.04] hover:text-ink cursor-pointer">
           <Search className="size-4" /> Buscar
           <kbd className="ml-auto text-[10.5px] font-sans border border-line rounded px-1 bg-surface">Ctrl K</kbd>
         </button>
@@ -125,14 +125,14 @@ export function Sidebar() {
   )
   return (
     <>
-      <aside className={cn('hidden lg:flex flex-col shrink-0 bg-[#f1f1ec] border-r border-line h-dvh sticky top-0 transition-[width] duration-200', collapsed ? 'w-[64px]' : 'w-[252px]')}>
+      <aside className={cn('hidden lg:flex flex-col shrink-0 bg-sidebar border-r border-line h-dvh sticky top-0 transition-[width] duration-200', collapsed ? 'w-[64px]' : 'w-[252px]')}>
         {header(false)}
         {actions(collapsed)}
         <NavContent collapsed={collapsed} />
         <DemoNote collapsed={collapsed} />
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className={cn('flex items-center gap-2 h-9 border-t border-line text-[12px] text-muted hover:text-ink hover:bg-black/[0.03] cursor-pointer', collapsed ? 'justify-center' : 'px-4')}
+          className={cn('flex items-center gap-2 h-9 border-t border-line text-[12px] text-muted hover:text-ink hover:bg-ink/[0.03] cursor-pointer', collapsed ? 'justify-center' : 'px-4')}
           aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
         >
           {collapsed ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" /> Contraer</>}
@@ -142,7 +142,7 @@ export function Sidebar() {
       {mobileNav && (
         <div className="lg:hidden fixed inset-0 z-50">
           <div className="absolute inset-0 bg-[#0f1411]/40 animate-fade-in" onClick={() => setMobileNav(false)} />
-          <aside className="absolute left-0 top-0 h-full w-[284px] max-w-[85vw] bg-[#f1f1ec] shadow-modal flex flex-col animate-slide-left">
+          <aside className="absolute left-0 top-0 h-full w-[284px] max-w-[85vw] bg-sidebar shadow-modal flex flex-col animate-slide-left">
             {header(true)}
             {actions(false)}
             <NavContent collapsed={false} onNavigate={() => setMobileNav(false)} />

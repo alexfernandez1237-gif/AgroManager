@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, Tags, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUndoableRemove } from '@/lib/useUndo'
 import type { MovementType } from '@/data/types'
 import { Button, Card, CardHeader, Field, Input, Modal, PageHeader, Select, useConfirm, useToast } from '@/components/ui'
 import { money } from '@/lib/format'
@@ -30,15 +31,16 @@ function CategoryForm({ id, type, onClose }: { id?: string; type?: MovementType;
 }
 
 export function Categorias() {
-  const { db, remove } = useStore()
+  const { db } = useStore()
   const confirm = useConfirm()
+  const undoRemove = useUndoableRemove()
   const toast = useToast()
   const [form, setForm] = useState<{ id?: string; type?: MovementType } | null>(null)
   const usage = (id: string) => db.movements.filter((m) => m.categoryId === id)
   const del = async (id: string, name: string) => {
     const n = usage(id).length
     if (n) { toast({ tone: 'error', title: 'No se puede eliminar', description: `"${name}" tiene ${n} movimientos asociados.` }); return }
-    if (await confirm({ title: 'Eliminar categoría', description: <>Se eliminará <b>{name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) { remove('categories', id); toast({ tone: 'success', title: 'Categoría eliminada' }) }
+    if (await confirm({ title: 'Eliminar categoría', description: <>Se eliminará <b>{name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) { undoRemove('categories', id, 'Categoría eliminada') }
   }
   return (
     <div>

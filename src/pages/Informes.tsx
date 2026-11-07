@@ -99,7 +99,7 @@ export function Informes() {
         <div className="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar no-print">
           {REPORTS.map((r) => (
             <button key={r.key} onClick={() => setSel(r.key)} className={cn('text-left flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors cursor-pointer shrink-0 w-[240px] lg:w-auto', sel === r.key ? 'border-brand-300 bg-brand-50/60' : 'border-line bg-surface hover:border-line-strong')}>
-              <span className={cn('size-8 rounded-lg grid place-items-center shrink-0 [&>svg]:size-4', sel === r.key ? 'bg-brand-600 text-white' : 'bg-black/[0.045] text-muted')}>{r.icon}</span>
+              <span className={cn('size-8 rounded-lg grid place-items-center shrink-0 [&>svg]:size-4', sel === r.key ? 'bg-brand-600 text-white' : 'bg-ink/[0.045] text-muted')}>{r.icon}</span>
               <span>
                 <span className="block text-[13.5px] font-medium text-ink">{r.title}</span>
                 <span className="block text-[12px] text-muted">{r.desc}</span>

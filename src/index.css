@@ -4,6 +4,7 @@
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --color-canvas: #f6f6f2;
+  --color-sidebar: #f1f1ec;
   --color-surface: #ffffff;
   --color-subtle: #fafaf7;
   --color-line: #ebebe6;
@@ -80,7 +81,7 @@
 }
 
 @layer utilities {
-  .skeleton { background: linear-gradient(90deg, #efefea 25%, #f6f6f2 37%, #efefea 63%); background-size: 400% 100%; animation: var(--animate-shimmer); border-radius: 8px; }
+  .skeleton { background: linear-gradient(90deg, var(--color-line) 25%, var(--color-subtle) 37%, var(--color-line) 63%); background-size: 400% 100%; animation: var(--animate-shimmer); border-radius: 8px; }
   .stagger > * { animation: var(--animate-slide-up) both; }
   .stagger > *:nth-child(2) { animation-delay: 40ms } .stagger > *:nth-child(3) { animation-delay: 80ms }
   .stagger > *:nth-child(4) { animation-delay: 120ms } .stagger > *:nth-child(5) { animation-delay: 160ms }
@@ -95,8 +96,51 @@
 
 /* Recharts: ejes y grilla recesivos */
 .recharts-cartesian-axis-tick-value { fill: var(--color-faint); font-size: 11px; }
-.recharts-cartesian-grid line { stroke: #efefeb; }
+.recharts-cartesian-grid line { stroke: var(--color-line); }
 .recharts-surface:focus, .recharts-wrapper:focus, .recharts-sector:focus { outline: none; }
+
+
+/* ───────────── Modo oscuro ─────────────
+   Se activa con data-theme="dark" en <html> (ver src/lib/theme.ts).
+   Los componentes usan tokens, por eso basta con redefinirlos acá. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-canvas: #0e110f;
+  --color-sidebar: #121512;
+  --color-surface: #171b18;
+  --color-subtle: #1c211d;
+  --color-line: #272d28;
+  --color-line-strong: #353c36;
+  --color-ink: #eef1ec;
+  --color-ink-2: #c8cec6;
+  --color-muted: #99a198;
+  --color-faint: #6e776e;
+  --color-brand-50: #15261c;
+  --color-brand-100: #1b3324;
+  --color-brand-200: #24513a;
+  --color-brand-300: #2f6f4d;
+  --color-brand-400: #3f9a69;
+  --color-brand-500: #3aa56e;
+  --color-brand-600: #2b8a5c;
+  --color-brand-700: #74cf9e;
+  --color-brand-800: #94e0b6;
+  --color-positive: #4cbb85;
+  --color-positive-soft: #14271c;
+  --color-negative: #ec6e66;
+  --color-negative-soft: #2d1716;
+  --color-warning: #e3a649;
+  --color-warning-soft: #2b2112;
+  --color-info: #6aa6ea;
+  --color-info-soft: #132130;
+  --color-transfer: #94a3f2;
+  --color-transfer-soft: #1b2036;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(255 255 255 / 0.02);
+  --shadow-lift: 0 10px 28px -12px rgb(0 0 0 / 0.6), 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-pop: 0 12px 32px -10px rgb(0 0 0 / 0.65), 0 2px 6px rgb(0 0 0 / 0.4);
+  --shadow-modal: 0 24px 60px -12px rgb(0 0 0 / 0.75);
+}
+:root[data-theme='dark'] [stroke='#fff'] { stroke: var(--color-surface); }
+:root[data-theme='dark'] .leaflet-container { background: #0e110f; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
@@ -107,3 +151,12 @@
   main { padding: 0 !important; }
   body { background: white; }
 }
+
+/* Mapa (Leaflet) */
+.leaflet-container { font-family: var(--font-sans); }
+.leaflet-tooltip.agm-tip { background: #1b211c; color: rgb(255 255 255 / 0.92); border: 0; border-radius: 8px; box-shadow: var(--shadow-pop); font-size: 12px; padding: 6px 9px; }
+.leaflet-tooltip.agm-tip::before { display: none; }
+.leaflet-tooltip.agm-field-label { background: rgb(15 20 17 / 0.72); color: #fff; border: 0; border-radius: 6px; box-shadow: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; }
+.leaflet-tooltip.agm-field-label::before { display: none; }
+.leaflet-control-zoom a { color: var(--color-ink) !important; background: var(--color-surface) !important; border-color: var(--color-line) !important; }
+.leaflet-control-attribution { font-size: 10px; }

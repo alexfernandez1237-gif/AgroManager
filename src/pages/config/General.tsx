@@ -6,6 +6,9 @@ import { useForm, num } from '@/lib/useForm'
 import { downloadFile } from '@/lib/utils'
 import type { DB } from '@/data/types'
 import { DB_VERSION } from '@/data/seed'
+import { SinglePhoto } from '@/components/media'
+import { AppearanceSection, LocationSection, RefPricesSection } from './Adapt'
+import { useLocation } from 'react-router-dom'
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
@@ -17,6 +20,10 @@ export function General() {
   const f = useForm({ companyName: s.companyName, cuit: s.cuit, address: s.address, fiscalYearStartMonth: s.fiscalYearStartMonth, overdueDays: s.overdueDays as number | '', lowStockAlerts: s.lowStockAlerts })
   const v = f.values
   const [api, setApi] = useState<{ ok: boolean; tables?: number } | null>(null)
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash) setTimeout(() => document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+  }, [hash])
   useEffect(() => {
     fetch('/api/meta').then((r) => r.json()).then((j) => setApi({ ok: true, tables: Object.keys(j.database?.tables ?? {}).length })).catch(() => setApi({ ok: false }))
   }, [])
@@ -55,6 +62,7 @@ export function General() {
             <Field label="Domicilio" className="sm:col-span-2"><Input value={v.address} onChange={(e) => f.set('address', e.target.value)} /></Field>
             <Field label="Inicio del ejercicio"><Select value={v.fiscalYearStartMonth} onChange={(e) => f.set('fiscalYearStartMonth', Number(e.target.value))}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</Select></Field>
             <Field label="Moneda"><Input value="Peso argentino (ARS)" disabled /></Field>
+            <Field label="Logo" className="sm:col-span-2" hint="Se muestra en la barra lateral. Ideal: imagen cuadrada PNG con fondo transparente."><SinglePhoto kind="logo" refId="company" name={v.companyName || 'Empresa'} label="Cambiar logo" className="rounded-xl" /></Field>
           </div>
         </Card>
         <Card>
@@ -65,6 +73,9 @@ export function General() {
           </div>
           <div className="px-5 py-3 border-t border-line bg-subtle flex justify-end rounded-b-xl"><Button variant="primary" onClick={save}>Guardar cambios</Button></div>
         </Card>
+        <LocationSection />
+        <RefPricesSection />
+        <AppearanceSection />
         <Card>
           <CardHeader title={<span className="flex items-center gap-2"><Database className="size-4 text-muted" />Datos de la preview</span>} subtitle="Los datos se guardan en el almacenamiento local de este navegador. No es una base de datos de producción." />
           <div className="px-5 pb-5 flex flex-col gap-4">

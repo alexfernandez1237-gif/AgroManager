@@ -7,6 +7,7 @@ import { useForm, num, positive, required } from '@/lib/useForm'
 import { kg, money } from '@/lib/format'
 import { uid } from '@/lib/utils'
 import { SummaryBox } from './shared'
+import { MediaGallery, SinglePhoto } from '@/components/media'
 
 const footer = (onClose: () => void, save: () => void, label: string) => (
   <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
@@ -77,6 +78,11 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
         <Field label="Fecha de siembra"><Input type="date" value={v.sowingDate} onChange={(e) => f.set('sowingDate', e.target.value)} /></Field>
         <Field label="Estado"><Select value={v.status} onChange={(e) => f.set('status', e.target.value as LotStatus)}>{LOT_STATUSES.map((s) => <option key={s}>{s}</option>)}</Select></Field>
         <Field label="Riego" className="sm:col-span-2"><Select value={v.irrigation} onChange={(e) => f.set('irrigation', e.target.value)}><option>Gravitacional</option><option>Pivote</option><option>Goteo</option><option>Secano</option></Select></Field>
+        {ex && (
+          <div className="sm:col-span-2 rounded-xl border border-line bg-subtle/60 p-3">
+            <MediaGallery kind="lot" refId={ex.id} title="Fotos del lote" hint="Estado del cultivo, plagas, daños, avance de cosecha. La más reciente se usa como portada." emptyText="Todavía no hay fotos de este lote." />
+          </div>
+        )}
       </div>
     </Modal>
   )
@@ -184,6 +190,7 @@ export function CrewForm({ id, onClose }: { id?: string; onClose: () => void }) 
         <Field label="Integrantes" required error={f.errors.members}><NumberInput value={v.members} onChange={(x) => f.set('members', x)} suffix="pers." invalid={!!f.errors.members} /></Field>
         <Field label="Valor del jornal" required error={f.errors.dailyRate} hint="Por persona por día"><NumberInput value={v.dailyRate} onChange={(x) => f.set('dailyRate', x)} prefix="$" invalid={!!f.errors.dailyRate} /></Field>
         <div className="sm:col-span-2"><Checkbox checked={v.active} onChange={(x) => f.set('active', x)} label="Cuadrilla activa" /></div>
+        {ex && <div className="sm:col-span-2"><Field label="Foto"><SinglePhoto kind="crew" refId={ex.id} name={ex.name.replace('Cuadrilla ', '')} /></Field></div>}
       </div>
     </Modal>
   )

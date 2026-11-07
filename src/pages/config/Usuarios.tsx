@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Plus, Shield, UserPlus } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUndoableRemove } from '@/lib/useUndo'
 import type { Role, User } from '@/data/types'
-import { Avatar, Badge, Button, Card, Checkbox, DataTable, Field, Input, Modal, PageHeader, Select, useConfirm, useToast, type Column } from '@/components/ui'
+import { Badge, Button, Card, Checkbox, DataTable, Field, Input, Modal, PageHeader, Select, useConfirm, useToast, type Column } from '@/components/ui'
 import { useForm } from '@/lib/useForm'
+import { MediaAvatar, SinglePhoto } from '@/components/media'
 import { date } from '@/lib/format'
 import { uid } from '@/lib/utils'
 
@@ -37,23 +39,25 @@ function UserForm({ id, onClose }: { id?: string; onClose: () => void }) {
         <Field label="Email" required error={f.errors.email}><Input type="email" value={v.email} onChange={(e) => f.set('email', e.target.value)} invalid={!!f.errors.email} /></Field>
         <Field label="Rol" hint={ROLES.find((r) => r.role === v.role)?.desc}><Select value={v.role} onChange={(e) => f.set('role', e.target.value as Role)}>{ROLES.map((r) => <option key={r.role}>{r.role}</option>)}</Select></Field>
         <Checkbox checked={v.active} onChange={(x) => f.set('active', x)} label="Usuario activo" description="Los usuarios inactivos no pueden ingresar." />
+        {ex && <Field label="Foto de perfil"><SinglePhoto kind="user" refId={ex.id} name={ex.name} /></Field>}
       </div>
     </Modal>
   )
 }
 
 export function Usuarios() {
-  const { db, remove } = useStore()
+  const { db } = useStore()
   const confirm = useConfirm()
-  const toast = useToast()
+  const undoRemove = useUndoableRemove()
+
   const [form, setForm] = useState<{ id?: string } | null>(null)
   const cols: Column<User>[] = [
-    { key: 'name', header: 'Usuario', sort: (u) => u.name, cell: (u) => <div className="flex items-center gap-3"><Avatar name={u.name} /><div><div className="text-ink font-medium">{u.name}</div><div className="text-[12px] text-muted">{u.email}</div></div></div> },
+    { key: 'name', header: 'Usuario', sort: (u) => u.name, cell: (u) => <div className="flex items-center gap-3"><MediaAvatar kind="user" refId={u.id} name={u.name} /><div><div className="text-ink font-medium">{u.name}</div><div className="text-[12px] text-muted">{u.email}</div></div></div> },
     { key: 'role', header: 'Rol', sort: (u) => u.role, cell: (u) => <Badge tone={u.role === 'Administrador' ? 'brand' : 'neutral'}>{u.role}</Badge> },
     { key: 'last', header: 'Último acceso', sort: (u) => u.lastAccess, cell: (u) => <span className="text-muted">{date(u.lastAccess)}</span>, hideBelow: 'md' },
     { key: 'st', header: 'Estado', cell: (u) => <Badge tone={u.active ? 'positive' : 'neutral'} dot>{u.active ? 'Activo' : 'Inactivo'}</Badge> },
     { key: 'a', header: '', align: 'right', cell: (u) => u.id === db.users[0]?.id ? <span className="text-[12px] text-faint">Vos</span> : (
-      <Button size="sm" variant="ghost" onClick={async (e) => { e.stopPropagation(); if (await confirm({ title: 'Eliminar usuario', description: <>Se quitará el acceso de <b>{u.name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) { remove('users', u.id); toast({ tone: 'success', title: 'Usuario eliminado' }) } }}>Quitar</Button>
+      <Button size="sm" variant="ghost" onClick={async (e) => { e.stopPropagation(); if (await confirm({ title: 'Eliminar usuario', description: <>Se quitará el acceso de <b>{u.name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) { undoRemove('users', u.id, 'Usuario eliminado') } }}>Quitar</Button>
     ) },
   ]
   return (

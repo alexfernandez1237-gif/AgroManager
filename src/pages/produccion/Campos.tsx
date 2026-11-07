@@ -1,16 +1,21 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { MapPin, MoreHorizontal, Pencil, Plus, Sprout, Tractor, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUndoableRemove } from '@/lib/useUndo'
 import { lotStats, type LotStats } from '@/data/production'
 import { LOT_STATUSES, type LotStatus } from '@/data/types'
 import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, MenuItem, PageHeader, Popover, SearchInput, Tabs, Tip, useConfirm, useToast, type Column, type Tone } from '@/components/ui'
 import { productLabel } from '@/data/selectors'
 import { useListView } from '../Ventas'
+import { MediaCover } from '@/components/media'
+import { InlineSelect } from '@/components/operations'
 import { FieldForm, HarvestForm, LotForm } from '@/components/forms/production'
 import { date, diffDays, kg, moneyShort, number, tons } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 
 /** Color por cultivo (misma paleta categórica de los gráficos). */
+const FieldMap = lazy(() => import('@/components/FieldMap'))
+
 export const CROP_COLORS: Record<string, string> = { 'p-val': '#1f8a5b', 'p-mor': '#6250d6', 'p-zap': '#eda100' }
 
 export const lotTone = (s: LotStatus): Tone => (s === 'Cosechado' ? 'neutral' : s === 'En crecimiento' ? 'positive' : s === 'En cosecha' ? 'warning' : s === 'Sembrado' ? 'brand' : 'info')
@@ -18,8 +23,9 @@ export const lotTone = (s: LotStatus): Tone => (s === 'Cosechado' ? 'neutral' : 
 type Form = { k: 'field'; id?: string } | { k: 'lot'; id?: string; fieldId?: string } | { k: 'harvest'; lotId?: string } | null
 
 export function Campos() {
-  const { db, idx, remove, today } = useStore()
+  const { db, idx, today, update } = useStore()
   const confirm = useConfirm()
+  const undoRemove = useUndoableRemove()
   const toast = useToast()
   const [form, setForm] = useState<Form>(null)
   const active = db.campaigns.find((c) => c.status === 'En curso')
@@ -34,8 +40,7 @@ export function Campos() {
     const used = db.harvests.some((h) => h.lotId === s.lot.id) || db.movements.some((m) => m.lotId === s.lot.id) || db.crewJobs.some((j) => j.lotId === s.lot.id)
     if (used) { toast({ tone: 'error', title: 'No se puede eliminar el lote', description: 'Tiene cosechas, gastos o trabajos asociados.' }); return }
     if (await confirm({ title: 'Eliminar lote', description: <>Se eliminará <b>{s.fieldName} · {s.lot.name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) {
-      remove('lots', s.lot.id)
-      toast({ tone: 'success', title: 'Lote eliminado' })
+      undoRemove('lots', s.lot.id, 'Lote eliminado')
     }
   }
 
@@ -52,6 +57,8 @@ export function Campos() {
   ]
 
   const [view, setView] = useListView('agromanager:lotes-view')
+  const [mapView, setMapView] = useState<'mapa' | 'esquema'>(() => { try { return (localStorage.getItem('agromanager:campos-map') as 'mapa' | 'esquema') ?? 'mapa' } catch { return 'mapa' } })
+  const setMapViewP = (v: 'mapa' | 'esquema') => { setMapView(v); try { localStorage.setItem('agromanager:campos-map', v) } catch { /* noop */ } }
   const crop = (pid: string) => CROP_COLORS[pid] ?? '#9ca19a'
   const cycle = (s: LotStats) => {
     const c = idx.byId.campaign.get(s.lot.campaignId)
@@ -76,7 +83,10 @@ export function Campos() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <Tabs value={campaign} onChange={setCampaign} items={[...db.campaigns.map((c) => ({ value: c.id, label: c.name })), { value: '', label: 'Todas' }]} />
+        <div className="flex flex-wrap gap-2">
+          <Tabs value={campaign} onChange={setCampaign} items={[...db.campaigns.map((c) => ({ value: c.id, label: c.name })), { value: '', label: 'Todas' }]} />
+          <Tabs value={mapView} onChange={setMapViewP} items={[{ value: 'mapa', label: 'Mapa satelital' }, { value: 'esquema', label: 'Esquema' }]} />
+        </div>
         <div className="flex flex-wrap gap-3 text-[12px] text-muted">
           {Object.entries(CROP_COLORS).filter(([pid]) => db.lots.some((l) => l.productId === pid)).map(([pid, c]) => (
             <span key={pid} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: c }} />{productLabel(idx.byId.product.get(pid))}</span>
@@ -85,8 +95,16 @@ export function Campos() {
         </div>
       </div>
 
-      {/* Mapa de campos: cada campo dividido por sus lotes según superficie */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-7 stagger">
+      {mapView === 'mapa' && (
+        <div className="mb-7">
+          <Suspense fallback={<div className="skeleton h-[440px] rounded-2xl" />}>
+            <FieldMap lots={db.lots.filter((l) => (!campaign || l.campaignId === campaign) && (!field || l.fieldId === field))} onLotClick={(id) => setForm({ k: 'lot', id })} height={440} />
+          </Suspense>
+          <p className="text-[12px] text-faint mt-2">Pasá el cursor por un lote para ver sus datos y hacé clic para editarlo. Los contornos de la demo son ficticios: dibujá los tuyos con “Dibujar contorno de…”.</p>
+        </div>
+      )}
+      {/* Esquema de campos: cada campo dividido por sus lotes según superficie */}
+      <div className={cn('grid grid-cols-1 lg:grid-cols-3 gap-4 mb-7 stagger', mapView === 'mapa' && 'hidden')}>
         {db.fields.map((f) => {
           const lots = db.lots.filter((l) => l.fieldId === f.id && (!campaign || l.campaignId === campaign))
           const used = lots.reduce((s, l) => s + l.hectares, 0)
@@ -154,7 +172,7 @@ export function Campos() {
             footer={<tr className="bg-subtle font-medium"><td className="px-4 py-3" colSpan={2}>Total {rows.length} lotes</td><td className="px-4 py-3 text-right tabular">{number(rows.reduce((s, r) => s + r.lot.hectares, 0))} ha</td><td colSpan={6} /></tr>} />
         </Card>
       ) : rows.length === 0 ? (
-        <Card className="py-14"><EmptyState icon={<Sprout />} title="No hay lotes" description="No se encontraron lotes con estos filtros." action={<Button variant="primary" icon={<Sprout className="size-4" />} onClick={() => setForm({ k: 'lot' })}>Nuevo lote</Button>} /></Card>
+        <Card className="py-14"><EmptyState art="field" icon={<Sprout />} title="No hay lotes" description="No se encontraron lotes con estos filtros." action={<Button variant="primary" icon={<Sprout className="size-4" />} onClick={() => setForm({ k: 'lot' })}>Nuevo lote</Button>} /></Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 stagger">
           {[...rows].sort((a, b) => (a.fieldName + a.lot.name).localeCompare(b.fieldName + b.lot.name)).map((s) => {
@@ -164,6 +182,9 @@ export function Campos() {
             return (
               <Card key={s.lot.id} className="overflow-hidden lift">
                 <div className="h-1" style={{ background: crop(s.lot.productId) }} />
+                <MediaCover kind="lot" refId={s.lot.id} className="h-36">
+                  <span className="absolute bottom-2 left-2 rounded-md bg-black/55 text-white text-[11px] px-1.5 py-0.5 backdrop-blur">Última foto</span>
+                </MediaCover>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <button className="text-left min-w-0 cursor-pointer" onClick={() => setForm({ k: 'lot', id: s.lot.id })}>
@@ -171,7 +192,7 @@ export function Campos() {
                       <div className="text-[12.5px] text-muted">{s.productName} · {number(s.lot.hectares)} ha · {s.lot.irrigation}</div>
                     </button>
                     <div className="flex items-center gap-1 shrink-0">
-                      <Badge tone={lotTone(s.lot.status)} dot>{s.lot.status}</Badge>
+                      <InlineSelect label="Estado del lote" value={s.lot.status} options={LOT_STATUSES} tone={lotTone(s.lot.status) === 'brand' ? 'positive' : (lotTone(s.lot.status) as 'neutral' | 'positive' | 'warning' | 'info')} onChange={(st) => { update('lots', s.lot.id, { status: st }); toast({ tone: 'success', title: `${s.fieldName} · ${s.lot.name}: ${st.toLowerCase()}` }) }} />
                       <LotMenu onEdit={() => setForm({ k: 'lot', id: s.lot.id })} onHarvest={() => setForm({ k: 'harvest', lotId: s.lot.id })} onDelete={() => delLot(s)} canHarvest={canHarvest} />
                     </div>
                   </div>
@@ -180,7 +201,7 @@ export function Campos() {
                       <span>{s.lot.sowingDate ? `Siembra ${date(s.lot.sowingDate)}` : 'Sin fecha de siembra'}</span>
                       <span>{cyc === null ? '—' : s.lot.status === 'Cosechado' ? 'Ciclo completo' : `${Math.round(cyc)}% de la campaña`}</span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-black/[0.06] overflow-hidden"><div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${cyc ?? 0}%`, background: crop(s.lot.productId) }} /></div>
+                    <div className="h-1.5 rounded-full bg-ink/[0.06] overflow-hidden"><div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${cyc ?? 0}%`, background: crop(s.lot.productId) }} /></div>
                   </div>
                   <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px]">
                     <div><div className="text-muted">{s.harvestedKg ? 'Cosechado' : 'Esperado'}</div><div className="text-[14px] font-semibold tabular text-ink">{tons(s.harvestedKg || s.expectedKg)}</div></div>

@@ -6,7 +6,7 @@ import { BarsChart, Legend, LinesChart, MirrorBars, SERIES } from '@/components/
 import { kg, money2, monthLabel, moneyShort, number } from '@/lib/format'
 
 /** Comparación visual de compras y ventas: kilos, precio por kg e importes. */
-export function CommercialChart({ focus }: { focus: 'ventas' | 'compras' }) {
+export function CommercialChart({ focus, onMonth }: { focus: 'ventas' | 'compras'; onMonth?: (month: string, which: 'ventas' | 'compras') => void }) {
   const { db, today } = useStore()
   const [tab, setTab] = useState<'kilos' | 'precio' | 'importe'>('kilos')
   const [prod, setProd] = useState('p-val')
@@ -46,16 +46,17 @@ export function CommercialChart({ focus }: { focus: 'ventas' | 'compras' }) {
       </div>
       <div className="px-5 mt-3">
         {tab === 'kilos' && <Legend items={[{ label: `${up.label} (arriba)`, color: up.color }, { label: `${down.label} (abajo)`, color: down.color }]} />}
+        {onMonth && tab !== 'precio' && <p className="text-[11.5px] text-faint mt-1">Tocá una barra para ver las operaciones de ese mes.</p>}
         {tab === 'precio' && <Legend items={[{ label: 'Precio de venta', color: SERIES[0] }, { label: 'Costo de compra (con flete)', color: SERIES[1] }]} />}
         {tab === 'importe' && (focus === 'ventas'
           ? <Legend items={[{ label: 'Producción propia', color: SERIES[0] }, { label: 'Reventa', color: SERIES[1] }, { label: 'Otros', color: SERIES[2] }]} />
           : <Legend items={[{ label: 'Compras (incluye flete y gastos)', color: SERIES[1] }]} />)}
       </div>
       <div className="px-2 pb-3 pt-1">
-        {tab === 'kilos' && <MirrorBars data={series} xKey="key" xFormat={(v) => monthLabel(v)} up={up} down={down} yFormat={(v) => `${number(v / 1000)} t`} valueFormat={kg} height={300} />}
+        {tab === 'kilos' && <MirrorBars data={series} xKey="key" xFormat={(v) => monthLabel(v)} up={up} down={down} yFormat={(v) => `${number(v / 1000)} t`} valueFormat={kg} height={300} onBarClick={onMonth ? (r, w) => onMonth(r.key, (w === 'up') === (focus === 'ventas') ? 'ventas' : 'compras') : undefined} />}
         {tab === 'precio' && <LinesChart data={prices} xKey="key" xFormat={(v) => monthLabel(v)} yFormat={(v) => `$ ${number(v)}`} valueFormat={money2} series={[{ key: 'venta', label: 'Venta', color: SERIES[0] }, { key: 'compra', label: 'Compra', color: SERIES[1], dashed: true }]} height={300} />}
         {tab === 'importe' && (focus === 'ventas'
-          ? <BarsChart stacked data={amounts} xKey="key" xFormat={(v) => monthLabel(v)} yFormat={moneyShort} series={[{ key: 'propia', label: 'Producción propia', color: SERIES[0] }, { key: 'reventa', label: 'Reventa', color: SERIES[1] }, { key: 'otros', label: 'Otros', color: SERIES[2] }]} height={300} />
+          ? <BarsChart stacked data={amounts} xKey="key" xFormat={(v) => monthLabel(v)} yFormat={moneyShort} series={[{ key: 'propia', label: 'Producción propia', color: SERIES[0] }, { key: 'reventa', label: 'Reventa', color: SERIES[1] }, { key: 'otros', label: 'Otros', color: SERIES[2] }]} height={300} onBarClick={onMonth ? (r) => onMonth(r.key, 'ventas') : undefined} />
           : <BarsChart data={amounts} xKey="key" xFormat={(v) => monthLabel(v)} yFormat={moneyShort} series={[{ key: 'compras', label: 'Compras', color: SERIES[1] }]} height={250} />)}
       </div>
     </div>

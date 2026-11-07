@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
 import { CheckCircle2, Hammer, HandCoins, MoreHorizontal, Pencil, Phone, Plus, Trash2, UserCog, Users } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { crewJobBalance, crewJobTotal, inRange, periodRange } from '@/data/selectors'
 import type { CrewJob } from '@/data/types'
-import { Avatar, Badge, Button, Card, DataTable, EmptyState, FilterSelect, IconBox, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Timeline, Tip, Toolbar, useConfirm, useToast, type Column, type TimelineItem } from '@/components/ui'
+import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, IconBox, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Timeline, Tip, Toolbar, useConfirm, useToast, type Column, type TimelineItem } from '@/components/ui'
 import { BarsChart, SERIES } from '@/components/charts'
-import { useListView } from '../Ventas'
+import { useListView, type ListView } from '../Ventas'
+import { Kanban } from '@/components/Kanban'
+import { MediaAvatar } from '@/components/media'
 import { CrewForm, CrewJobForm } from '@/components/forms/production'
 import { date, dayLabel, money, moneyShort, monthLabel, number } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
@@ -14,10 +17,11 @@ import { cn, matches } from '@/lib/utils'
 type Row = CrewJob & { total: number; balance: number; crew: string; lot: string }
 
 export function Cuadrillas() {
-  const { db, idx, today, remove } = useStore()
+  const { db, idx, today } = useStore()
   const { open } = useUI()
   const confirm = useConfirm()
-  const toast = useToast()
+  const undoRemove = useUndoableRemove()
+
   const [form, setForm] = useState<{ k: 'crew' | 'job'; id?: string; crewId?: string } | null>(null)
   const [tab, setTab] = useState<'todos' | 'pendientes' | 'pagados'>('todos')
   const [crew, setCrew] = useState('')
@@ -42,12 +46,14 @@ export function Cuadrillas() {
     { key: 'total', header: 'Total', align: 'right', sort: (r) => r.total, cell: (r) => <span className="font-medium text-ink whitespace-nowrap">{money(r.total)}</span> },
     { key: 'status', header: 'Pago', sort: (r) => r.balance, cell: (r) => (r.balance > 0 ? <Badge tone="warning" dot>Pendiente</Badge> : <Badge tone="positive" dot>Pagado</Badge>) },
     { key: 'a', header: '', width: '48px', cell: (r) => <JobMenu r={r} onEdit={() => setForm({ k: 'job', id: r.id })} onPay={() => open({ kind: 'payment', mode: 'pago', crewJobId: r.id })} onDelete={async () => {
-      if (await confirm({ title: 'Eliminar trabajo', description: <>Se eliminará el trabajo y sus pagos vinculados ({money(r.total - r.balance)}).</>, danger: true, confirmLabel: 'Eliminar' })) { remove('crewJobs', r.id); toast({ tone: 'success', title: 'Trabajo eliminado' }) }
+      if (await confirm({ title: 'Eliminar trabajo', description: <>Se eliminará el trabajo y sus pagos vinculados ({money(r.total - r.balance)}).</>, danger: true, confirmLabel: 'Eliminar' })) { undoRemove('crewJobs', r.id, 'Trabajo eliminado') }
     }} /> },
   ]
 
-  const [view, setView] = useListView('agromanager:cuadrillas-view')
+  const [view, setView] = useListView<ListView>('agromanager:cuadrillas-view')
   const [limit, setLimit] = useState(20)
+  const toastInfo = useToast()
+  const undoRemoveInfo = () => toastInfo({ tone: 'info', title: 'Para volver a pendiente, eliminá el pago desde Finanzas', description: 'Así el saldo de caja queda correcto.' })
   const pendingJobs = rows.filter((r) => r.balance > 0).sort((a, b) => a.date.localeCompare(b.date))
   const byTask = new Map<string, number>()
   for (const r of rows.filter((x) => inRange(x.date, periodRange('12m', today).current))) byTask.set(r.task.split(' en ')[0], (byTask.get(r.task.split(' en ')[0]) ?? 0) + r.total)
@@ -87,7 +93,7 @@ export function Cuadrillas() {
           return (
             <Card key={c.id} padded className={cn('flex flex-col', !c.active && 'opacity-60')}>
               <div className="flex items-start gap-3">
-                <Avatar name={c.name.replace('Cuadrilla ', '')} className="size-10 rounded-xl" />
+                <MediaAvatar kind="crew" refId={c.id} name={c.name.replace('Cuadrilla ', '')} className="size-10 rounded-xl" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-semibold text-ink truncate">{c.name}</div>
                   <div className="text-[12.5px] text-muted truncate">{c.specialty || 'Sin especialidad'}</div>
@@ -130,7 +136,7 @@ export function Cuadrillas() {
           </div>
           <div className="px-3 pb-3 flex flex-col gap-1 max-h-[300px] overflow-y-auto scrollbar-thin">
             {pendingJobs.map((r) => (
-              <div key={r.id} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-black/[0.03]">
+              <div key={r.id} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-ink/[0.03]">
                 <IconBox tone="warning" size="sm"><Hammer /></IconBox>
                 <button className="flex-1 min-w-0 text-left cursor-pointer" onClick={() => setForm({ k: 'job', id: r.id })}>
                   <div className="text-[13px] text-ink truncate"><b className="font-medium">{r.crew}</b> · {r.task}</div>
@@ -140,7 +146,7 @@ export function Cuadrillas() {
                 <Button size="sm" variant="primary" icon={<HandCoins className="size-3.5" />} onClick={() => open({ kind: 'payment', mode: 'pago', crewJobId: r.id })}>Pagar</Button>
               </div>
             ))}
-            {!pendingJobs.length && <div className="py-10"><EmptyState icon={<CheckCircle2 />} title="No hay jornales pendientes" description="Todos los trabajos registrados están pagados." /></div>}
+            {!pendingJobs.length && <div className="py-10"><EmptyState art="done" icon={<CheckCircle2 />} title="No hay jornales pendientes" description="Todos los trabajos registrados están pagados." /></div>}
           </div>
         </Card>
         <Card padded className="xl:col-span-2">
@@ -156,7 +162,7 @@ export function Cuadrillas() {
           <h2 className="text-[17px] font-semibold text-ink tracking-[-0.01em]">Historial de trabajos</h2>
           <p className="text-[12.5px] text-muted mt-0.5">{filtered.length} trabajos · {money(filtered.reduce((s, r) => s + r.total, 0))}</p>
         </div>
-        <Tabs value={view} onChange={setView} items={[{ value: 'lista', label: 'Línea de tiempo' }, { value: 'tabla', label: 'Tabla' }]} />
+        <Tabs value={view} onChange={setView} items={[{ value: 'lista', label: 'Línea de tiempo' }, { value: 'tablero', label: 'Tablero' }, { value: 'tabla', label: 'Tabla' }]} />
       </div>
       <Card className="overflow-hidden">
         <Toolbar>
@@ -164,10 +170,30 @@ export function Cuadrillas() {
           <FilterSelect label="Cuadrilla" value={crew} onChange={setCrew} options={db.crews.map((c) => ({ value: c.id, label: c.name }))} />
           <SearchInput value={q} onChange={setQ} placeholder="Buscar tarea o lote…" className="w-full sm:w-56 sm:ml-auto" />
         </Toolbar>
-        {view === 'tabla' ? (
+        {view === 'tablero' ? (
+          <Kanban
+            items={filtered}
+            columnOf={(r) => (r.balance > 0 ? 'pend' : 'pag')}
+            columns={[
+              { id: 'pend', title: 'Pendientes de pago', hint: 'Arrastrá a “Pagados” para registrar el pago', tone: 'warning', footer: <>Total <b className="tabular text-ink">{money(filtered.reduce((s, r) => s + r.balance, 0))}</b></> },
+              { id: 'pag', title: 'Pagados', hint: 'Jornales liquidados', tone: 'positive' },
+            ]}
+            onMove={(r, col) => {
+              if (col === 'pag' && r.balance > 0) open({ kind: 'payment', mode: 'pago', crewJobId: r.id })
+              else if (col === 'pend') undoRemoveInfo()
+            }}
+            renderCard={(r) => (
+              <button onClick={() => setForm({ k: 'job', id: r.id })} className="w-full text-left px-3 py-2.5 cursor-pointer">
+                <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-medium text-ink truncate">{r.crew}</span><span className="text-[11.5px] text-faint">{date(r.date)}</span></div>
+                <div className="text-[12px] text-muted truncate">{r.task} · {r.lot}</div>
+                <div className="flex items-center justify-between mt-2"><span className="text-[11.5px] text-faint">{r.workers} × {number(r.days)} días</span><span className="text-[13px] font-semibold tabular">{money(r.balance > 0 ? r.balance : r.total)}</span></div>
+              </button>
+            )}
+          />
+        ) : view === 'tabla' ? (
           <DataTable key={`${tab}${crew}${q}`} rows={filtered} columns={cols} pageSize={15} defaultSort={{ key: 'date', dir: 'desc' }} onRowClick={(r) => setForm({ k: 'job', id: r.id })} />
         ) : filtered.length === 0 ? (
-          <div className="py-14"><EmptyState icon={<Hammer />} title="Sin trabajos" description="No hay trabajos con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({ k: 'job' })}>Registrar trabajo</Button>} /></div>
+          <div className="py-14"><EmptyState art="empty" icon={<Hammer />} title="Sin trabajos" description="No hay trabajos con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({ k: 'job' })}>Registrar trabajo</Button>} /></div>
         ) : (
           <div className="px-3 sm:px-5 py-4">
             <Timeline items={timeline} dayLabel={dayLabel(today)} />

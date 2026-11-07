@@ -11,6 +11,7 @@ import {
   productLabel, purchaseTotal, receivablesAt, saleTotal, stockByProduct, stockLevels, type Alert,
 } from '@/data/selectors'
 import { lotStats } from '@/data/production'
+import { WeatherCard } from '@/components/Weather'
 import { Badge, Button, Card, IconBox, KpiTile, Ring, StackBar, Tabs, Timeline, Tip, type IconTone, type TimelineItem } from '@/components/ui'
 import { AreaTrend, EXPENSE, INCOME, MirrorBars, OTHER, SERIES } from '@/components/charts'
 import { addDays, date, dateShort, dayLabel, diffDays, kg, money, money2, monthLabel, moneyShort, number, parseDate, tons } from '@/lib/format'
@@ -174,7 +175,8 @@ export function Dashboard() {
           </div>
         </Card>
 
-        <Card className="flex flex-col overflow-hidden">
+        <div data-tour="attention" className="flex flex-col min-w-0">
+        <Card className="flex flex-col overflow-hidden flex-1">
           <div className="px-5 pt-5 pb-3 flex items-center justify-between">
             <div>
               <h3 className="text-[15px] font-semibold text-ink">Requiere atención</h3>
@@ -191,7 +193,7 @@ export function Dashboard() {
             {alerts.slice(0, 8).map((a) => {
               const act = alertAction(a)
               return (
-                <div key={a.id} className="group flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-black/[0.03] transition-colors">
+                <div key={a.id} className="group flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-ink/[0.03] transition-colors">
                   <span className="mt-0.5">{a.severity === 'critical' ? <AlertCircle className="size-4 text-negative" /> : a.severity === 'warning' ? <AlertTriangle className="size-4 text-warning" /> : <Info className="size-4 text-info" />}</span>
                   <Link to={a.to} className="flex-1 min-w-0">
                     <span className="block text-[13px] text-ink font-medium truncate">{a.title}</span>
@@ -208,6 +210,7 @@ export function Dashboard() {
           </div>
           {alerts.length > 8 && <div className="px-5 py-2.5 border-t border-line text-[12px] text-muted">+{alerts.length - 8} más en notificaciones</div>}
         </Card>
+        </div>
       </div>
 
       {/* Indicadores */}
@@ -259,10 +262,10 @@ export function Dashboard() {
           <div className="flex items-center gap-4 px-6 mt-4 text-[12px] text-muted">
             <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: SERIES[0] }} />Vendido (arriba)</span>
             <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: SERIES[1] }} />Comprado (abajo)</span>
-            <span className="ml-auto text-faint hidden sm:inline">{label} · {sales.length} ventas · {purchases.length} compras</span>
+            <span className="ml-auto text-faint hidden sm:inline">Tocá una barra para ver ese mes</span>
           </div>
           <div className="px-3 pb-4">
-            <MirrorBars data={series.slice(comRange === '6' ? -6 : -12)} xKey="key" xFormat={(v) => monthLabel(v)} up={{ key: 'kgVendidos', label: 'Vendido', color: SERIES[0] }} down={{ key: 'kgComprados', label: 'Comprado', color: SERIES[1] }} yFormat={(v) => `${number(v / 1000)} t`} valueFormat={kg} height={250} />
+            <MirrorBars data={series.slice(comRange === '6' ? -6 : -12)} xKey="key" xFormat={(v) => monthLabel(v)} up={{ key: 'kgVendidos', label: 'Vendido', color: SERIES[0] }} down={{ key: 'kgComprados', label: 'Comprado', color: SERIES[1] }} yFormat={(v) => `${number(v / 1000)} t`} valueFormat={kg} height={250} onBarClick={(r, w) => navigate(`/${w === 'up' ? 'ventas' : 'compras'}?mes=${r.key}`)} />
           </div>
         </Card>
 
@@ -280,8 +283,9 @@ export function Dashboard() {
         </Card>
       </div>
 
-      {/* Stock, campaña, gastos */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
+      {/* Clima, stock, campaña, gastos */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <WeatherCard />
         <Card padded>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5"><IconBox tone="brand" size="sm"><Boxes /></IconBox><h3 className="text-[15px] font-semibold text-ink">Stock disponible</h3></div>
@@ -299,7 +303,7 @@ export function Dashboard() {
                         <span className="text-ink-2 truncate">{productLabel(p)}</span>
                         <span className={cn('tabular font-medium', low ? 'text-warning' : 'text-ink')}>{tons(v)}</span>
                       </div>
-                      <div className="relative h-1.5 rounded-full bg-black/[0.05]">
+                      <div className="relative h-1.5 rounded-full bg-ink/[0.05]">
                         <div className={cn('absolute inset-y-0 left-0 rounded-full transition-[width] duration-700', low ? 'bg-warning' : 'bg-brand-500')} style={{ width: `${(v / stockMax) * 100}%` }} />
                         <div className="absolute -top-0.5 -bottom-0.5 w-px bg-ink/30" style={{ left: `${Math.min(100, (p.minStockKg / stockMax) * 100)}%` }} />
                       </div>
@@ -333,7 +337,7 @@ export function Dashboard() {
               <div className="flex flex-wrap gap-1.5 mt-4">
                 {lstats.map((s) => (
                   <Tip key={s.lot.id} content={<>{s.fieldName} · {s.lot.name}: {s.productName}, {s.lot.hectares} ha · {s.lot.status}</>}>
-                    <Link to="/produccion/campos" className="inline-flex items-center gap-1.5 rounded-lg bg-black/[0.04] hover:bg-black/[0.07] px-2 py-1 text-[11.5px] text-ink-2">
+                    <Link to="/produccion/campos" className="inline-flex items-center gap-1.5 rounded-lg bg-ink/[0.04] hover:bg-ink/[0.07] px-2 py-1 text-[11.5px] text-ink-2">
                       <span className={cn('size-1.5 rounded-full', s.lot.status === 'En crecimiento' ? 'bg-positive' : s.lot.status === 'Sembrado' ? 'bg-brand-400' : 'bg-info')} />
                       {s.fieldName.split(' ').pop()} {s.lot.name.replace('Lote ', 'L')}
                     </Link>
@@ -347,7 +351,7 @@ export function Dashboard() {
           )}
         </Card>
 
-        <Card padded className="lg:col-span-2 xl:col-span-1">
+        <Card padded>
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ArrowUpRight /></IconBox><h3 className="text-[15px] font-semibold text-ink">¿En qué se fue el dinero?</h3></div>
           </div>

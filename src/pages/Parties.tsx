@@ -132,10 +132,10 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
                 </button>
               ))}
             </div>
-          ) : <div className="py-14"><EmptyState icon={<Users />} title={`No se encontraron ${isC ? 'clientes' : 'proveedores'}`} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind })}>{isC ? 'Nuevo cliente' : 'Nuevo proveedor'}</Button>} /></div>
+          ) : <div className="py-14"><EmptyState art="search" icon={<Users />} title={`No se encontraron ${isC ? 'clientes' : 'proveedores'}`} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind })}>{isC ? 'Nuevo cliente' : 'Nuevo proveedor'}</Button>} /></div>
         ) : (
         <DataTable key={`${tab}${type}${q}`} rows={filtered} columns={cols} pageSize={15} defaultSort={{ key: 'balance', dir: 'desc' }} onRowClick={(r) => navigate(`${base}/${r.id}`)}
-          empty={<EmptyState icon={<Users />} title={`No se encontraron ${isC ? 'clientes' : 'proveedores'}`} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind })}>{isC ? 'Nuevo cliente' : 'Nuevo proveedor'}</Button>} />} />
+          empty={<EmptyState art="search" icon={<Users />} title={`No se encontraron ${isC ? 'clientes' : 'proveedores'}`} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind })}>{isC ? 'Nuevo cliente' : 'Nuevo proveedor'}</Button>} />} />
         )}
       </Card>
     </div>

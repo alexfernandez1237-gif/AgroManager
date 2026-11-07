@@ -52,9 +52,11 @@ export function Legend({ items, className }: { items: { label: string; color: st
 
 const axis = { tickLine: false, axisLine: false, tickMargin: 8 } as const
 
-export function BarsChart({ data, xKey, series, height = 260, xFormat, yFormat = moneyShort, valueFormat = money, stacked, allTicks }: {
+export function BarsChart({ data, xKey, series, height = 260, xFormat, yFormat = moneyShort, valueFormat = money, stacked, allTicks, onBarClick }: {
   data: Record<string, any>[]; xKey: string; series: { key: string; label: string; color: string }[]; height?: number
   xFormat?: (v: string) => string; yFormat?: (v: number) => string; valueFormat?: (v: number) => string; stacked?: boolean; allTicks?: boolean
+  /** Al hacer clic en una barra recibe la fila (p. ej. para filtrar por ese mes). */
+  onBarClick?: (row: Record<string, any>) => void
 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -64,7 +66,7 @@ export function BarsChart({ data, xKey, series, height = 260, xFormat, yFormat =
         <YAxis {...axis} width={64} tickFormatter={yFormat} />
         <Tooltip cursor={{ fill: 'rgba(0,0,0,0.035)' }} content={<ChartTooltip format={valueFormat} labelFormat={xFormat} />} />
         {series.map((s) => (
-          <Bar key={s.key} animationDuration={500} dataKey={s.key} name={s.label} fill={s.color} radius={stacked ? [0, 0, 0, 0] : [4, 4, 0, 0]} stackId={stacked ? 'a' : undefined} maxBarSize={28} stroke="#fff" strokeWidth={stacked ? 1 : 0} />
+          <Bar key={s.key} animationDuration={500} dataKey={s.key} name={s.label} fill={s.color} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d) : undefined} radius={stacked ? [0, 0, 0, 0] : [4, 4, 0, 0]} stackId={stacked ? 'a' : undefined} maxBarSize={28} stroke="#fff" strokeWidth={stacked ? 1 : 0} />
         ))}
       </BarChart>
     </ResponsiveContainer>
@@ -170,7 +172,7 @@ export function HBarList({ items, format = money, color = SERIES[0] }: { items: 
             <span className="text-ink-2 truncate">{i.label}</span>
             <span className="text-ink font-medium tabular shrink-0">{format(i.value)}</span>
           </div>
-          <div className="h-1.5 rounded-full bg-black/[0.05] overflow-hidden" title={format(i.value)}>
+          <div className="h-1.5 rounded-full bg-ink/[0.05] overflow-hidden" title={format(i.value)}>
             <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(i.value / max) * 100}%`, background: color }} />
           </div>
           {i.sub && <div className="text-[11.5px] text-muted mt-1">{i.sub}</div>}
@@ -181,9 +183,10 @@ export function HBarList({ items, format = money, color = SERIES[0] }: { items: 
 }
 
 /** Barras espejadas: una serie hacia arriba y otra hacia abajo (ej. ventas vs. compras). */
-export function MirrorBars({ data, xKey, up, down, height = 220, xFormat, yFormat, valueFormat }: {
+export function MirrorBars({ data, xKey, up, down, height = 220, xFormat, yFormat, valueFormat, onBarClick }: {
   data: Record<string, any>[]; xKey: string; up: { key: string; label: string; color: string }; down: { key: string; label: string; color: string }
   height?: number; xFormat?: (v: string) => string; yFormat: (v: number) => string; valueFormat: (v: number) => string
+  onBarClick?: (row: Record<string, any>, which: 'up' | 'down') => void
 }) {
   const rows = data.map((d) => ({ ...d, [`__${down.key}`]: -Math.abs(d[down.key] ?? 0) }))
   return (
@@ -193,8 +196,8 @@ export function MirrorBars({ data, xKey, up, down, height = 220, xFormat, yForma
         <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={8} />
         <YAxis {...axis} width={56} tickFormatter={(v: number) => yFormat(Math.abs(v))} />
         <Tooltip cursor={{ fill: 'rgba(0,0,0,0.035)' }} content={<ChartTooltip format={(n) => valueFormat(Math.abs(n))} labelFormat={xFormat} />} />
-        <Bar dataKey={up.key} name={up.label} fill={up.color} stackId="m" radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={500} />
-        <Bar dataKey={`__${down.key}`} name={down.label} fill={down.color} stackId="m" radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={500} />
+        <Bar dataKey={up.key} name={up.label} fill={up.color} stackId="m" radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'up') : undefined} />
+        <Bar dataKey={`__${down.key}`} name={down.label} fill={down.color} stackId="m" radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'down') : undefined} />
       </BarChart>
     </ResponsiveContainer>
   )

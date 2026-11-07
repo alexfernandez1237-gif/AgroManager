@@ -255,7 +255,7 @@ export function Stock() {
               <DataTable key={`${prod}${loc}${kind}${q}`} rows={moveRows} columns={moveCols} pageSize={15} defaultSort={{ key: 'date', dir: 'desc' }}
                 onRowClick={(m) => (m.kind === 'Venta' ? open({ kind: 'view-sale', id: m.id }) : m.kind === 'Compra' ? open({ kind: 'view-purchase', id: m.id }) : undefined)} />
             ) : moveRows.length === 0 ? (
-              <div className="py-14"><EmptyState icon={<Boxes />} title="Sin movimientos" description="No hay movimientos con estos filtros." /></div>
+              <div className="py-14"><EmptyState art="empty" icon={<Boxes />} title="Sin movimientos" description="No hay movimientos con estos filtros." /></div>
             ) : (
               <div className="px-3 sm:px-5 py-4">
                 <Timeline items={timeline} dayLabel={dayLabel(today)} />

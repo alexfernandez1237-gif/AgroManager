@@ -123,6 +123,8 @@ export interface Field {
   hectares: number
   tenure: 'Propio' | 'Arrendado'
   notes: string
+  /** Centro aproximado del campo [lat, lng] para el mapa. Opcional. */
+  center?: [number, number]
 }
 
 export type CampaignStatus = 'Planificada' | 'En curso' | 'Finalizada'
@@ -148,6 +150,8 @@ export interface Lot {
   status: LotStatus
   expectedYieldKgHa: number
   irrigation: string
+  /** Contorno del lote en el mapa: lista de puntos [lat, lng]. Opcional. */
+  coords?: [number, number][]
 }
 
 export interface Harvest {
@@ -206,6 +210,18 @@ export interface Settings {
   fiscalYearStartMonth: number
   lowStockAlerts: boolean
   overdueDays: number
+  /** Ubicación del establecimiento (clima y mapa). */
+  location?: { lat: number; lng: number; label: string }
+  /** Precios de referencia de mercado cargados manualmente. */
+  refPrices?: RefPrice[]
+}
+
+export interface RefPrice {
+  id: ID
+  productId: ID
+  date: string
+  price: number // $/kg
+  source: string
 }
 
 export interface DB {

@@ -1,23 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Download, HandCoins, LayoutList, Plus, Receipt, Table2 } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Columns3, Download, HandCoins, LayoutList, Plus, Receipt, Table2, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
-import { inRange, payStatus, periodRange, productLabel, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
-import { SALE_STATUSES, type Sale } from '@/data/types'
-import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, Tabs, Toolbar, type Column } from '@/components/ui'
+import { inRange, latestRefPrice, payStatus, periodRange, productLabel, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
+import { SALE_STATUSES, type Sale, type SaleStatus } from '@/data/types'
+import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, Tabs, Toolbar, useConfirm, useToast, type Column } from '@/components/ui'
+import { Kanban } from '@/components/Kanban'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
-import { OperationRow } from '@/components/operations'
+import { InlineSelect, OperationRow } from '@/components/operations'
 import { PayBadge, SaleStatusBadge } from '@/components/StatusBadges'
-import { date, kg, money, money2, moneyShort, number, tons } from '@/lib/format'
-import { downloadFile, matches, toCSV } from '@/lib/utils'
+import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
+import { cn, downloadFile, matches, toCSV } from '@/lib/utils'
 
 type Row = Sale & { total: number; collected: number; balance: number; pay: PayStatus; client: string; product: string }
 
-export function useListView(key: string) {
-  const [view, setView] = useState<'lista' | 'tabla'>(() => { try { return (localStorage.getItem(key) as 'lista' | 'tabla') ?? 'lista' } catch { return 'lista' } })
-  const set = (v: 'lista' | 'tabla') => { setView(v); try { localStorage.setItem(key, v) } catch { /* noop */ } }
+export type ListView = 'lista' | 'tabla' | 'tablero'
+export function useListView<V extends ListView = 'lista' | 'tabla'>(key: string) {
+  const [view, setView] = useState<V>(() => { try { return (localStorage.getItem(key) as V) ?? ('lista' as V) } catch { return 'lista' as V } })
+  const set = (v: V) => { setView(v); try { localStorage.setItem(key, v) } catch { /* noop */ } }
   return [view, set] as const
 }
 
@@ -29,6 +31,7 @@ export const viewTabs = [
 export function Ventas() {
   const { db, idx, today } = useStore()
   const { period, open } = useUI()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const { current, label } = periodRange(period, today)
   const [tab, setTab] = useState<'todas' | 'pendientes' | 'vencidas' | 'cobradas'>('todas')
@@ -37,7 +40,24 @@ export function Ventas() {
   const [prod, setProd] = useState('')
   const [status, setStatus] = useState('')
   const [onlyPeriod, setOnlyPeriod] = useState(true)
-  const [view, setView] = useListView('agromanager:ventas-view')
+  const [view, setView] = useListView<ListView>('agromanager:ventas-view')
+  const month = params.get('mes') ?? ''
+  const setMonth = (m: string) => { const p = new URLSearchParams(params); if (m) p.set('mes', m); else p.delete('mes'); setParams(p, { replace: true }); if (m) setTimeout(() => document.getElementById('historial')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
+  const { transact } = useStore()
+  const confirm = useConfirm()
+  const toast = useToast()
+  const changeStatus = async (r: Row, st: SaleStatus) => {
+    if (st === r.status) return
+    if (st === 'Anulada' && !(await confirm({ title: `Anular venta ${r.number}`, description: 'La mercadería vuelve al stock y el saldo del cliente se cancela.', confirmLabel: 'Anular', danger: true }))) return
+    if (st === 'Cerrada' && r.balance > 0) {
+      transact((d) => { d.sales.find((x) => x.id === r.id)!.status = 'Entregada' })
+      toast({ tone: 'info', title: 'Para cerrarla falta cobrar el saldo', description: `Registrá el cobro de ${money(r.balance)}.` })
+      open({ kind: 'payment', mode: 'cobro', linkId: r.id })
+      return
+    }
+    transact((d) => { d.sales.find((x) => x.id === r.id)!.status = st })
+    toast({ tone: 'success', title: `Venta ${r.number}: ${st.toLowerCase()}` })
+  }
   const [limit, setLimit] = useState(20)
 
   useEffect(() => {
@@ -52,7 +72,7 @@ export function Ventas() {
   }), [db.sales, idx, today])
   const valid = all.filter((r) => r.status !== 'Anulada')
   const inPeriod = valid.filter((r) => inRange(r.date, current))
-  const base = onlyPeriod ? all.filter((r) => inRange(r.date, current)) : all
+  const base = month ? all.filter((r) => r.date.startsWith(month)) : onlyPeriod ? all.filter((r) => inRange(r.date, current)) : all
   const rows = base.filter((r) =>
     (tab === 'todas' || (tab === 'pendientes' && r.balance > 0) || (tab === 'vencidas' && r.pay === 'Vencido' && r.status !== 'Anulada') || (tab === 'cobradas' && r.balance === 0 && r.status !== 'Anulada')) &&
     (!cli || r.clientId === cli) && (!prod || r.productId === prod) && (!status || r.status === status) && matches(q, r.number, r.client, r.product, r.notes))
@@ -84,6 +104,14 @@ export function Ventas() {
     { key: 'pay', header: 'Cobro', sort: (r) => r.pay, cell: (r) => (r.status === 'Anulada' ? <Badge>—</Badge> : <PayBadge status={r.pay} />) },
   ]
   const cobradoPct = totalAmount ? (collectedPeriod / totalAmount) * 100 : 0
+  const refRows = db.products.map((p) => {
+    const ref = latestRefPrice(db, p.id)
+    if (!ref) return null
+    const ss = valid.filter((r) => r.productId === p.id && diffDays(today, r.date) <= 30)
+    const k = ss.reduce((a, r) => a + r.kg, 0)
+    const own = k ? ss.reduce((a, r) => a + r.total, 0) / k : 0
+    return { productId: p.id, label: productLabel(p), ref, own, diff: own ? ((own - ref.price) / ref.price) * 100 : null }
+  }).filter((x): x is NonNullable<typeof x> => !!x)
 
   return (
     <div>
@@ -109,7 +137,7 @@ export function Ventas() {
               { label: 'Pendiente de entrega', value: pendingDelivery, sub: pendingDelivery ? 'ventas sin entregar' : 'Todo entregado', tone: pendingDelivery ? 'warning' : undefined },
             ]} />
           </div>
-          <CommercialChart focus="ventas" />
+          <CommercialChart focus="ventas" onMonth={(m, which) => (which === 'ventas' ? setMonth(m) : navigate(`/compras?mes=${m}`))} />
         </Card>
         <div className="flex flex-col gap-5">
           <Card padded>
@@ -126,6 +154,23 @@ export function Ventas() {
             </div>
             <Button className="w-full justify-center mt-4" icon={<HandCoins className="size-4" />} onClick={() => setTab('pendientes')}>Ver ventas por cobrar</Button>
           </Card>
+          <Card padded>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-[15px] font-semibold text-ink">Precio de mercado</h3>
+              <Link to="/config/general#precios" className="text-[12px] text-brand-700 hover:underline">Cargar precios</Link>
+            </div>
+            {refRows.length ? (
+              <ul className="flex flex-col gap-2.5">
+                {refRows.map((r) => (
+                  <li key={r.productId} className="text-[12.5px]">
+                    <div className="flex justify-between"><span className="text-ink-2">{r.label}</span><span className={cn('font-semibold tabular', r.diff === null ? 'text-muted' : r.diff >= 0 ? 'text-positive' : 'text-warning')}>{r.diff === null ? 'sin ventas' : `${r.diff >= 0 ? '+' : ''}${Math.round(r.diff)}%`}</span></div>
+                    <div className="flex justify-between text-[11.5px] text-muted"><span>Mercado {money2(r.ref.price)} · {date(r.ref.date)}</span><span>Tuyo {r.own ? money2(r.own) : '—'}</span></div>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-[12.5px] text-muted">Cargá un precio de referencia para comparar tus ventas con el mercado.</p>}
+            {refRows.some((r) => r.ref.source.startsWith('Ejemplo')) && <p className="mt-3 text-[11px] text-faint">Precios de ejemplo: reemplazalos por tu fuente (p. ej. Mercado Central).</p>}
+          </Card>
           <Card padded className="flex-1">
             <h3 className="text-[15px] font-semibold text-ink">Principales clientes</h3>
             <p className="text-[12.5px] text-muted mb-4">{label}</p>
@@ -134,12 +179,12 @@ export function Ventas() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
+      <div id="historial" className="flex flex-wrap items-end justify-between gap-3 mb-3 scroll-mt-20">
         <div>
           <h2 className="text-[17px] font-semibold text-ink tracking-[-0.01em]">Historial de ventas</h2>
           <p className="text-[12.5px] text-muted mt-0.5">{rows.length} ventas · {kg(rows.filter((r) => r.status !== 'Anulada').reduce((s, r) => s + r.kg, 0))} · {money(rows.filter((r) => r.status !== 'Anulada').reduce((s, r) => s + r.total, 0))}</p>
         </div>
-        <Tabs value={view} onChange={setView} items={viewTabs} />
+        <Tabs value={view} onChange={setView} items={[...viewTabs, { value: 'tablero' as const, label: <span className="flex items-center gap-1.5"><Columns3 className="size-3.5" />Tablero</span> }]} />
       </div>
       <Card className="overflow-hidden">
         <Toolbar>
@@ -155,23 +200,46 @@ export function Ventas() {
           <FilterSelect label="Cliente" value={cli} onChange={setCli} options={db.clients.map((s) => ({ value: s.id, label: s.name }))} />
           <FilterSelect label="Producto" value={prod} onChange={setProd} options={db.products.map((p) => ({ value: p.id, label: productLabel(p) }))} />
           <FilterSelect label="Estado" value={status} onChange={setStatus} options={SALE_STATUSES.map((s) => ({ value: s, label: s }))} />
-          <label className="flex items-center gap-2 text-[13px] text-ink-2 cursor-pointer select-none">
-            <input type="checkbox" className="accent-brand-600 size-4" checked={onlyPeriod} onChange={(e) => setOnlyPeriod(e.target.checked)} />
-            Sólo {label.toLowerCase()}
-          </label>
+          {month ? (
+            <Badge tone="brand" className="h-7 gap-2">Mes: {monthLabel(month, true)}<button aria-label="Quitar filtro de mes" onClick={() => setMonth('')} className="cursor-pointer"><X className="size-3.5" /></button></Badge>
+          ) : (
+            <label className="flex items-center gap-2 text-[13px] text-ink-2 cursor-pointer select-none">
+              <input type="checkbox" className="accent-brand-600 size-4" checked={onlyPeriod} onChange={(e) => setOnlyPeriod(e.target.checked)} />
+              Sólo {label.toLowerCase()}
+            </label>
+          )}
         </Toolbar>
-        {view === 'tabla' ? (
+        {view === 'tablero' ? (
+          <Kanban
+            items={rows.filter((r) => r.status !== 'Anulada')}
+            columnOf={(r) => r.status}
+            columns={[
+              { id: 'Pendiente de entrega', title: 'Por entregar', hint: 'Vendidas, todavía en el depósito', tone: 'warning' },
+              { id: 'Entregada', title: 'Entregadas · por cobrar', hint: 'Arrastrá a “Cobradas” para registrar el cobro', tone: 'info' },
+              { id: 'Cerrada', title: 'Cobradas', hint: 'Operaciones completas', tone: 'positive' },
+            ]}
+            onMove={(r, col) => changeStatus(r, col as SaleStatus)}
+            renderCard={(r) => (
+              <button onClick={() => open({ kind: 'view-sale', id: r.id })} className="w-full text-left px-3 py-2.5 cursor-pointer">
+                <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-medium text-ink truncate">{r.client}</span><span className="text-[11.5px] text-faint shrink-0">{r.number}</span></div>
+                <div className="text-[12px] text-muted truncate">{r.product} · {kg(r.kg)}</div>
+                <div className="flex items-center justify-between mt-2"><span className="text-[11.5px] text-faint">{date(r.date)}</span><span className="text-[13px] font-semibold tabular">{money(r.total)}</span></div>
+                {r.balance > 0 && r.status !== 'Pendiente de entrega' && <div className={cn('mt-1 text-[11.5px] tabular', r.pay === 'Vencido' ? 'text-negative' : 'text-warning')}>Saldo {money(r.balance)}{r.pay === 'Vencido' ? ' · vencido' : ''}</div>}
+              </button>
+            )}
+          />
+        ) : view === 'tabla' ? (
           <DataTable key={`${tab}${cli}${prod}${q}${status}${onlyPeriod}`} rows={rows} columns={cols} pageSize={15} defaultSort={{ key: 'date', dir: 'desc' }} onRowClick={(r) => open({ kind: 'view-sale', id: r.id })}
             rowClassName={(r) => (r.status === 'Anulada' ? 'opacity-60' : undefined)}
-            empty={<EmptyState icon={<Receipt />} title="No hay ventas" description="No se encontraron ventas con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>} />} />
+            empty={<EmptyState art="receipt" icon={<Receipt />} title="No hay ventas" description="No se encontraron ventas con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>} />} />
         ) : sortedRows.length === 0 ? (
-          <div className="py-14"><EmptyState icon={<Receipt />} title="No hay ventas" description="No se encontraron ventas con estos filtros. Probá ampliar el período o registrá una nueva." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>} /></div>
+          <div className="py-14"><EmptyState art="receipt" icon={<Receipt />} title="No hay ventas" description="No se encontraron ventas con estos filtros. Probá ampliar el período o registrá una nueva." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>} /></div>
         ) : (
           <div className="divide-y divide-line/70">
             {sortedRows.slice(0, limit).map((r) => (
               <OperationRow key={r.id} number={r.number} date={r.date} party={r.client} product={r.product} kgs={r.kg} price={r.pricePerKg} total={r.total} settled={r.collected} balance={r.balance}
                 status={r.pay} settledLabel="Cobrado" icon={<Receipt />} tone="brand" voided={r.status === 'Anulada'} onClick={() => open({ kind: 'view-sale', id: r.id })}
-                extra={r.status === 'Pendiente de entrega' ? <Badge tone="info">Sin entregar</Badge> : undefined} />
+                inline={r.status !== 'Anulada' ? <InlineSelect label="Estado" value={r.status} options={SALE_STATUSES} onChange={(v) => changeStatus(r, v)} tone={r.status === 'Pendiente de entrega' ? 'warning' : r.status === 'Entregada' ? 'info' : 'positive'} /> : undefined} />
             ))}
             {sortedRows.length > limit && <div className="flex justify-center py-3"><Button onClick={() => setLimit((n) => n + 30)}>Mostrar más ({sortedRows.length - limit} restantes)</Button></div>}
           </div>

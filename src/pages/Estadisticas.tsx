@@ -191,7 +191,7 @@ export function Estadisticas() {
                       {[{ v: a.income, c: INCOME, l: 'Ingresos' }, { v: a.expense, c: EXPENSE, l: 'Egresos' }].map((b) => (
                         <Tip key={b.l} className="w-full" content={`${b.l}: ${money(b.v)}`}>
                           <div className="w-full flex items-center gap-2">
-                            <div className="flex-1 h-2.5 rounded-full bg-black/[0.04] overflow-hidden"><div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${(b.v / max) * 100}%`, background: b.c }} /></div>
+                            <div className="flex-1 h-2.5 rounded-full bg-ink/[0.04] overflow-hidden"><div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${(b.v / max) * 100}%`, background: b.c }} /></div>
                             <span className="w-16 text-right text-[11.5px] text-muted tabular">{moneyShort(b.v)}</span>
                           </div>
                         </Tip>

@@ -41,7 +41,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             <h2 className="text-[15.5px] font-semibold text-ink leading-tight">{title}</h2>
             {description && <p className="text-[13px] text-muted mt-1">{description}</p>}
           </div>
-          <button onClick={onClose} aria-label="Cerrar" className="p-1.5 -m-1 rounded-md text-faint hover:text-ink hover:bg-black/[0.04] cursor-pointer">
+          <button onClick={onClose} aria-label="Cerrar" className="p-1.5 -m-1 rounded-md text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
             <X className="size-4.5" />
           </button>
         </div>
@@ -69,7 +69,7 @@ export function Drawer({ open, onClose, title, subtitle, children, actions, widt
           </div>
           <div className="flex items-center gap-2">
             {actions}
-            <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-md text-faint hover:text-ink hover:bg-black/[0.04] cursor-pointer">
+            <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-md text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
               <X className="size-4.5" />
             </button>
           </div>
@@ -106,7 +106,9 @@ export function Popover({ open, onClose, anchor, children, align = 'right', clas
       onClose()
     }
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    const onScroll = (e: Event) => { if (!pop.current?.contains(e.target as Node)) onClose() }
+    const openedAt = Date.now()
+    // Ignora el desplazamiento residual justo al abrir (p. ej. al tocar un botón cerca del borde)
+    const onScroll = (e: Event) => { if (Date.now() - openedAt > 250 && !pop.current?.contains(e.target as Node)) onClose() }
     document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)
     window.addEventListener('scroll', onScroll, true)
@@ -140,7 +142,7 @@ export function MenuItem({ icon, children, onClick, danger }: { icon?: ReactNode
     <button
       type="button"
       onClick={onClick}
-      className={cn('w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-left cursor-pointer', danger ? 'text-negative hover:bg-negative-soft' : 'text-ink-2 hover:bg-black/[0.04]')}
+      className={cn('w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-left cursor-pointer', danger ? 'text-negative hover:bg-negative-soft' : 'text-ink-2 hover:bg-ink/[0.04]')}
     >
       {icon && <span className="[&>svg]:size-4 opacity-80">{icon}</span>}
       {children}

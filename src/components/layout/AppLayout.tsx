@@ -4,6 +4,8 @@ import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { GlobalSearch } from './GlobalSearch'
 import { OverlayHost } from './OverlayHost'
+import { Shortcuts } from './Shortcuts'
+import { Tour } from './Tour'
 
 export function AppLayout() {
   const { pathname } = useLocation()
@@ -19,6 +21,8 @@ export function AppLayout() {
       </div>
       <GlobalSearch />
       <OverlayHost />
+      <Shortcuts />
+      <Tour />
     </div>
   )
 }

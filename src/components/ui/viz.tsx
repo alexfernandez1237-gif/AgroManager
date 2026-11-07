@@ -40,7 +40,7 @@ export function Sparkline({ data, color = '#1f8a5b', height = 32, width = 120, f
 }
 
 // ───────────────────────── Ring (progreso radial) ─────────────────────────
-export function Ring({ value, size = 56, stroke = 6, color = '#1f8a5b', track = 'rgba(0,0,0,0.06)', children, className }: {
+export function Ring({ value, size = 56, stroke = 6, color = '#1f8a5b', track = 'var(--color-line)', children, className }: {
   value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode; className?: string
 }) {
   const r = (size - stroke) / 2
@@ -49,7 +49,7 @@ export function Ring({ value, size = 56, stroke = 6, color = '#1f8a5b', track = 
   return (
     <div className={cn('relative shrink-0', className)} style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: track }} strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} style={{ transition: 'stroke-dashoffset 700ms cubic-bezier(0.2,0.9,0.3,1)' }} />
       </svg>
       {children && <div className="absolute inset-0 grid place-items-center text-center">{children}</div>}
@@ -116,7 +116,7 @@ export function StackBar({ segments, format, height = 10, className, legend = tr
               onClick={s.onClick}
               onMouseEnter={() => setHover(i)}
               onMouseLeave={() => setHover(null)}
-              className={cn('flex items-center gap-2 text-[12.5px] text-left rounded-md -mx-1 px-1 py-0.5 transition-colors', s.onClick ? 'hover:bg-black/[0.035] cursor-pointer' : 'cursor-default', hover === i && 'bg-black/[0.035]')}
+              className={cn('flex items-center gap-2 text-[12.5px] text-left rounded-md -mx-1 px-1 py-0.5 transition-colors', s.onClick ? 'hover:bg-ink/[0.035] cursor-pointer' : 'cursor-default', hover === i && 'bg-ink/[0.035]')}
             >
               <span className="size-2 rounded-full shrink-0" style={{ background: s.color }} />
               <span className="text-ink-2 truncate flex-1">{s.label}</span>
@@ -154,7 +154,7 @@ const iconTones: Record<IconTone, string> = {
   warning: 'bg-warning-soft text-warning',
   info: 'bg-info-soft text-info',
   transfer: 'bg-transfer-soft text-transfer',
-  neutral: 'bg-black/[0.045] text-ink-2',
+  neutral: 'bg-ink/[0.045] text-ink-2',
 }
 export function IconBox({ tone = 'neutral', children, size = 'md', className }: { tone?: IconTone; children: ReactNode; size?: 'sm' | 'md' | 'lg'; className?: string }) {
   const s = size === 'sm' ? 'size-7 rounded-lg [&>svg]:size-3.5' : size === 'lg' ? 'size-11 rounded-xl [&>svg]:size-5' : 'size-9 rounded-xl [&>svg]:size-4'
@@ -236,7 +236,7 @@ export function Timeline({ items, dayLabel, dense }: { items: TimelineItem[]; da
                 <button
                   type="button"
                   onClick={it.onClick}
-                  className={cn('relative w-full flex items-center gap-3 rounded-xl px-1 text-left transition-colors', dense ? 'py-1.5' : 'py-2', it.onClick && 'hover:bg-black/[0.03] cursor-pointer')}
+                  className={cn('relative w-full flex items-center gap-3 rounded-xl px-1 text-left transition-colors', dense ? 'py-1.5' : 'py-2', it.onClick && 'hover:bg-ink/[0.03] cursor-pointer')}
                 >
                   <IconBox tone={it.tone} size="sm" className="relative z-[1] ml-[3px] ring-4 ring-surface">{it.icon}</IconBox>
                   <span className="flex-1 min-w-0">
@@ -260,7 +260,7 @@ export function LevelGauge({ value, max, min, color = '#1f8a5b', height = 96, wi
   const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0
   const minPct = min && max ? Math.min(1, min / max) : 0
   return (
-    <div className="relative rounded-[10px] bg-black/[0.045] overflow-hidden shrink-0" style={{ width, height }}>
+    <div className="relative rounded-[10px] bg-ink/[0.045] overflow-hidden shrink-0" style={{ width, height }}>
       <div className="absolute inset-x-0 bottom-0 rounded-[10px] transition-[height] duration-700" style={{ height: `${pct * 100}%`, background: `linear-gradient(180deg, ${color}cc, ${color})` }} />
       {minPct > 0 && <div className="absolute inset-x-0 border-t border-dashed border-negative/70" style={{ bottom: `${minPct * 100}%` }} title="Stock mínimo" />}
     </div>

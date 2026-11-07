@@ -5,6 +5,7 @@ import {
   ShoppingCart, Trash2, UserX,
 } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { monthlyBy, payStatus, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
 import { Avatar, Badge, Button, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
@@ -17,10 +18,11 @@ interface Op { id: string; number: string; date: string; dueDate: string; produc
 
 function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   const { id = '' } = useParams()
-  const { db, idx, today, remove } = useStore()
+  const { db, idx, today } = useStore()
   const { open } = useUI()
   const navigate = useNavigate()
   const confirm = useConfirm()
+  const undoRemove = useUndoableRemove()
   const toast = useToast()
   const [tab, setTab] = useState<'ops' | 'movs'>('ops')
   const [menu, setMenu] = useState(false)
@@ -39,7 +41,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   if (!party) {
     return (
       <div className="py-24">
-        <EmptyState icon={<UserX />} title={isC ? 'Cliente no encontrado' : 'Proveedor no encontrado'} description="Puede haber sido eliminado." action={<Link to={listPath}><Button variant="primary">Volver al listado</Button></Link>} />
+        <EmptyState art="search" icon={<UserX />} title={isC ? 'Cliente no encontrado' : 'Proveedor no encontrado'} description="Puede haber sido eliminado." action={<Link to={listPath}><Button variant="primary">Volver al listado</Button></Link>} />
       </div>
     )
   }
@@ -86,8 +88,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
       return
     }
     if (await confirm({ title: `Eliminar ${isC ? 'cliente' : 'proveedor'}`, description: <>Se eliminará <b>{party.name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) {
-      remove(isC ? 'clients' : 'suppliers', party.id)
-      toast({ tone: 'success', title: `${isC ? 'Cliente' : 'Proveedor'} eliminado` })
+      undoRemove(isC ? 'clients' : 'suppliers', party.id, `${isC ? 'Cliente' : 'Proveedor'} eliminado`)
       navigate(listPath)
     }
   }
@@ -164,7 +165,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
                   ))}
                   {ops.length > limit && <div className="flex justify-center py-3"><Button onClick={() => setLimit((n) => n + 20)}>Mostrar más ({ops.length - limit} restantes)</Button></div>}
                 </div>
-              ) : <div className="py-12"><EmptyState icon={isC ? <Receipt /> : <ShoppingCart />} title={isC ? 'Todavía no hay ventas' : 'Todavía no hay compras'} description={isC ? 'Registrá la primera venta a este cliente.' : 'Los pagos de insumos y servicios aparecen en la otra pestaña.'} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>} /></div>
+              ) : <div className="py-12"><EmptyState art="receipt" icon={isC ? <Receipt /> : <ShoppingCart />} title={isC ? 'Todavía no hay ventas' : 'Todavía no hay compras'} description={isC ? 'Registrá la primera venta a este cliente.' : 'Los pagos de insumos y servicios aparecen en la otra pestaña.'} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>} /></div>
             ) : movs.length ? (
               <div className="px-3 sm:px-5 py-4"><Timeline items={timeline} dayLabel={dayLabel(today)} /></div>
             ) : <div className="py-12"><EmptyState title="Sin movimientos registrados" /></div>}

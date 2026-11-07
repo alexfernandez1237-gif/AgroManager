@@ -6,3 +6,12 @@ export function LogoMark({ className = 'size-8' }: { className?: string }) {
     </svg>
   )
 }
+
+import { useMedia } from '@/lib/media'
+
+/** Logo de la empresa si fue cargado en Configuración; si no, el isotipo de AgroManager. */
+export function BrandMark({ className = 'size-8' }: { className?: string }) {
+  const logo = useMedia('logo', 'company')[0]
+  if (logo?.thumb) return <img src={logo.thumb} alt="Logo" className={`${className} rounded-lg object-contain bg-surface shrink-0`} />
+  return <LogoMark className={className} />
+}

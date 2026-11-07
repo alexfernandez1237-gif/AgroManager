@@ -1,16 +1,17 @@
 import {
-  BarChart3, Boxes, Building2, CalendarRange, Coins, FileBarChart, LayoutDashboard, Map, Receipt, Settings, ShoppingCart,
+  BarChart3, Boxes, CalendarDays, Smartphone, Building2, CalendarRange, Coins, FileBarChart, LayoutDashboard, Map, Receipt, Settings, ShoppingCart,
   Tags, Truck, UserCog, Users, Wallet, Calculator,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; period?: boolean }
 export const NAV: { section: string; items: NavItem[] }[] = [
-  { section: 'General', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, period: true }] },
+  { section: 'General', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, period: true }, { to: '/campo', label: 'Modo campo', icon: Smartphone }] },
   {
     section: 'Gestión',
     items: [
       { to: '/finanzas', label: 'Finanzas', icon: Wallet, period: true },
+      { to: '/agenda', label: 'Agenda', icon: CalendarDays },
       { to: '/compras', label: 'Compras', icon: ShoppingCart, period: true },
       { to: '/ventas', label: 'Ventas', icon: Receipt, period: true },
       { to: '/stock', label: 'Stock', icon: Boxes },

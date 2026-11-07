@@ -1,11 +1,11 @@
-import { ShoppingCart } from 'lucide-react'
+import { ShoppingCart, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '@/data/store'
 import { PAYMENT_METHODS, type Movement, type PaymentMethod, type Purchase } from '@/data/types'
 import { nextNo, productLabel, purchaseTotal } from '@/data/selectors'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
-import { addDays, kg, money, money2 } from '@/lib/format'
+import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { uid } from '@/lib/utils'
 import { SectionTitle, Steps, SummaryBox } from './shared'
 
@@ -54,6 +54,20 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     if (f.validate(pick(STEP_KEYS[step]))) setStep(step + 1)
     else toast({ tone: 'error', title: 'Completá los datos marcados para continuar' })
   }
+  // Autocompletado: al elegir un proveedor en una compra nueva se proponen los datos de su última compra
+  const [suggested, setSuggested] = useState<string | null>(null)
+  const onSupplier = (sid: string) => {
+    f.set('supplierId', sid)
+    if (existing || !sid) return
+    const last = [...db.purchases].filter((x) => x.supplierId === sid).sort((a, b) => b.date.localeCompare(a.date))[0]
+    if (!last) { setSuggested(null); return }
+    f.set('productId', last.productId)
+    f.set('locationId', last.locationId)
+    if (!v.pricePerKg) f.set('pricePerKg', last.pricePerKg)
+    f.set('dueDate', addDays(v.date, Math.max(0, diffDays(last.dueDate, last.date))))
+    setSuggested(`Completado según la última compra a este proveedor (${last.number}, ${date(last.date)}): producto, destino, precio y plazo. Podés cambiar cualquier dato.`)
+  }
+
   const save = () => {
     // valida etapa por etapa y lleva al usuario a la primera con errores
     for (let i = 0; i < STEP_KEYS.length; i++) {
@@ -122,10 +136,11 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           <div className={step === 0 ? 'contents' : 'hidden'}>
           <SectionTitle>Operación</SectionTitle>
           <Field label="Proveedor" required error={f.errors.supplierId} className="sm:col-span-2">
-            <Select value={v.supplierId} onChange={(e) => f.set('supplierId', e.target.value)} placeholder="Seleccioná un proveedor" invalid={!!f.errors.supplierId}>
+            <Select value={v.supplierId} onChange={(e) => onSupplier(e.target.value)} placeholder="Seleccioná un proveedor" invalid={!!f.errors.supplierId}>
               {db.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.type}</option>)}
             </Select>
           </Field>
+          {suggested && <div className="sm:col-span-2 flex items-start gap-2 rounded-lg bg-brand-50 text-brand-800 px-3 py-2 text-[12.5px]"><Sparkles className="size-4 shrink-0 mt-px" />{suggested}</div>}
           <Field label="Producto" required error={f.errors.productId}>
             <Select value={v.productId} onChange={(e) => f.set('productId', e.target.value)}>
               {merchandise.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}

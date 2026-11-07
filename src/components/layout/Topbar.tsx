@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, CalendarDays, ChevronDown, LogOut, Menu, Search, Settings, User, AlertCircle, AlertTriangle, Info, Check } from 'lucide-react'
+import { Bell, CalendarDays, ChevronDown, LogOut, Menu, Search, Settings, User, AlertCircle, AlertTriangle, Info, Check, Moon, Sun, Monitor, Keyboard, Compass } from 'lucide-react'
+import { useTheme } from '@/lib/theme'
+import { MediaAvatar } from '@/components/media'
 import { findNav, findSection } from './nav'
 import { useUI } from './ui-state'
 import { useStore } from '@/data/store'
 import { PERIODS, computeAlerts } from '@/data/selectors'
-import { Avatar, MenuItem, Popover, useToast } from '@/components/ui'
+import { MenuItem, Popover, useToast } from '@/components/ui'
 import { longToday, money } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -18,7 +20,7 @@ function PeriodPicker() {
       open={open}
       onClose={() => setOpen(false)}
       anchor={
-        <button onClick={() => setOpen(!open)} className="h-9 inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-ink-2 hover:border-line-strong shadow-xs cursor-pointer">
+        <button data-tour="period" onClick={() => setOpen(!open)} className="h-9 inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-ink-2 hover:border-line-strong shadow-xs cursor-pointer">
           <CalendarDays className="size-4 text-muted" />
           <span className="hidden sm:inline">{current.label}</span>
           <span className="sm:hidden">{current.short}</span>
@@ -57,7 +59,7 @@ function Notifications() {
       onClose={() => setOpen(false)}
       className="w-[min(380px,calc(100vw-16px))] p-0"
       anchor={
-        <button onClick={() => setOpen(!open)} aria-label="Notificaciones" className="relative h-9 w-9 grid place-items-center rounded-lg text-ink-2 hover:bg-black/[0.04] cursor-pointer">
+        <button onClick={() => setOpen(!open)} aria-label="Notificaciones" className="relative h-9 w-9 grid place-items-center rounded-lg text-ink-2 hover:bg-ink/[0.04] cursor-pointer">
           <Bell className="size-[18px]" strokeWidth={1.8} />
           {unread > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 h-4 px-1 rounded-full bg-negative text-white text-[10px] font-semibold grid place-items-center ring-2 ring-surface tabular">{unread}</span>}
         </button>
@@ -88,6 +90,17 @@ function Notifications() {
   )
 }
 
+function ThemeToggle() {
+  const { pref, setPref } = useTheme()
+  const next = pref === 'light' ? 'dark' : pref === 'dark' ? 'system' : 'light'
+  const label = pref === 'light' ? 'Tema claro' : pref === 'dark' ? 'Tema oscuro' : 'Tema del sistema'
+  return (
+    <button data-tour="theme" onClick={() => setPref(next)} title={`${label} · cambiar`} aria-label={label} className="h-9 w-9 grid place-items-center rounded-lg text-ink-2 hover:bg-ink/[0.04] cursor-pointer">
+      {pref === 'light' ? <Sun className="size-[18px]" strokeWidth={1.8} /> : pref === 'dark' ? <Moon className="size-[18px]" strokeWidth={1.8} /> : <Monitor className="size-[18px]" strokeWidth={1.8} />}
+    </button>
+  )
+}
+
 function Profile() {
   const { db } = useStore()
   const [open, setOpen] = useState(false)
@@ -100,8 +113,8 @@ function Profile() {
       onClose={() => setOpen(false)}
       className="w-60"
       anchor={
-        <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-lg pl-1 pr-1.5 sm:pr-2 h-9 hover:bg-black/[0.04] cursor-pointer" aria-label="Perfil">
-          <Avatar name={user?.name ?? 'Usuario'} className="size-7 text-[11px]" />
+        <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-lg pl-1 pr-1.5 sm:pr-2 h-9 hover:bg-ink/[0.04] cursor-pointer" aria-label="Perfil">
+          <MediaAvatar kind="user" refId={user?.id ?? ''} name={user?.name ?? 'Usuario'} className="size-7 text-[11px]" />
           <span className="hidden xl:block text-left">
             <span className="block text-[12.5px] font-medium text-ink leading-tight">{user?.name}</span>
             <span className="block text-[11px] text-muted leading-tight">{user?.role}</span>
@@ -116,6 +129,8 @@ function Profile() {
       </div>
       <MenuItem icon={<User />} onClick={() => { setOpen(false); navigate('/config/usuarios') }}>Mi perfil y usuarios</MenuItem>
       <MenuItem icon={<Settings />} onClick={() => { setOpen(false); navigate('/config/general') }}>Configuración</MenuItem>
+      <MenuItem icon={<Keyboard />} onClick={() => { setOpen(false); window.dispatchEvent(new Event('agromanager:shortcuts')) }}>Atajos de teclado</MenuItem>
+      <MenuItem icon={<Compass />} onClick={() => { setOpen(false); window.dispatchEvent(new Event('agromanager:tour')) }}>Ver recorrido guiado</MenuItem>
       <div className="h-px bg-line my-1" />
       <MenuItem icon={<LogOut />} onClick={() => { setOpen(false); toast({ tone: 'info', title: 'Cierre de sesión no disponible', description: 'En la preview no hay autenticación; se habilitará en la versión de producción.' }) }}>Cerrar sesión</MenuItem>
     </Popover>
@@ -131,7 +146,7 @@ export function Topbar() {
   return (
     <header className="sticky top-0 z-30 h-[60px] bg-canvas/80 backdrop-blur-md border-b border-line/70">
       <div className="h-full flex items-center gap-2 sm:gap-3 px-3 sm:px-6">
-        <button onClick={() => setMobileNav(true)} className="lg:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-black/[0.04] cursor-pointer" aria-label="Abrir menú">
+        <button onClick={() => setMobileNav(true)} className="lg:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-ink/[0.04] cursor-pointer" aria-label="Abrir menú">
           <Menu className="size-5" />
         </button>
         <div className="min-w-0 flex-1 md:flex-none">
@@ -142,17 +157,18 @@ export function Topbar() {
           <div className="hidden md:block text-[11.5px] text-muted first-letter:uppercase leading-tight mt-0.5">{longToday()}</div>
         </div>
         <div className="hidden md:flex flex-1 justify-center px-4">
-          <button onClick={() => setSearchOpen(true)} className="w-full max-w-md h-9 flex items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-faint hover:border-line-strong shadow-xs cursor-pointer">
+          <button data-tour="search" onClick={() => setSearchOpen(true)} className="w-full max-w-md h-9 flex items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-faint hover:border-line-strong shadow-xs cursor-pointer">
             <Search className="size-4" />
             <span className="flex-1 text-left">Buscar clientes, ventas, compras, movimientos…</span>
             <kbd className="text-[11px] font-sans text-muted border border-line rounded px-1.5 py-0.5 bg-subtle">Ctrl K</kbd>
           </button>
         </div>
         <div className="flex items-center gap-1 sm:gap-2">
-          <button onClick={() => setSearchOpen(true)} className="md:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-black/[0.04] cursor-pointer" aria-label="Buscar">
+          <button onClick={() => setSearchOpen(true)} className="md:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-ink/[0.04] cursor-pointer" aria-label="Buscar">
             <Search className="size-[18px]" />
           </button>
           {showPeriod && <PeriodPicker />}
+          <ThemeToggle />
           <Notifications />
           <div className="hidden sm:block h-6 w-px bg-line mx-1" />
           <Profile />

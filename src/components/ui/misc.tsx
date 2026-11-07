@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { pct } from '@/lib/format'
+import { Illustration, type Art } from './illustrations'
 
-export function Card({ children, className, padded = false }: { children: ReactNode; className?: string; padded?: boolean }) {
-  return <div className={cn('bg-surface border border-line/80 rounded-2xl shadow-card min-w-0', padded && 'p-5', className)}>{children}</div>
+export function Card({ children, className, padded = false, id }: { children: ReactNode; className?: string; padded?: boolean; id?: string }) {
+  return <div id={id} className={cn('bg-surface border border-line/80 rounded-2xl shadow-card min-w-0', padded && 'p-5', className)}>{children}</div>
 }
 
 export function CardHeader({ title, subtitle, actions, className }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string }) {
@@ -21,7 +22,7 @@ export function CardHeader({ title, subtitle, actions, className }: { title: Rea
 
 export type Tone = 'neutral' | 'positive' | 'negative' | 'warning' | 'info' | 'brand'
 const tones: Record<Tone, string> = {
-  neutral: 'bg-black/[0.045] text-ink-2',
+  neutral: 'bg-ink/[0.045] text-ink-2',
   positive: 'bg-positive-soft text-positive',
   negative: 'bg-negative-soft text-negative',
   warning: 'bg-warning-soft text-warning',
@@ -52,7 +53,7 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
 
 export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[]; className?: string }) {
   return (
-    <div role="tablist" className={cn('inline-flex items-center gap-0.5 rounded-lg bg-black/[0.045] p-0.5 max-w-full overflow-x-auto no-scrollbar', className)}>
+    <div role="tablist" className={cn('inline-flex items-center gap-0.5 rounded-lg bg-ink/[0.045] p-0.5 max-w-full overflow-x-auto no-scrollbar', className)}>
       {items.map((it) => (
         <button
           key={it.value}
@@ -66,7 +67,7 @@ export function Tabs<T extends string>({ value, onChange, items, className }: { 
           )}
         >
           {it.label}
-          {it.count !== undefined && <span className={cn('text-[11px] tabular rounded px-1', value === it.value ? 'bg-black/[0.05] text-ink-2' : 'text-faint')}>{it.count}</span>}
+          {it.count !== undefined && <span className={cn('text-[11px] tabular rounded px-1', value === it.value ? 'bg-ink/[0.05] text-ink-2' : 'text-faint')}>{it.count}</span>}
         </button>
       ))}
     </div>
@@ -79,7 +80,7 @@ export function Delta({ value, inverse = false, className }: { value: number | n
   const good = inverse ? value < 0 : value > 0
   const Icon = flat ? Minus : value > 0 ? ArrowUpRight : ArrowDownRight
   return (
-    <span className={cn('inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium tabular', flat ? 'bg-black/[0.045] text-muted' : good ? 'bg-positive-soft text-positive' : 'bg-negative-soft text-negative', className)}>
+    <span className={cn('inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium tabular', flat ? 'bg-ink/[0.045] text-muted' : good ? 'bg-positive-soft text-positive' : 'bg-negative-soft text-negative', className)}>
       <Icon className="size-3.5" />
       {flat ? '0%' : pct(Math.abs(value) >= 1000 ? Math.round(value) : value, Math.abs(value) >= 100 ? 0 : 1).replace('+', '')}
     </span>
@@ -100,10 +101,11 @@ export function Metric({ label, value, sub, tone, icon }: { label: string; value
   )
 }
 
-export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: string; description?: string; action?: ReactNode }) {
+export function EmptyState({ icon, title, description, action, art }: { icon?: ReactNode; title: string; description?: string; action?: ReactNode; art?: Art }) {
   return (
-    <div className="flex flex-col items-center text-center px-6">
-      {icon && <div className="size-11 rounded-xl bg-black/[0.04] text-muted grid place-items-center mb-3 [&>svg]:size-5">{icon}</div>}
+    <div className="flex flex-col items-center text-center px-6 animate-fade-in">
+      {art && <Illustration art={art} className="w-40 h-[104px] mb-2" />}
+      {icon && !art && <div className="size-11 rounded-xl bg-ink/[0.04] text-muted grid place-items-center mb-3 [&>svg]:size-5">{icon}</div>}
       <div className="text-[14px] font-medium text-ink">{title}</div>
       {description && <p className="text-[13px] text-muted mt-1 max-w-sm">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -127,7 +129,7 @@ export function DetailRow({ label, children }: { label: string; children: ReactN
 export function Progress({ value, tone = 'brand', className }: { value: number; tone?: 'brand' | 'warning' | 'negative'; className?: string }) {
   const color = tone === 'brand' ? 'bg-brand-500' : tone === 'warning' ? 'bg-warning' : 'bg-negative'
   return (
-    <div className={cn('h-1.5 rounded-full bg-black/[0.06] overflow-hidden', className)}>
+    <div className={cn('h-1.5 rounded-full bg-ink/[0.06] overflow-hidden', className)}>
       <div className={cn('h-full rounded-full transition-[width] duration-500', color)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   )

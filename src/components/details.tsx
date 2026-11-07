@@ -1,5 +1,7 @@
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check, FileText, HandCoins, Pencil, Store, Trash2, Truck, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { MediaGallery } from '@/components/media'
+import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import {
   Badge, Button, Card, DetailRow, Drawer, EmptyState, IconBox, Ring, useConfirm, useToast,
@@ -38,10 +40,11 @@ function PaymentsList({ items, idx }: { items: Movement[]; idx: Index }) {
 }
 
 export function MovementDetail({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, idx, remove } = useStore()
+  const { db, idx } = useStore()
   const { open } = useUI()
   const confirm = useConfirm()
-  const toast = useToast()
+  const undoRemove = useUndoableRemove()
+
   const m = db.movements.find((x) => x.id === id)
   if (!m) return null
   const link = m.link
@@ -50,8 +53,7 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
   const party = m.partyId ? idx.byId.client.get(m.partyId) ?? idx.byId.supplier.get(m.partyId) : undefined
   const del = async () => {
     if (await confirm({ title: 'Eliminar movimiento', description: <>Se eliminará <b>{m.number}</b> por <b>{money(m.amount)}</b>.{link && ' El saldo de la operación vinculada volverá a quedar pendiente.'} Esta acción no se puede deshacer.</>, danger: true, confirmLabel: 'Eliminar' })) {
-      remove('movements', m.id)
-      toast({ tone: 'success', title: 'Movimiento eliminado' })
+      undoRemove('movements', m.id, 'Movimiento eliminado')
       onClose()
     }
   }
@@ -103,14 +105,18 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
           <DetailRow label="Registrado">{new Date(m.createdAt).toLocaleString('es-AR')}</DetailRow>
         </dl>
       </Card>
+      <Card padded className="mt-4">
+        <MediaGallery kind="movement" refId={m.id} title="Comprobantes adjuntos" accept="image/*,application/pdf" emptyText="Sin archivos. Subí la foto o el PDF del comprobante." />
+      </Card>
     </Drawer>
   )
 }
 
 function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'purchase' | 'sale'; onClose: () => void }) {
-  const { db, idx, today, remove, transact } = useStore()
+  const { db, idx, today, transact } = useStore()
   const { open } = useUI()
   const confirm = useConfirm()
+  const undoRemove = useUndoableRemove()
   const toast = useToast()
   const isP = kind === 'purchase'
   const p = op as Purchase
@@ -143,8 +149,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
       confirmLabel: 'Eliminar',
     })
     if (ok) {
-      remove(isP ? 'purchases' : 'sales', op.id)
-      toast({ tone: 'success', title: `${isP ? 'Compra' : 'Venta'} ${op.number} eliminada`, description: 'Stock y saldos recalculados.' })
+      undoRemove(isP ? 'purchases' : 'sales', op.id, `${isP ? 'Compra' : 'Venta'} ${op.number} eliminada`, 'Stock y saldos recalculados.')
       onClose()
     }
   }
@@ -195,7 +200,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
           {lifecycle.map((st, i) => (
             <li key={st.label} className="flex-1 flex flex-col items-center text-center relative">
               {i > 0 && <span className={cn('absolute top-3 right-1/2 w-full h-0.5 -z-0', st.done ? 'bg-brand-500' : 'bg-line')} />}
-              <span className={cn('relative z-[1] size-6 rounded-full grid place-items-center text-[11px] font-semibold ring-4 ring-surface', st.done ? 'bg-brand-600 text-white' : st.warn ? 'bg-negative-soft text-negative' : 'bg-black/[0.06] text-faint')}>{st.done ? <Check className="size-3.5" /> : i + 1}</span>
+              <span className={cn('relative z-[1] size-6 rounded-full grid place-items-center text-[11px] font-semibold ring-4 ring-surface', st.done ? 'bg-brand-600 text-white' : st.warn ? 'bg-negative-soft text-negative' : 'bg-ink/[0.06] text-faint')}>{st.done ? <Check className="size-3.5" /> : i + 1}</span>
               <span className={cn('text-[12px] mt-1.5', st.done ? 'text-ink font-medium' : st.warn ? 'text-negative' : 'text-muted')}>{st.label}</span>
               <span className="text-[11px] text-faint">{st.sub}</span>
             </li>
@@ -247,6 +252,9 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
           )}
           {op.notes && <DetailRow label="Observaciones">{op.notes}</DetailRow>}
         </dl>
+      </Card>
+      <Card padded className="mb-4">
+        <MediaGallery kind={kind} refId={op.id} title={isP ? 'Remitos y facturas' : 'Remitos y comprobantes'} hint="Foto del remito firmado, factura o carta de porte." accept="image/*,application/pdf" emptyText="Sin archivos adjuntos." />
       </Card>
       <div className="flex items-center justify-between mb-2">
         <h4 className="text-[13px] font-semibold text-ink">Movimientos vinculados</h4>

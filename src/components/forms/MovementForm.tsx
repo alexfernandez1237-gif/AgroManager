@@ -1,4 +1,7 @@
-import { ArrowDownLeft, ArrowUpRight, FileText, Link2, Paperclip, Wallet, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDownLeft, ArrowUpRight, Link2, Wallet } from 'lucide-react'
+import { MediaGallery } from '@/components/media'
+import { clearKind } from '@/lib/media'
 import { useStore } from '@/data/store'
 import { ACTIVITIES, PAYMENT_METHODS, type Activity, type Movement, type MovementType, type PaymentMethod } from '@/data/types'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
@@ -10,6 +13,10 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
   const { db, today, insert, update, nextNumber, idx } = useStore()
   const toast = useToast()
   const existing = id ? db.movements.find((m) => m.id === id) : undefined
+  const [mid] = useState(() => existing?.id ?? uid('m-'))
+  const saved = useRef(false)
+  // Si se cancela un movimiento nuevo, se descartan los archivos que se hayan adjuntado
+  useEffect(() => () => { if (!existing && !saved.current) clearKind('movement', mid) }, [existing, mid])
   const f = useForm({
     type: (existing?.type ?? initialType ?? 'egreso') as MovementType,
     amount: (existing?.amount ?? '') as number | '',
@@ -57,7 +64,8 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
       toast({ tone: 'success', title: 'Movimiento actualizado', description: `${existing.number} · ${money(data.amount)}` })
     } else {
       const number = nextNumber('movements')
-      insert('movements', { ...data, id: uid('m-'), number, createdAt: new Date().toISOString() } as Movement)
+      saved.current = true
+      insert('movements', { ...data, id: mid, number, createdAt: new Date().toISOString() } as Movement)
       toast({ tone: 'success', title: v.type === 'ingreso' ? 'Ingreso registrado' : 'Egreso registrado', description: `${number} · ${money(data.amount)}` })
     }
     onClose()
@@ -149,25 +157,12 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
             ))}
           </Select>
         </Field>
-        <Field label="Comprobante" className="sm:col-span-2" hint="Demostración: el archivo no se sube a ningún servidor.">
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <Input value={v.receipt} onChange={(e) => f.set('receipt', e.target.value)} placeholder="N° de factura, recibo o remito" />
-            </div>
-            {v.receipt.endsWith('.pdf') ? (
-              <Button onClick={() => f.set('receipt', '')} icon={<X className="size-4" />}>Quitar</Button>
-            ) : (
-              <Button icon={<Paperclip className="size-4" />} onClick={() => f.set('receipt', `comprobante-demo-${Date.now().toString().slice(-5)}.pdf`)}>
-                Adjuntar demo
-              </Button>
-            )}
-          </div>
-          {v.receipt.endsWith('.pdf') && (
-            <div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-line bg-subtle px-2.5 py-1.5 text-[12.5px] text-ink-2">
-              <FileText className="size-4 text-negative" /> {v.receipt} <span className="text-faint">· 84 KB</span>
-            </div>
-          )}
+        <Field label="Comprobante" className="sm:col-span-2">
+          <Input value={v.receipt} onChange={(e) => f.set('receipt', e.target.value)} placeholder="N° de factura, recibo o remito" />
         </Field>
+        <div className="sm:col-span-2 rounded-xl border border-line bg-subtle/60 p-3">
+          <MediaGallery kind="movement" refId={mid} title="Foto o PDF del comprobante" hint="Se guarda en este navegador (demo). En el celular podés sacar la foto directamente." accept="image/*,application/pdf" cols={6} emptyText="Sin archivos adjuntos." />
+        </div>
         <Field label="Observaciones" className="sm:col-span-2">
           <Textarea value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder="Información adicional (opcional)" rows={2} />
         </Field>

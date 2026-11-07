@@ -27,6 +27,7 @@ export function NewMenu({ collapsed, align = 'left' }: { collapsed?: boolean; al
       className="w-[340px] max-w-[calc(100vw-16px)] p-2"
       anchor={
         <button
+          data-tour="new"
           onClick={() => setShow(!show)}
           title={collapsed ? 'Nuevo' : undefined}
           className={cn(
@@ -45,7 +46,7 @@ export function NewMenu({ collapsed, align = 'left' }: { collapsed?: boolean; al
           <button
             key={it.key}
             onClick={() => { setShow(false); open(it.o) }}
-            className="flex items-center gap-2.5 rounded-xl px-2 py-2 text-left hover:bg-black/[0.04] transition-colors cursor-pointer"
+            className="flex items-center gap-2.5 rounded-xl px-2 py-2 text-left hover:bg-ink/[0.04] transition-colors cursor-pointer"
           >
             <IconBox tone={it.tone} size="sm">{it.icon}</IconBox>
             <span className="min-w-0">

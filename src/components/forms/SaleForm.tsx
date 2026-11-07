@@ -1,11 +1,11 @@
-import { AlertTriangle, Receipt } from 'lucide-react'
+import { AlertTriangle, Receipt, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/data/store'
 import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, type Activity, type Movement, type PaymentMethod, type Sale, type SaleStatus } from '@/data/types'
-import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
+import { latestRefPrice, nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
-import { addDays, kg, money, money2 } from '@/lib/format'
+import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { uid } from '@/lib/utils'
 import { SectionTitle, Steps, SummaryBox } from './shared'
 
@@ -55,6 +55,22 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     return s?.pricePerKg
   }, [db.sales, v.productId])
 
+  // Autocompletado: al elegir un cliente en una venta nueva se proponen los datos de su última venta
+  const [suggested, setSuggested] = useState<string | null>(null)
+  const onClient = (cid: string) => {
+    f.set('clientId', cid)
+    if (existing || !cid) return
+    const last = [...db.sales].filter((x) => x.clientId === cid && x.status !== 'Anulada').sort((a, b) => b.date.localeCompare(a.date))[0]
+    if (!last) { setSuggested(null); return }
+    const loc = stockAt(levels, last.productId, last.locationId) > 0 ? last.locationId : bestLocation(last.productId)
+    f.set('productId', last.productId)
+    f.set('locationId', loc)
+    f.set('activity', defaultActivity(last.productId, loc))
+    if (!v.pricePerKg) f.set('pricePerKg', last.pricePerKg)
+    f.set('dueDate', addDays(v.date, Math.max(0, diffDays(last.dueDate, last.date))))
+    setSuggested(`Completado según la última venta a este cliente (${last.number}, ${date(last.date)}): producto, depósito, precio y plazo de cobro. Podés cambiar cualquier dato.`)
+  }
+  const ref = latestRefPrice(db, v.productId)
   const onProduct = (pid: string) => {
     const loc = bestLocation(pid)
     f.set('productId', pid)
@@ -162,10 +178,11 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <div className={step === 0 ? 'contents' : 'hidden'}>
           <SectionTitle>Operación</SectionTitle>
           <Field label="Cliente" required error={f.errors.clientId} className="sm:col-span-2">
-            <Select value={v.clientId} onChange={(e) => f.set('clientId', e.target.value)} placeholder="Seleccioná un cliente" invalid={!!f.errors.clientId}>
+            <Select value={v.clientId} onChange={(e) => onClient(e.target.value)} placeholder="Seleccioná un cliente" invalid={!!f.errors.clientId}>
               {db.clients.map((c) => <option key={c.id} value={c.id}>{c.name} — {c.city}</option>)}
             </Select>
           </Field>
+          {suggested && <div className="sm:col-span-2 flex items-start gap-2 rounded-lg bg-brand-50 text-brand-800 px-3 py-2 text-[12.5px]"><Sparkles className="size-4 shrink-0 mt-px" />{suggested}</div>}
           <Field label="Producto" required>
             <Select value={v.productId} onChange={(e) => onProduct(e.target.value)}>
               {db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}
@@ -185,7 +202,10 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <Field label="Cantidad" required error={f.errors.kg}>
             <NumberInput value={v.kg} onChange={(x) => f.set('kg', x)} suffix="kg" invalid={!!f.errors.kg || overStock} step="1" />
           </Field>
-          <Field label="Precio por kg" required error={f.errors.pricePerKg} hint={lastPrice && !v.pricePerKg ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('pricePerKg', lastPrice)}>Usar último precio ({money2(lastPrice)})</button> : undefined}>
+          <Field label="Precio por kg" required error={f.errors.pricePerKg} hint={<span className="flex flex-col gap-0.5">
+              {lastPrice && !v.pricePerKg && <button type="button" className="text-brand-700 hover:underline cursor-pointer text-left" onClick={() => f.set('pricePerKg', lastPrice)}>Usar último precio ({money2(lastPrice)})</button>}
+              {ref && <span>Referencia de mercado: <b className="tabular">{money2(ref.price)}</b> · {date(ref.date)}{num(v.pricePerKg) > 0 && <span className={num(v.pricePerKg) >= ref.price ? 'text-positive' : 'text-warning'}> ({num(v.pricePerKg) >= ref.price ? '+' : ''}{Math.round(((num(v.pricePerKg) - ref.price) / ref.price) * 100)}%)</span>}</span>}
+            </span>}>
             <NumberInput value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} prefix="$" invalid={!!f.errors.pricePerKg} />
           </Field>
           {overStock && (

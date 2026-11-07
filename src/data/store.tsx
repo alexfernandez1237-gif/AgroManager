@@ -10,6 +10,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CollectionKey, DB, ID, Movement, Settings } from './types'
 import { createSeed, DB_VERSION } from './seed'
+import { migrate } from './migrate'
 import { buildIndex, type Index } from './selectors'
 import { todayISO } from '@/lib/format'
 import { uid } from '@/lib/utils'
@@ -21,12 +22,12 @@ function load(): DB {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DB
-      if (parsed.version === DB_VERSION) return parsed
+      if (parsed.version === DB_VERSION) return migrate(parsed)
     }
   } catch {
     /* almacenamiento no disponible */
   }
-  return createSeed(todayISO())
+  return migrate(createSeed(todayISO()))
 }
 
 type Item<K extends CollectionKey> = DB[K][number]
@@ -44,6 +45,8 @@ interface StoreValue {
   nextNumber: (key: 'movements' | 'purchases' | 'sales') => string
   updateSettings: (patch: Partial<Settings>) => void
   resetDemo: () => void
+  /** Vuelve a un estado anterior (para "Deshacer"). */
+  restore: (snapshot: DB) => void
   clearAll: () => void
 }
 
@@ -113,7 +116,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [db])
 
   const updateSettings = useCallback((patch: Partial<Settings>) => setDb((p) => ({ ...p, settings: { ...p.settings, ...patch } })), [])
-  const resetDemo = useCallback(() => setDb(createSeed(todayISO())), [])
+  const resetDemo = useCallback(() => setDb(migrate(createSeed(todayISO()))), [])
+  const restore = useCallback((snapshot: DB) => setDb(snapshot), [])
   const clearAll = useCallback(() => {
     setDb((p) => ({
       ...p, clients: [], suppliers: [], movements: [], purchases: [], sales: [], adjustments: [], harvests: [], crewJobs: [], lots: [], fields: [],
@@ -124,8 +128,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const today = todayISO()
 
   const value = useMemo<StoreValue>(
-    () => ({ db, idx, today, savedAt, insert, update, remove, transact, nextNumber, updateSettings, resetDemo, clearAll }),
-    [db, idx, today, savedAt, insert, update, remove, transact, nextNumber, updateSettings, resetDemo, clearAll],
+    () => ({ db, idx, today, savedAt, insert, update, remove, transact, nextNumber, updateSettings, resetDemo, restore, clearAll }),
+    [db, idx, today, savedAt, insert, update, remove, transact, nextNumber, updateSettings, resetDemo, restore, clearAll],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

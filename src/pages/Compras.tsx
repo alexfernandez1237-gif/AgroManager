@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Download, HandCoins, Plus, ShoppingCart } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Download, HandCoins, Plus, ShoppingCart, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, payStatus, periodRange, productLabel, purchaseBalance, purchaseTotal, type PayStatus } from '@/data/selectors'
 import type { Purchase } from '@/data/types'
-import { Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, Tabs, Toolbar, type Column } from '@/components/ui'
+import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, Tabs, Toolbar, type Column } from '@/components/ui'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { OperationRow } from '@/components/operations'
 import { PayBadge } from '@/components/StatusBadges'
-import { date, kg, money, money2, moneyShort, number, tons } from '@/lib/format'
+import { date, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
 import { downloadFile, matches, toCSV } from '@/lib/utils'
 import { useListView, viewTabs } from './Ventas'
 
@@ -28,6 +28,9 @@ export function Compras() {
   const [onlyPeriod, setOnlyPeriod] = useState(true)
   const [view, setView] = useListView('agromanager:compras-view')
   const [limit, setLimit] = useState(20)
+  const navigate = useNavigate()
+  const month = params.get('mes') ?? ''
+  const setMonth = (m: string) => { const p = new URLSearchParams(params); if (m) p.set('mes', m); else p.delete('mes'); setParams(p, { replace: true }); if (m) setTimeout(() => document.getElementById('historial')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
 
   useEffect(() => {
     const id = params.get('id')
@@ -40,7 +43,7 @@ export function Compras() {
     return { ...p, total, paid, balance: purchaseBalance(p, idx), status: payStatus(total, paid, p.dueDate, today), supplier: idx.byId.supplier.get(p.supplierId)?.name ?? '—', product: productLabel(idx.byId.product.get(p.productId)) }
   }), [db.purchases, idx, today])
   const inPeriod = all.filter((r) => inRange(r.date, current))
-  const base = onlyPeriod ? inPeriod : all
+  const base = month ? all.filter((r) => r.date.startsWith(month)) : onlyPeriod ? inPeriod : all
   const rows = base.filter((r) =>
     (tab === 'todas' || (tab === 'pendientes' && r.balance > 0) || (tab === 'vencidas' && r.status === 'Vencido') || (tab === 'pagadas' && r.status === 'Pagado')) &&
     (!sup || r.supplierId === sup) && (!prod || r.productId === prod) && matches(q, r.number, r.supplier, r.product, r.notes))
@@ -96,7 +99,7 @@ export function Compras() {
               { label: 'Fletes y gastos', value: moneyShort(freight), sub: totalAmount ? `${Math.round((freight / totalAmount) * 100)}% del total` : '—' },
             ]} />
           </div>
-          <CommercialChart focus="compras" />
+          <CommercialChart focus="compras" onMonth={(m, which) => (which === 'compras' ? setMonth(m) : navigate(`/ventas?mes=${m}`))} />
         </Card>
         <div className="flex flex-col gap-5">
           <Card padded>
@@ -121,7 +124,7 @@ export function Compras() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
+      <div id="historial" className="flex flex-wrap items-end justify-between gap-3 mb-3 scroll-mt-20">
         <div>
           <h2 className="text-[17px] font-semibold text-ink tracking-[-0.01em]">Historial de compras</h2>
           <p className="text-[12.5px] text-muted mt-0.5">{rows.length} compras · {kg(rows.reduce((s, r) => s + r.kg, 0))} · {money(rows.reduce((s, r) => s + r.total, 0))}</p>
@@ -141,16 +144,20 @@ export function Compras() {
         <Toolbar className="bg-subtle/60">
           <FilterSelect label="Proveedor" value={sup} onChange={setSup} options={db.suppliers.map((s) => ({ value: s.id, label: s.name }))} />
           <FilterSelect label="Producto" value={prod} onChange={setProd} options={db.products.map((p) => ({ value: p.id, label: productLabel(p) }))} />
-          <label className="flex items-center gap-2 text-[13px] text-ink-2 cursor-pointer select-none">
-            <input type="checkbox" className="accent-brand-600 size-4" checked={onlyPeriod} onChange={(e) => setOnlyPeriod(e.target.checked)} />
-            Sólo {label.toLowerCase()}
-          </label>
+          {month ? (
+            <Badge tone="brand" className="h-7 gap-2">Mes: {monthLabel(month, true)}<button aria-label="Quitar filtro de mes" onClick={() => setMonth('')} className="cursor-pointer"><X className="size-3.5" /></button></Badge>
+          ) : (
+            <label className="flex items-center gap-2 text-[13px] text-ink-2 cursor-pointer select-none">
+              <input type="checkbox" className="accent-brand-600 size-4" checked={onlyPeriod} onChange={(e) => setOnlyPeriod(e.target.checked)} />
+              Sólo {label.toLowerCase()}
+            </label>
+          )}
         </Toolbar>
         {view === 'tabla' ? (
           <DataTable key={`${tab}${sup}${prod}${q}${onlyPeriod}`} rows={rows} columns={cols} pageSize={15} defaultSort={{ key: 'date', dir: 'desc' }} onRowClick={(r) => open({ kind: 'view-purchase', id: r.id })}
-            empty={<EmptyState icon={<ShoppingCart />} title="No hay compras" description="No se encontraron compras con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'purchase' })}>Nueva compra</Button>} />} />
+            empty={<EmptyState art="receipt" icon={<ShoppingCart />} title="No hay compras" description="No se encontraron compras con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'purchase' })}>Nueva compra</Button>} />} />
         ) : sortedRows.length === 0 ? (
-          <div className="py-14"><EmptyState icon={<ShoppingCart />} title="No hay compras" description="No se encontraron compras con estos filtros. Probá ampliar el período o registrá una nueva." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'purchase' })}>Nueva compra</Button>} /></div>
+          <div className="py-14"><EmptyState art="receipt" icon={<ShoppingCart />} title="No hay compras" description="No se encontraron compras con estos filtros. Probá ampliar el período o registrá una nueva." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'purchase' })}>Nueva compra</Button>} /></div>
         ) : (
           <div className="divide-y divide-line/70">
             {sortedRows.slice(0, limit).map((r) => (

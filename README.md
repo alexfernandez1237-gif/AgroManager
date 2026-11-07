@@ -48,6 +48,39 @@ src/pages/         Pantallas por módulo
 - **Perfiles** de clientes y proveedores (`/clientes/:id`, `/proveedores/:id`) con situación, actividad, antigüedad del saldo e historial.
 - Vistas **Lista / Tabla** en los listados principales; la tabla conserva orden, filtros y paginación.
 
+## Funciones interactivas (boceto adaptable)
+
+| Función | Dónde | Cómo se adapta |
+| --- | --- | --- |
+| Mapa satelital de campos y lotes | Producción → Campos y lotes → *Mapa satelital* | “Ubicar campo…” (clic en el centro del campo) y “Dibujar contorno de…” (clic en cada esquina; mide la superficie). Los contornos de la demo son ficticios. |
+| Fotos por lote | Ficha del lote · Modo campo | Subir o sacar fotos; la más reciente es la portada de la tarjeta. |
+| Comprobantes y remitos | Movimientos, compras y ventas | Foto o PDF adjunto con vista previa. |
+| Logo y fotos de perfil | Configuración general · Usuarios · Cuadrillas | Subir imagen. |
+| Clima y alertas agro | Dashboard · Modo campo | Ubicación en *Configuración general → Ubicación*. Umbrales en `src/lib/weather.ts` (`THRESHOLDS`). Fuente: Open-Meteo. |
+| Precios de referencia de mercado | *Configuración general → Precios de referencia* | Carga manual con fecha y fuente; se compara en Ventas y al vender. Los precios iniciales son **ejemplos**. |
+| Gráficos que filtran | Dashboard, Compras, Ventas | Tocar una barra abre las operaciones de ese mes. |
+| Edición en línea | Estado de ventas y de lotes | Selector directamente en la lista o tarjeta. |
+| Tableros (Kanban) | Ventas y Cuadrillas → vista *Tablero* | Arrastrar tarjetas entre columnas (en celular: “Mover a…”). |
+| Agenda de vencimientos | Gestión → Agenda | Calendario mensual de cobros, pagos y jornales. |
+| Deshacer | Al eliminar registros | Botón “Deshacer” en el aviso durante 8 segundos. |
+| Modo campo | General → Modo campo | Botones grandes para el celular. |
+| Autocompletado | Nueva venta / compra | Propone producto, precio y plazo de la última operación con ese cliente o proveedor. |
+| Atajos de teclado | Toda la app | `N` venta, `C` compra, `I` ingreso, `E` egreso, `T` transferencia, `G` + letra para navegar, `/` buscar, `?` ayuda. Se editan en `src/components/layout/Shortcuts.tsx`. |
+| Modo oscuro | Botón sol/luna en la barra superior | Colores en `src/index.css` (`:root[data-theme='dark']`). |
+| Recorrido guiado | Primera visita o menú del perfil | Pasos editables en `src/components/layout/Tour.tsx` (`TOUR_STEPS`). |
+
+### Adaptarlo a tu empresa
+1. **Empezar con datos propios:** *Configuración general → Empezar en blanco* (conserva cuentas, categorías y productos).
+2. **Empresa:** razón social, CUIT, logo y ubicación en *Configuración general*.
+3. **Campos:** crear los campos y lotes, ubicarlos y dibujarlos en el mapa.
+4. **Catálogos:** categorías, cuentas y usuarios en *Configuración*.
+5. **Colores de cultivos:** `CROP_COLORS` en `src/pages/produccion/Campos.tsx` y `src/components/FieldMap.tsx`.
+
+### Notas técnicas
+- Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.
+- El mapa usa imágenes de **Esri World Imagery** y el clima **Open-Meteo**: requieren conexión a internet. Sin conexión, el mapa muestra sólo los contornos y el clima un aviso.
+- Los datos guardados de versiones anteriores se completan automáticamente (migración en `src/data/migrate.ts`), sin borrar los cambios del usuario.
+
 ## Coherencia de los datos
 
 - **Stock** = cosechas + compras − ventas ± ajustes (se calcula, no se carga a mano). Ejemplo incluido en la demo: compra de 10.000 kg de cebolla blanca → venta de 4.000 kg → stock 6.000 kg.

@@ -5,12 +5,13 @@ import {
   Plus, Table2, Trash2, Wallet,
 } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { ACTIVITIES, PAYMENT_METHODS, type Movement } from '@/data/types'
 import { accountBalance, cashSeries, isInternal, periodRange, upcomingDues, type Due } from '@/data/selectors'
 import {
   Badge, Button, Card, DataTable, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip,
-  Tabs, Toolbar, useConfirm, useToast, type Column, type IconTone,
+  Tabs, Toolbar, useConfirm, type Column, type IconTone,
 } from '@/components/ui'
 import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/components/charts'
 import { date, dateShort, dayLabel, diffDays, money, moneyShort } from '@/lib/format'
@@ -26,9 +27,9 @@ export function movementVisual(m: Movement): { tone: IconTone; icon: React.React
 function RowMenu({ m }: { m: Movement }) {
   const [open, setOpen] = useState(false)
   const { open: openO } = useUI()
-  const { remove } = useStore()
   const confirm = useConfirm()
-  const toast = useToast()
+  const undoRemove = useUndoableRemove()
+
   return (
     <div onClick={(e) => e.stopPropagation()}>
       <Popover
@@ -41,8 +42,7 @@ function RowMenu({ m }: { m: Movement }) {
         <MenuItem danger icon={<Trash2 />} onClick={async () => {
           setOpen(false)
           if (await confirm({ title: m.transferId ? 'Eliminar transferencia' : 'Eliminar movimiento', description: <>Se eliminará <b>{m.number}</b> · {m.description} por <b>{money(m.amount)}</b>.{m.transferId && ' También se elimina el movimiento de la otra cuenta.'}</>, danger: true, confirmLabel: 'Eliminar' })) {
-            remove('movements', m.id)
-            toast({ tone: 'success', title: 'Movimiento eliminado' })
+            undoRemove('movements', m.id, 'Movimiento eliminado')
           }
         }}>Eliminar</MenuItem>
       </Popover>
@@ -56,7 +56,7 @@ function DueRow({ d, today }: { d: Due; today: string }) {
   const isIn = d.kind === 'cobro'
   return (
     <div className={cn('group flex items-center gap-3 rounded-xl border border-dashed px-3 py-2.5 transition-colors', d.overdue ? 'border-negative/30 bg-negative-soft/30' : 'border-line-strong/70 hover:bg-subtle')}>
-      <div className={cn('w-12 shrink-0 rounded-lg text-center py-1', d.overdue ? 'bg-negative-soft text-negative' : 'bg-black/[0.04] text-ink-2')}>
+      <div className={cn('w-12 shrink-0 rounded-lg text-center py-1', d.overdue ? 'bg-negative-soft text-negative' : 'bg-ink/[0.04] text-ink-2')}>
         <div className="text-[15px] font-semibold leading-none tabular">{Number(d.dueDate.slice(8))}</div>
         <div className="text-[10px] uppercase mt-0.5">{dateShort(d.dueDate).split(' ')[1]}</div>
       </div>
@@ -328,7 +328,7 @@ export function Finanzas() {
         {type === 'pendientes' ? (
           <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-2">
             {dues.filter((d) => matches(q, d.party, d.number)).map((d) => <DueRow key={d.id} d={d} today={today} />)}
-            {!dues.length && <div className="col-span-full py-12"><EmptyState icon={<CalendarClock />} title="No hay pendientes" description="Todas las operaciones están saldadas." /></div>}
+            {!dues.length && <div className="col-span-full py-12"><EmptyState art="calendar" icon={<CalendarClock />} title="No hay pendientes" description="Todas las operaciones están saldadas." /></div>}
           </div>
         ) : view === 'tabla' ? (
           <DataTable
@@ -338,10 +338,10 @@ export function Finanzas() {
             pageSize={15}
             defaultSort={{ key: 'date', dir: 'desc' }}
             onRowClick={(m) => open({ kind: 'view-movement', id: m.id })}
-            empty={<EmptyState icon={<Wallet />} title="No hay movimientos" description="Probá cambiar los filtros o el rango de fechas." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'movement' })}>Nuevo movimiento</Button>} />}
+            empty={<EmptyState art="receipt" icon={<Wallet />} title="No hay movimientos" description="Probá cambiar los filtros o el rango de fechas." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'movement' })}>Nuevo movimiento</Button>} />}
           />
         ) : rows.length === 0 ? (
-          <div className="py-14"><EmptyState icon={<Wallet />} title="No hay movimientos" description="Probá cambiar los filtros o el rango de fechas, o registrá uno nuevo." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'movement' })}>Nuevo movimiento</Button>} /></div>
+          <div className="py-14"><EmptyState art="receipt" icon={<Wallet />} title="No hay movimientos" description="Probá cambiar los filtros o el rango de fechas, o registrá uno nuevo." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'movement' })}>Nuevo movimiento</Button>} /></div>
         ) : (
           <div className="px-2 sm:px-4 py-3">
             {groups.map((g) => (
@@ -353,7 +353,7 @@ export function Finanzas() {
                 {g.items.map((m) => {
                   const v = movementVisual(m)
                   return (
-                    <div key={m.id} onClick={() => open({ kind: 'view-movement', id: m.id })} className="group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-black/[0.03] cursor-pointer">
+                    <div key={m.id} onClick={() => open({ kind: 'view-movement', id: m.id })} className="group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-ink/[0.03] cursor-pointer">
                       <IconBox tone={v.tone}>{v.icon}</IconBox>
                       <div className="flex-1 min-w-0">
                         <div className="text-[13.5px] text-ink font-medium truncate flex items-center gap-1.5">
