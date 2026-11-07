@@ -1,0 +1,144 @@
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { ChevronDown, Search, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+const control =
+  'w-full h-9 rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink placeholder:text-faint shadow-xs ' +
+  'transition-[border-color,box-shadow] duration-150 hover:border-line-strong ' +
+  'focus:outline-none focus:border-brand-400 focus:ring-[3px] focus:ring-brand-500/15 disabled:bg-subtle disabled:text-muted'
+
+export function Field({ label, hint, error, required, children, className, htmlFor }: {
+  label?: string; hint?: ReactNode; error?: string; required?: boolean; children: ReactNode; className?: string; htmlFor?: string
+}) {
+  return (
+    <div className={cn('flex flex-col gap-1.5 min-w-0', className)}>
+      {label && (
+        <label htmlFor={htmlFor} className="text-[12.5px] font-medium text-ink-2">
+          {label}
+          {required && <span className="text-negative ml-0.5">*</span>}
+        </label>
+      )}
+      {children}
+      {error ? <p className="text-[12px] text-negative">{error}</p> : hint ? <p className="text-[12px] text-muted">{hint}</p> : null}
+    </div>
+  )
+}
+
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; prefix?: string; suffix?: string }>(
+  function Input({ className, invalid, prefix, suffix, ...rest }, ref) {
+    if (prefix || suffix) {
+      return (
+        <div className="relative">
+          {prefix && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-muted pointer-events-none">{prefix}</span>}
+          <input ref={ref} className={cn(control, prefix && 'pl-7', suffix && 'pr-10', invalid && 'border-negative/60 focus:border-negative focus:ring-negative/15', className)} {...rest} />
+          {suffix && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] text-muted pointer-events-none">{suffix}</span>}
+        </div>
+      )
+    }
+    return <input ref={ref} className={cn(control, invalid && 'border-negative/60 focus:border-negative focus:ring-negative/15', className)} {...rest} />
+  },
+)
+
+/** Input numérico: guarda number, muestra texto libre. */
+export function NumberInput({ value, onChange, invalid, prefix, suffix, placeholder, step = 'any', id, disabled, min = 0 }: {
+  value: number | ''; onChange: (v: number | '') => void; invalid?: boolean; prefix?: string; suffix?: string; placeholder?: string; step?: string; id?: string; disabled?: boolean; min?: number
+}) {
+  return (
+    <Input
+      id={id}
+      type="number"
+      inputMode="decimal"
+      step={step}
+      min={min}
+      prefix={prefix}
+      suffix={suffix}
+      invalid={invalid}
+      disabled={disabled}
+      placeholder={placeholder ?? '0'}
+      className="tabular text-right pr-3 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+      value={value}
+      onWheel={(e) => (e.target as HTMLInputElement).blur()}
+      onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
+    />
+  )
+}
+
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean; placeholder?: string }>(
+  function Select({ className, invalid, children, placeholder, ...rest }, ref) {
+    return (
+      <div className="relative">
+        <select ref={ref} className={cn(control, 'appearance-none pr-8 cursor-pointer', invalid && 'border-negative/60', !rest.value && placeholder && 'text-faint', className)} {...rest}>
+          {placeholder !== undefined && <option value="">{placeholder}</option>}
+          {children}
+        </select>
+        <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-faint pointer-events-none" />
+      </div>
+    )
+  },
+)
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...rest }, ref) {
+  return <textarea ref={ref} className={cn(control, 'h-auto min-h-[72px] py-2 resize-y', className)} {...rest} />
+})
+
+export function SearchInput({ value, onChange, placeholder = 'Buscar…', className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+  const id = useId()
+  return (
+    <div className={cn('relative', className)}>
+      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-faint pointer-events-none" />
+      <input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={cn(control, 'pl-8 pr-8')} />
+      {value && (
+        <button type="button" aria-label="Limpiar búsqueda" onClick={() => onChange('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-faint hover:text-ink cursor-pointer">
+          <X className="size-3.5" />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Select compacto para barras de filtros. */
+export function FilterSelect({ value, onChange, label, options, className }: {
+  value: string; onChange: (v: string) => void; label: string; options: { value: string; label: string }[]; className?: string
+}) {
+  const active = value !== ''
+  return (
+    <div className={cn('relative', className)}>
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(
+          'h-9 appearance-none rounded-lg border pl-3 pr-8 text-[13px] cursor-pointer shadow-xs transition-colors max-w-[220px] truncate',
+          'focus:outline-none focus:ring-[3px] focus:ring-brand-500/15',
+          active ? 'border-brand-300 bg-brand-50 text-brand-800 font-medium' : 'border-line bg-surface text-ink-2 hover:border-line-strong',
+        )}
+      >
+        <option value="">{label}: todos</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+      <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 size-3.5 text-faint pointer-events-none" />
+    </div>
+  )
+}
+
+export function Checkbox({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description?: string }) {
+  return (
+    <label className="flex items-start gap-3 cursor-pointer select-none">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={cn('mt-0.5 relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer', checked ? 'bg-brand-600' : 'bg-line-strong')}
+      >
+        <span className={cn('absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform', checked && 'translate-x-4')} />
+      </button>
+      <span>
+        <span className="block text-[13.5px] font-medium text-ink">{label}</span>
+        {description && <span className="block text-[12.5px] text-muted">{description}</span>}
+      </span>
+    </label>
+  )
+}

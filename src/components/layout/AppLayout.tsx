@@ -1,0 +1,24 @@
+import { Outlet, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Sidebar } from './Sidebar'
+import { Topbar } from './Topbar'
+import { GlobalSearch } from './GlobalSearch'
+import { OverlayHost } from './OverlayHost'
+
+export function AppLayout() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return (
+    <div className="flex min-h-dvh">
+      <Sidebar />
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Topbar />
+        <main key={pathname} className="flex-1 px-4 sm:px-6 lg:px-8 py-6 lg:py-7 w-full max-w-[1440px] mx-auto animate-fade-in">
+          <Outlet />
+        </main>
+      </div>
+      <GlobalSearch />
+      <OverlayHost />
+    </div>
+  )
+}

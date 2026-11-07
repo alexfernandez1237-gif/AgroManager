@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-canvas: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-subtle: #fafaf9;
+  --color-line: #e8e8e4;
+  --color-line-strong: #d9d9d3;
+
+  --color-ink: #17181a;
+  --color-ink-2: #3f4145;
+  --color-muted: #6b6e73;
+  --color-faint: #9a9da2;
+
+  --color-brand-50: #eef6f1;
+  --color-brand-100: #d7ebdf;
+  --color-brand-200: #b0d6c0;
+  --color-brand-300: #7fbb98;
+  --color-brand-400: #4b9a6e;
+  --color-brand-500: #2a7d52;
+  --color-brand-600: #1f6b47;
+  --color-brand-700: #19573a;
+  --color-brand-800: #15452f;
+  --color-brand-900: #0f3322;
+
+  --color-positive: #1f8a5b;
+  --color-positive-soft: #e9f5ee;
+  --color-negative: #c8423b;
+  --color-negative-soft: #fbeceb;
+  --color-warning: #b86e14;
+  --color-warning-soft: #fdf3e5;
+  --color-info: #2a6fc2;
+  --color-info-soft: #ebf2fb;
+
+  /* Series de gráficos (paleta validada para daltonismo) */
+  --color-s1: #1f8a5b;
+  --color-s2: #2a78d6;
+  --color-s3: #eb6834;
+  --color-s4: #6250d6;
+  --color-s5: #eda100;
+  --color-s6: #e87ba4;
+
+  --shadow-xs: 0 1px 2px rgb(16 24 20 / 0.04);
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 1px 1px rgb(16 24 20 / 0.02);
+  --shadow-pop: 0 10px 30px -10px rgb(16 24 20 / 0.18), 0 2px 6px rgb(16 24 20 / 0.06);
+  --shadow-modal: 0 24px 60px -12px rgb(16 24 20 / 0.28);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-slide-left: slide-left 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(0.98) } to { opacity: 1; transform: none } }
+  @keyframes slide-in { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+  @keyframes slide-left { from { transform: translateX(-100%) } to { transform: none } }
+  @keyframes slide-up { from { transform: translateY(10px); opacity: 0 } to { transform: none; opacity: 1 } }
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'tnum' 0;
+    font-size: 14px;
+  }
+  ::selection { background: var(--color-brand-100); }
+  *:focus-visible { outline: 2px solid var(--color-brand-400); outline-offset: 2px; }
+  input, select, textarea, button { font: inherit; }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* Recharts: ejes y grilla recesivos */
+.recharts-cartesian-axis-tick-value { fill: var(--color-faint); font-size: 11px; }
+.recharts-cartesian-grid line { stroke: #efefeb; }
+.recharts-surface:focus, .recharts-wrapper:focus, .recharts-sector:focus { outline: none; }
+
+@media print {
+  aside, header, .no-print { display: none !important; }
+  main { padding: 0 !important; }
+  body { background: white; }
+}

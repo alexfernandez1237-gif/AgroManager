@@ -1,0 +1,144 @@
+import type { ReactNode } from 'react'
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { pct } from '@/lib/format'
+
+export function Card({ children, className, padded = false }: { children: ReactNode; className?: string; padded?: boolean }) {
+  return <div className={cn('bg-surface border border-line rounded-xl shadow-card min-w-0', padded && 'p-5', className)}>{children}</div>
+}
+
+export function CardHeader({ title, subtitle, actions, className }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string }) {
+  return (
+    <div className={cn('flex items-start justify-between gap-3 px-5 pt-4 pb-3', className)}>
+      <div className="min-w-0">
+        <h3 className="text-[14px] font-semibold text-ink leading-tight">{title}</h3>
+        {subtitle && <p className="text-[12.5px] text-muted mt-1">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+    </div>
+  )
+}
+
+export type Tone = 'neutral' | 'positive' | 'negative' | 'warning' | 'info' | 'brand'
+const tones: Record<Tone, string> = {
+  neutral: 'bg-black/[0.045] text-ink-2',
+  positive: 'bg-positive-soft text-positive',
+  negative: 'bg-negative-soft text-negative',
+  warning: 'bg-warning-soft text-warning',
+  info: 'bg-info-soft text-info',
+  brand: 'bg-brand-50 text-brand-700',
+}
+export function Badge({ tone = 'neutral', children, dot, className }: { tone?: Tone; children: ReactNode; dot?: boolean; className?: string }) {
+  return (
+    <span className={cn('inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium whitespace-nowrap', tones[tone], className)}>
+      {dot && <span className="size-1.5 rounded-full bg-current" />}
+      {children}
+    </span>
+  )
+}
+
+export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+      <div className="min-w-0">
+        <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-ink">{title}</h1>
+        {description && <p className="text-[13.5px] text-muted mt-1 max-w-2xl">{description}</p>}
+      </div>
+      {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+    </div>
+  )
+}
+
+export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[]; className?: string }) {
+  return (
+    <div role="tablist" className={cn('inline-flex items-center gap-0.5 rounded-lg bg-black/[0.045] p-0.5 max-w-full overflow-x-auto no-scrollbar', className)}>
+      {items.map((it) => (
+        <button
+          key={it.value}
+          role="tab"
+          type="button"
+          aria-selected={value === it.value}
+          onClick={() => onChange(it.value)}
+          className={cn(
+            'h-7.5 px-3 rounded-md text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5',
+            value === it.value ? 'bg-surface text-ink shadow-xs' : 'text-muted hover:text-ink',
+          )}
+        >
+          {it.label}
+          {it.count !== undefined && <span className={cn('text-[11px] tabular rounded px-1', value === it.value ? 'bg-black/[0.05] text-ink-2' : 'text-faint')}>{it.count}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function Delta({ value, inverse = false, className }: { value: number | null; inverse?: boolean; className?: string }) {
+  if (value === null || !isFinite(value)) return <span className={cn('text-[12px] text-faint', className)}>sin comparación</span>
+  const flat = Math.abs(value) < 0.5
+  const good = inverse ? value < 0 : value > 0
+  const Icon = flat ? Minus : value > 0 ? ArrowUpRight : ArrowDownRight
+  return (
+    <span className={cn('inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium tabular', flat ? 'bg-black/[0.045] text-muted' : good ? 'bg-positive-soft text-positive' : 'bg-negative-soft text-negative', className)}>
+      <Icon className="size-3.5" />
+      {flat ? '0%' : pct(Math.abs(value) >= 1000 ? Math.round(value) : value, Math.abs(value) >= 100 ? 0 : 1).replace('+', '')}
+    </span>
+  )
+}
+
+/** Indicador simple para encabezados de módulos. */
+export function Metric({ label, value, sub, tone, icon }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'positive' | 'negative' | 'warning'; icon?: ReactNode }) {
+  return (
+    <div className="bg-surface border border-line rounded-xl shadow-card px-4 py-3.5 min-w-0">
+      <div className="flex items-center gap-2 text-[12.5px] text-muted">
+        {icon && <span className="[&>svg]:size-3.5 text-faint">{icon}</span>}
+        <span className="truncate">{label}</span>
+      </div>
+      <div className={cn('mt-1.5 text-[20px] font-semibold tracking-[-0.01em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
+      {sub && <div className="text-[12px] text-muted mt-0.5 truncate">{sub}</div>}
+    </div>
+  )
+}
+
+export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: string; description?: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center text-center px-6">
+      {icon && <div className="size-11 rounded-xl bg-black/[0.04] text-muted grid place-items-center mb-3 [&>svg]:size-5">{icon}</div>}
+      <div className="text-[14px] font-medium text-ink">{title}</div>
+      {description && <p className="text-[13px] text-muted mt-1 max-w-sm">{description}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  )
+}
+
+export function Toolbar({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('flex flex-wrap items-center gap-2 px-4 py-3 border-b border-line', className)}>{children}</div>
+}
+
+export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-2.5 border-b border-line/70 last:border-0">
+      <dt className="text-[13px] text-muted shrink-0">{label}</dt>
+      <dd className="text-[13.5px] text-ink text-right min-w-0 break-words">{children}</dd>
+    </div>
+  )
+}
+
+export function Progress({ value, tone = 'brand', className }: { value: number; tone?: 'brand' | 'warning' | 'negative'; className?: string }) {
+  const color = tone === 'brand' ? 'bg-brand-500' : tone === 'warning' ? 'bg-warning' : 'bg-negative'
+  return (
+    <div className={cn('h-1.5 rounded-full bg-black/[0.06] overflow-hidden', className)}>
+      <div className={cn('h-full rounded-full transition-[width] duration-500', color)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    </div>
+  )
+}
+
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  const initials = name.replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+  let h = 0
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360
+  return (
+    <span className={cn('inline-grid place-items-center size-8 rounded-lg text-[12px] font-semibold shrink-0', className)} style={{ background: `hsl(${h} 30% 93%)`, color: `hsl(${h} 35% 32%)` }}>
+      {initials}
+    </span>
+  )
+}

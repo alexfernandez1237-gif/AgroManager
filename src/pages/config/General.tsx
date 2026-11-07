@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react'
+import { Building2, Database, Download, FlaskConical, RotateCcw, Server, Trash2, Upload } from 'lucide-react'
+import { useStore } from '@/data/store'
+import { Badge, Button, Card, CardHeader, Checkbox, Field, Input, NumberInput, Select, useConfirm, useToast } from '@/components/ui'
+import { useForm, num } from '@/lib/useForm'
+import { downloadFile } from '@/lib/utils'
+import type { DB } from '@/data/types'
+import { DB_VERSION } from '@/data/seed'
+
+const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+
+export function General() {
+  const { db, updateSettings, resetDemo, clearAll, transact, today } = useStore()
+  const confirm = useConfirm()
+  const toast = useToast()
+  const s = db.settings
+  const f = useForm({ companyName: s.companyName, cuit: s.cuit, address: s.address, fiscalYearStartMonth: s.fiscalYearStartMonth, overdueDays: s.overdueDays as number | '', lowStockAlerts: s.lowStockAlerts })
+  const v = f.values
+  const [api, setApi] = useState<{ ok: boolean; tables?: number } | null>(null)
+  useEffect(() => {
+    fetch('/api/meta').then((r) => r.json()).then((j) => setApi({ ok: true, tables: Object.keys(j.database?.tables ?? {}).length })).catch(() => setApi({ ok: false }))
+  }, [])
+  const size = new Blob([JSON.stringify(db)]).size
+
+  const save = () => {
+    if (!f.validate({ companyName: (x) => (!String(x).trim() ? 'Ingresá la razón social' : undefined), cuit: (x) => (x && !/^\d{2}-?\d{8}-?\d$/.test(String(x)) ? 'CUIT inválido' : undefined) })) return
+    updateSettings({ ...v, overdueDays: num(v.overdueDays) })
+    toast({ tone: 'success', title: 'Configuración guardada' })
+  }
+  const restore = (file: File) => {
+    file.text().then((t) => {
+      try {
+        const data = JSON.parse(t) as DB
+        if (data.version !== DB_VERSION || !Array.isArray(data.movements)) throw new Error()
+        transact((d) => Object.assign(d, data))
+        toast({ tone: 'success', title: 'Copia restaurada', description: `${data.movements.length} movimientos importados.` })
+      } catch {
+        toast({ tone: 'error', title: 'Archivo inválido', description: 'No es una copia de seguridad de AgroManager compatible.' })
+      }
+    })
+  }
+
+  return (
+    <div className="max-w-4xl">
+      <div className="mb-6">
+        <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-ink">Configuración general</h1>
+        <p className="text-[13.5px] text-muted mt-1">Datos de la empresa, preferencias y administración de los datos de la preview.</p>
+      </div>
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardHeader title={<span className="flex items-center gap-2"><Building2 className="size-4 text-muted" />Empresa</span>} />
+          <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Razón social" required error={f.errors.companyName}><Input value={v.companyName} onChange={(e) => f.set('companyName', e.target.value)} invalid={!!f.errors.companyName} /></Field>
+            <Field label="CUIT" error={f.errors.cuit}><Input value={v.cuit} onChange={(e) => f.set('cuit', e.target.value)} invalid={!!f.errors.cuit} /></Field>
+            <Field label="Domicilio" className="sm:col-span-2"><Input value={v.address} onChange={(e) => f.set('address', e.target.value)} /></Field>
+            <Field label="Inicio del ejercicio"><Select value={v.fiscalYearStartMonth} onChange={(e) => f.set('fiscalYearStartMonth', Number(e.target.value))}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</Select></Field>
+            <Field label="Moneda"><Input value="Peso argentino (ARS)" disabled /></Field>
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title="Preferencias y alertas" />
+          <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+            <Checkbox checked={v.lowStockAlerts} onChange={(x) => f.set('lowStockAlerts', x)} label="Alertas de stock bajo" description="Avisar cuando un producto baja del mínimo." />
+            <Field label="Plazo de cobro por defecto" hint="Días para el vencimiento de ventas a cuenta corriente."><NumberInput value={v.overdueDays} onChange={(x) => f.set('overdueDays', x)} suffix="días" /></Field>
+          </div>
+          <div className="px-5 py-3 border-t border-line bg-subtle flex justify-end rounded-b-xl"><Button variant="primary" onClick={save}>Guardar cambios</Button></div>
+        </Card>
+        <Card>
+          <CardHeader title={<span className="flex items-center gap-2"><Database className="size-4 text-muted" />Datos de la preview</span>} subtitle="Los datos se guardan en el almacenamiento local de este navegador. No es una base de datos de producción." />
+          <div className="px-5 pb-5 flex flex-col gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
+              <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Modo</div><div className="font-medium flex items-center gap-1.5 mt-0.5"><FlaskConical className="size-3.5 text-warning" />Demostración</div></div>
+              <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Registros guardados</div><div className="font-medium mt-0.5 tabular">{(db.movements.length + db.sales.length + db.purchases.length).toLocaleString('es-AR')} · {(size / 1024).toFixed(0)} KB</div></div>
+              <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px] flex items-center gap-1"><Server className="size-3" />Servidor (Express + SQLite)</div><div className="mt-0.5">{api === null ? 'Verificando…' : api.ok ? <Badge tone="positive" dot>Conectado · {api.tables} tablas</Badge> : <Badge tone="neutral" dot>No disponible</Badge>}</div></div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button icon={<Download className="size-4" />} onClick={() => { downloadFile(`agromanager_backup_${today}.json`, JSON.stringify(db, null, 2), 'application/json'); toast({ tone: 'success', title: 'Copia descargada' }) }}>Descargar copia (JSON)</Button>
+              <label className="inline-flex"><input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} /><span className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-line bg-surface text-[13.5px] font-medium text-ink-2 hover:bg-subtle shadow-xs cursor-pointer"><Upload className="size-4" />Restaurar copia</span></label>
+              <Button icon={<RotateCcw className="size-4" />} onClick={async () => { if (await confirm({ title: 'Restablecer datos de demostración', description: 'Se reemplazarán todos los datos actuales por el conjunto de demostración original. Los cambios que hiciste se perderán.', confirmLabel: 'Restablecer', danger: true })) { resetDemo(); toast({ tone: 'success', title: 'Datos de demostración restablecidos' }) } }}>Restablecer demo</Button>
+              <Button variant="ghost" className="text-negative" icon={<Trash2 className="size-4" />} onClick={async () => { if (await confirm({ title: 'Vaciar datos', description: 'Se eliminarán clientes, proveedores, operaciones, movimientos y lotes. Se conservan la configuración, cuentas, categorías y productos. Podés restablecer la demo después.', confirmLabel: 'Vaciar todo', danger: true })) { clearAll(); toast({ tone: 'success', title: 'Datos eliminados' }) } }}>Empezar en blanco</Button>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  )
+}

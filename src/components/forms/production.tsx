@@ -1,0 +1,227 @@
+import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange, Hammer } from 'lucide-react'
+import { useStore } from '@/data/store'
+import { LOT_STATUSES, type Campaign, type CampaignStatus, type LotStatus } from '@/data/types'
+import { crewJobTotal, productLabel } from '@/data/selectors'
+import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
+import { useForm, num, positive, required } from '@/lib/useForm'
+import { kg, money } from '@/lib/format'
+import { uid } from '@/lib/utils'
+import { SummaryBox } from './shared'
+
+const footer = (onClose: () => void, save: () => void, label: string) => (
+  <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
+)
+
+export function FieldForm({ id, onClose }: { id?: string; onClose: () => void }) {
+  const { db, insert, update } = useStore()
+  const toast = useToast()
+  const ex = db.fields.find((f) => f.id === id)
+  const f = useForm({ name: ex?.name ?? '', location: ex?.location ?? '', hectares: (ex?.hectares ?? '') as number | '', tenure: ex?.tenure ?? 'Propio', notes: ex?.notes ?? '' })
+  const v = f.values
+  const save = () => {
+    if (!f.validate({ name: required('El nombre'), hectares: positive('La superficie') })) return
+    const data = { name: v.name.trim(), location: v.location.trim(), hectares: num(v.hectares), tenure: v.tenure as 'Propio' | 'Arrendado', notes: v.notes }
+    if (ex) update('fields', ex.id, data)
+    else insert('fields', { ...data, id: uid('f-') })
+    toast({ tone: 'success', title: ex ? 'Campo actualizado' : 'Campo creado', description: data.name })
+    onClose()
+  }
+  return (
+    <Modal open onClose={onClose} icon={<MapIcon className="size-4.5" />} title={ex ? 'Editar campo' : 'Nuevo campo'} footer={footer(onClose, save, ex ? 'Guardar' : 'Crear campo')}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Nombre" required error={f.errors.name}><Input value={v.name} onChange={(e) => f.set('name', e.target.value)} invalid={!!f.errors.name} autoFocus /></Field>
+        <Field label="Ubicación"><Input value={v.location} onChange={(e) => f.set('location', e.target.value)} placeholder="Localidad, partido" /></Field>
+        <Field label="Superficie total" required error={f.errors.hectares}><NumberInput value={v.hectares} onChange={(x) => f.set('hectares', x)} suffix="ha" invalid={!!f.errors.hectares} /></Field>
+        <Field label="Tenencia"><Select value={v.tenure} onChange={(e) => f.set('tenure', e.target.value as 'Propio' | 'Arrendado')}><option>Propio</option><option>Arrendado</option></Select></Field>
+        <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} /></Field>
+      </div>
+    </Modal>
+  )
+}
+
+export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fieldId?: string; campaignId?: string; onClose: () => void }) {
+  const { db, insert, update } = useStore()
+  const toast = useToast()
+  const ex = db.lots.find((l) => l.id === id)
+  const active = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns[0]
+  const f = useForm({
+    name: ex?.name ?? '', fieldId: ex?.fieldId ?? fieldId ?? db.fields[0]?.id ?? '', campaignId: ex?.campaignId ?? campaignId ?? active?.id ?? '',
+    hectares: (ex?.hectares ?? '') as number | '', productId: ex?.productId ?? 'p-val', sowingDate: ex?.sowingDate ?? '', status: (ex?.status ?? 'En preparación') as LotStatus,
+    expectedYieldKgHa: (ex?.expectedYieldKgHa ?? 45000) as number | '', irrigation: ex?.irrigation ?? 'Gravitacional',
+  })
+  const v = f.values
+  const field = db.fields.find((x) => x.id === v.fieldId)
+  const used = db.lots.filter((l) => l.fieldId === v.fieldId && l.campaignId === v.campaignId && l.id !== ex?.id).reduce((s, l) => s + l.hectares, 0)
+  const free = (field?.hectares ?? 0) - used
+  const save = () => {
+    const ok = f.validate({
+      name: required('El nombre'), fieldId: required('El campo'), campaignId: required('La campaña'),
+      hectares: (x) => positive('La superficie')(x) || (num(x) > free ? `Supera la superficie libre del campo (${free} ha)` : undefined),
+    })
+    if (!ok) return
+    const data = { ...v, name: v.name.trim(), hectares: num(v.hectares), expectedYieldKgHa: num(v.expectedYieldKgHa) }
+    if (ex) update('lots', ex.id, data)
+    else insert('lots', { ...data, id: uid('lt-') })
+    toast({ tone: 'success', title: ex ? 'Lote actualizado' : 'Lote creado', description: `${field?.name} · ${data.name}` })
+    onClose()
+  }
+  return (
+    <Modal open onClose={onClose} icon={<Sprout className="size-4.5" />} title={ex ? `Editar ${ex.name}` : 'Nuevo lote'} footer={footer(onClose, save, ex ? 'Guardar' : 'Crear lote')}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Campo" required><Select value={v.fieldId} onChange={(e) => f.set('fieldId', e.target.value)}>{db.fields.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.hectares} ha)</option>)}</Select></Field>
+        <Field label="Campaña" required><Select value={v.campaignId} onChange={(e) => f.set('campaignId', e.target.value)}>{db.campaigns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
+        <Field label="Nombre del lote" required error={f.errors.name}><Input value={v.name} onChange={(e) => f.set('name', e.target.value)} placeholder="Ej.: Lote 3" invalid={!!f.errors.name} /></Field>
+        <Field label="Superficie" required error={f.errors.hectares} hint={`Libre en el campo: ${free} ha`}><NumberInput value={v.hectares} onChange={(x) => f.set('hectares', x)} suffix="ha" invalid={!!f.errors.hectares} /></Field>
+        <Field label="Cultivo"><Select value={v.productId} onChange={(e) => f.set('productId', e.target.value)}>{db.products.filter((p) => p.own).map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
+        <Field label="Rinde esperado"><NumberInput value={v.expectedYieldKgHa} onChange={(x) => f.set('expectedYieldKgHa', x)} suffix="kg/ha" /></Field>
+        <Field label="Fecha de siembra"><Input type="date" value={v.sowingDate} onChange={(e) => f.set('sowingDate', e.target.value)} /></Field>
+        <Field label="Estado"><Select value={v.status} onChange={(e) => f.set('status', e.target.value as LotStatus)}>{LOT_STATUSES.map((s) => <option key={s}>{s}</option>)}</Select></Field>
+        <Field label="Riego" className="sm:col-span-2"><Select value={v.irrigation} onChange={(e) => f.set('irrigation', e.target.value)}><option>Gravitacional</option><option>Pivote</option><option>Goteo</option><option>Secano</option></Select></Field>
+      </div>
+    </Modal>
+  )
+}
+
+export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () => void }) {
+  const { db, idx, transact, today } = useStore()
+  const toast = useToast()
+  const lots = db.lots.filter((l) => l.status !== 'En preparación' && l.status !== 'En descanso')
+  const f = useForm({ lotId: lotId ?? lots[0]?.id ?? '', date: today, kg: '' as number | '', locationId: 'l-emp', notes: '', markHarvested: false })
+  const v = f.values
+  const lot = db.lots.find((l) => l.id === v.lotId)
+  const prev = db.harvests.filter((h) => h.lotId === v.lotId).reduce((s, h) => s + h.kg, 0)
+  const save = () => {
+    if (!f.validate({ lotId: required('El lote'), kg: positive('La cantidad') }) || !lot) return
+    transact((d) => {
+      d.harvests.push({ id: uid('h-'), date: v.date, lotId: lot.id, productId: lot.productId, locationId: v.locationId, kg: num(v.kg), notes: v.notes })
+      const l = d.lots.find((x) => x.id === lot.id)!
+      l.status = v.markHarvested ? 'Cosechado' : 'En cosecha'
+    })
+    toast({ tone: 'success', title: 'Cosecha registrada', description: `${kg(num(v.kg))} ingresaron a ${idx.byId.location.get(v.locationId)?.name}` })
+    onClose()
+  }
+  return (
+    <Modal open onClose={onClose} icon={<Tractor className="size-4.5" />} title="Registrar cosecha" description="Los kilos cosechados ingresan al stock como producción propia." footer={footer(onClose, save, 'Registrar cosecha')}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Lote" required className="sm:col-span-2" error={f.errors.lotId}>
+          <Select value={v.lotId} onChange={(e) => f.set('lotId', e.target.value)} placeholder="Seleccioná un lote">
+            {lots.map((l) => <option key={l.id} value={l.id}>{idx.byId.field.get(l.fieldId)?.name} · {l.name} — {productLabel(idx.byId.product.get(l.productId))} ({idx.byId.campaign.get(l.campaignId)?.name})</option>)}
+          </Select>
+        </Field>
+        <Field label="Cantidad cosechada" required error={f.errors.kg}><NumberInput value={v.kg} onChange={(x) => f.set('kg', x)} suffix="kg" invalid={!!f.errors.kg} /></Field>
+        <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} /></Field>
+        <Field label="Depósito de destino" className="sm:col-span-2"><Select value={v.locationId} onChange={(e) => f.set('locationId', e.target.value)}>{db.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
+        {lot && (
+          <div className="sm:col-span-2">
+            <SummaryBox rows={[
+              { label: 'Cosechado anteriormente', value: kg(prev) },
+              { label: 'Total con esta entrega', value: kg(prev + num(v.kg)), strong: true },
+              { label: 'Rinde resultante', value: `${kg((prev + num(v.kg)) / lot.hectares)}/ha`, tone: (prev + num(v.kg)) / lot.hectares >= lot.expectedYieldKgHa ? 'positive' : undefined },
+              { label: 'Rinde esperado', value: `${kg(lot.expectedYieldKgHa)}/ha`, tone: 'muted' },
+            ]} />
+          </div>
+        )}
+        <div className="sm:col-span-2"><Checkbox checked={v.markHarvested} onChange={(x) => f.set('markHarvested', x)} label="Cosecha finalizada" description="Marca el lote como cosechado." /></div>
+      </div>
+    </Modal>
+  )
+}
+
+export function CampaignForm({ id, onClose }: { id?: string; onClose: () => void }) {
+  const { db, insert, update, today } = useStore()
+  const toast = useToast()
+  const ex = db.campaigns.find((c) => c.id === id)
+  const f = useForm({ name: ex?.name ?? '', startDate: ex?.startDate ?? today, endDate: ex?.endDate ?? '', status: (ex?.status ?? 'Planificada') as CampaignStatus })
+  const v = f.values
+  const save = () => {
+    if (!f.validate({ name: required('El nombre'), startDate: required('La fecha de inicio'), endDate: (x) => (x && String(x) < v.startDate ? 'Debe ser posterior al inicio' : undefined) })) return
+    if (ex) update('campaigns', ex.id, v)
+    else insert('campaigns', { ...v, id: uid('cp-') } as Campaign)
+    toast({ tone: 'success', title: ex ? 'Campaña actualizada' : 'Campaña creada', description: v.name })
+    onClose()
+  }
+  return (
+    <Modal open onClose={onClose} size="sm" icon={<CalendarRange className="size-4.5" />} title={ex ? 'Editar campaña' : 'Nueva campaña'} footer={footer(onClose, save, ex ? 'Guardar' : 'Crear campaña')}>
+      <div className="grid grid-cols-1 gap-4">
+        <Field label="Nombre" required error={f.errors.name}><Input value={v.name} onChange={(e) => f.set('name', e.target.value)} placeholder="Ej.: Campaña 2027/28" invalid={!!f.errors.name} /></Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Inicio" required><Input type="date" value={v.startDate} onChange={(e) => f.set('startDate', e.target.value)} /></Field>
+          <Field label="Fin estimado" error={f.errors.endDate}><Input type="date" value={v.endDate} onChange={(e) => f.set('endDate', e.target.value)} /></Field>
+        </div>
+        <Field label="Estado"><Select value={v.status} onChange={(e) => f.set('status', e.target.value as CampaignStatus)}><option>Planificada</option><option>En curso</option><option>Finalizada</option></Select></Field>
+      </div>
+    </Modal>
+  )
+}
+
+export function CrewForm({ id, onClose }: { id?: string; onClose: () => void }) {
+  const { db, insert, update } = useStore()
+  const toast = useToast()
+  const ex = db.crews.find((c) => c.id === id)
+  const f = useForm({ name: ex?.name ?? '', leader: ex?.leader ?? '', phone: ex?.phone ?? '', members: (ex?.members ?? '') as number | '', dailyRate: (ex?.dailyRate ?? '') as number | '', specialty: ex?.specialty ?? '', active: ex?.active ?? true })
+  const v = f.values
+  const save = () => {
+    if (!f.validate({ name: required('El nombre'), leader: required('El encargado'), members: positive('La cantidad'), dailyRate: positive('El valor del jornal') })) return
+    const data = { ...v, members: num(v.members), dailyRate: num(v.dailyRate) }
+    if (ex) update('crews', ex.id, data)
+    else insert('crews', { ...data, id: uid('cr-') })
+    toast({ tone: 'success', title: ex ? 'Cuadrilla actualizada' : 'Cuadrilla creada', description: data.name })
+    onClose()
+  }
+  return (
+    <Modal open onClose={onClose} icon={<UserCog className="size-4.5" />} title={ex ? 'Editar cuadrilla' : 'Nueva cuadrilla'} footer={footer(onClose, save, ex ? 'Guardar' : 'Crear cuadrilla')}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Nombre" required error={f.errors.name}><Input value={v.name} onChange={(e) => f.set('name', e.target.value)} invalid={!!f.errors.name} /></Field>
+        <Field label="Especialidad"><Input value={v.specialty} onChange={(e) => f.set('specialty', e.target.value)} placeholder="Cosecha, carpida, embolsado…" /></Field>
+        <Field label="Encargado" required error={f.errors.leader}><Input value={v.leader} onChange={(e) => f.set('leader', e.target.value)} invalid={!!f.errors.leader} /></Field>
+        <Field label="Teléfono"><Input value={v.phone} onChange={(e) => f.set('phone', e.target.value)} /></Field>
+        <Field label="Integrantes" required error={f.errors.members}><NumberInput value={v.members} onChange={(x) => f.set('members', x)} suffix="pers." invalid={!!f.errors.members} /></Field>
+        <Field label="Valor del jornal" required error={f.errors.dailyRate} hint="Por persona por día"><NumberInput value={v.dailyRate} onChange={(x) => f.set('dailyRate', x)} prefix="$" invalid={!!f.errors.dailyRate} /></Field>
+        <div className="sm:col-span-2"><Checkbox checked={v.active} onChange={(x) => f.set('active', x)} label="Cuadrilla activa" /></div>
+      </div>
+    </Modal>
+  )
+}
+
+export function CrewJobForm({ id, crewId, onClose }: { id?: string; crewId?: string; onClose: () => void }) {
+  const { db, idx, insert, update, today } = useStore()
+  const toast = useToast()
+  const ex = db.crewJobs.find((j) => j.id === id)
+  const firstCrew = db.crews.find((c) => c.id === crewId) ?? db.crews.find((c) => c.active)
+  const f = useForm({
+    crewId: ex?.crewId ?? firstCrew?.id ?? '', lotId: ex?.lotId ?? '', task: ex?.task ?? '', date: ex?.date ?? today,
+    workers: (ex?.workers ?? firstCrew?.members ?? '') as number | '', days: (ex?.days ?? 1) as number | '', rate: (ex?.rate ?? firstCrew?.dailyRate ?? '') as number | '', notes: ex?.notes ?? '',
+  })
+  const v = f.values
+  const total = crewJobTotal({ workers: num(v.workers), days: num(v.days), rate: num(v.rate) } as never)
+  const onCrew = (cid: string) => {
+    const c = db.crews.find((x) => x.id === cid)
+    f.set('crewId', cid)
+    if (c) { f.set('rate', c.dailyRate); f.set('workers', c.members) }
+  }
+  const save = () => {
+    if (!f.validate({ crewId: required('La cuadrilla'), task: required('La tarea'), workers: positive('La cantidad de personas'), days: positive('Los días'), rate: positive('El jornal') })) return
+    const data = { ...v, task: v.task.trim(), workers: num(v.workers), days: num(v.days), rate: num(v.rate) }
+    if (ex) update('crewJobs', ex.id, data)
+    else insert('crewJobs', { ...data, id: uid('cj-') })
+    toast({ tone: 'success', title: ex ? 'Trabajo actualizado' : 'Trabajo registrado', description: `${money(total)} pendiente de pago` })
+    onClose()
+  }
+  return (
+    <Modal open onClose={onClose} icon={<Hammer className="size-4.5" />} title={ex ? 'Editar trabajo de cuadrilla' : 'Registrar trabajo de cuadrilla'} description="Los jornales quedan pendientes hasta que registres el pago." footer={footer(onClose, save, ex ? 'Guardar' : 'Registrar trabajo')}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Cuadrilla" required><Select value={v.crewId} onChange={(e) => onCrew(e.target.value)}>{db.crews.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+        <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} /></Field>
+        <Field label="Tarea" required error={f.errors.task}><Input value={v.task} onChange={(e) => f.set('task', e.target.value)} placeholder="Ej.: Carpida manual" invalid={!!f.errors.task} list="tareas" />
+          <datalist id="tareas">{['Carpida manual', 'Desmalezado', 'Cosecha y carga', 'Arrancado y descolado', 'Embolsado y clasificación en galpón', 'Trasplante'].map((t) => <option key={t} value={t} />)}</datalist>
+        </Field>
+        <Field label="Lote (opcional)" hint="Imputa el costo al lote"><Select value={v.lotId} onChange={(e) => f.set('lotId', e.target.value)} placeholder="Galpón / general">{db.lots.map((l) => <option key={l.id} value={l.id}>{idx.byId.field.get(l.fieldId)?.name} · {l.name} ({idx.byId.campaign.get(l.campaignId)?.name.replace('Campaña ', '')})</option>)}</Select></Field>
+        <Field label="Personas" required error={f.errors.workers}><NumberInput value={v.workers} onChange={(x) => f.set('workers', x)} invalid={!!f.errors.workers} /></Field>
+        <Field label="Días" required error={f.errors.days}><NumberInput value={v.days} onChange={(x) => f.set('days', x)} step="0.5" invalid={!!f.errors.days} /></Field>
+        <Field label="Jornal (persona/día)" required error={f.errors.rate}><NumberInput value={v.rate} onChange={(x) => f.set('rate', x)} prefix="$" invalid={!!f.errors.rate} /></Field>
+        <div className="self-end"><SummaryBox rows={[{ label: `${num(v.workers)} × ${num(v.days)} días`, value: money(total), strong: false }]} /></div>
+        <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} /></Field>
+      </div>
+    </Modal>
+  )
+}
