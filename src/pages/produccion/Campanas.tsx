@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { CalendarRange, Pencil, Plus } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { lotStats } from '@/data/production'
-import { Badge, Button, Card, CardHeader, DataTable, Metric, PageHeader, Progress, type Column } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, DataTable, Metric, PageHeader, Progress, Tip, type Column } from '@/components/ui'
 import { CampaignForm } from '@/components/forms/production'
 import { BarsChart, SERIES } from '@/components/charts'
-import { date, kg, money, moneyShort, number, tons } from '@/lib/format'
+import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { lotTone } from './Campos'
 
@@ -35,14 +35,14 @@ export function Campanas() {
     { key: 'lot', header: 'Lote', sort: (r) => r.fieldName + r.lot.name, cell: (r) => <span className="font-medium text-ink whitespace-nowrap">{r.fieldName} · {r.lot.name}</span> },
     { key: 'crop', header: 'Cultivo', cell: (r) => <span className="whitespace-nowrap">{r.productName}</span>, hideBelow: 'sm' },
     { key: 'ha', header: 'Sup.', align: 'right', sort: (r) => r.lot.hectares, cell: (r) => `${r.lot.hectares} ha` },
-    { key: 'cost', header: 'Costo', align: 'right', sort: (r) => r.cost, cell: (r) => money(r.cost), hideBelow: 'md' },
-    { key: 'cha', header: 'Costo/ha', align: 'right', sort: (r) => r.costPerHa, cell: (r) => money(r.costPerHa), hideBelow: 'lg' },
+    { key: 'cost', header: 'Costo', align: 'right', sort: (r) => r.cost, cell: (r) => <span className="whitespace-nowrap">{money(r.cost)}</span>, hideBelow: 'md' },
+    { key: 'cha', header: 'Costo/ha', align: 'right', sort: (r) => r.costPerHa, cell: (r) => <span className="whitespace-nowrap">{money(r.costPerHa)}</span>, hideBelow: '2xl' },
     { key: 'kg', header: 'Cosechado / esperado', align: 'right', sort: (r) => r.harvestedKg, cell: (r) => <span className="whitespace-nowrap">{r.harvestedKg ? kg(r.harvestedKg) : '—'} <span className="text-muted">/ {tons(r.expectedKg)}</span></span>, hideBelow: 'lg' },
     { key: 'status', header: 'Estado', cell: (r) => <Badge tone={lotTone(r.lot.status)} dot>{r.lot.status}</Badge> },
   ]
   return (
     <div>
-      <PageHeader title="Campañas" description="Seguimiento de cada campaña agrícola: superficie, costos, cosecha y resultado estimado." actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({})}>Nueva campaña</Button>} />
+      <PageHeader eyebrow={<><CalendarRange className="size-3.5" /> Producción</>} title="Campañas" description="Seguimiento de cada campaña agrícola: superficie, costos, cosecha y resultado estimado." actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({})}>Nueva campaña</Button>} />
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
         {db.campaigns.map((c) => {
           const x = summary(c.id)
@@ -68,6 +68,43 @@ export function Campanas() {
           )
         })}
       </div>
+      {db.campaigns.length > 1 && (
+        <Card className="mb-6 overflow-hidden">
+          <div className="px-5 pt-5 pb-3">
+            <h3 className="text-[15px] font-semibold text-ink">Comparación entre campañas</h3>
+            <p className="text-[12.5px] text-muted mt-0.5">Producción real cuando hay cosecha; esperada cuando la campaña está en curso.</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted">
+                  <th className="text-left font-medium px-5 py-2.5 border-y border-line">Indicador</th>
+                  {db.campaigns.map((c) => <th key={c.id} className="text-right font-medium px-5 py-2.5 border-y border-line whitespace-nowrap">{c.name}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {([
+                  ['Superficie', (x: ReturnType<typeof summary>) => `${number(x.ha)} ha`],
+                  ['Lotes', (x: ReturnType<typeof summary>) => String(x.ls.length)],
+                  ['Producción', (x: ReturnType<typeof summary>) => `${tons(x.harvested || x.expected)}${x.harvested ? '' : ' (esp.)'}`],
+                  ['Rinde promedio', (x: ReturnType<typeof summary>) => (x.ha ? `${number((x.harvested || x.expected) / x.ha)} kg/ha` : '—')],
+                  ['Costo total', (x: ReturnType<typeof summary>) => money(x.cost)],
+                  ['Costo por ha', (x: ReturnType<typeof summary>) => (x.ha ? money(x.cost / x.ha) : '—')],
+                  ['Costo por kg', (x: ReturnType<typeof summary>) => ((x.harvested || x.expected) ? money2(x.cost / (x.harvested || x.expected)) : '—')],
+                  ['Resultado estimado', (x: ReturnType<typeof summary>) => money(x.revenue - x.cost)],
+                ] as [string, (x: ReturnType<typeof summary>) => string][]).map(([l, f]) => (
+                  <tr key={l} className="hover:bg-subtle/60">
+                    <td className="px-5 py-2.5 border-b border-line/60 text-muted">{l}</td>
+                    {db.campaigns.map((c) => <td key={c.id} className={cn('px-5 py-2.5 border-b border-line/60 text-right tabular font-medium', c.id === sel ? 'text-ink' : 'text-ink-2')}>{f(summary(c.id))}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="px-5 py-3 text-[11.5px] text-faint">Los costos de la campaña en curso son acumulados a la fecha; el resultado estimado usa el precio promedio de venta de producción propia.</p>
+        </Card>
+      )}
+
       {camp && s && (
         <>
           <div className="flex items-center justify-between mb-3">
@@ -80,6 +117,63 @@ export function Campanas() {
             <Metric label={s.harvested ? 'Producción cosechada' : 'Producción esperada'} value={tons(s.harvested || s.expected)} sub={s.harvested ? `Rinde prom. ${number(s.harvested / s.ha)} kg/ha` : 'Según rinde esperado'} />
             <Metric label="Resultado estimado" value={money(s.revenue - s.cost)} tone={s.revenue - s.cost >= 0 ? 'positive' : 'negative'} sub={`Ingreso est. ${moneyShort(s.revenue)}`} />
           </div>
+          <Card className="mb-5 overflow-hidden">
+            <div className="px-5 pt-5 pb-2 flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-[15px] font-semibold text-ink">Cronograma de lotes</h3>
+                <p className="text-[12.5px] text-muted mt-0.5">Desde la siembra hasta la cosecha (o el cierre previsto de la campaña)</p>
+              </div>
+              <div className="hidden sm:flex gap-3 text-[12px] text-muted">
+                <span className="inline-flex items-center gap-1.5"><span className="w-4 h-2 rounded-full bg-brand-200" />Ciclo</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-4 h-2 rounded-full bg-brand-600" />Cosecha</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-px h-3 bg-negative" />Hoy</span>
+              </div>
+            </div>
+            <div className="px-5 pb-5">
+              {(() => {
+                const from = camp.startDate
+                const to = camp.endDate || today
+                const span = Math.max(1, diffDays(to, from))
+                const pos = (d: string) => Math.max(0, Math.min(100, (diffDays(d, from) / span) * 100))
+                const months: string[] = []
+                const t0 = new Date(from + 'T00:00:00')
+                for (let d = new Date(t0.getFullYear(), t0.getMonth() + 1, 1); d.toISOString().slice(0, 10) < to; d.setMonth(d.getMonth() + 1)) months.push(d.toISOString().slice(0, 10))
+                return (
+                  <div className="relative mt-3">
+                    <div className="relative h-5 ml-[168px] text-[10.5px] text-faint">
+                      {months.map((m) => <span key={m} className="absolute -translate-x-1/2" style={{ left: `${pos(m)}%` }}>{monthLabel(m.slice(0, 7))}</span>)}
+                    </div>
+                    <div className="relative">
+                      <div className="absolute top-0 bottom-0 ml-[168px] w-[calc(100%-168px)] pointer-events-none">
+                        {months.map((m) => <span key={m} className="absolute top-0 bottom-0 w-px bg-line/70" style={{ left: `${pos(m)}%` }} />)}
+                        {today >= from && today <= to && <span className="absolute top-0 bottom-0 w-px bg-negative/70" style={{ left: `${pos(today)}%` }} />}
+                      </div>
+                      {s.ls.map((r) => {
+                        const hv = db.harvests.filter((h) => h.lotId === r.lot.id).map((h) => h.date).sort()
+                        const start = r.lot.sowingDate
+                        const end = hv.length ? hv[hv.length - 1] : to
+                        return (
+                          <div key={r.lot.id} className="flex items-center h-9">
+                            <div className="w-[168px] pr-3 text-[12.5px] truncate"><span className="text-ink font-medium">{r.fieldName.split(' ').pop()} {r.lot.name.replace('Lote ', 'L')}</span> <span className="text-muted">{r.productName.replace('Cebolla ', '')}</span></div>
+                            <div className="relative flex-1 h-full">
+                              {start ? (
+                                <Tip className="absolute top-1/2 -translate-y-1/2 h-3" style={{ left: `${pos(start)}%`, width: `${Math.max(1, pos(end) - pos(start))}%` }}
+                                  content={<>{r.fieldName} · {r.lot.name}<br />Siembra {date(start)} · {hv.length ? `cosecha ${date(hv[0])} a ${date(end)}` : `cierre previsto ${date(to)}`}</>}>
+                                  <span className="block w-full h-full rounded-full bg-brand-200 relative overflow-hidden">
+                                    {hv.length > 0 && <span className="absolute inset-y-0 rounded-full bg-brand-600" style={{ left: `${((pos(hv[0]) - pos(start)) / Math.max(1, pos(end) - pos(start))) * 100}%`, right: 0 }} />}
+                                  </span>
+                                </Tip>
+                              ) : <span className="absolute top-1/2 -translate-y-1/2 left-0 text-[11.5px] text-faint">Sin fecha de siembra · {r.lot.status}</span>}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
+            </div>
+          </Card>
           <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
             <Card className="xl:col-span-3 overflow-hidden">
               <CardHeader title="Lotes de la campaña" />
@@ -88,7 +182,7 @@ export function Campanas() {
             <Card className="xl:col-span-2">
               <CardHeader title="Costo por hectárea" subtitle="Por lote" />
               <div className="px-3 pb-4">
-                <BarsChart allTicks data={s.ls.map((r) => ({ key: `${r.fieldName.split(' ').pop()} ${r.lot.name.replace('Lote ', 'L')}`, v: r.costPerHa }))} xKey="key" series={[{ key: 'v', label: 'Costo/ha', color: SERIES[0] }]} height={260} />
+                <BarsChart allTicks data={s.ls.map((r) => ({ key: `${r.fieldName.split(' ').pop()?.slice(0, 4)}. ${r.lot.name.replace('Lote ', 'L')}`, v: r.costPerHa }))} xKey="key" series={[{ key: 'v', label: 'Costo/ha', color: SERIES[0] }]} height={260} />
               </div>
             </Card>
           </div>

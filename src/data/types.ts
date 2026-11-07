@@ -66,6 +66,7 @@ export interface Movement {
   notes: string
   link?: { kind: LinkKind; id: ID }
   partyId?: ID // cliente o proveedor asociado
+  transferId?: ID // par de movimientos de una transferencia entre cuentas propias
   lotId?: ID
   createdAt: string
 }
@@ -159,9 +160,14 @@ export interface Harvest {
   notes: string
 }
 
+/** Tipo de personal. Opcional: sólo se muestra si fue registrado explícitamente. */
+export type LaborType = 'Personal propio' | 'Personal de terceros' | 'Cuadrilla externa'
+export const LABOR_TYPES: LaborType[] = ['Personal propio', 'Personal de terceros', 'Cuadrilla externa']
+
 export interface Crew {
   id: ID
   name: string
+  laborType?: LaborType
   leader: string
   phone: string
   members: number

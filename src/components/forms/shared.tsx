@@ -20,3 +20,32 @@ export function SummaryBox({ rows }: { rows: { label: ReactNode; value: ReactNod
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <div className="sm:col-span-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint pt-1">{children}</div>
 }
+
+/** Indicador de etapas para formularios largos. Permite volver a etapas anteriores. */
+export function Steps({ steps, current, onJump }: { steps: string[]; current: number; onJump: (i: number) => void }) {
+  return (
+    <ol className="flex items-center gap-2 mb-5">
+      {steps.map((s, i) => {
+        const done = i < current
+        const active = i === current
+        return (
+          <li key={s} className="flex items-center gap-2 flex-1 min-w-0">
+            <button
+              type="button"
+              disabled={i > current}
+              onClick={() => onJump(i)}
+              className={cn('flex items-center gap-2 min-w-0 rounded-lg pr-2 transition-colors', i <= current ? 'cursor-pointer' : 'cursor-default')}
+            >
+              <span className={cn('size-6 shrink-0 rounded-full grid place-items-center text-[12px] font-semibold transition-all',
+                done ? 'bg-brand-600 text-white' : active ? 'bg-brand-50 text-brand-700 ring-2 ring-brand-400' : 'bg-black/[0.05] text-faint')}>
+                {done ? '✓' : i + 1}
+              </span>
+              <span className={cn('text-[12.5px] truncate', active ? 'text-ink font-medium' : done ? 'text-ink-2' : 'text-faint')}>{s}</span>
+            </button>
+            {i < steps.length - 1 && <span className={cn('h-px flex-1 min-w-3', done ? 'bg-brand-400' : 'bg-line')} />}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}

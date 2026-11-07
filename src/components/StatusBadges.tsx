@@ -10,6 +10,7 @@ export function SaleStatusBadge({ status }: { status: SaleStatus }) {
   const tone = status === 'Cerrada' ? 'positive' : status === 'Entregada' ? 'info' : status === 'Anulada' ? 'neutral' : 'warning'
   return <Badge tone={tone} dot className={status === 'Anulada' ? 'line-through' : undefined}>{status}</Badge>
 }
-export function MovementTypeBadge({ type }: { type: 'ingreso' | 'egreso' }) {
+export function MovementTypeBadge({ type, transfer }: { type: 'ingreso' | 'egreso'; transfer?: boolean }) {
+  if (transfer) return <Badge className="bg-transfer-soft text-transfer">Transferencia</Badge>
   return <Badge tone={type === 'ingreso' ? 'positive' : 'warning'}>{type === 'ingreso' ? 'Ingreso' : 'Egreso'}</Badge>
 }

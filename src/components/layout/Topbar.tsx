@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, CalendarDays, ChevronDown, LogOut, Menu, Search, Settings, User, AlertCircle, AlertTriangle, Info, Check } from 'lucide-react'
-import { findNav } from './nav'
+import { findNav, findSection } from './nav'
 import { useUI } from './ui-state'
 import { useStore } from '@/data/store'
 import { PERIODS, computeAlerts } from '@/data/selectors'
@@ -126,16 +126,20 @@ export function Topbar() {
   const { pathname } = useLocation()
   const { setMobileNav, setSearchOpen } = useUI()
   const nav = findNav(pathname)
+  const section = findSection(pathname)
   const showPeriod = nav?.period
   return (
-    <header className="sticky top-0 z-30 h-14 bg-canvas/85 backdrop-blur-md border-b border-line">
+    <header className="sticky top-0 z-30 h-[60px] bg-canvas/80 backdrop-blur-md border-b border-line/70">
       <div className="h-full flex items-center gap-2 sm:gap-3 px-3 sm:px-6">
         <button onClick={() => setMobileNav(true)} className="lg:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-black/[0.04] cursor-pointer" aria-label="Abrir menú">
           <Menu className="size-5" />
         </button>
         <div className="min-w-0 flex-1 md:flex-none">
-          <div className="text-[14.5px] font-semibold text-ink truncate">{nav?.label ?? 'AgroManager'}</div>
-          <div className="hidden md:block text-[11.5px] text-muted first-letter:uppercase leading-tight">{longToday()}</div>
+          <div className="flex items-center gap-1.5 text-[13.5px] truncate">
+            {section && section !== 'General' && <span className="hidden sm:inline text-muted">{section}<span className="mx-1.5 text-faint">/</span></span>}
+            <span className="font-semibold text-ink truncate">{nav?.label ?? 'AgroManager'}</span>
+          </div>
+          <div className="hidden md:block text-[11.5px] text-muted first-letter:uppercase leading-tight mt-0.5">{longToday()}</div>
         </div>
         <div className="hidden md:flex flex-1 justify-center px-4">
           <button onClick={() => setSearchOpen(true)} className="w-full max-w-md h-9 flex items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-faint hover:border-line-strong shadow-xs cursor-pointer">

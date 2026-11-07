@@ -30,7 +30,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   }
 
   const icons = {
-    success: <CheckCircle2 className="size-4.5 text-positive" />,
+    success: <CheckCircle2 className="size-4.5 text-positive animate-check" />,
     error: <XCircle className="size-4.5 text-negative" />,
     info: <Info className="size-4.5 text-info" />,
     warning: <AlertTriangle className="size-4.5 text-warning" />,

@@ -1,6 +1,6 @@
 import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange, Hammer } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { LOT_STATUSES, type Campaign, type CampaignStatus, type LotStatus } from '@/data/types'
+import { LABOR_TYPES, LOT_STATUSES, type Campaign, type CampaignStatus, type LaborType, type LotStatus } from '@/data/types'
 import { crewJobTotal, productLabel } from '@/data/selectors'
 import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
@@ -158,11 +158,11 @@ export function CrewForm({ id, onClose }: { id?: string; onClose: () => void }) 
   const { db, insert, update } = useStore()
   const toast = useToast()
   const ex = db.crews.find((c) => c.id === id)
-  const f = useForm({ name: ex?.name ?? '', leader: ex?.leader ?? '', phone: ex?.phone ?? '', members: (ex?.members ?? '') as number | '', dailyRate: (ex?.dailyRate ?? '') as number | '', specialty: ex?.specialty ?? '', active: ex?.active ?? true })
+  const f = useForm({ name: ex?.name ?? '', leader: ex?.leader ?? '', phone: ex?.phone ?? '', members: (ex?.members ?? '') as number | '', dailyRate: (ex?.dailyRate ?? '') as number | '', specialty: ex?.specialty ?? '', active: ex?.active ?? true, laborType: (ex?.laborType ?? '') as LaborType | '' })
   const v = f.values
   const save = () => {
     if (!f.validate({ name: required('El nombre'), leader: required('El encargado'), members: positive('La cantidad'), dailyRate: positive('El valor del jornal') })) return
-    const data = { ...v, members: num(v.members), dailyRate: num(v.dailyRate) }
+    const data = { ...v, members: num(v.members), dailyRate: num(v.dailyRate), laborType: v.laborType || undefined }
     if (ex) update('crews', ex.id, data)
     else insert('crews', { ...data, id: uid('cr-') })
     toast({ tone: 'success', title: ex ? 'Cuadrilla actualizada' : 'Cuadrilla creada', description: data.name })
@@ -173,6 +173,12 @@ export function CrewForm({ id, onClose }: { id?: string; onClose: () => void }) 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Nombre" required error={f.errors.name}><Input value={v.name} onChange={(e) => f.set('name', e.target.value)} invalid={!!f.errors.name} /></Field>
         <Field label="Especialidad"><Input value={v.specialty} onChange={(e) => f.set('specialty', e.target.value)} placeholder="Cosecha, carpida, embolsado…" /></Field>
+        <Field label="Tipo de personal" className="sm:col-span-2" hint="Registrá cómo trabaja este grupo con la empresa. Si no lo sabés, dejalo sin especificar.">
+          <Select value={v.laborType} onChange={(e) => f.set('laborType', e.target.value as LaborType | '')}>
+            <option value="">Sin especificar</option>
+            {LABOR_TYPES.map((t) => <option key={t}>{t}</option>)}
+          </Select>
+        </Field>
         <Field label="Encargado" required error={f.errors.leader}><Input value={v.leader} onChange={(e) => f.set('leader', e.target.value)} invalid={!!f.errors.leader} /></Field>
         <Field label="Teléfono"><Input value={v.phone} onChange={(e) => f.set('phone', e.target.value)} /></Field>
         <Field label="Integrantes" required error={f.errors.members}><NumberInput value={v.members} onChange={(x) => f.set('members', x)} suffix="pers." invalid={!!f.errors.members} /></Field>

@@ -1,4 +1,5 @@
 import { ShoppingCart } from 'lucide-react'
+import { useState } from 'react'
 import { useStore } from '@/data/store'
 import { PAYMENT_METHODS, type Movement, type PaymentMethod, type Purchase } from '@/data/types'
 import { nextNo, productLabel, purchaseTotal } from '@/data/selectors'
@@ -6,7 +7,7 @@ import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } 
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, kg, money, money2 } from '@/lib/format'
 import { uid } from '@/lib/utils'
-import { SectionTitle, SummaryBox } from './shared'
+import { SectionTitle, Steps, SummaryBox } from './shared'
 
 export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplierId?: string; onClose: () => void }) {
   const { db, idx, today, transact, nextNumber } = useStore()
@@ -36,8 +37,10 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
   const costPerKg = num(v.kg) ? total / num(v.kg) : 0
   const merchandise = db.products
 
-  const save = () => {
-    const ok = f.validate({
+  const STEPS = ['Operación', 'Cantidades', 'Pago']
+  const [step, setStep] = useState(0)
+  const STEP_KEYS: string[][] = [["supplierId", "productId", "locationId", "date"], ["kg", "pricePerKg"], ["paid"]]
+  const allRules = () => ({
       supplierId: required('El proveedor'),
       productId: required('El producto'),
       locationId: required('El destino'),
@@ -45,7 +48,18 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       kg: positive('La cantidad'),
       pricePerKg: positive('El precio'),
       paid: (x) => (!existing && num(x) > total ? 'El pago no puede superar el total' : undefined),
-    })
+  }) as Parameters<typeof f.validate>[0]
+  const pick = (keys: string[]) => Object.fromEntries(Object.entries(allRules()).filter(([k]) => keys.includes(k))) as Parameters<typeof f.validate>[0]
+  const next = () => {
+    if (f.validate(pick(STEP_KEYS[step]))) setStep(step + 1)
+    else toast({ tone: 'error', title: 'Completá los datos marcados para continuar' })
+  }
+  const save = () => {
+    // valida etapa por etapa y lleva al usuario a la primera con errores
+    for (let i = 0; i < STEP_KEYS.length; i++) {
+      if (!f.validate(pick(STEP_KEYS[i]))) { setStep(i); toast({ tone: 'error', title: 'Revisá los datos marcados', description: `Etapa ${i + 1}: ${STEPS[i]}` }); return }
+    }
+    const ok = f.validate(allRules())
     if (!ok) {
       toast({ tone: 'error', title: 'Revisá los datos de la compra' })
       return
@@ -95,13 +109,17 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       description="La mercadería ingresa al stock del depósito de destino."
       footer={
         <>
-          <Button onClick={onClose}>Cancelar</Button>
-          <Button variant="primary" onClick={save}>{existing ? 'Guardar cambios' : 'Registrar compra'}</Button>
+          {step > 0 ? <Button onClick={() => setStep(step - 1)}>Atrás</Button> : <Button onClick={onClose}>Cancelar</Button>}
+          {existing && step < STEPS.length - 1 && <Button onClick={save}>Guardar cambios</Button>}
+          {step < STEPS.length - 1 ? <Button variant="primary" onClick={next}>Siguiente</Button> : <Button variant="primary" onClick={save}>{existing ? 'Guardar cambios' : 'Registrar compra'}</Button>}
         </>
       }
     >
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
+        <div className="min-w-0">
+        <Steps steps={STEPS} current={step} onJump={setStep} />
+        <div key={step} className="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start animate-fade-in">
+          <div className={step === 0 ? 'contents' : 'hidden'}>
           <SectionTitle>Operación</SectionTitle>
           <Field label="Proveedor" required error={f.errors.supplierId} className="sm:col-span-2">
             <Select value={v.supplierId} onChange={(e) => f.set('supplierId', e.target.value)} placeholder="Seleccioná un proveedor" invalid={!!f.errors.supplierId}>
@@ -124,6 +142,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           <Field label="Vencimiento de pago">
             <Input type="date" value={v.dueDate} onChange={(e) => f.set('dueDate', e.target.value)} />
           </Field>
+          </div>
+          <div className={step === 1 ? 'contents' : 'hidden'}>
           <SectionTitle>Cantidades y costos</SectionTitle>
           <Field label="Cantidad" required error={f.errors.kg}>
             <NumberInput value={v.kg} onChange={(x) => f.set('kg', x)} suffix="kg" invalid={!!f.errors.kg} step="1" />
@@ -137,6 +157,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           <Field label="Gastos adicionales" hint="Descarga, bolsas, comisiones.">
             <NumberInput value={v.extraCosts} onChange={(x) => f.set('extraCosts', x)} prefix="$" />
           </Field>
+          </div>
+          <div className={step === 2 ? 'contents' : 'hidden'}>
           <SectionTitle>Pago</SectionTitle>
           {existing ? (
             <div className="sm:col-span-2 rounded-lg bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
@@ -162,6 +184,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           <Field label="Observaciones" className="sm:col-span-2">
             <Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder="Calidad, calibre, condiciones…" />
           </Field>
+          </div>
+        </div>
         </div>
         <div className="lg:sticky lg:top-0 self-start flex flex-col gap-3">
           <SummaryBox

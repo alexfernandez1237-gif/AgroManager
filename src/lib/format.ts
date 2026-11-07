@@ -17,6 +17,7 @@ export function moneyShort(n: number) {
   const a = Math.abs(n)
   const sign = n < 0 ? '-' : ''
   if (a >= 1e9) return `${sign}$ ${num1.format(a / 1e9)} mil M`
+  if (a >= 1e8) return `${sign}$ ${num.format(a / 1e6)} M`
   if (a >= 1e6) return `${sign}$ ${num1.format(a / 1e6)} M`
   if (a >= 1e3) return `${sign}$ ${num.format(a / 1e3)} k`
   return `${sign}$ ${num.format(a)}`
@@ -61,3 +62,12 @@ export function longToday() {
   return new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 export const monthKey = (iso: string) => iso.slice(0, 7)
+
+/** Etiqueta de día para líneas de tiempo: "Hoy", "Ayer" o "lunes 3 de noviembre". */
+export function dayLabel(today: string) {
+  return (iso: string) => {
+    if (iso === today) return 'Hoy'
+    if (iso === addDays(today, -1)) return 'Ayer'
+    return parseDate(iso).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
+  }
+}

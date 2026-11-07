@@ -1,5 +1,5 @@
 import { AlertTriangle, Receipt } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useStore } from '@/data/store'
 import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, type Activity, type Movement, type PaymentMethod, type Sale, type SaleStatus } from '@/data/types'
 import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
@@ -7,7 +7,7 @@ import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } 
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, kg, money, money2 } from '@/lib/format'
 import { uid } from '@/lib/utils'
-import { SectionTitle, SummaryBox } from './shared'
+import { SectionTitle, Steps, SummaryBox } from './shared'
 
 export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: string; onClose: () => void }) {
   const { db, idx, today, transact, nextNumber } = useStore()
@@ -62,8 +62,10 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     f.set('activity', defaultActivity(pid, loc))
   }
 
-  const save = () => {
-    const ok = f.validate({
+  const STEPS = ['Operación', 'Cantidades', 'Cobro']
+  const [step, setStep] = useState(0)
+  const STEP_KEYS: string[][] = [["clientId", "productId", "locationId", "date"], ["kg", "pricePerKg"], ["collected"]]
+  const allRules = () => ({
       clientId: required('El cliente'),
       productId: required('El producto'),
       locationId: required('El depósito'),
@@ -71,7 +73,18 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       kg: (x) => positive('La cantidad')(x) || (overStock ? `Stock insuficiente: hay ${kg(available)} disponibles` : undefined),
       pricePerKg: positive('El precio'),
       collected: (x) => (!existing && num(x) > total ? 'El cobro no puede superar el total' : undefined),
-    })
+  }) as Parameters<typeof f.validate>[0]
+  const pick = (keys: string[]) => Object.fromEntries(Object.entries(allRules()).filter(([k]) => keys.includes(k))) as Parameters<typeof f.validate>[0]
+  const next = () => {
+    if (f.validate(pick(STEP_KEYS[step]))) setStep(step + 1)
+    else toast({ tone: 'error', title: 'Completá los datos marcados para continuar' })
+  }
+  const save = () => {
+    // valida etapa por etapa y lleva al usuario a la primera con errores
+    for (let i = 0; i < STEP_KEYS.length; i++) {
+      if (!f.validate(pick(STEP_KEYS[i]))) { setStep(i); toast({ tone: 'error', title: 'Revisá los datos marcados', description: `Etapa ${i + 1}: ${STEPS[i]}` }); return }
+    }
+    const ok = f.validate(allRules())
     if (!ok) {
       toast({ tone: 'error', title: 'No se pudo registrar la venta', description: overStock ? 'La cantidad supera el stock disponible.' : 'Revisá los campos marcados.' })
       return
@@ -136,13 +149,17 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       description="La mercadería se descuenta del stock del depósito de origen."
       footer={
         <>
-          <Button onClick={onClose}>Cancelar</Button>
-          <Button variant="primary" onClick={save}>{existing ? 'Guardar cambios' : 'Registrar venta'}</Button>
+          {step > 0 ? <Button onClick={() => setStep(step - 1)}>Atrás</Button> : <Button onClick={onClose}>Cancelar</Button>}
+          {existing && step < STEPS.length - 1 && <Button onClick={save}>Guardar cambios</Button>}
+          {step < STEPS.length - 1 ? <Button variant="primary" onClick={next}>Siguiente</Button> : <Button variant="primary" onClick={save}>{existing ? 'Guardar cambios' : 'Registrar venta'}</Button>}
         </>
       }
     >
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
+        <div className="min-w-0">
+        <Steps steps={STEPS} current={step} onJump={setStep} />
+        <div key={step} className="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start animate-fade-in">
+          <div className={step === 0 ? 'contents' : 'hidden'}>
           <SectionTitle>Operación</SectionTitle>
           <Field label="Cliente" required error={f.errors.clientId} className="sm:col-span-2">
             <Select value={v.clientId} onChange={(e) => f.set('clientId', e.target.value)} placeholder="Seleccioná un cliente" invalid={!!f.errors.clientId}>
@@ -162,6 +179,8 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
               {db.locations.map((l) => <option key={l.id} value={l.id}>{l.name} — {kg(stockAt(levels, v.productId, l.id))}</option>)}
             </Select>
           </Field>
+          </div>
+          <div className={step === 1 ? 'contents' : 'hidden'}>
           <SectionTitle>Cantidades y precio</SectionTitle>
           <Field label="Cantidad" required error={f.errors.kg}>
             <NumberInput value={v.kg} onChange={(x) => f.set('kg', x)} suffix="kg" invalid={!!f.errors.kg || overStock} step="1" />
@@ -182,6 +201,8 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
               {ACTIVITIES.filter((a) => a !== 'Administración').map((a) => <option key={a}>{a}</option>)}
             </Select>
           </Field>
+          </div>
+          <div className={step === 2 ? 'contents' : 'hidden'}>
           <SectionTitle>Cobro y estado</SectionTitle>
           {existing ? (
             <div className="sm:col-span-2 rounded-lg bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
@@ -215,6 +236,8 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <Field label="Observaciones" className="sm:col-span-2">
             <Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder="Calibre, remito, transporte…" />
           </Field>
+          </div>
+        </div>
         </div>
         <div className="lg:sticky lg:top-0 self-start flex flex-col gap-3">
           <SummaryBox

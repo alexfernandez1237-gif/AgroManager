@@ -162,7 +162,8 @@ export function totalCash(db: DB, asOf?: string) {
 }
 
 /** Movimientos internos (fondeo de caja) que no son ingresos ni egresos reales. */
-export const isInternal = (m: Movement) => m.notes?.startsWith('Fondeo de caja')
+export const isInternal = (m: Movement) => !!m.transferId || !!m.notes?.startsWith('Fondeo de caja')
+export const isTransfer = (m: Movement) => !!m.transferId
 
 export function receivablesAt(db: DB, asOf: string) {
   const idx = buildIndex(db, asOf)
@@ -297,8 +298,8 @@ export function computeAlerts(db: DB, today: string): Alert[] {
   for (const [cid, v] of byClient) {
     const c = idx.byId.client.get(cid)
     if (!c) continue
-    if (v.overdue > 0) out.push({ id: `cob-${cid}`, severity: 'critical', kind: 'cobro', title: `${c.name}`, detail: `Saldo vencido hace ${diffDays(today, v.oldest)} días`, amount: v.overdue, to: `/clientes?id=${cid}` })
-    else out.push({ id: `cob-${cid}`, severity: 'info', kind: 'cobro', title: `${c.name}`, detail: `Saldo a cobrar · vence ${v.oldest.split('-').reverse().join('/')}`, amount: v.total, to: `/clientes?id=${cid}` })
+    if (v.overdue > 0) out.push({ id: `cob-${cid}`, severity: 'critical', kind: 'cobro', title: `${c.name}`, detail: `Saldo vencido hace ${diffDays(today, v.oldest)} días`, amount: v.overdue, to: `/clientes/${cid}` })
+    else out.push({ id: `cob-${cid}`, severity: 'info', kind: 'cobro', title: `${c.name}`, detail: `Saldo a cobrar · vence ${v.oldest.split('-').reverse().join('/')}`, amount: v.total, to: `/clientes/${cid}` })
   }
   // Proveedores por pagar
   const bySup = new Map<ID, { total: number; overdue: number; due: string }>()
@@ -315,7 +316,7 @@ export function computeAlerts(db: DB, today: string): Alert[] {
     const s = idx.byId.supplier.get(sid)
     if (!s) continue
     const days = diffDays(v.due, today)
-    out.push({ id: `pag-${sid}`, severity: v.overdue > 0 ? 'critical' : days <= 7 ? 'warning' : 'info', kind: 'pago', title: s.name, detail: v.overdue > 0 ? 'Pago vencido' : `Vence en ${days} días`, amount: v.total, to: `/proveedores?id=${sid}` })
+    out.push({ id: `pag-${sid}`, severity: v.overdue > 0 ? 'critical' : days <= 7 ? 'warning' : 'info', kind: 'pago', title: s.name, detail: v.overdue > 0 ? 'Pago vencido' : `Vence en ${days} días`, amount: v.total, to: `/proveedores/${sid}` })
   }
   // Jornales pendientes
   const pendingCrew = db.crewJobs.filter((j) => crewJobBalance(j, idx) > 0)
@@ -343,4 +344,93 @@ export function computeAlerts(db: DB, today: string): Alert[] {
 export function nextNo(list: { number: string }[], prefix: string, pad: number) {
   const max = list.reduce((m, x) => Math.max(m, Number(x.number.replace(/\D/g, '')) || 0), 0)
   return `${prefix}${String(max + 1).padStart(pad, '0')}`
+}
+
+/** Saldo total en cuentas día por día (para la evolución del dinero disponible). */
+export function cashSeries(db: DB, days: number, today: string, accountId?: string) {
+  const from = addDays(today, -(days - 1))
+  const accs = accountId ? db.accounts.filter((a) => a.id === accountId) : db.accounts
+  const ids = new Set(accs.map((a) => a.id))
+  let bal = accs.reduce((s, a) => s + a.openingBalance, 0)
+  const byDay = new Map<string, number>()
+  for (const m of db.movements) {
+    if (!ids.has(m.accountId)) continue
+    const v = m.type === 'ingreso' ? m.amount : -m.amount
+    if (m.date < from) bal += v
+    else byDay.set(m.date, (byDay.get(m.date) ?? 0) + v)
+  }
+  const out: { date: string; saldo: number }[] = []
+  for (let i = 0; i < days; i++) {
+    const d = addDays(from, i)
+    bal += byDay.get(d) ?? 0
+    out.push({ date: d, saldo: Math.round(bal) })
+  }
+  return out
+}
+
+export interface Due {
+  id: string
+  kind: 'cobro' | 'pago' | 'jornal'
+  refId: ID
+  number: string
+  party: string
+  partyId?: ID
+  dueDate: string
+  balance: number
+  overdue: boolean
+}
+/** Saldos pendientes ordenados por vencimiento (cobros, pagos y jornales). */
+export function upcomingDues(db: DB, idx: Index, today: string): Due[] {
+  const out: Due[] = []
+  for (const s of db.sales) {
+    const b = saleBalance(s, idx)
+    if (b > 0) out.push({ id: `c-${s.id}`, kind: 'cobro', refId: s.id, number: s.number, party: idx.byId.client.get(s.clientId)?.name ?? '—', partyId: s.clientId, dueDate: s.dueDate, balance: b, overdue: s.dueDate < today })
+  }
+  for (const p of db.purchases) {
+    const b = purchaseBalance(p, idx)
+    if (b > 0) out.push({ id: `p-${p.id}`, kind: 'pago', refId: p.id, number: p.number, party: idx.byId.supplier.get(p.supplierId)?.name ?? '—', partyId: p.supplierId, dueDate: p.dueDate, balance: b, overdue: p.dueDate < today })
+  }
+  for (const j of db.crewJobs) {
+    const b = crewJobBalance(j, idx)
+    if (b > 0) out.push({ id: `j-${j.id}`, kind: 'jornal', refId: j.id, number: j.task, party: idx.byId.crew.get(j.crewId)?.name ?? '—', dueDate: j.date, balance: b, overdue: diffDays(today, j.date) > 15 })
+  }
+  return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+}
+
+/** Stock total por producto al cierre de cada semana (últimas N semanas). */
+export function stockSeries(db: DB, weeks: number, today: string) {
+  const points: string[] = []
+  for (let i = weeks - 1; i >= 0; i--) points.push(addDays(today, -i * 7))
+  const events: { date: string; p: ID; kg: number }[] = []
+  for (const h of db.harvests) events.push({ date: h.date, p: h.productId, kg: h.kg })
+  for (const x of db.purchases) events.push({ date: x.date, p: x.productId, kg: x.kg })
+  for (const x of db.sales) if (x.status !== 'Anulada') events.push({ date: x.date, p: x.productId, kg: -x.kg })
+  for (const a of db.adjustments) events.push({ date: a.date, p: a.productId, kg: a.kg })
+  events.sort((a, b) => a.date.localeCompare(b.date))
+  const acc = new Map<ID, number>()
+  let i = 0
+  return points.map((pt) => {
+    while (i < events.length && events[i].date <= pt) {
+      acc.set(events[i].p, (acc.get(events[i].p) ?? 0) + events[i].kg)
+      i++
+    }
+    const row: Record<string, number | string> = { date: pt }
+    let total = 0
+    for (const p of db.products) { const v = Math.max(0, acc.get(p.id) ?? 0); row[p.id] = v; total += v }
+    row.total = total
+    return row
+  })
+}
+
+/** Serie mensual de un indicador por parte (cliente/proveedor) para sparklines. */
+export function monthlyBy<T extends { date: string }>(items: T[], months: number, today: string, value: (x: T) => number) {
+  const t = parseDate(today)
+  const keys: string[] = []
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(t.getFullYear(), t.getMonth() - i, 1)
+    keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
+  }
+  const m = new Map(keys.map((k) => [k, 0]))
+  for (const x of items) { const k = x.date.slice(0, 7); if (m.has(k)) m.set(k, m.get(k)! + value(x)) }
+  return keys.map((k) => m.get(k)!)
 }

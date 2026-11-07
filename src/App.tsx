@@ -1,45 +1,51 @@
+import { lazy, Suspense, type ComponentType } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
-import { Dashboard } from './pages/Dashboard'
-import { Finanzas } from './pages/Finanzas'
-import { Compras } from './pages/Compras'
-import { Ventas } from './pages/Ventas'
-import { Stock } from './pages/Stock'
-import { Clientes, Proveedores } from './pages/Parties'
-import { Campos } from './pages/produccion/Campos'
-import { Campanas } from './pages/produccion/Campanas'
-import { Costos } from './pages/produccion/Costos'
-import { Cuadrillas } from './pages/produccion/Cuadrillas'
-import { Informes } from './pages/Informes'
-import { Estadisticas } from './pages/Estadisticas'
-import { Usuarios } from './pages/config/Usuarios'
-import { Categorias } from './pages/config/Categorias'
-import { Cuentas } from './pages/config/Cuentas'
-import { General } from './pages/config/General'
-import { NotFound } from './pages/NotFound'
+import { PageSkeleton } from './components/ui'
+
+// Carga diferida por módulo: cada pantalla se descarga al visitarla.
+const lz = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) => lazy(() => loader().then((m) => ({ default: m[name] as ComponentType })))
+
+const P = {
+  Dashboard: lz(() => import('./pages/Dashboard'), 'Dashboard'),
+  Finanzas: lz(() => import('./pages/Finanzas'), 'Finanzas'),
+  Compras: lz(() => import('./pages/Compras'), 'Compras'),
+  Ventas: lz(() => import('./pages/Ventas'), 'Ventas'),
+  Stock: lz(() => import('./pages/Stock'), 'Stock'),
+  Clientes: lz(() => import('./pages/Parties'), 'Clientes'),
+  Proveedores: lz(() => import('./pages/Parties'), 'Proveedores'),
+  ClientProfile: lz(() => import('./pages/Profile'), 'ClientProfile'),
+  SupplierProfile: lz(() => import('./pages/Profile'), 'SupplierProfile'),
+  Campos: lz(() => import('./pages/produccion/Campos'), 'Campos'),
+  Campanas: lz(() => import('./pages/produccion/Campanas'), 'Campanas'),
+  Costos: lz(() => import('./pages/produccion/Costos'), 'Costos'),
+  Cuadrillas: lz(() => import('./pages/produccion/Cuadrillas'), 'Cuadrillas'),
+  Informes: lz(() => import('./pages/Informes'), 'Informes'),
+  Estadisticas: lz(() => import('./pages/Estadisticas'), 'Estadisticas'),
+  Usuarios: lz(() => import('./pages/config/Usuarios'), 'Usuarios'),
+  Categorias: lz(() => import('./pages/config/Categorias'), 'Categorias'),
+  Cuentas: lz(() => import('./pages/config/Cuentas'), 'Cuentas'),
+  General: lz(() => import('./pages/config/General'), 'General'),
+  NotFound: lz(() => import('./pages/NotFound'), 'NotFound'),
+}
+
+const routes: [string | undefined, keyof typeof P][] = [
+  [undefined, 'Dashboard'], ['finanzas', 'Finanzas'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['stock', 'Stock'],
+  ['clientes', 'Clientes'], ['clientes/:id', 'ClientProfile'], ['proveedores', 'Proveedores'], ['proveedores/:id', 'SupplierProfile'],
+  ['produccion/campos', 'Campos'], ['produccion/campanas', 'Campanas'], ['produccion/costos', 'Costos'], ['produccion/cuadrillas', 'Cuadrillas'],
+  ['informes', 'Informes'], ['estadisticas', 'Estadisticas'], ['config/usuarios', 'Usuarios'], ['config/categorias', 'Categorias'],
+  ['config/cuentas', 'Cuentas'], ['config/general', 'General'], ['*', 'NotFound'],
+]
 
 export function App() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="finanzas" element={<Finanzas />} />
-        <Route path="compras" element={<Compras />} />
-        <Route path="ventas" element={<Ventas />} />
-        <Route path="stock" element={<Stock />} />
-        <Route path="clientes" element={<Clientes />} />
-        <Route path="proveedores" element={<Proveedores />} />
-        <Route path="produccion/campos" element={<Campos />} />
-        <Route path="produccion/campanas" element={<Campanas />} />
-        <Route path="produccion/costos" element={<Costos />} />
-        <Route path="produccion/cuadrillas" element={<Cuadrillas />} />
-        <Route path="informes" element={<Informes />} />
-        <Route path="estadisticas" element={<Estadisticas />} />
-        <Route path="config/usuarios" element={<Usuarios />} />
-        <Route path="config/categorias" element={<Categorias />} />
-        <Route path="config/cuentas" element={<Cuentas />} />
-        <Route path="config/general" element={<General />} />
-        <Route path="*" element={<NotFound />} />
+        {routes.map(([path, name]) => {
+          const C = P[name]
+          const el = <Suspense fallback={<PageSkeleton />}><C /></Suspense>
+          return path === undefined ? <Route key="index" index element={el} /> : <Route key={path} path={path} element={el} />
+        })}
       </Route>
     </Routes>
   )

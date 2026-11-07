@@ -3,7 +3,7 @@ import type { PeriodKey } from '@/data/selectors'
 import type { ID, MovementType } from '@/data/types'
 
 export type Overlay =
-  | { kind: 'movement'; id?: ID; type?: MovementType }
+  | { kind: 'movement'; id?: ID; type?: MovementType | 'transferencia' }
   | { kind: 'purchase'; id?: ID; supplierId?: ID }
   | { kind: 'sale'; id?: ID; clientId?: ID }
   | { kind: 'payment'; mode: 'pago' | 'cobro'; partyId?: ID; linkId?: ID; crewJobId?: ID }
@@ -25,6 +25,7 @@ interface UIState {
   overlays: Overlay[]
   open: (o: Overlay) => void
   close: () => void
+  closeAll: () => void
   searchOpen: boolean
   setSearchOpen: (v: boolean) => void
 }
@@ -56,6 +57,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback((o: Overlay) => setOverlays((xs) => [...xs, o]), [])
   const close = useCallback(() => setOverlays((xs) => xs.slice(0, -1)), [])
+  const closeAll = useCallback(() => setOverlays([]), [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -69,9 +71,9 @@ export function UIProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ period, setPeriod, collapsed, setCollapsed, mobileNav, setMobileNav, overlays, open, close, searchOpen, setSearchOpen }),
+    () => ({ period, setPeriod, collapsed, setCollapsed, mobileNav, setMobileNav, overlays, open, close, closeAll, searchOpen, setSearchOpen }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [period, collapsed, mobileNav, overlays, open, close, searchOpen],
+    [period, collapsed, mobileNav, overlays, open, close, closeAll, searchOpen],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

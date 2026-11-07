@@ -31,7 +31,7 @@ export const NAV: { section: string; items: NavItem[] }[] = [
     section: 'Análisis',
     items: [
       { to: '/informes', label: 'Informes', icon: FileBarChart, period: true },
-      { to: '/estadisticas', label: 'Estadísticas', icon: BarChart3 },
+      { to: '/estadisticas', label: 'Estadísticas', icon: BarChart3, period: true },
     ],
   },
   {
@@ -46,3 +46,4 @@ export const NAV: { section: string; items: NavItem[] }[] = [
 ]
 export const ALL_NAV = NAV.flatMap((s) => s.items)
 export const findNav = (path: string) => ALL_NAV.find((i) => (i.to === '/' ? path === '/' : path.startsWith(i.to)))
+export const findSection = (path: string) => NAV.find((s) => s.items.some((i) => (i.to === '/' ? path === '/' : path.startsWith(i.to))))?.section

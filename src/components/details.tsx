@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, FileText, HandCoins, Mail, MapPin, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check, FileText, HandCoins, Pencil, Store, Trash2, Truck, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
-  Badge, Button, Card, DataTable, DetailRow, Drawer, EmptyState, Metric, Progress, Tabs, useConfirm, useToast, type Column,
+  Badge, Button, Card, DetailRow, Drawer, EmptyState, IconBox, Ring, useConfirm, useToast,
 } from '@/components/ui'
 import {
   payStatus, productLabel, purchaseBalance, purchaseGoods, purchaseTotal, saleBalance, saleTotal, type Index,
@@ -61,7 +60,7 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
       open
       onClose={onClose}
       width="max-w-lg"
-      title={<span className="flex items-center gap-2">{m.number} <MovementTypeBadge type={m.type} /></span>}
+      title={<span className="flex items-center gap-2">{m.number} <MovementTypeBadge type={m.type} transfer={!!m.transferId} /></span>}
       subtitle={m.description}
       actions={
         <>
@@ -72,22 +71,27 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
     >
       <Card padded className="mb-4">
         <div className="text-[12.5px] text-muted">Importe</div>
-        <div className={cn('text-[28px] font-semibold tabular tracking-tight', m.type === 'ingreso' ? 'text-positive' : 'text-ink')}>
+        {m.transferId && <div className="text-[12px] text-transfer mb-1">Transferencia interna: no afecta ingresos ni egresos.</div>}
+        <div className={cn('text-[28px] font-semibold tabular tracking-tight', m.transferId ? 'text-transfer' : m.type === 'ingreso' ? 'text-positive' : 'text-ink')}>
           {m.type === 'ingreso' ? '+' : '−'} {money(m.amount)}
         </div>
       </Card>
       <Card className="px-5 py-1">
         <dl>
           <DetailRow label="Fecha">{date(m.date)}</DetailRow>
-          <DetailRow label="Categoría">{idx.byId.category.get(m.categoryId)?.name}</DetailRow>
+          {m.transferId ? (
+            <DetailRow label={m.type === 'egreso' ? 'Hacia' : 'Desde'}>{idx.byId.account.get(db.movements.find((x) => x.transferId === m.transferId && x.id !== m.id)?.accountId ?? '')?.name ?? '—'}</DetailRow>
+          ) : (
+            <DetailRow label="Categoría">{idx.byId.category.get(m.categoryId)?.name}</DetailRow>
+          )}
           <DetailRow label="Actividad">{m.activity}</DetailRow>
           <DetailRow label="Cuenta">{idx.byId.account.get(m.accountId)?.name}</DetailRow>
           <DetailRow label="Medio de pago">{m.method}</DetailRow>
           {party && <DetailRow label={m.type === 'ingreso' ? 'Cliente' : 'Proveedor'}>{party.name}</DetailRow>}
           {lot && <DetailRow label="Lote">{idx.byId.field.get(lot.fieldId)?.name} · {lot.name}</DetailRow>}
-          <DetailRow label="Comprobante">
+          {!m.transferId && <DetailRow label="Comprobante">
             {m.receipt ? <span className="inline-flex items-center gap-1.5"><FileText className="size-3.5 text-muted" />{m.receipt}</span> : <Badge tone="warning">Sin comprobante</Badge>}
-          </DetailRow>
+          </DetailRow>}
           {linkTarget && (
             <DetailRow label="Vinculado a">
               <button className="text-brand-700 hover:underline cursor-pointer" onClick={() => open({ kind: link!.kind === 'purchase' ? 'view-purchase' : 'view-sale', id: linkTarget.id })}>
@@ -118,6 +122,18 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
   const product = idx.byId.product.get(op.productId)
   const movs = linkedMovements(db, op.id)
   const status = payStatus(total, settled, op.dueDate, today)
+  const voided = !isP && s.status === 'Anulada'
+  const lifecycle = isP
+    ? [
+        { label: 'Registrada', sub: date(op.date), done: true },
+        { label: 'En stock', sub: 'Ingresó al depósito', done: true },
+        { label: 'Pagada', sub: settled >= total - 1 ? 'Completo' : status === 'Vencido' ? 'Vencida' : `Saldo ${money(balance)}`, done: settled >= total - 1, warn: status === 'Vencido' },
+      ]
+    : [
+        { label: 'Registrada', sub: date(op.date), done: true },
+        { label: voided ? 'Anulada' : 'Entregada', sub: voided ? 'Stock devuelto' : s.status === 'Pendiente de entrega' ? 'Pendiente' : 'Salió del depósito', done: !voided && s.status !== 'Pendiente de entrega', warn: voided },
+        { label: 'Cobrada', sub: voided ? '—' : balance <= 0 ? 'Completo' : status === 'Vencido' ? 'Vencida' : `Saldo ${money(balance)}`, done: !voided && balance <= 0, warn: !voided && status === 'Vencido' },
+      ]
 
   const del = async () => {
     const ok = await confirm({
@@ -152,17 +168,54 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
         </>
       }
     >
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-        <Metric label="Total" value={money(total)} />
-        <Metric label={isP ? 'Pagado' : 'Cobrado'} value={money(settled)} tone="positive" />
-        <Metric label="Saldo" value={money(balance)} tone={balance > 0 ? 'warning' : undefined} sub={<PayBadge status={status} />} />
-      </div>
+      {/* Flujo de la mercadería */}
       <Card padded className="mb-4">
-        <div className="flex items-center justify-between text-[12.5px] text-muted mb-2">
-          <span>{isP ? 'Pagado' : 'Cobrado'} {total ? Math.round((settled / total) * 100) : 0}%</span>
-          <span>Vence {date(op.dueDate)}</span>
+        <div className="flex items-center gap-3">
+          <div className="flex-1 min-w-0 text-center">
+            <IconBox tone={isP ? 'info' : 'brand'} size="lg" className="mx-auto">{isP ? <Truck /> : <Warehouse />}</IconBox>
+            <div className="text-[12.5px] font-medium text-ink mt-2 truncate">{isP ? party?.name : idx.byId.location.get(op.locationId)?.name}</div>
+            <div className="text-[11.5px] text-muted">{isP ? 'Proveedor' : 'Depósito de origen'}</div>
+          </div>
+          <div className="flex-1 min-w-0 flex flex-col items-center">
+            <div className="text-[18px] font-semibold tabular text-ink">{kg(op.kg)}</div>
+            <div className="w-full flex items-center gap-1 my-1"><span className="h-px flex-1 bg-line-strong" /><ArrowRight className="size-4 text-faint" /></div>
+            <div className="text-[11.5px] text-muted truncate max-w-full">{productLabel(product)} · {money2(op.pricePerKg)}/kg</div>
+          </div>
+          <div className="flex-1 min-w-0 text-center">
+            <IconBox tone={isP ? 'brand' : 'positive'} size="lg" className="mx-auto">{isP ? <Warehouse /> : <Store />}</IconBox>
+            <div className="text-[12.5px] font-medium text-ink mt-2 truncate">{isP ? idx.byId.location.get(op.locationId)?.name : party?.name}</div>
+            <div className="text-[11.5px] text-muted">{isP ? 'Depósito de destino' : 'Cliente'}</div>
+          </div>
         </div>
-        <Progress value={total ? (settled / total) * 100 : 0} tone={status === 'Vencido' ? 'negative' : 'brand'} />
+      </Card>
+
+      {/* Ciclo de vida */}
+      <Card padded className="mb-4">
+        <ol className="flex items-start">
+          {lifecycle.map((st, i) => (
+            <li key={st.label} className="flex-1 flex flex-col items-center text-center relative">
+              {i > 0 && <span className={cn('absolute top-3 right-1/2 w-full h-0.5 -z-0', st.done ? 'bg-brand-500' : 'bg-line')} />}
+              <span className={cn('relative z-[1] size-6 rounded-full grid place-items-center text-[11px] font-semibold ring-4 ring-surface', st.done ? 'bg-brand-600 text-white' : st.warn ? 'bg-negative-soft text-negative' : 'bg-black/[0.06] text-faint')}>{st.done ? <Check className="size-3.5" /> : i + 1}</span>
+              <span className={cn('text-[12px] mt-1.5', st.done ? 'text-ink font-medium' : st.warn ? 'text-negative' : 'text-muted')}>{st.label}</span>
+              <span className="text-[11px] text-faint">{st.sub}</span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      {/* Cobro / pago */}
+      <Card padded className="mb-4">
+        <div className="flex items-center gap-5">
+          <Ring value={total ? (settled / total) * 100 : 0} size={84} stroke={8} color={status === 'Vencido' ? '#c8423b' : '#1f8a5b'}>
+            <div className="text-[16px] font-semibold tabular">{total ? Math.round((settled / total) * 100) : 0}%</div>
+          </Ring>
+          <div className="flex-1 grid grid-cols-3 gap-3 text-[12px]">
+            <div><div className="text-muted">Total</div><div className="text-[15px] font-semibold tabular text-ink">{money(total)}</div></div>
+            <div><div className="text-muted">{isP ? 'Pagado' : 'Cobrado'}</div><div className="text-[15px] font-semibold tabular text-positive">{money(settled)}</div></div>
+            <div><div className="text-muted">Saldo</div><div className={cn('text-[15px] font-semibold tabular', balance > 0 ? 'text-warning' : 'text-ink')}>{money(balance)}</div></div>
+            <div className="col-span-3 flex items-center gap-2"><PayBadge status={status} /><span className="text-muted">Vence {date(op.dueDate)}</span></div>
+          </div>
+        </div>
         {balance > 0 && (!('status' in op) || s.status !== 'Anulada') && (
           <Button className="mt-4 w-full justify-center" variant="primary" icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: isP ? 'pago' : 'cobro', linkId: op.id })}>
             {isP ? 'Registrar pago' : 'Registrar cobro'} · {money(balance)}
@@ -213,93 +266,4 @@ export function SaleDetail({ id, onClose }: { id: string; onClose: () => void })
   const { db } = useStore()
   const s = db.sales.find((x) => x.id === id)
   return s ? <OperationDetail op={s} kind="sale" onClose={onClose} /> : null
-}
-
-export function PartyDetail({ id, kind, onClose }: { id: string; kind: 'client' | 'supplier'; onClose: () => void }) {
-  const { db, idx, today, remove } = useStore()
-  const { open } = useUI()
-  const confirm = useConfirm()
-  const toast = useToast()
-  const [tab, setTab] = useState<'ops' | 'movs'>('ops')
-  const isC = kind === 'client'
-  const party = (isC ? db.clients : db.suppliers).find((x) => x.id === id)
-
-  const ops = useMemo(() => {
-    if (!party) return []
-    if (isC) return db.sales.filter((s) => s.clientId === party.id).map((s) => ({ id: s.id, number: s.number, date: s.date, product: productLabel(idx.byId.product.get(s.productId)), kg: s.kg, total: saleTotal(s), balance: saleBalance(s, idx), status: payStatus(saleTotal(s), idx.collected.get(s.id) ?? 0, s.dueDate, today), anulada: s.status === 'Anulada' }))
-    return db.purchases.filter((p) => p.supplierId === party.id).map((p) => ({ id: p.id, number: p.number, date: p.date, product: productLabel(idx.byId.product.get(p.productId)), kg: p.kg, total: purchaseTotal(p), balance: purchaseBalance(p, idx), status: payStatus(purchaseTotal(p), idx.paid.get(p.id) ?? 0, p.dueDate, today), anulada: false }))
-  }, [db, idx, party, isC, today])
-  const movs = useMemo(() => (party ? db.movements.filter((m) => m.partyId === party.id).sort((a, b) => b.date.localeCompare(a.date)) : []), [db.movements, party])
-  if (!party) return null
-
-  const valid = ops.filter((o) => !o.anulada)
-  const totalOps = valid.reduce((s, o) => s + o.total, 0)
-  const balance = valid.reduce((s, o) => s + o.balance, 0)
-  const overdue = valid.filter((o) => o.status === 'Vencido').reduce((s, o) => s + o.balance, 0)
-  const kgs = valid.reduce((s, o) => s + o.kg, 0)
-
-  const cols: Column<(typeof ops)[number]>[] = [
-    { key: 'number', header: 'N°', cell: (r) => <span className="font-medium text-ink">{r.number}</span>, sort: (r) => r.number },
-    { key: 'date', header: 'Fecha', cell: (r) => date(r.date), sort: (r) => r.date },
-    { key: 'product', header: 'Producto', cell: (r) => <span>{r.product}<span className="text-muted"> · {kg(r.kg)}</span></span>, hideBelow: 'sm' },
-    { key: 'total', header: 'Total', align: 'right', cell: (r) => money(r.total), sort: (r) => r.total },
-    { key: 'balance', header: 'Saldo', align: 'right', cell: (r) => (r.balance > 0 ? <span className="text-ink font-medium">{money(r.balance)}</span> : <span className="text-faint">—</span>), sort: (r) => r.balance },
-    { key: 'status', header: 'Estado', cell: (r) => (r.anulada ? <Badge>Anulada</Badge> : <PayBadge status={r.status} />) },
-  ]
-
-  const del = async () => {
-    if (ops.length) {
-      toast({ tone: 'error', title: 'No se puede eliminar', description: `Tiene ${ops.length} operaciones registradas. Eliminá primero las operaciones.` })
-      return
-    }
-    if (await confirm({ title: `Eliminar ${isC ? 'cliente' : 'proveedor'}`, description: <>Se eliminará <b>{party.name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) {
-      remove(isC ? 'clients' : 'suppliers', party.id)
-      toast({ tone: 'success', title: `${isC ? 'Cliente' : 'Proveedor'} eliminado` })
-      onClose()
-    }
-  }
-
-  return (
-    <Drawer
-      open
-      onClose={onClose}
-      width="max-w-3xl"
-      title={party.name}
-      subtitle={<span className="flex items-center gap-2 flex-wrap"><Badge tone="brand">{party.type}</Badge><span>CUIT {party.cuit || '—'}</span></span>}
-      actions={
-        <>
-          <Button size="sm" icon={<Pencil className="size-3.5" />} onClick={() => open({ kind, id: party.id })}>Editar</Button>
-          <Button size="icon-sm" variant="ghost" aria-label="Eliminar" onClick={del}><Trash2 className="size-4 text-negative" /></Button>
-        </>
-      }
-    >
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <Metric label={isC ? 'Total vendido' : 'Total comprado'} value={money(totalOps)} sub={`${valid.length} operaciones`} />
-        <Metric label="Kilogramos" value={kg(kgs)} />
-        <Metric label={isC ? 'Saldo a cobrar' : 'Saldo a pagar'} value={money(balance)} tone={balance > 0 ? 'warning' : undefined} />
-        <Metric label="Vencido" value={money(overdue)} tone={overdue > 0 ? 'negative' : undefined} />
-      </div>
-      <Card className="px-5 py-3 mb-4 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-ink-2">
-        <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5 text-faint" />{party.city || '—'}</span>
-        <span className="inline-flex items-center gap-1.5"><Phone className="size-3.5 text-faint" />{party.phone || '—'}</span>
-        <span className="inline-flex items-center gap-1.5"><Mail className="size-3.5 text-faint" />{party.email || '—'}</span>
-        {party.notes && <span className="w-full text-muted">{party.notes}</span>}
-      </Card>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <Tabs value={tab} onChange={setTab} items={[{ value: 'ops', label: isC ? 'Ventas' : 'Compras', count: ops.length }, { value: 'movs', label: isC ? 'Cobros y movimientos' : 'Pagos y movimientos', count: movs.length }]} />
-        <div className="flex gap-2">
-          {balance > 0 && <Button size="sm" icon={<HandCoins className="size-3.5" />} onClick={() => open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: party.id })}>{isC ? 'Registrar cobro' : 'Registrar pago'}</Button>}
-          <Button size="sm" variant="primary" icon={<Plus className="size-3.5" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>
-        </div>
-      </div>
-      {tab === 'ops' ? (
-        <Card>
-          <DataTable dense rows={ops} columns={cols} pageSize={8} defaultSort={{ key: 'date', dir: 'desc' }} onRowClick={(r) => open({ kind: isC ? 'view-sale' : 'view-purchase', id: r.id })}
-            empty={<EmptyState title={isC ? 'Sin ventas registradas' : 'Sin compras registradas'} description="Las operaciones con este registro aparecerán acá." />} />
-        </Card>
-      ) : (
-        <PaymentsList items={movs} idx={idx} />
-      )}
-    </Drawer>
-  )
 }

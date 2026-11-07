@@ -94,7 +94,7 @@ export function Informes() {
   const periodic = sel === 'resultados' || sel === 'productos'
   return (
     <div>
-      <PageHeader title="Informes" description="Reportes listos para consultar, imprimir o exportar a Excel (CSV)." />
+      <PageHeader eyebrow={<><FileBarChart className="size-3.5" /> Análisis</>} title="Informes" description="Reportes listos para consultar, imprimir o exportar a Excel (CSV). Elegí un informe a la izquierda." />
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
         <div className="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar no-print">
           {REPORTS.map((r) => (

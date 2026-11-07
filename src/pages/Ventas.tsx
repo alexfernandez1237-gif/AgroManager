@@ -1,17 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { CircleDollarSign, Download, HandCoins, Package, Plus, Receipt, Wallet } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Download, HandCoins, LayoutList, Plus, Receipt, Table2 } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, payStatus, periodRange, productLabel, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
 import { SALE_STATUSES, type Sale } from '@/data/types'
-import { Badge, Button, Card, CardHeader, DataTable, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, Tabs, Toolbar, type Column } from '@/components/ui'
-import { BarsChart, Donut, SERIES } from '@/components/charts'
+import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, Tabs, Toolbar, type Column } from '@/components/ui'
+import { HBarList, SERIES } from '@/components/charts'
+import { CommercialChart } from '@/components/CommercialChart'
+import { OperationRow } from '@/components/operations'
 import { PayBadge, SaleStatusBadge } from '@/components/StatusBadges'
-import { date, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
+import { date, kg, money, money2, moneyShort, number, tons } from '@/lib/format'
 import { downloadFile, matches, toCSV } from '@/lib/utils'
 
 type Row = Sale & { total: number; collected: number; balance: number; pay: PayStatus; client: string; product: string }
+
+export function useListView(key: string) {
+  const [view, setView] = useState<'lista' | 'tabla'>(() => { try { return (localStorage.getItem(key) as 'lista' | 'tabla') ?? 'lista' } catch { return 'lista' } })
+  const set = (v: 'lista' | 'tabla') => { setView(v); try { localStorage.setItem(key, v) } catch { /* noop */ } }
+  return [view, set] as const
+}
+
+export const viewTabs = [
+  { value: 'lista' as const, label: <span className="flex items-center gap-1.5"><LayoutList className="size-3.5" />Lista</span> },
+  { value: 'tabla' as const, label: <span className="flex items-center gap-1.5"><Table2 className="size-3.5" />Tabla</span> },
+]
 
 export function Ventas() {
   const { db, idx, today } = useStore()
@@ -24,6 +37,8 @@ export function Ventas() {
   const [prod, setProd] = useState('')
   const [status, setStatus] = useState('')
   const [onlyPeriod, setOnlyPeriod] = useState(true)
+  const [view, setView] = useListView('agromanager:ventas-view')
+  const [limit, setLimit] = useState(20)
 
   useEffect(() => {
     const id = params.get('id')
@@ -41,26 +56,20 @@ export function Ventas() {
   const rows = base.filter((r) =>
     (tab === 'todas' || (tab === 'pendientes' && r.balance > 0) || (tab === 'vencidas' && r.pay === 'Vencido' && r.status !== 'Anulada') || (tab === 'cobradas' && r.balance === 0 && r.status !== 'Anulada')) &&
     (!cli || r.clientId === cli) && (!prod || r.productId === prod) && (!status || r.status === status) && matches(q, r.number, r.client, r.product, r.notes))
+  const sortedRows = useMemo(() => [...rows].sort((a, b) => (a.date === b.date ? b.number.localeCompare(a.number) : b.date.localeCompare(a.date))), [rows])
 
   const totalAmount = inPeriod.reduce((s, r) => s + r.total, 0)
   const totalKg = inPeriod.reduce((s, r) => s + r.kg, 0)
   const collectedPeriod = inPeriod.reduce((s, r) => s + Math.min(r.collected, r.total), 0)
   const pending = valid.reduce((s, r) => s + r.balance, 0)
   const overdue = valid.filter((r) => r.pay === 'Vencido').reduce((s, r) => s + r.balance, 0)
+  const pendingDelivery = valid.filter((r) => r.status === 'Pendiente de entrega').length
 
-  const monthly = useMemo(() => {
-    const t = new Date(today)
-    const keys = Array.from({ length: 12 }, (_, i) => { const d = new Date(t.getFullYear(), t.getMonth() - 11 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` })
-    return keys.map((k) => {
-      const ss = valid.filter((s) => s.date.startsWith(k))
-      return { key: k, propia: ss.filter((s) => s.activity === 'Producción propia').reduce((a, s) => a + s.total, 0), reventa: ss.filter((s) => s.activity === 'Reventa de cebolla').reduce((a, s) => a + s.total, 0), otros: ss.filter((s) => s.activity !== 'Producción propia' && s.activity !== 'Reventa de cebolla').reduce((a, s) => a + s.total, 0) }
-    })
-  }, [valid, today])
-  const byProduct = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const r of inPeriod) m.set(r.product, (m.get(r.product) ?? 0) + r.total)
-    return [...m.entries()].map(([name, value]) => ({ name, value }))
-  }, [inPeriod])
+  const topClients = useMemo(() => {
+    const m = new Map<string, { v: number; kg: number; n: number }>()
+    for (const r of inPeriod) { const x = m.get(r.clientId) ?? { v: 0, kg: 0, n: 0 }; x.v += r.total; x.kg += r.kg; x.n++; m.set(r.clientId, x) }
+    return [...m.entries()].sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([id, x]) => ({ key: id, label: <Link to={`/clientes/${id}`} className="hover:underline">{idx.byId.client.get(id)?.name}</Link>, value: x.v, sub: `${x.n} ventas · ${tons(x.kg)}` }))
+  }, [inPeriod, idx])
 
   const cols: Column<Row>[] = [
     { key: 'number', header: 'N°', sort: (r) => r.number, cell: (r) => <span className="font-medium text-ink whitespace-nowrap">{r.number}</span> },
@@ -72,8 +81,9 @@ export function Ventas() {
     { key: 'total', header: 'Total', align: 'right', sort: (r) => r.total, cell: (r) => <span className={r.status === 'Anulada' ? 'line-through text-faint' : 'font-medium text-ink whitespace-nowrap'}>{money(r.total)}</span> },
     { key: 'balance', header: 'Saldo', align: 'right', sort: (r) => r.balance, cell: (r) => (r.balance > 0 ? <span className="whitespace-nowrap">{money(r.balance)}</span> : <span className="text-faint">—</span>), hideBelow: 'lg' },
     { key: 'status', header: 'Estado', sort: (r) => r.status, cell: (r) => <SaleStatusBadge status={r.status} />, hideBelow: 'xl' },
-    { key: 'pay', header: 'Cobro', sort: (r) => r.pay, cell: (r) => (r.status === 'Anulada' ? <Badge>—</Badge> : <PayBadge status={r.pay === 'Pagado' ? 'Pagado' : r.pay} />) },
+    { key: 'pay', header: 'Cobro', sort: (r) => r.pay, cell: (r) => (r.status === 'Anulada' ? <Badge>—</Badge> : <PayBadge status={r.pay} />) },
   ]
+  const cobradoPct = totalAmount ? (collectedPeriod / totalAmount) * 100 : 0
 
   return (
     <div>
@@ -88,31 +98,54 @@ export function Ventas() {
           </>
         }
       />
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <Metric icon={<Receipt />} label={`Total vendido · ${label.toLowerCase()}`} value={money(totalAmount)} sub={`${inPeriod.length} ventas · ${money2(totalKg ? totalAmount / totalKg : 0)}/kg prom.`} />
-        <Metric icon={<Package />} label="Kilogramos vendidos" value={tons(totalKg)} sub={`${number(totalKg)} kg`} />
-        <Metric icon={<CircleDollarSign />} label="Cobrado de esas ventas" value={money(collectedPeriod)} tone="positive" sub={`${totalAmount ? Math.round((collectedPeriod / totalAmount) * 100) : 0}% del total`} />
-        <Metric icon={<Wallet />} label="Pendiente de cobro" value={money(pending)} tone={pending > 0 ? 'warning' : undefined} sub={overdue > 0 ? `${money(overdue)} vencido` : 'Sin vencimientos'} />
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-7">
+        <Card className="xl:col-span-2 overflow-hidden">
+          <div className="px-5 pt-5 pb-4 border-b border-line/70">
+            <StatStrip items={[
+              { label: `Vendido · ${label.toLowerCase()}`, value: money(totalAmount), sub: `${inPeriod.length} ventas` },
+              { label: 'Kilos vendidos', value: tons(totalKg), sub: `${number(totalKg)} kg` },
+              { label: 'Precio promedio', value: `${money2(totalKg ? totalAmount / totalKg : 0)}`, sub: 'por kg, todos los productos' },
+              { label: 'Pendiente de entrega', value: pendingDelivery, sub: pendingDelivery ? 'ventas sin entregar' : 'Todo entregado', tone: pendingDelivery ? 'warning' : undefined },
+            ]} />
+          </div>
+          <CommercialChart focus="ventas" />
+        </Card>
+        <div className="flex flex-col gap-5">
+          <Card padded>
+            <h3 className="text-[15px] font-semibold text-ink mb-4">Cobranza</h3>
+            <div className="flex items-center gap-4">
+              <Ring value={cobradoPct} size={88} stroke={8} color={SERIES[0]}>
+                <div><div className="text-[17px] font-semibold tabular">{Math.round(cobradoPct)}%</div><div className="text-[10px] text-muted -mt-0.5">cobrado</div></div>
+              </Ring>
+              <div className="flex-1 text-[12.5px] flex flex-col gap-2">
+                <div className="flex justify-between"><span className="text-muted">Cobrado del período</span><span className="tabular font-medium text-positive">{moneyShort(collectedPeriod)}</span></div>
+                <div className="flex justify-between"><span className="text-muted">Pendiente total</span><span className="tabular font-medium text-warning">{moneyShort(pending)}</span></div>
+                <div className="flex justify-between"><span className="text-muted">Vencido</span><span className="tabular font-medium text-negative">{moneyShort(overdue)}</span></div>
+              </div>
+            </div>
+            <Button className="w-full justify-center mt-4" icon={<HandCoins className="size-4" />} onClick={() => setTab('pendientes')}>Ver ventas por cobrar</Button>
+          </Card>
+          <Card padded className="flex-1">
+            <h3 className="text-[15px] font-semibold text-ink">Principales clientes</h3>
+            <p className="text-[12.5px] text-muted mb-4">{label}</p>
+            {topClients.length ? <HBarList items={topClients} /> : <p className="text-muted text-[13px] py-8 text-center">Sin ventas en el período.</p>}
+          </Card>
+        </div>
       </div>
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
-        <Card className="xl:col-span-2">
-          <CardHeader title="Ventas por mes y actividad" subtitle="Últimos 12 meses" actions={<div className="hidden sm:flex gap-3 text-[12px] text-muted">{[['Producción propia', SERIES[0]], ['Reventa', SERIES[1]], ['Otros', SERIES[2]]].map(([l, c]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: c }} />{l}</span>)}</div>} />
-          <div className="px-3 pb-4">
-            <BarsChart stacked data={monthly} xKey="key" xFormat={(v) => monthLabel(v)} yFormat={moneyShort} series={[{ key: 'propia', label: 'Producción propia', color: SERIES[0] }, { key: 'reventa', label: 'Reventa', color: SERIES[1] }, { key: 'otros', label: 'Otros', color: SERIES[2] }]} height={230} />
-          </div>
-        </Card>
-        <Card>
-          <CardHeader title="Ventas por producto" subtitle={label} />
-          <div className="px-5 pb-5">
-            {byProduct.length ? <Donut stacked data={byProduct} height={160} /> : <p className="text-muted text-[13px] py-8 text-center">Sin ventas en el período.</p>}
-          </div>
-        </Card>
+
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
+        <div>
+          <h2 className="text-[17px] font-semibold text-ink tracking-[-0.01em]">Historial de ventas</h2>
+          <p className="text-[12.5px] text-muted mt-0.5">{rows.length} ventas · {kg(rows.filter((r) => r.status !== 'Anulada').reduce((s, r) => s + r.kg, 0))} · {money(rows.filter((r) => r.status !== 'Anulada').reduce((s, r) => s + r.total, 0))}</p>
+        </div>
+        <Tabs value={view} onChange={setView} items={viewTabs} />
       </div>
       <Card className="overflow-hidden">
         <Toolbar>
-          <Tabs value={tab} onChange={setTab} items={[
+          <Tabs value={tab} onChange={(v) => { setTab(v); setLimit(20) }} items={[
             { value: 'todas', label: 'Todas', count: base.length },
-            { value: 'pendientes', label: 'Pendientes de cobro', count: base.filter((r) => r.balance > 0).length },
+            { value: 'pendientes', label: 'Por cobrar', count: base.filter((r) => r.balance > 0).length },
             { value: 'vencidas', label: 'Vencidas', count: base.filter((r) => r.pay === 'Vencido' && r.status !== 'Anulada').length },
             { value: 'cobradas', label: 'Cobradas', count: base.filter((r) => r.balance === 0 && r.status !== 'Anulada').length },
           ]} />
@@ -126,11 +159,23 @@ export function Ventas() {
             <input type="checkbox" className="accent-brand-600 size-4" checked={onlyPeriod} onChange={(e) => setOnlyPeriod(e.target.checked)} />
             Sólo {label.toLowerCase()}
           </label>
-          <span className="ml-auto text-[12.5px] text-muted">{rows.length} ventas · {kg(rows.filter((r) => r.status !== 'Anulada').reduce((s, r) => s + r.kg, 0))}</span>
         </Toolbar>
-        <DataTable key={`${tab}${cli}${prod}${q}${status}${onlyPeriod}`} rows={rows} columns={cols} pageSize={15} defaultSort={{ key: 'date', dir: 'desc' }} onRowClick={(r) => open({ kind: 'view-sale', id: r.id })}
-          rowClassName={(r) => (r.status === 'Anulada' ? 'opacity-60' : undefined)}
-          empty={<EmptyState icon={<Receipt />} title="No hay ventas" description="No se encontraron ventas con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>} />} />
+        {view === 'tabla' ? (
+          <DataTable key={`${tab}${cli}${prod}${q}${status}${onlyPeriod}`} rows={rows} columns={cols} pageSize={15} defaultSort={{ key: 'date', dir: 'desc' }} onRowClick={(r) => open({ kind: 'view-sale', id: r.id })}
+            rowClassName={(r) => (r.status === 'Anulada' ? 'opacity-60' : undefined)}
+            empty={<EmptyState icon={<Receipt />} title="No hay ventas" description="No se encontraron ventas con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>} />} />
+        ) : sortedRows.length === 0 ? (
+          <div className="py-14"><EmptyState icon={<Receipt />} title="No hay ventas" description="No se encontraron ventas con estos filtros. Probá ampliar el período o registrá una nueva." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>} /></div>
+        ) : (
+          <div className="divide-y divide-line/70">
+            {sortedRows.slice(0, limit).map((r) => (
+              <OperationRow key={r.id} number={r.number} date={r.date} party={r.client} product={r.product} kgs={r.kg} price={r.pricePerKg} total={r.total} settled={r.collected} balance={r.balance}
+                status={r.pay} settledLabel="Cobrado" icon={<Receipt />} tone="brand" voided={r.status === 'Anulada'} onClick={() => open({ kind: 'view-sale', id: r.id })}
+                extra={r.status === 'Pendiente de entrega' ? <Badge tone="info">Sin entregar</Badge> : undefined} />
+            ))}
+            {sortedRows.length > limit && <div className="flex justify-center py-3"><Button onClick={() => setLimit((n) => n + 30)}>Mostrar más ({sortedRows.length - limit} restantes)</Button></div>}
+          </div>
+        )}
       </Card>
     </div>
   )

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { pct } from '@/lib/format'
 
 export function Card({ children, className, padded = false }: { children: ReactNode; className?: string; padded?: boolean }) {
-  return <div className={cn('bg-surface border border-line rounded-xl shadow-card min-w-0', padded && 'p-5', className)}>{children}</div>
+  return <div className={cn('bg-surface border border-line/80 rounded-2xl shadow-card min-w-0', padded && 'p-5', className)}>{children}</div>
 }
 
 export function CardHeader({ title, subtitle, actions, className }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string }) {
@@ -37,12 +37,13 @@ export function Badge({ tone = 'neutral', children, dot, className }: { tone?: T
   )
 }
 
-export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, eyebrow }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
       <div className="min-w-0">
-        <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-ink">{title}</h1>
-        {description && <p className="text-[13.5px] text-muted mt-1 max-w-2xl">{description}</p>}
+        {eyebrow && <div className="text-[12px] font-medium text-brand-700 mb-1.5 flex items-center gap-1.5">{eyebrow}</div>}
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-ink">{title}</h1>
+        {description && <p className="text-[13.5px] text-muted mt-1.5 max-w-2xl leading-relaxed">{description}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
     </div>
@@ -88,7 +89,7 @@ export function Delta({ value, inverse = false, className }: { value: number | n
 /** Indicador simple para encabezados de módulos. */
 export function Metric({ label, value, sub, tone, icon }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'positive' | 'negative' | 'warning'; icon?: ReactNode }) {
   return (
-    <div className="bg-surface border border-line rounded-xl shadow-card px-4 py-3.5 min-w-0">
+    <div className="bg-surface border border-line/80 rounded-2xl shadow-card px-4 py-3.5 min-w-0">
       <div className="flex items-center gap-2 text-[12.5px] text-muted">
         {icon && <span className="[&>svg]:size-3.5 text-faint">{icon}</span>}
         <span className="truncate">{label}</span>

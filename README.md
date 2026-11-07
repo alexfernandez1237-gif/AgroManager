@@ -39,6 +39,15 @@ src/components/    UI (botones, formularios, tablas, modales), layout, gráficos
 src/pages/         Pantallas por módulo
 ```
 
+## Experiencia de uso
+
+- **Dashboard** como centro de operaciones: dinero disponible con su evolución, temas que requieren atención con acciones directas (cobrar/pagar), indicadores con tendencia, actividad reciente en línea de tiempo, stock y campaña en curso.
+- **Nuevo registro** desde la barra lateral (venta, compra, ingreso, egreso, transferencia, cobro, pago, cliente) y búsqueda global con `Ctrl + K`.
+- **Formularios por etapas** para compras y ventas, con el resumen (total, saldo, stock resultante) siempre visible.
+- **Transferencias entre cuentas propias**: mueven saldo sin contarse como ingreso ni egreso.
+- **Perfiles** de clientes y proveedores (`/clientes/:id`, `/proveedores/:id`) con situación, actividad, antigüedad del saldo e historial.
+- Vistas **Lista / Tabla** en los listados principales; la tabla conserva orden, filtros y paginación.
+
 ## Coherencia de los datos
 
 - **Stock** = cosechas + compras − ventas ± ajustes (se calcula, no se carga a mano). Ejemplo incluido en la demo: compra de 10.000 kg de cebolla blanca → venta de 4.000 kg → stock 6.000 kg.

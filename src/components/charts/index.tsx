@@ -71,9 +71,9 @@ export function BarsChart({ data, xKey, series, height = 260, xFormat, yFormat =
   )
 }
 
-export function AreaTrend({ data, xKey, series, height = 260, xFormat, yFormat = moneyShort, valueFormat = money }: {
+export function AreaTrend({ data, xKey, series, height = 260, xFormat, yFormat = moneyShort, valueFormat = money, fitDomain, hideY, labelFormat }: {
   data: Record<string, any>[]; xKey: string; series: { key: string; label: string; color: string }[]; height?: number
-  xFormat?: (v: string) => string; yFormat?: (v: number) => string; valueFormat?: (v: number) => string
+  xFormat?: (v: string) => string; yFormat?: (v: number) => string; valueFormat?: (v: number) => string; fitDomain?: boolean; hideY?: boolean; labelFormat?: (v: string) => string
 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -87,11 +87,11 @@ export function AreaTrend({ data, xKey, series, height = 260, xFormat, yFormat =
           ))}
         </defs>
         <CartesianGrid vertical={false} />
-        <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={8} />
-        <YAxis {...axis} width={64} tickFormatter={yFormat} />
-        <Tooltip cursor={{ stroke: '#d9d9d3', strokeWidth: 1 }} content={<ChartTooltip format={valueFormat} labelFormat={xFormat} />} />
+        <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={24} />
+        <YAxis {...axis} width={hideY ? 0 : 76} hide={hideY} tickFormatter={yFormat} domain={fitDomain ? [(min: number) => min - (Math.abs(min) * 0.08), (max: number) => max * 1.04] : undefined} />
+        <Tooltip cursor={{ stroke: '#d9d9d3', strokeWidth: 1 }} content={<ChartTooltip format={valueFormat} labelFormat={labelFormat ?? xFormat} />} />
         {series.map((s) => (
-          <Area key={s.key} animationDuration={500} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} fill={`url(#g-${s.key})`} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
+          <Area baseValue={fitDomain ? 'dataMin' : undefined} key={s.key} animationDuration={500} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} fill={`url(#g-${s.key})`} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
         ))}
       </AreaChart>
     </ResponsiveContainer>
@@ -177,5 +177,25 @@ export function HBarList({ items, format = money, color = SERIES[0] }: { items: 
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Barras espejadas: una serie hacia arriba y otra hacia abajo (ej. ventas vs. compras). */
+export function MirrorBars({ data, xKey, up, down, height = 220, xFormat, yFormat, valueFormat }: {
+  data: Record<string, any>[]; xKey: string; up: { key: string; label: string; color: string }; down: { key: string; label: string; color: string }
+  height?: number; xFormat?: (v: string) => string; yFormat: (v: number) => string; valueFormat: (v: number) => string
+}) {
+  const rows = data.map((d) => ({ ...d, [`__${down.key}`]: -Math.abs(d[down.key] ?? 0) }))
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} stackOffset="sign" barCategoryGap="28%">
+        <CartesianGrid vertical={false} />
+        <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={8} />
+        <YAxis {...axis} width={56} tickFormatter={(v: number) => yFormat(Math.abs(v))} />
+        <Tooltip cursor={{ fill: 'rgba(0,0,0,0.035)' }} content={<ChartTooltip format={(n) => valueFormat(Math.abs(n))} labelFormat={xFormat} />} />
+        <Bar dataKey={up.key} name={up.label} fill={up.color} stackId="m" radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={500} />
+        <Bar dataKey={`__${down.key}`} name={down.label} fill={down.color} stackId="m" radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={500} />
+      </BarChart>
+    </ResponsiveContainer>
   )
 }

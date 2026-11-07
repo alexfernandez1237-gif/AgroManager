@@ -92,6 +92,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const remove = useCallback(<K extends CollectionKey>(key: K, id: ID) => {
     setDb((prev) => {
       const next = { ...prev, [key]: (prev[key] as Item<K>[]).filter((x) => x.id !== id) }
+      // Transferencias: se eliminan ambos movimientos
+      if (key === 'movements') {
+        const m = prev.movements.find((x) => x.id === id)
+        if (m?.transferId) next.movements = prev.movements.filter((x) => x.transferId !== m.transferId)
+      }
       // Borrado en cascada de movimientos vinculados
       if (key === 'purchases' || key === 'sales' || key === 'crewJobs') {
         next.movements = prev.movements.filter((m: Movement) => m.link?.id !== id)
