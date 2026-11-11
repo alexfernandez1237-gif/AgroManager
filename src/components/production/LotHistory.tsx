@@ -6,14 +6,10 @@ import { lotStats } from '@/data/production'
 import { useUI } from '@/components/layout/ui-state'
 import { Badge, Button, Drawer, EmptyState, Ring, StackBar, StatStrip, Timeline, type TimelineItem } from '@/components/ui'
 import { SERIES } from '@/components/charts'
-import { useMedia, useObjectUrl, type Media } from '@/lib/media'
+import { useMedia } from '@/lib/media'
+import { MediaGallery } from '@/components/media'
 import { date, kg, money, moneyShort, number } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-function Thumb({ m }: { m: Media }) {
-  const url = useObjectUrl(m.blob)
-  return url ? <img src={url} alt={m.caption || m.name} className="h-20 w-28 shrink-0 rounded-lg object-cover ring-1 ring-line" /> : null
-}
 
 /**
  * Historia completa de un lote: siembra, gastos imputados, jornales, fotos y cosechas
@@ -84,12 +80,7 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
           </div>
         )}
 
-        {photos.length > 0 && (
-          <div>
-            <div className="text-[13px] font-semibold text-ink mb-2">Fotos ({photos.length})</div>
-            <div className="flex gap-2 overflow-x-auto scrollbar-thin pb-1">{photos.map((p) => <Thumb key={p.id} m={p} />)}</div>
-          </div>
-        )}
+        <MediaGallery kind="lot" refId={id} title="Fotos del lote" hint="Estado del cultivo, plagas, daños, avance de cosecha." emptyText="Todavía no hay fotos de este lote." cols={4} />
 
         <div>
           <div className="text-[13px] font-semibold text-ink mb-2">Historia</div>

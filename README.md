@@ -70,7 +70,7 @@ src/pages/         Pantallas por módulo
 | Recorrido guiado | Primera visita o menú del perfil | Pasos editables en `src/components/layout/Tour.tsx` (`TOUR_STEPS`). |
 
 ### Adaptarlo a tu empresa
-1. **Empezar con datos propios:** *Configuración general → Empezar en blanco* (conserva cuentas, categorías y productos).
+1. **Empezar con datos propios:** *Configuración general → Empezar en blanco* (conserva cuentas, categorías y productos) y seguí el asistente de inicio. Clientes, proveedores y movimientos se pueden importar desde una planilla.
 2. **Empresa:** razón social, CUIT, logo y ubicación en *Configuración general*.
 3. **Campos:** crear los campos y lotes, ubicarlos y dibujarlos en el mapa.
 4. **Catálogos:** categorías, cuentas y usuarios en *Configuración*.
@@ -80,6 +80,56 @@ src/pages/         Pantallas por módulo
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.
 - El mapa usa imágenes de **Esri World Imagery** y el clima **Open-Meteo**: requieren conexión a internet. Sin conexión, el mapa muestra sólo los contornos y el clima un aviso.
 - Los datos guardados de versiones anteriores se completan automáticamente (migración en `src/data/migrate.ts`), sin borrar los cambios del usuario.
+
+## Facturación electrónica ARCA (ex AFIP)
+
+Pantalla *Gestión → Facturación*. Emite Factura A, B o C (según tu condición frente al IVA y la del cliente) y notas de crédito, con CAE, código QR (RG 4892) y PDF imprimible o para enviar por WhatsApp. Se puede facturar una venta ya cargada o hacer una factura manual.
+
+La conexión con ARCA la hace **el servidor** (WSAA para el acceso y WSFEv1 para pedir el CAE). El certificado y la clave privada quedan en el servidor, nunca en el navegador.
+
+| Modo (`ARCA_ENV`) | Qué hace |
+| --- | --- |
+| `simulacion` (por defecto) | No se conecta a ARCA. Numera y genera un CAE de prueba; los comprobantes salen marcados como **sin validez fiscal**. Sirve para probar. |
+| `homologacion` | Servidor de pruebas de ARCA, con un certificado de homologación. Los CAE son reales pero de testing. |
+| `produccion` | Comprobantes con validez fiscal. |
+
+**Para conectarlo a ARCA:**
+1. Copiá `.env.example` como `.env` y completá `ARCA_ENV` y `ARCA_CUIT` (sin guiones).
+2. En *Configuración general → Facturación electrónica*, completá punto de venta, IIBB e inicio de actividades, y tocá **Generar pedido de certificado**: crea la clave privada en `data/arca/private.key` y el pedido `data/arca/request.csr` (se descarga).
+3. En el sitio de ARCA (con clave fiscal): *Administración de certificados digitales* (o *WSASS* para homologación), subí el `.csr`, descargá el certificado y guardalo como `data/arca/cert.crt`.
+4. En *Administrador de relaciones de clave fiscal*, autorizá ese certificado para el servicio **Facturación electrónica (wsfe)**. Creá el punto de venta del tipo *Web Services*.
+5. Reiniciá el servidor y tocá **Probar conexión**.
+
+`data/arca/` y `.env` están en `.gitignore`: no se suben al repositorio. Por seguridad, mientras la app no tenga inicio de sesión la facturación sólo responde a pedidos desde la misma computadora donde corre el servidor (`ARCA_ALLOW_REMOTE=1` lo habilita en la red).
+
+> La simulación y la firma de los pedidos se verificaron localmente. La conexión real con los servidores de ARCA (homologación/producción) hay que probarla con tu certificado: desde el entorno donde se armó esta preview no se puede llegar a ARCA.
+
+## Documentos
+
+Remito (desde una venta), recibo (desde un cobro, con el importe en letras) y estado de cuenta de clientes y proveedores (desde el perfil). Todos se imprimen o guardan como PDF y se pueden mandar por WhatsApp.
+
+## Más funciones
+
+- **Visualizaciones:** mapa del dinero (de dónde viene y a dónde va), cascada del resultado, calendario de ventas tipo mapa de calor y números animados.
+- **Historia del lote:** tocá un lote en *Campos y lotes* para ver todo lo que pasó (siembra, gastos, jornales, fotos, cosechas), el rinde real vs. esperado y en qué se gastó.
+- **Presupuesto de campaña:** en *Campañas*, presupuesto por rubro vs. gastado, con proyección al cierre según el avance del calendario.
+- **Simulador de precio:** en *Stock*, "¿qué pasa si…?" con precio de venta, merma y gastos: muestra cuánto deja el stock de hoy y el precio de equilibrio. No guarda nada.
+- **Celular:** barra inferior con botón central para registrar, deslizar ventas y compras para cobrar, pagar o facturar, y **app instalable** (desde el navegador: *Agregar a pantalla de inicio*) que **abre sin señal** con los datos guardados en el teléfono. La facturación y el asistente necesitan conexión.
+- **Inicio personalizable:** botón *Personalizar* en el inicio para ocultar y reordenar bloques (se guarda en el navegador).
+- **Empresa nueva:** al *Empezar en blanco*, un asistente de 4 pasos configura empresa, cuentas y productos.
+- **Importar planillas:** *Configuración general → Importar desde una planilla*: clientes, proveedores o movimientos desde CSV (Excel, Google Sheets o el homebanking). Detecta columnas, muestra errores y duplicados antes de importar y se puede deshacer. Hay plantillas para descargar.
+
+## Asistente con IA (opcional)
+
+Botón ✨ en la barra superior. Permite **cargar movimientos escribiendo** ("pagué 185 lucas de gasoil en efectivo ayer") o **con la foto de un comprobante**, y **hacer preguntas** sobre los números ("¿quién me debe más?"). Siempre arma un borrador que hay que revisar y confirmar: no guarda nada solo.
+
+Usa la API de Claude desde el servidor. Para activarlo, agregá en `.env`:
+
+```
+ANTHROPIC_API_KEY=tu-clave
+```
+
+(la clave se crea en platform.claude.com; cada consulta tiene un costo según el uso). Opcional: `AI_MODEL` para elegir el modelo (por defecto `claude-opus-5-5`; si un filtro de seguridad rechaza un pedido, la API lo reintenta automáticamente con otro modelo). Sin clave, la app funciona igual y el panel explica cómo configurarlo. Se envía sólo lo que escribís o la foto, más un resumen de saldos y totales para responder preguntas. Igual que la facturación, sólo responde a pedidos desde la computadora del servidor salvo `AI_ALLOW_REMOTE=1`.
 
 ## Coherencia de los datos
 
@@ -93,4 +143,4 @@ src/pages/         Pantallas por módulo
 1. Reemplazar las acciones del store (`src/data/store.tsx`) por llamadas a la API.
 2. Implementar endpoints CRUD en Express sobre el esquema SQLite existente.
 3. Autenticación y permisos por rol.
-4. Facturación electrónica y adjuntos reales de comprobantes.
+4. Probar la facturación con el certificado de homologación de ARCA antes de pasar a producción.
