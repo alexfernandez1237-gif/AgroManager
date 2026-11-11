@@ -1,0 +1,59 @@
+import { useState } from 'react'
+import { NavLink } from 'react-router-dom'
+import { ArrowLeftRight, LayoutDashboard, Menu, Plus, Receipt } from 'lucide-react'
+import { useUI } from './ui-state'
+import { ITEMS } from './NewMenu'
+import { IconBox } from '@/components/ui'
+import { cn } from '@/lib/utils'
+
+const TABS = [
+  { to: '/', label: 'Inicio', icon: LayoutDashboard },
+  { to: '/finanzas', label: 'Finanzas', icon: ArrowLeftRight },
+  null,
+  { to: '/ventas', label: 'Ventas', icon: Receipt },
+] as const
+
+/** Barra de pestañas inferior para celulares, con botón central para registrar. */
+export function BottomNav() {
+  const { open, setMobileNav } = useUI()
+  const [sheet, setSheet] = useState(false)
+  const tab = 'flex-1 flex flex-col items-center justify-center gap-0.5 h-full text-[10.5px] font-medium cursor-pointer'
+  return (
+    <>
+      <nav aria-label="Navegación principal" className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/92 backdrop-blur-md border-t border-line pb-[env(safe-area-inset-bottom)] print:hidden">
+        <div className="flex items-stretch h-[58px] max-w-lg mx-auto px-1">
+          {TABS.map((t) => t === null ? (
+            <div key="new" className="flex-1 grid place-items-center">
+              <button type="button" onClick={() => setSheet(true)} aria-label="Nuevo registro"
+                className="size-12 -mt-5 rounded-2xl bg-brand-600 text-white grid place-items-center shadow-[0_6px_16px_rgb(31_138_91/0.35)] active:scale-95 transition-transform cursor-pointer">
+                <Plus className="size-6" strokeWidth={2.4} />
+              </button>
+            </div>
+          ) : (
+            <NavLink key={t.to} to={t.to} end={t.to === '/'} viewTransition className={({ isActive }) => cn(tab, isActive ? 'text-brand-700' : 'text-muted')}>
+              {({ isActive }) => <><t.icon className="size-[21px]" strokeWidth={isActive ? 2.2 : 1.8} />{t.label}</>}
+            </NavLink>
+          ))}
+          <button type="button" onClick={() => setMobileNav(true)} className={cn(tab, 'text-muted')}><Menu className="size-[21px]" strokeWidth={1.8} />Más</button>
+        </div>
+      </nav>
+      {sheet && (
+        <div className="lg:hidden fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-[#0f1411]/40 animate-fade-in" onClick={() => setSheet(false)} />
+          <div role="dialog" aria-label="Registrar" className="absolute bottom-0 inset-x-0 bg-surface rounded-t-2xl shadow-modal p-3 pb-[calc(12px+env(safe-area-inset-bottom))] animate-slide-up">
+            <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-ink/15" />
+            <div className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Registrar</div>
+            <div className="grid grid-cols-2 gap-1">
+              {ITEMS.map((it) => (
+                <button key={it.key} type="button" onClick={() => { setSheet(false); open(it.o) }} className="flex items-center gap-2.5 rounded-xl px-2 py-2.5 text-left active:bg-ink/[0.05] cursor-pointer">
+                  <IconBox tone={it.tone} size="sm">{it.icon}</IconBox>
+                  <span className="min-w-0"><span className="block text-[13.5px] font-medium text-ink leading-tight">{it.label}</span><span className="block text-[11.5px] text-muted truncate">{it.hint}</span></span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

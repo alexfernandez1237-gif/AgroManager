@@ -69,7 +69,7 @@
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
   body {
     @apply bg-canvas text-ink font-sans antialiased;
     font-feature-settings: 'cv11', 'ss01', 'tnum' 0;

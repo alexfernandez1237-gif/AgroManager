@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Columns3, Download, HandCoins, LayoutList, Plus, Receipt, Table2, X } from 'lucide-react'
+import { CircleDollarSign, Columns3, Download, FileCheck2, HandCoins, LayoutList, Plus, Receipt, Table2, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, latestRefPrice, payStatus, periodRange, productLabel, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
 import { SALE_STATUSES, type Sale, type SaleStatus } from '@/data/types'
-import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, Tabs, Toolbar, useConfirm, useToast, type Column } from '@/components/ui'
+import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar, useConfirm, useToast, type Column } from '@/components/ui'
 import { Kanban } from '@/components/Kanban'
 import { CalendarHeatmap } from '@/components/charts/money'
 import { HBarList, SERIES } from '@/components/charts'
@@ -255,9 +255,16 @@ export function Ventas() {
         ) : (
           <div className="divide-y divide-line/70">
             {sortedRows.slice(0, limit).map((r) => (
-              <OperationRow key={r.id} number={r.number} date={r.date} party={r.client} product={r.product} kgs={r.kg} price={r.pricePerKg} total={r.total} settled={r.collected} balance={r.balance}
+              <SwipeRow key={r.id} actions={r.status === 'Anulada' ? [] : [
+                ...(r.balance > 0 ? [{ label: 'Cobrar', icon: <CircleDollarSign />, tone: 'positive' as const, onClick: () => open({ kind: 'payment', mode: 'cobro', partyId: r.clientId, linkId: r.id }) }] : []),
+                db.invoices.some((i) => i.saleId === r.id && !i.asoc)
+                  ? { label: 'Factura', icon: <FileCheck2 />, tone: 'info' as const, onClick: () => open({ kind: 'view-invoice', id: db.invoices.find((i) => i.saleId === r.id && !i.asoc)!.id }) }
+                  : { label: 'Facturar', icon: <FileCheck2 />, tone: 'brand' as const, onClick: () => open({ kind: 'invoice', saleId: r.id }) },
+              ]}>
+              <OperationRow number={r.number} date={r.date} party={r.client} product={r.product} kgs={r.kg} price={r.pricePerKg} total={r.total} settled={r.collected} balance={r.balance}
                 status={r.pay} settledLabel="Cobrado" icon={<Receipt />} tone="brand" voided={r.status === 'Anulada'} onClick={() => open({ kind: 'view-sale', id: r.id })}
                 inline={r.status !== 'Anulada' ? <InlineSelect label="Estado" value={r.status} options={SALE_STATUSES} onChange={(v) => changeStatus(r, v)} tone={r.status === 'Pendiente de entrega' ? 'warning' : r.status === 'Entregada' ? 'info' : 'positive'} /> : undefined} />
+              </SwipeRow>
             ))}
             {sortedRows.length > limit && <div className="flex justify-center py-3"><Button onClick={() => setLimit((n) => n + 30)}>Mostrar más ({sortedRows.length - limit} restantes)</Button></div>}
           </div>

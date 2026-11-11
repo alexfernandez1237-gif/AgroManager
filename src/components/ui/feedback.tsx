@@ -41,7 +41,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       <ConfirmCtx.Provider value={confirm}>
         {children}
         {createPortal(
-          <div className="fixed z-[60] bottom-4 right-4 left-4 sm:left-auto flex flex-col gap-2 sm:w-[360px] pointer-events-none" aria-live="polite">
+          <div className="fixed z-[60] bottom-[calc(72px+env(safe-area-inset-bottom))] lg:bottom-4 right-4 left-4 sm:left-auto flex flex-col gap-2 sm:w-[360px] pointer-events-none" aria-live="polite">
             {toasts.map((t) => (
               <div key={t.id} className="pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-surface shadow-pop px-4 py-3 animate-slide-up">
                 <div className="mt-px">{icons[t.tone]}</div>

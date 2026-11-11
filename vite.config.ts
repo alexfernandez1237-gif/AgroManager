@@ -1,10 +1,22 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 
+/** Escribe /precache.json con todos los archivos del build, para que el service worker guarde la app completa. */
+function precacheList(): Plugin {
+  return {
+    name: 'agromanager-precache',
+    apply: 'build',
+    generateBundle(_opts, bundle) {
+      const files = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'precache.json').map((f) => '/' + f)
+      this.emitFile({ type: 'asset', fileName: 'precache.json', source: JSON.stringify(files) })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), precacheList()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     host: true,

@@ -4,7 +4,7 @@ import { useUI, type Overlay } from './ui-state'
 import { IconBox, Popover, type IconTone } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
-const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: IconTone; o: Overlay; key: string }[] = [
+export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: IconTone; o: Overlay; key: string }[] = [
   { key: 'v', label: 'Venta', hint: 'Descuenta stock', icon: <Receipt />, tone: 'brand', o: { kind: 'sale' } },
   { key: 'c', label: 'Compra', hint: 'Suma stock', icon: <ShoppingCart />, tone: 'info', o: { kind: 'purchase' } },
   { key: 'i', label: 'Ingreso', hint: 'Entrada de dinero', icon: <ArrowDownLeft />, tone: 'positive', o: { kind: 'movement', type: 'ingreso' } },

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Download, HandCoins, Plus, ShoppingCart, X } from 'lucide-react'
+import { Download, HandCoins, Plus, ShoppingCart, Wallet, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, payStatus, periodRange, productLabel, purchaseBalance, purchaseTotal, type PayStatus } from '@/data/selectors'
 import type { Purchase } from '@/data/types'
-import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, Tabs, Toolbar, type Column } from '@/components/ui'
+import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar, type Column } from '@/components/ui'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { OperationRow } from '@/components/operations'
@@ -161,8 +161,10 @@ export function Compras() {
         ) : (
           <div className="divide-y divide-line/70">
             {sortedRows.slice(0, limit).map((r) => (
-              <OperationRow key={r.id} number={r.number} date={r.date} party={r.supplier} product={r.product} kgs={r.kg} price={r.pricePerKg} total={r.total} settled={r.paid} balance={r.balance}
-                status={r.status} settledLabel="Pagado" icon={<ShoppingCart />} tone="info" onClick={() => open({ kind: 'view-purchase', id: r.id })} />
+              <SwipeRow key={r.id} actions={r.balance > 0 ? [{ label: 'Pagar', icon: <Wallet />, tone: 'warning', onClick: () => open({ kind: 'payment', mode: 'pago', partyId: r.supplierId, linkId: r.id }) }] : []}>
+                <OperationRow number={r.number} date={r.date} party={r.supplier} product={r.product} kgs={r.kg} price={r.pricePerKg} total={r.total} settled={r.paid} balance={r.balance}
+                  status={r.status} settledLabel="Pagado" icon={<ShoppingCart />} tone="info" onClick={() => open({ kind: 'view-purchase', id: r.id })} />
+              </SwipeRow>
             ))}
             {sortedRows.length > limit && <div className="flex justify-center py-3"><Button onClick={() => setLimit((n) => n + 30)}>Mostrar más ({sortedRows.length - limit} restantes)</Button></div>}
           </div>
