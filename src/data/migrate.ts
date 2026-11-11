@@ -57,6 +57,14 @@ export function migrate(db: DB): DB {
     }
     next.settings.refPrices = [ex('p-val', 520, 3), ex('p-mor', 660, 3), ex('p-pap', 450, 6)]
   }
+  if (!next.settings.fiscal) next.settings.fiscal = { ivaCondition: 'Responsable Inscripto', ptoVta: 1, iibb: '', startDate: '' }
+  if (!next.invoices) next.invoices = []
+  // Alícuota sugerida para frutas y hortalizas frescas: 10,5 % (verificar con el contador)
+  next.products = db.products.map((p) => (p.ivaRate !== undefined ? p : { ...p, ivaRate: 10.5 }))
+  // Condición IVA de ejemplo para la demo: sociedades (CUIT 30-) como RI, personas (20-) como monotributo
+  const demo = (x: DB['clients'][number]) => (x.ivaCondition || !/^(cl|pr)-/.test(x.id) ? x : { ...x, ivaCondition: x.cuit.startsWith('30') ? 'Responsable Inscripto' as const : 'Monotributo' as const })
+  next.clients = db.clients.map(demo)
+  next.suppliers = db.suppliers.map(demo)
   next.fields = db.fields.map((f) => (f.center || !DEMO_CENTERS[f.id] ? f : { ...f, center: DEMO_CENTERS[f.id] }))
   // Contornos de ejemplo sólo para lotes de la demo que todavía no tienen uno
   const lots = [...db.lots]

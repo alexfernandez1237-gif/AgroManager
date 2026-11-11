@@ -1,6 +1,7 @@
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check, FileText, HandCoins, Pencil, Store, Trash2, Truck, Warehouse } from 'lucide-react'
+import { FileCheck2, ArrowDownLeft, ArrowRight, ArrowUpRight, Check, FileText, HandCoins, Pencil, Store, Trash2, Truck, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { MediaGallery } from '@/components/media'
+import { CBTE, cbteNumber } from '@/lib/fiscal'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import {
@@ -129,6 +130,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
   const movs = linkedMovements(db, op.id)
   const status = payStatus(total, settled, op.dueDate, today)
   const voided = !isP && s.status === 'Anulada'
+  const saleInvoice = !isP ? db.invoices.find((i) => i.saleId === op.id && CBTE[i.cbteTipo]?.kind === 'Factura') : undefined
   const lifecycle = isP
     ? [
         { label: 'Registrada', sub: date(op.date), done: true },
@@ -258,7 +260,12 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
       </Card>
       <div className="flex items-center justify-between mb-2">
         <h4 className="text-[13px] font-semibold text-ink">Movimientos vinculados</h4>
-        {!isP && s.status !== 'Anulada' && <Button size="sm" variant="ghost" onClick={voidSale}>Anular venta</Button>}
+        <div className="flex gap-1">
+          {!isP && s.status !== 'Anulada' && (saleInvoice
+            ? <Button size="sm" variant="ghost" icon={<FileCheck2 className="size-3.5" />} onClick={() => open({ kind: 'view-invoice', id: saleInvoice.id })}>Ver factura {CBTE[saleInvoice.cbteTipo].letra} {cbteNumber(saleInvoice.ptoVta, saleInvoice.numero)}</Button>
+            : <Button size="sm" variant="ghost" icon={<FileCheck2 className="size-3.5" />} onClick={() => open({ kind: 'invoice', saleId: s.id })}>Facturar</Button>)}
+          {!isP && s.status !== 'Anulada' && <Button size="sm" variant="ghost" onClick={voidSale}>Anular venta</Button>}
+        </div>
       </div>
       <PaymentsList items={movs} idx={idx} />
     </Drawer>

@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 
 const procs = [
-  spawn(process.execPath, ['--watch', '--disable-warning=ExperimentalWarning', 'server/index.ts'], { stdio: 'inherit' }),
+  spawn(process.execPath, ['--env-file-if-exists=.env', '--watch', '--disable-warning=ExperimentalWarning', 'server/index.ts'], { stdio: 'inherit' }),
   spawn(process.execPath, ['node_modules/vite/bin/vite.js'], { stdio: 'inherit' }),
 ]
 const stop = () => { for (const p of procs) p.kill(); process.exit() }

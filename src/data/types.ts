@@ -17,6 +17,8 @@ export interface Party {
   type: string
   notes: string
   createdAt: string
+  /** Condición frente al IVA (para facturar). */
+  ivaCondition?: IvaCondition
 }
 export type Client = Party
 export type Supplier = Party
@@ -28,6 +30,8 @@ export interface Product {
   minStockKg: number
   own: boolean // se produce en campos propios
   line: 'Cebolla' | 'Otros'
+  /** Alícuota de IVA para facturar (%). */
+  ivaRate?: number
 }
 
 export interface Location {
@@ -214,6 +218,43 @@ export interface Settings {
   location?: { lat: number; lng: number; label: string }
   /** Precios de referencia de mercado cargados manualmente. */
   refPrices?: RefPrice[]
+  /** Datos fiscales del emisor para la factura electrónica. */
+  fiscal?: FiscalSettings
+}
+
+export type IvaCondition = 'Responsable Inscripto' | 'Monotributo' | 'Exento' | 'Consumidor Final'
+export const IVA_CONDITIONS: IvaCondition[] = ['Responsable Inscripto', 'Monotributo', 'Exento', 'Consumidor Final']
+
+export interface FiscalSettings {
+  ivaCondition: 'Responsable Inscripto' | 'Monotributo'
+  ptoVta: number
+  iibb: string
+  startDate: string // inicio de actividades
+}
+
+export interface InvoiceItem { description: string; qty: number; unit: string; price: number; ivaRate: number }
+
+export interface Invoice {
+  id: ID
+  cbteTipo: number // 1 A, 6 B, 11 C, 3/8/13 notas de crédito
+  ptoVta: number
+  numero: number
+  fecha: string
+  clientId: ID
+  docTipo: number
+  docNro: string
+  condIvaReceptor: number
+  items: InvoiceItem[]
+  neto: number
+  iva: { id: number; rate: number; base: number; importe: number }[]
+  total: number
+  cae: string
+  caeVto: string
+  env: 'simulacion' | 'homologacion' | 'produccion'
+  saleId?: ID
+  asoc?: { cbteTipo: number; ptoVta: number; numero: number; fecha: string; invoiceId: ID }
+  observaciones: string[]
+  createdAt: string
 }
 
 export interface RefPrice {
@@ -245,6 +286,7 @@ export interface DB {
   crews: Crew[]
   crewJobs: CrewJob[]
   users: User[]
+  invoices: Invoice[]
 }
 
 export type CollectionKey = {

@@ -7,7 +7,7 @@ import { downloadFile } from '@/lib/utils'
 import type { DB } from '@/data/types'
 import { DB_VERSION } from '@/data/seed'
 import { SinglePhoto } from '@/components/media'
-import { AppearanceSection, LocationSection, RefPricesSection } from './Adapt'
+import { AppearanceSection, FiscalSection, LocationSection, RefPricesSection } from './Adapt'
 import { useLocation } from 'react-router-dom'
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
@@ -73,6 +73,7 @@ export function General() {
           </div>
           <div className="px-5 py-3 border-t border-line bg-subtle flex justify-end rounded-b-xl"><Button variant="primary" onClick={save}>Guardar cambios</Button></div>
         </Card>
+        <FiscalSection />
         <LocationSection />
         <RefPricesSection />
         <AppearanceSection />

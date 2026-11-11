@@ -1,6 +1,6 @@
 import { Building2 } from 'lucide-react'
 import { useStore } from '@/data/store'
-import type { Party } from '@/data/types'
+import { IVA_CONDITIONS, type IvaCondition, type Party } from '@/data/types'
 import { Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui'
 import { useForm } from '@/lib/useForm'
 import { uid } from '@/lib/utils'
@@ -22,6 +22,7 @@ export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | '
     phone: existing?.phone ?? '',
     email: existing?.email ?? '',
     notes: existing?.notes ?? '',
+    ivaCondition: (existing?.ivaCondition ?? '') as IvaCondition | '',
   })
   const v = f.values
   const label = kind === 'client' ? 'cliente' : 'proveedor'
@@ -37,7 +38,7 @@ export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | '
       return
     }
     const cuit = v.cuit.replace(/^(\d{2})-?(\d{8})-?(\d)$/, '$1-$2-$3')
-    const data = { ...v, name: v.name.trim(), cuit }
+    const data = { ...v, name: v.name.trim(), cuit, ivaCondition: v.ivaCondition || undefined }
     const key = kind === 'client' ? 'clients' : 'suppliers'
     if (existing) {
       update(key, existing.id, data)
@@ -73,6 +74,11 @@ export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | '
         <Field label="Tipo">
           <Select value={v.type} onChange={(e) => f.set('type', e.target.value)}>
             {types.map((t) => <option key={t}>{t}</option>)}
+          </Select>
+        </Field>
+        <Field label="Condición frente al IVA" hint="Define si se le emite factura A o B.">
+          <Select value={v.ivaCondition} onChange={(e) => f.set('ivaCondition', e.target.value as IvaCondition | '')} placeholder="Sin especificar">
+            {IVA_CONDITIONS.map((c) => <option key={c}>{c}</option>)}
           </Select>
         </Field>
         <Field label="Localidad">

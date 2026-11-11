@@ -14,6 +14,8 @@ export type Overlay =
   | { kind: 'view-sale'; id: ID }
   | { kind: 'view-client'; id: ID }
   | { kind: 'view-supplier'; id: ID }
+  | { kind: 'invoice'; saleId?: ID; creditFor?: ID }
+  | { kind: 'view-invoice'; id: ID }
 
 interface UIState {
   period: PeriodKey

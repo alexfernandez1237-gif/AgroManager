@@ -1,6 +1,8 @@
 import { useUI, type Overlay } from './ui-state'
 import { MovementForm } from '@/components/forms/MovementForm'
 import { TransferForm } from '@/components/forms/TransferForm'
+import { InvoiceForm } from '@/components/forms/InvoiceForm'
+import { InvoiceView } from '@/components/docs/InvoiceView'
 import { useStore } from '@/data/store'
 import { PurchaseForm } from '@/components/forms/PurchaseForm'
 import { SaleForm } from '@/components/forms/SaleForm'
@@ -37,6 +39,8 @@ function render(o: Overlay, close: () => void) {
     case 'view-sale': return <SaleDetail id={o.id} onClose={close} />
     case 'view-client': return <GoToProfile to={`/clientes/${o.id}`} />
     case 'view-supplier': return <GoToProfile to={`/proveedores/${o.id}`} />
+    case 'invoice': return <InvoiceForm saleId={o.saleId} creditFor={o.creditFor} onClose={close} />
+    case 'view-invoice': return <InvoiceView id={o.id} onClose={close} />
   }
 }
 

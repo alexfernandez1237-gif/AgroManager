@@ -462,6 +462,6 @@ export function createSeed(today = todayISO()): DB {
       currency: 'ARS', fiscalYearStartMonth: 7, lowStockAlerts: true, overdueDays: 30,
     },
     clients, suppliers, products, locations, accounts, categories, movements: numbered, purchases, sales, adjustments,
-    fields, campaigns, lots: lots.map(({ actualKgHa: _a, harvestStart: _h, ...l }) => l), harvests, crews, crewJobs, users,
+    fields, campaigns, lots: lots.map(({ actualKgHa: _a, harvestStart: _h, ...l }) => l), harvests, crews, crewJobs, users, invoices: [],
   }
 }

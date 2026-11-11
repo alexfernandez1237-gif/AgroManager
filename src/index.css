@@ -160,3 +160,15 @@
 .leaflet-tooltip.agm-field-label::before { display: none; }
 .leaflet-control-zoom a { color: var(--color-ink) !important; background: var(--color-surface) !important; border-color: var(--color-line) !important; }
 .leaflet-control-attribution { font-size: 10px; }
+
+/* Impresión de documentos (factura, remito, recibo, estado de cuenta):
+   al imprimir sólo se muestra el elemento .print-target */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body.printing { background: #fff !important; }
+  body.printing * { visibility: hidden !important; }
+  body.printing .print-target, body.printing .print-target * { visibility: visible !important; }
+  body.printing .print-target { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; box-shadow: none !important; border: 0 !important; margin: 0 !important; transform: none !important; }
+  body.printing [data-layer] { position: static !important; overflow: visible !important; }
+}
+.doc-sheet { color-scheme: light; --color-ink: #151714; --color-muted: #5f645d; background: #fff; color: #151714; }
