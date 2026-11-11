@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { OnboardingWizard, useIsEmptyCompany } from '@/components/Onboarding'
+import { CustomizeDashboard, SMALL, useDashboardLayout, type WidgetId } from '@/components/DashboardLayout'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle, AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Boxes, CalendarRange, CheckCircle2,
-  CircleDollarSign, HandCoins, Info, Receipt, Scale, ShoppingCart, Sprout, Wallet,
+  CircleDollarSign, HandCoins, Info, Receipt, Scale, Rocket, ShoppingCart, SlidersHorizontal, Sprout, Wallet,
 } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI, type Overlay } from '@/components/layout/ui-state'
@@ -30,6 +32,10 @@ function monthEnds(today: string, n: number) {
 }
 
 export function Dashboard() {
+  const [layout, setLayout] = useDashboardLayout()
+  const [customize, setCustomize] = useState(false)
+  const empty = useIsEmptyCompany()
+  const [wizard, setWizard] = useState(false)
   const { db, idx, today } = useStore()
   const { period, open } = useUI()
   const navigate = useNavigate()
@@ -132,22 +138,8 @@ export function Dashboard() {
     return null
   }
 
-  return (
-    <div className="flex flex-col gap-7">
-      {/* Encabezado contextual */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 animate-slide-up">
-        <div className="max-w-3xl">
-          <div className="text-[12.5px] font-medium text-brand-700 mb-1.5 first-letter:uppercase">{parseDate(today).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] text-ink">{greeting}{user && `, ${user}`}</h1>
-          <p className="text-[14px] text-muted mt-2 leading-relaxed">
-            Tenés <Link to="/clientes" className="text-ink font-medium hover:underline">{money(k.receivables.value)} por cobrar</Link>
-            {overdueRec > 0 && <> (<span className="text-negative font-medium">{money(overdueRec)} vencido</span>)</>}, <Link to="/proveedores" className="text-ink font-medium hover:underline">{money(k.payables.value)} por pagar</Link> y{' '}
-            {urgent.length ? <span className="text-ink font-medium">{urgent.length} temas que requieren atención</span> : 'ningún tema urgente'}. Período: <span className="lowercase">{label}</span>.
-          </p>
-        </div>
-      </div>
-
-      {/* Hero: dinero disponible + atención */}
+  const W: Record<WidgetId, ReactNode> = {
+    hero: (
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         <Card className="xl:col-span-2 overflow-hidden">
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-4">
@@ -213,8 +205,8 @@ export function Dashboard() {
         </Card>
         </div>
       </div>
-
-      {/* Indicadores */}
+    ),
+    kpis: (
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 stagger">
         <KpiTile to="/finanzas?tipo=ingreso" icon={<ArrowDownLeft />} label="Ingresos" value={<CountUp value={k.income.value} />} delta={delta(k.income.value, k.income.prev)} spark={series.map((s) => s.ingresos)} sparkColor={INCOME} hint="Cobros de ventas y otros ingresos efectivamente registrados (criterio caja)." />
         <KpiTile to="/finanzas?tipo=egreso" icon={<ArrowUpRight />} label="Egresos" value={<CountUp value={k.expense.value} />} delta={delta(k.expense.value, k.expense.prev)} inverse spark={series.map((s) => s.egresos)} sparkColor={EXPENSE} hint="Pagos a proveedores, gastos y jornales pagados." />
@@ -222,8 +214,8 @@ export function Dashboard() {
         <KpiTile to="/clientes" icon={<HandCoins />} label="Por cobrar" value={<CountUp value={k.receivables.value} />} delta={pctChange(k.receivables.value, k.receivables.prev)} inverse spark={balanceTrend.rec} sparkColor={SERIES[1]} foot={overdueRec ? <span className="text-negative">{moneyShort(overdueRec)} vencido</span> : 'Sin vencimientos'} />
         <KpiTile to="/proveedores" icon={<Wallet />} label="Por pagar" value={<CountUp value={k.payables.value} />} delta={pctChange(k.payables.value, k.payables.prev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} foot="Proveedores y jornales" className="col-span-2 lg:col-span-1 xl:col-span-1" />
       </div>
-
-      {/* Accesos rápidos */}
+    ),
+    quick: (
       <div>
         <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-faint mb-2.5">Accesos rápidos</div>
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
@@ -238,8 +230,8 @@ export function Dashboard() {
           ))}
         </div>
       </div>
-
-      {/* Comercial + timeline */}
+    ),
+    commercial: (
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         <Card className="xl:col-span-2">
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-3">
@@ -283,10 +275,9 @@ export function Dashboard() {
           </div>
         </Card>
       </div>
-
-      {/* Clima, stock, campaña, gastos */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <WeatherCard />
+    ),
+    weather: <WeatherCard />,
+    stock: (
         <Card padded>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5"><IconBox tone="brand" size="sm"><Boxes /></IconBox><h3 className="text-[15px] font-semibold text-ink">Stock disponible</h3></div>
@@ -316,7 +307,8 @@ export function Dashboard() {
           </ul>
           <p className="text-[11.5px] text-faint mt-3">La línea vertical marca el stock mínimo configurado.</p>
         </Card>
-
+    ),
+    campaign: (
         <Card padded>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><Sprout /></IconBox><h3 className="text-[15px] font-semibold text-ink">{camp ? camp.name : 'Campaña en curso'}</h3></div>
@@ -351,7 +343,8 @@ export function Dashboard() {
             <p className="text-[13px] text-muted py-8 text-center">No hay campañas en curso.</p>
           )}
         </Card>
-
+    ),
+    expenses: (
         <Card padded>
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ArrowUpRight /></IconBox><h3 className="text-[15px] font-semibold text-ink">¿En qué se fue el dinero?</h3></div>
@@ -359,10 +352,55 @@ export function Dashboard() {
           <p className="text-[12.5px] text-muted mb-4 ml-[38px]">Egresos de {label.toLowerCase()} · {money(cats.reduce((s, c) => s + c.value, 0))}</p>
           {catSegs.length ? <StackBar segments={catSegs} format={moneyShort} height={12} columns={1} /> : <p className="text-[13px] text-muted py-8 text-center">Sin egresos en el período.</p>}
         </Card>
+    ),
+  }
+  const visible = layout.filter((w) => w.on)
+  // Los widgets chicos se agrupan de a pares en una grilla de 2 columnas, respetando el orden elegido.
+  const blocks: ReactNode[] = []
+  let pair: WidgetId[] = []
+  const flush = () => { if (pair.length) blocks.push(<div key={pair.join()} className="grid grid-cols-1 lg:grid-cols-2 gap-5">{pair.map((id) => <div key={id} className="contents">{W[id]}</div>)}</div>); pair = [] }
+  for (const w of visible) {
+    if (SMALL.includes(w.id)) { pair.push(w.id); continue }
+    flush()
+    blocks.push(<div key={w.id} className="contents">{W[w.id]}</div>)
+  }
+  flush()
+
+  return (
+    <div className="flex flex-col gap-7">
+      {/* Encabezado contextual */}
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 animate-slide-up">
+        <div className="max-w-3xl">
+          <div className="text-[12.5px] font-medium text-brand-700 mb-1.5 first-letter:uppercase">{parseDate(today).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] text-ink">{greeting}{user && `, ${user}`}</h1>
+          <p className="text-[14px] text-muted mt-2 leading-relaxed">
+            Tenés <Link to="/clientes" className="text-ink font-medium hover:underline">{money(k.receivables.value)} por cobrar</Link>
+            {overdueRec > 0 && <> (<span className="text-negative font-medium">{money(overdueRec)} vencido</span>)</>}, <Link to="/proveedores" className="text-ink font-medium hover:underline">{money(k.payables.value)} por pagar</Link> y{' '}
+            {urgent.length ? <span className="text-ink font-medium">{urgent.length} temas que requieren atención</span> : 'ningún tema urgente'}. Período: <span className="lowercase">{label}</span>.
+          </p>
+        </div>
+        <Button size="sm" icon={<SlidersHorizontal className="size-3.5" />} onClick={() => setCustomize(true)} className="self-start xl:self-auto">Personalizar</Button>
       </div>
 
+      {empty && (
+        <Card className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 border-brand-200 bg-gradient-to-br from-brand-50/80 to-surface">
+          <IconBox tone="brand" size="lg"><Rocket /></IconBox>
+          <div className="flex-1">
+            <h3 className="text-[16px] font-semibold text-ink">Tu empresa está lista para empezar</h3>
+            <p className="text-[13px] text-muted mt-0.5">No hay operaciones cargadas todavía. Configurá empresa, cuentas y productos en 4 pasos, o importá tus clientes desde una planilla.</p>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={() => navigate('/config/general#importar')}>Importar planilla</Button>
+            <Button variant="primary" icon={<Rocket className="size-4" />} onClick={() => setWizard(true)}>Configurar</Button>
+          </div>
+        </Card>
+      )}
+      {blocks}
+      {!visible.length && <Card className="py-12"><p className="text-center text-[13px] text-muted">Ocultaste todos los bloques. <button className="text-brand-700 hover:underline cursor-pointer" onClick={() => setCustomize(true)}>Personalizar</button></p></Card>}
+
       <p className="text-[12px] text-faint">Datos de demostración · Los indicadores se recalculan automáticamente con cada operación registrada.</p>
+      {wizard && <OnboardingWizard onClose={() => setWizard(false)} />}
+      {customize && <CustomizeDashboard layout={layout} onChange={setLayout} onClose={() => setCustomize(false)} />}
     </div>
   )
 }
-

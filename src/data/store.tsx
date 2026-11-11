@@ -120,7 +120,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const restore = useCallback((snapshot: DB) => setDb(snapshot), [])
   const clearAll = useCallback(() => {
     setDb((p) => ({
-      ...p, clients: [], suppliers: [], movements: [], purchases: [], sales: [], adjustments: [], harvests: [], crewJobs: [], lots: [], fields: [],
+      ...p, clients: [], suppliers: [], movements: [], purchases: [], sales: [], adjustments: [], harvests: [], crewJobs: [], lots: [], fields: [], invoices: [],
     }))
   }, [])
 

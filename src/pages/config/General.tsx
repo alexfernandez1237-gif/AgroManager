@@ -1,3 +1,5 @@
+import { OnboardingWizard } from '@/components/Onboarding'
+import { ImportSection } from '@/components/ImportCsv'
 import { useEffect, useState } from 'react'
 import { Building2, Database, Download, FlaskConical, RotateCcw, Server, Trash2, Upload } from 'lucide-react'
 import { useStore } from '@/data/store'
@@ -14,6 +16,11 @@ const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 
 
 export function General() {
   const { db, updateSettings, resetDemo, clearAll, transact, today } = useStore()
+  const [wizard, setWizard] = useState(false)
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
+  }, [])
   const confirm = useConfirm()
   const toast = useToast()
   const s = db.settings
@@ -73,6 +80,7 @@ export function General() {
           </div>
           <div className="px-5 py-3 border-t border-line bg-subtle flex justify-end rounded-b-xl"><Button variant="primary" onClick={save}>Guardar cambios</Button></div>
         </Card>
+        <ImportSection />
         <FiscalSection />
         <LocationSection />
         <RefPricesSection />
@@ -89,11 +97,12 @@ export function General() {
               <Button icon={<Download className="size-4" />} onClick={() => { downloadFile(`agromanager_backup_${today}.json`, JSON.stringify(db, null, 2), 'application/json'); toast({ tone: 'success', title: 'Copia descargada' }) }}>Descargar copia (JSON)</Button>
               <label className="inline-flex"><input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} /><span className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-line bg-surface text-[13.5px] font-medium text-ink-2 hover:bg-subtle shadow-xs cursor-pointer"><Upload className="size-4" />Restaurar copia</span></label>
               <Button icon={<RotateCcw className="size-4" />} onClick={async () => { if (await confirm({ title: 'Restablecer datos de demostración', description: 'Se reemplazarán todos los datos actuales por el conjunto de demostración original. Los cambios que hiciste se perderán.', confirmLabel: 'Restablecer', danger: true })) { resetDemo(); toast({ tone: 'success', title: 'Datos de demostración restablecidos' }) } }}>Restablecer demo</Button>
-              <Button variant="ghost" className="text-negative" icon={<Trash2 className="size-4" />} onClick={async () => { if (await confirm({ title: 'Vaciar datos', description: 'Se eliminarán clientes, proveedores, operaciones, movimientos y lotes. Se conservan la configuración, cuentas, categorías y productos. Podés restablecer la demo después.', confirmLabel: 'Vaciar todo', danger: true })) { clearAll(); toast({ tone: 'success', title: 'Datos eliminados' }) } }}>Empezar en blanco</Button>
+              <Button variant="ghost" className="text-negative" icon={<Trash2 className="size-4" />} onClick={async () => { if (await confirm({ title: 'Vaciar datos', description: 'Se eliminarán clientes, proveedores, operaciones, movimientos y lotes. Se conservan la configuración, cuentas, categorías y productos. Después te guiamos para configurar tu empresa. Podés restablecer la demo cuando quieras.', confirmLabel: 'Vaciar todo', danger: true })) { clearAll(); setWizard(true) } }}>Empezar en blanco</Button>
             </div>
           </div>
         </Card>
       </div>
+      {wizard && <OnboardingWizard onClose={() => setWizard(false)} />}
     </div>
   )
 }
