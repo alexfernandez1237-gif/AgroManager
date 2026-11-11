@@ -67,7 +67,7 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
         {STEPS.map((s, i) => (
           <li key={s.id} className="flex items-center gap-2 flex-1 last:flex-none">
             <button type="button" disabled={i > step} onClick={() => setStep(i)} className={cn('flex items-center gap-1.5 text-[12.5px] font-medium whitespace-nowrap', i <= step ? 'text-ink cursor-pointer' : 'text-faint')}>
-              <span className={cn('size-6 rounded-full grid place-items-center text-[11px]', i < step ? 'bg-brand-600 text-white' : i === step ? 'bg-brand-50 text-brand-700 ring-2 ring-brand-400' : 'bg-ink/[0.06]')}>{i < step ? <Check className="size-3.5" /> : i + 1}</span>
+              <span className={cn('size-6 rounded-full grid place-items-center text-[11px]', i < step ? 'bg-brand-600 text-on-brand' : i === step ? 'bg-brand-50 text-brand-700 ring-2 ring-brand-400' : 'bg-ink/[0.06]')}>{i < step ? <Check className="size-3.5" /> : i + 1}</span>
               <span className="hidden sm:inline">{s.label}</span>
             </button>
             {i < STEPS.length - 1 && <span className={cn('h-px flex-1', i < step ? 'bg-brand-400' : 'bg-line')} />}

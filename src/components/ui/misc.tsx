@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { isDark } from '@/lib/palette'
 import { pct } from '@/lib/format'
 import { Illustration, type Art } from './illustrations'
 
@@ -95,7 +96,7 @@ export function Metric({ label, value, sub, tone, icon }: { label: string; value
         {icon && <span className="[&>svg]:size-3.5 text-faint">{icon}</span>}
         <span className="truncate">{label}</span>
       </div>
-      <div className={cn('mt-1.5 text-[20px] font-semibold tracking-[-0.01em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
+      <div className={cn('font-display mt-1.5 text-[21px] font-semibold tracking-[-0.01em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
       {sub && <div className="text-[12px] text-muted mt-0.5 truncate">{sub}</div>}
     </div>
   )
@@ -140,7 +141,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360
   return (
-    <span className={cn('inline-grid place-items-center size-8 rounded-lg text-[12px] font-semibold shrink-0', className)} style={{ background: `hsl(${h} 30% 93%)`, color: `hsl(${h} 35% 32%)` }}>
+    <span className={cn('inline-grid place-items-center size-8 rounded-lg text-[12px] font-semibold shrink-0', className)} style={isDark() ? { background: `hsl(${h} 18% 18%)`, color: `hsl(${h} 45% 80%)` } : { background: `hsl(${h} 30% 93%)`, color: `hsl(${h} 35% 32%)` }}>
       {initials}
     </span>
   )

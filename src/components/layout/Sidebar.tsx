@@ -22,7 +22,7 @@ function useCollapsedSections() {
 }
 
 function Badge({ b, collapsed }: { b: NavBadge; collapsed: boolean }) {
-  const tone = b.tone === 'negative' ? 'bg-negative text-white' : b.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-ink/[0.06] text-ink-2'
+  const tone = b.tone === 'negative' ? 'bg-negative text-on-brand' : b.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-ink/[0.06] text-ink-2'
   if (collapsed) return <span className={cn('absolute top-1 right-1 size-2 rounded-full ring-2 ring-surface', b.tone === 'negative' ? 'bg-negative' : b.tone === 'warning' ? 'bg-warning' : 'bg-faint')} />
   return <span title={b.title} className={cn('ml-auto min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] font-semibold grid place-items-center tabular', tone)}>{b.count}</span>
 }

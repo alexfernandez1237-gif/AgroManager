@@ -1,3 +1,4 @@
+import { POSITIVE, WARNING } from '@/lib/palette'
 import { StockSimulator } from '@/components/production/StockSimulator'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, Download, PackageCheck, ShoppingCart, SlidersHorizontal, Receipt, Tractor, Warehouse } from 'lucide-react'
@@ -127,7 +128,7 @@ export function Stock() {
           const active = prod === p.id
           return (
             <button key={p.id} onClick={() => { setProd(active ? '' : p.id); setTab('movimientos') }} className={cn('lift text-left rounded-2xl border bg-surface p-4 shadow-card cursor-pointer flex gap-3', active ? 'border-brand-400 ring-2 ring-brand-400/25' : 'border-line/80 hover:border-line-strong')}>
-              <LevelGauge value={v} max={maxLevel} min={p.minStockKg} color={isLow ? '#b86e14' : '#1f8a5b'} height={92} width={22} />
+              <LevelGauge value={v} max={maxLevel} min={p.minStockKg} color={isLow ? WARNING : POSITIVE} height={92} width={22} />
               <div className="min-w-0 flex-1 flex flex-col">
                 <div className="text-[12px] text-muted">{p.name}</div>
                 <div className="text-[13.5px] font-medium text-ink leading-tight truncate">{p.variety}</div>

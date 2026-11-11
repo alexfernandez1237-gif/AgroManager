@@ -136,7 +136,7 @@ export function Dashboard() {
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="text-[13px] text-muted flex items-center gap-1.5"><Banknote className="size-4 text-faint" /> Dinero disponible</div>
-              <div className="mt-1.5 text-[34px] leading-none font-semibold tracking-[-0.03em] tabular text-ink"><CountUp value={cashNow} /></div>
+              <div className="font-display mt-1.5 text-[40px] leading-none font-semibold tracking-[-0.03em] tabular text-ink"><CountUp value={cashNow} /></div>
               <div className="mt-2 flex items-center gap-2 text-[12.5px]">
                 <span className={cn('inline-flex items-center gap-1 font-medium tabular', cashNow >= cashStart ? 'text-positive' : 'text-negative')}>
                   {cashNow >= cashStart ? <ArrowUpRight className="size-3.5" /> : <ArrowDownLeft className="size-3.5" />}

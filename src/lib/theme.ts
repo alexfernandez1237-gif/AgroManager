@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react'
+import { syncPalette } from './palette'
 
 export type ThemePref = 'light' | 'dark' | 'system'
-const KEY = 'agromanager:theme'
+const KEY = 'agromanager:theme-v2'
 
 export function getPref(): ThemePref {
-  try { return (localStorage.getItem(KEY) as ThemePref) || 'system' } catch { return 'system' }
+  try { return (localStorage.getItem(KEY) as ThemePref) || 'dark' } catch { return 'dark' }
 }
 export function applyTheme(pref: ThemePref = getPref()) {
   const dark = pref === 'dark' || (pref === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e110f' : '#f6f6f2')
+  const next = dark ? 'dark' : 'light'
+  const changed = document.documentElement.dataset.theme !== next
+  document.documentElement.dataset.theme = next
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0d110e' : '#f6f6f2')
+  syncPalette()
+  // Sólo se avisa (y se redibuja la pantalla) si el tema cambió de verdad.
+  if (changed) window.dispatchEvent(new Event('agm:theme'))
 }
 
 /** Preferencia de tema (claro, oscuro o según el sistema), guardada por navegador. */

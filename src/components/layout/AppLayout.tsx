@@ -1,5 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { GlobalSearch } from './GlobalSearch'
@@ -10,9 +10,16 @@ import { BottomNav } from './BottomNav'
 
 export function AppLayout() {
   const { pathname } = useLocation()
+  // Al cambiar el tema se redibuja la pantalla para que los gráficos tomen la paleta nueva.
+  const [themeKey, setThemeKey] = useState(0)
+  useEffect(() => {
+    const on = () => setThemeKey((k) => k + 1)
+    window.addEventListener('agm:theme', on)
+    return () => window.removeEventListener('agm:theme', on)
+  }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
-    <div className="flex min-h-dvh">
+    <div key={themeKey} className="flex min-h-dvh">
       <Sidebar />
       <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
         <Topbar />

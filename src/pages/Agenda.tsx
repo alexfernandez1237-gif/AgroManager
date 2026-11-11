@@ -86,7 +86,7 @@ export function Agenda() {
                   className={cn('relative min-h-[92px] border-b border-r border-line/60 p-1.5 text-left transition-colors cursor-pointer [&:nth-child(7n)]:border-r-0',
                     out ? 'bg-subtle/60 text-faint' : 'hover:bg-ink/[0.025]', sel && 'bg-brand-50/70 ring-2 ring-inset ring-brand-400/50')}
                 >
-                  <span className={cn('inline-grid place-items-center size-6 rounded-full text-[12px] tabular', isToday ? 'bg-brand-600 text-white font-semibold' : out ? 'text-faint' : 'text-ink-2')}>{parseDate(d).getDate()}</span>
+                  <span className={cn('inline-grid place-items-center size-6 rounded-full text-[12px] tabular', isToday ? 'bg-brand-600 text-on-brand font-semibold' : out ? 'text-faint' : 'text-ink-2')}>{parseDate(d).getDate()}</span>
                   <div className="mt-1 flex flex-col gap-0.5">
                     {items.slice(0, 2).map((x) => (
                       <span key={x.id} className={cn('hidden md:block truncate rounded px-1 py-px text-[10.5px] font-medium', kindStyle[x.kind].chip, x.overdue && 'ring-1 ring-negative/40')}>{moneyShort(x.balance)} · {x.party.split(' ')[0]}</span>

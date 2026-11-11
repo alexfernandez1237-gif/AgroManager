@@ -61,7 +61,7 @@ function Notifications() {
       anchor={
         <button onClick={() => setOpen(!open)} aria-label="Notificaciones" className="relative h-9 w-9 grid place-items-center rounded-lg text-ink-2 hover:bg-ink/[0.04] cursor-pointer">
           <Bell className="size-[18px]" strokeWidth={1.8} />
-          {unread > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 h-4 px-1 rounded-full bg-negative text-white text-[10px] font-semibold grid place-items-center ring-2 ring-surface tabular">{unread}</span>}
+          {unread > 0 && <span className="absolute top-1.5 right-1.5 min-w-4 h-4 px-1 rounded-full bg-negative text-on-brand text-[10px] font-semibold grid place-items-center ring-2 ring-surface tabular">{unread}</span>}
         </button>
       }
     >

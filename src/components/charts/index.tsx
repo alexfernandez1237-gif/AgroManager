@@ -7,10 +7,9 @@ import { moneyShort, money } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 /** Paleta categórica validada (orden fijo, nunca ciclada). */
-export const SERIES = ['#1f8a5b', '#2a78d6', '#eb6834', '#6250d6', '#eda100', '#e87ba4']
-export const OTHER = '#b9bbbe'
-export const INCOME = '#1f8a5b'
-export const EXPENSE = '#eda100'
+// La paleta cambia con el tema (claro / oscuro premium): ver src/lib/palette.ts.
+import { EXPENSE, INCOME, OTHER, SERIES } from '@/lib/palette'
+export { EXPENSE, INCOME, OTHER, SERIES }
 
 interface TipItem { name?: string | number; value?: number | string; color?: string; dataKey?: string | number; payload?: Record<string, unknown> }
 

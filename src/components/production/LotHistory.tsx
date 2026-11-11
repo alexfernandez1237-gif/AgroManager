@@ -10,6 +10,7 @@ import { useMedia } from '@/lib/media'
 import { MediaGallery } from '@/components/media'
 import { date, kg, money, moneyShort, number } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { POSITIVE, WARNING } from '@/lib/palette'
 
 /**
  * Historia completa de un lote: siembra, gastos imputados, jornales, fotos y cosechas
@@ -55,7 +56,7 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
       actions={onEdit && <Button size="sm" icon={<Pencil className="size-3.5" />} onClick={onEdit}>Editar lote</Button>}>
       <div className="flex flex-col gap-6">
         <div className="flex items-center gap-4">
-          <Ring value={yieldPct ?? 0} size={76} stroke={8} color={yieldPct === null ? 'var(--color-faint)' : yieldPct >= 100 ? '#1f8a5b' : '#b86e14'}>
+          <Ring value={yieldPct ?? 0} size={76} stroke={8} color={yieldPct === null ? 'var(--color-faint)' : yieldPct >= 100 ? POSITIVE : WARNING}>
             <span className="text-[13px] font-semibold tabular">{yieldPct === null ? '—' : `${Math.round(yieldPct)}%`}</span>
           </Ring>
           <div className="min-w-0">

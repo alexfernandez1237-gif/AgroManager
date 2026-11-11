@@ -4,11 +4,11 @@ import { cn } from '@/lib/utils'
 export interface SwipeAction { label: string; icon: ReactNode; tone: 'brand' | 'positive' | 'warning' | 'info' | 'neutral'; onClick: () => void }
 
 const TONE: Record<SwipeAction['tone'], string> = {
-  brand: 'bg-brand-600 text-white',
-  positive: 'bg-positive text-white',
-  warning: 'bg-warning text-white',
-  info: 'bg-info text-white',
-  neutral: 'bg-ink/70 text-white',
+  brand: 'bg-brand-600 text-on-brand',
+  positive: 'bg-positive text-on-brand',
+  warning: 'bg-warning text-on-brand',
+  info: 'bg-info text-on-brand',
+  neutral: 'bg-ink/70 text-on-brand',
 }
 const W = 76 // ancho de cada acción
 

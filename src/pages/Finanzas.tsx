@@ -186,7 +186,7 @@ export function Finanzas() {
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="text-[13px] text-muted">{account ? idx.byId.account.get(account)?.name : 'Dinero disponible en todas las cuentas'}</div>
-              <div className="text-[30px] font-semibold tracking-[-0.03em] tabular leading-tight mt-1"><CountUp value={account ? accountBalance(db, account) : totalCash} /></div>
+              <div className="font-display text-[34px] font-semibold tracking-[-0.03em] tabular leading-tight mt-1"><CountUp value={account ? accountBalance(db, account) : totalCash} /></div>
             </div>
             <Tabs value={chart} onChange={setChart} items={[{ value: 'saldo', label: 'Evolución del saldo' }, { value: 'flujo', label: 'Ingresos y egresos' }]} />
           </div>

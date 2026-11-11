@@ -33,7 +33,7 @@ export function NewMenu({ collapsed, align = 'left' }: { collapsed?: boolean; al
           onClick={() => setShow(!show)}
           title={collapsed ? 'Nuevo' : undefined}
           className={cn(
-            'flex items-center gap-2 rounded-xl bg-brand-600 text-white font-medium text-[13.5px] shadow-xs hover:bg-brand-700 active:scale-[0.98] transition-all cursor-pointer',
+            'flex items-center gap-2 rounded-xl bg-brand-600 text-on-brand font-medium text-[13.5px] shadow-xs hover:bg-brand-700 active:scale-[0.98] transition-all cursor-pointer',
             collapsed ? 'size-9 justify-center mx-auto' : 'h-9 w-full px-3',
           )}
         >

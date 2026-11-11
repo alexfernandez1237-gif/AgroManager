@@ -6,10 +6,11 @@ import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { POSITIVE, SERIES } from '@/lib/palette'
 import { Delta } from './misc'
 
 // ───────────────────────── Sparkline ─────────────────────────
-export function Sparkline({ data, color = '#1f8a5b', height = 32, width = 120, fill = true, className, strokeWidth = 1.75 }: {
+export function Sparkline({ data, color = SERIES[0], height = 32, width = 120, fill = true, className, strokeWidth = 1.75 }: {
   data: number[]; color?: string; height?: number; width?: number; fill?: boolean; className?: string; strokeWidth?: number
 }) {
   const id = useId()
@@ -40,7 +41,7 @@ export function Sparkline({ data, color = '#1f8a5b', height = 32, width = 120, f
 }
 
 // ───────────────────────── Ring (progreso radial) ─────────────────────────
-export function Ring({ value, size = 56, stroke = 6, color = '#1f8a5b', track = 'var(--color-line)', children, className }: {
+export function Ring({ value, size = 56, stroke = 6, color = POSITIVE, track = 'var(--color-line)', children, className }: {
   value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode; className?: string
 }) {
   const r = (size - stroke) / 2
@@ -189,7 +190,7 @@ export function KpiTile({ label, value, delta, inverse, spark, sparkColor, hint,
         </span>
         {(to || onClick) && <ArrowRight className="size-3.5 text-faint opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />}
       </div>
-      <div className={cn('mt-2 text-[22px] leading-none font-semibold tracking-[-0.02em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
+      <div className={cn('font-display mt-2 text-[24px] leading-none font-semibold tracking-[-0.02em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
       <div className="mt-3 flex items-end justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           {delta !== undefined && <span className="flex items-center gap-1.5" title="Comparado con el período anterior"><Delta value={delta} inverse={inverse} /></span>}
@@ -256,7 +257,7 @@ export function Timeline({ items, dayLabel, dense }: { items: TimelineItem[]; da
 }
 
 // ───────────────────────── Medidor vertical (nivel) ─────────────────────────
-export function LevelGauge({ value, max, min, color = '#1f8a5b', height = 96, width = 34 }: { value: number; max: number; min?: number; color?: string; height?: number; width?: number }) {
+export function LevelGauge({ value, max, min, color = POSITIVE, height = 96, width = 34 }: { value: number; max: number; min?: number; color?: string; height?: number; width?: number }) {
   const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0
   const minPct = min && max ? Math.min(1, min / max) : 0
   return (

@@ -2,6 +2,7 @@
 
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   --color-canvas: #f6f6f2;
   --color-sidebar: #f1f1ec;
@@ -25,6 +26,8 @@
   --color-brand-700: #19573a;
   --color-brand-800: #15452f;
   --color-brand-900: #0f3322;
+  /* Texto sobre fondos de marca (botones principales) */
+  --color-on-brand: #ffffff;
 
   --color-positive: #1f8a5b;
   --color-positive-soft: #e9f5ee;
@@ -104,43 +107,52 @@
    Se activa con data-theme="dark" en <html> (ver src/lib/theme.ts).
    Los componentes usan tokens, por eso basta con redefinirlos acá. */
 :root[data-theme='dark'] {
+  /* Estilo "oscuro premium": casi negro con acento verde lima. */
   color-scheme: dark;
-  --color-canvas: #0e110f;
-  --color-sidebar: #121512;
-  --color-surface: #171b18;
-  --color-subtle: #1c211d;
-  --color-line: #272d28;
-  --color-line-strong: #353c36;
-  --color-ink: #eef1ec;
-  --color-ink-2: #c8cec6;
-  --color-muted: #99a198;
-  --color-faint: #6e776e;
-  --color-brand-50: #15261c;
-  --color-brand-100: #1b3324;
-  --color-brand-200: #24513a;
-  --color-brand-300: #2f6f4d;
-  --color-brand-400: #3f9a69;
-  --color-brand-500: #3aa56e;
-  --color-brand-600: #2b8a5c;
-  --color-brand-700: #74cf9e;
-  --color-brand-800: #94e0b6;
-  --color-positive: #4cbb85;
-  --color-positive-soft: #14271c;
-  --color-negative: #ec6e66;
-  --color-negative-soft: #2d1716;
-  --color-warning: #e3a649;
-  --color-warning-soft: #2b2112;
-  --color-info: #6aa6ea;
+  --color-canvas: #0d110e;
+  --color-sidebar: #0a0d0b;
+  --color-surface: #151a16;
+  --color-subtle: #1a201b;
+  --color-line: #242b25;
+  --color-line-strong: #323b33;
+  --color-ink: #eef2ec;
+  --color-ink-2: #c9d1c8;
+  --color-muted: #a3ada4;
+  --color-faint: #838d85;
+  --color-brand-50: #1a2112;
+  --color-brand-100: #232e15;
+  --color-brand-200: #3a4d20;
+  --color-brand-300: #5b7a30;
+  --color-brand-400: #86ad45;
+  --color-brand-500: #a3cf58;
+  --color-brand-600: #b8e06a;
+  --color-brand-700: #c6e889;
+  --color-brand-800: #d4f29a;
+  --color-brand-900: #e4f7c2;
+  --color-on-brand: #0d110e;
+  --color-positive: #8fd47a;
+  --color-positive-soft: #18240f;
+  --color-negative: #ff8a7a;
+  --color-negative-soft: #2d1714;
+  --color-warning: #f2c14e;
+  --color-warning-soft: #2b2311;
+  --color-info: #7cb6f2;
   --color-info-soft: #132130;
-  --color-transfer: #94a3f2;
-  --color-transfer-soft: #1b2036;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(255 255 255 / 0.02);
-  --shadow-lift: 0 10px 28px -12px rgb(0 0 0 / 0.6), 0 1px 3px rgb(0 0 0 / 0.4);
-  --shadow-pop: 0 12px 32px -10px rgb(0 0 0 / 0.65), 0 2px 6px rgb(0 0 0 / 0.4);
-  --shadow-modal: 0 24px 60px -12px rgb(0 0 0 / 0.75);
+  --color-transfer: #a99cff;
+  --color-transfer-soft: #1d1b36;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.045);
+  --shadow-lift: 0 12px 30px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-pop: 0 14px 36px -10px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-modal: 0 24px 60px -12px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.06);
 }
+/* Botón principal en oscuro: el lima pide texto oscuro y un brillo suave. */
+:root[data-theme='dark'] .bg-brand-600 { box-shadow: 0 0 0 1px rgb(184 224 106 / 0.25), 0 6px 18px -8px rgb(184 224 106 / 0.45); }
 :root[data-theme='dark'] [stroke='#fff'] { stroke: var(--color-surface); }
-:root[data-theme='dark'] .leaflet-container { background: #0e110f; }
+:root[data-theme='dark'] .leaflet-container { background: #0d110e; }
+
+/* Títulos y cifras grandes en Space Grotesk */
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.015em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }

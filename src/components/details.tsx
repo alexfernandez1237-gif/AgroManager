@@ -14,6 +14,7 @@ import type { DB, Movement, Purchase, Sale } from '@/data/types'
 import { date, kg, money, money2 } from '@/lib/format'
 import { MovementTypeBadge, PayBadge, SaleStatusBadge } from './StatusBadges'
 import { cn } from '@/lib/utils'
+import { NEGATIVE, POSITIVE } from '@/lib/palette'
 
 function linkedMovements(db: DB, id: string) {
   return db.movements.filter((m) => m.link?.id === id).sort((a, b) => b.date.localeCompare(a.date))
@@ -203,7 +204,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
           {lifecycle.map((st, i) => (
             <li key={st.label} className="flex-1 flex flex-col items-center text-center relative">
               {i > 0 && <span className={cn('absolute top-3 right-1/2 w-full h-0.5 -z-0', st.done ? 'bg-brand-500' : 'bg-line')} />}
-              <span className={cn('relative z-[1] size-6 rounded-full grid place-items-center text-[11px] font-semibold ring-4 ring-surface', st.done ? 'bg-brand-600 text-white' : st.warn ? 'bg-negative-soft text-negative' : 'bg-ink/[0.06] text-faint')}>{st.done ? <Check className="size-3.5" /> : i + 1}</span>
+              <span className={cn('relative z-[1] size-6 rounded-full grid place-items-center text-[11px] font-semibold ring-4 ring-surface', st.done ? 'bg-brand-600 text-on-brand' : st.warn ? 'bg-negative-soft text-negative' : 'bg-ink/[0.06] text-faint')}>{st.done ? <Check className="size-3.5" /> : i + 1}</span>
               <span className={cn('text-[12px] mt-1.5', st.done ? 'text-ink font-medium' : st.warn ? 'text-negative' : 'text-muted')}>{st.label}</span>
               <span className="text-[11px] text-faint">{st.sub}</span>
             </li>
@@ -214,7 +215,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
       {/* Cobro / pago */}
       <Card padded className="mb-4">
         <div className="flex items-center gap-5">
-          <Ring value={total ? (settled / total) * 100 : 0} size={84} stroke={8} color={status === 'Vencido' ? '#c8423b' : '#1f8a5b'}>
+          <Ring value={total ? (settled / total) * 100 : 0} size={84} stroke={8} color={status === 'Vencido' ? NEGATIVE : POSITIVE}>
             <div className="text-[16px] font-semibold tabular">{total ? Math.round((settled / total) * 100) : 0}%</div>
           </Ring>
           <div className="flex-1 grid grid-cols-3 gap-3 text-[12px]">

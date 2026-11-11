@@ -9,6 +9,7 @@ import { Card, CardHeader, FilterSelect, NumberInput } from '@/components/ui'
 import { ChartTooltip } from '@/components/charts'
 import { addDays, kg, money, money2, moneyShort, number } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { DOT, NEGATIVE, POSITIVE } from '@/lib/palette'
 
 /** Costo promedio por kg: compras de los últimos 180 días o, si no hay, costo de producción propia. */
 function costBasis(db: DB, idx: Index, productId: string, today: string) {
@@ -102,10 +103,10 @@ export function StockSimulator({ byProduct }: { byProduct: Map<string, number> }
             <AreaChart data={curve} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="simfill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#1f8a5b" stopOpacity={0.28} />
-                  <stop offset={`${zero}%`} stopColor="#1f8a5b" stopOpacity={0.04} />
-                  <stop offset={`${zero}%`} stopColor="#c8443a" stopOpacity={0.04} />
-                  <stop offset="100%" stopColor="#c8443a" stopOpacity={0.24} />
+                  <stop offset="0%" stopColor={POSITIVE} stopOpacity={0.28} />
+                  <stop offset={`${zero}%`} stopColor={POSITIVE} stopOpacity={0.04} />
+                  <stop offset={`${zero}%`} stopColor={NEGATIVE} stopOpacity={0.04} />
+                  <stop offset="100%" stopColor={NEGATIVE} stopOpacity={0.24} />
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} stroke="var(--color-line)" />
@@ -113,8 +114,8 @@ export function StockSimulator({ byProduct }: { byProduct: Map<string, number> }
               <YAxis tickFormatter={moneyShort} width={64} tick={{ fontSize: 11, fill: 'var(--color-faint)' }} axisLine={false} tickLine={false} />
               <Tooltip content={<ChartTooltip labelFormat={(v) => `Precio ${money(Number(v))}/kg`} />} />
               <ReferenceLine y={0} stroke="var(--color-muted)" strokeDasharray="3 3" />
-              <Area type="linear" dataKey="m" name="Margen" stroke="#1f8a5b" strokeWidth={2} fill="url(#simfill)" isAnimationActive={false} />
-              <ReferenceDot x={sc.price} y={Math.round(m)} r={5} fill={m >= 0 ? '#1f8a5b' : '#c8443a'} stroke="white" strokeWidth={2} />
+              <Area type="linear" dataKey="m" name="Margen" stroke={POSITIVE} strokeWidth={2} fill="url(#simfill)" isAnimationActive={false} />
+              <ReferenceDot x={sc.price} y={Math.round(m)} r={5} fill={m >= 0 ? POSITIVE : NEGATIVE} stroke={DOT} strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>

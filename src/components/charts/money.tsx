@@ -1,3 +1,4 @@
+import { HEAT } from '@/lib/palette'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Visualizaciones "narrativas": mapa del dinero (Sankey), cascada del resultado,
@@ -191,7 +192,7 @@ export function CalendarHeatmap({ values, today, weeks = 53, format = money, onD
   const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i))
   const max = Math.max(1, ...[...values.values()])
   const level = (v: number) => (v <= 0 ? 0 : v < max * 0.15 ? 1 : v < max * 0.35 ? 2 : v < max * 0.6 ? 3 : 4)
-  const shades = ['var(--color-line)', '#bfe3cd', '#7fc59f', '#3a9f6c', '#1f6b47']
+  const shades = HEAT
   const months: { col: number; label: string }[] = []
   for (let w = 0; w < weeks; w++) {
     const d = parseDate(days[w * 7])

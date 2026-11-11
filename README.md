@@ -73,7 +73,8 @@ src/pages/         Pantallas por módulo
 2. **Empresa:** razón social, CUIT, logo y ubicación en *Configuración general*.
 3. **Campos:** crear los campos y lotes, ubicarlos y dibujarlos en el mapa.
 4. **Catálogos:** categorías, cuentas y usuarios en *Configuración*.
-5. **Colores de cultivos:** `CROP_COLORS` en `src/pages/produccion/Campos.tsx` y `src/components/FieldMap.tsx`.
+5. **Colores de la marca:** tokens en `src/index.css` y paleta de gráficos en `src/lib/palette.ts`.
+6. **Colores de cultivos:** `CROP_COLORS` en `src/pages/produccion/Campos.tsx` y `src/components/FieldMap.tsx`.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.
@@ -109,6 +110,7 @@ Remito (desde una venta), recibo (desde un cobro, con el importe en letras) y es
 
 ## Más funciones
 
+- **Estilo oscuro premium (por defecto):** fondo casi negro, acento verde lima y títulos en Space Grotesk. El botón de la luna en la barra superior cambia a modo claro (se guarda en el navegador). Colores en `src/index.css` (bloque `:root[data-theme='dark']`) y, para gráficos, en `src/lib/palette.ts`. Las facturas y documentos impresos salen siempre en blanco.
 - **Visualizaciones:** mapa del dinero (de dónde viene y a dónde va), cascada del resultado, calendario de ventas tipo mapa de calor y números animados.
 - **Historia del lote:** tocá un lote en *Campos y lotes* para ver todo lo que pasó (siembra, gastos, jornales, fotos, cosechas), el rinde real vs. esperado y en qué se gastó.
 - **Presupuesto de campaña:** en *Campañas*, presupuesto por rubro vs. gastado, con proyección al cierre según el avance del calendario.

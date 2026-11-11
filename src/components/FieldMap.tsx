@@ -184,7 +184,7 @@ export default function FieldMap({ lots, onLotClick, height = 420 }: { lots: Lot
       {mode.kind === 'view' && (
         <div className="absolute bottom-8 right-3 z-[500] flex flex-wrap justify-end gap-1 bg-surface/95 backdrop-blur rounded-xl p-1 shadow-pop max-w-[calc(100%-24px)]">
           {[...db.fields.filter((f) => f.center).map((f) => ({ id: f.id, label: f.name })), { id: 'all', label: 'Todos' }].map((x) => (
-            <button key={x.id} onClick={() => { fittedFor.current = ''; setFocus(x.id) }} className={cn('h-7 px-2.5 rounded-lg text-[12px] font-medium cursor-pointer', focus === x.id ? 'bg-brand-600 text-white' : 'text-ink-2 hover:bg-ink/[0.05]')}>{x.label}</button>
+            <button key={x.id} onClick={() => { fittedFor.current = ''; setFocus(x.id) }} className={cn('h-7 px-2.5 rounded-lg text-[12px] font-medium cursor-pointer', focus === x.id ? 'bg-brand-600 text-on-brand' : 'text-ink-2 hover:bg-ink/[0.05]')}>{x.label}</button>
           ))}
         </div>
       )}
