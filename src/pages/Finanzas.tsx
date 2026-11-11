@@ -14,6 +14,7 @@ import {
   Tabs, Toolbar, useConfirm, type Column, type IconTone,
 } from '@/components/ui'
 import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/components/charts'
+import { CountUp, MoneySankey, Waterfall } from '@/components/charts/money'
 import { date, dateShort, dayLabel, diffDays, money, moneyShort } from '@/lib/format'
 import { cn, downloadFile, matches, toCSV } from '@/lib/utils'
 
@@ -102,6 +103,7 @@ export function Finanzas() {
   const [account, setAccount] = useState('')
   const [view, setView] = useState<'lista' | 'tabla'>(() => { try { return (localStorage.getItem('agromanager:fin-view') as 'lista' | 'tabla') ?? 'lista' } catch { return 'lista' } })
   const [chart, setChart] = useState<'saldo' | 'flujo'>('saldo')
+  const [story, setStory] = useState<'mapa' | 'cascada'>('mapa')
   const [dueTab, setDueTab] = useState<'cobro' | 'pago'>('cobro')
   const [showAll, setShowAll] = useState(25)
   const noReceipt = params.get('sinComprobante') === '1'
@@ -219,7 +221,7 @@ export function Finanzas() {
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="text-[13px] text-muted">{account ? idx.byId.account.get(account)?.name : 'Dinero disponible en todas las cuentas'}</div>
-              <div className="text-[30px] font-semibold tracking-[-0.03em] tabular leading-tight mt-1">{money(account ? accountBalance(db, account) : totalCash)}</div>
+              <div className="text-[30px] font-semibold tracking-[-0.03em] tabular leading-tight mt-1"><CountUp value={account ? accountBalance(db, account) : totalCash} /></div>
             </div>
             <Tabs value={chart} onChange={setChart} items={[{ value: 'saldo', label: 'Evolución del saldo' }, { value: 'flujo', label: 'Ingresos y egresos' }]} />
           </div>
@@ -260,6 +262,19 @@ export function Finanzas() {
           { label: 'Resultado del período', value: money(income - expense), sub: 'Ingresos − egresos', tone: income - expense >= 0 ? 'positive' : 'negative' },
           { label: 'Transferencias internas', value: transfers.length, sub: transfers.length ? moneyShort(transfers.reduce((s, m) => s + m.amount, 0)) + ' movidos' : 'No afectan el resultado' },
         ]} />
+      </Card>
+
+      <Card className="mb-5 overflow-hidden">
+        <div className="px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-[15px] font-semibold text-ink">{story === 'mapa' ? '¿De dónde viene y a dónde va el dinero?' : '¿Cómo se llega al resultado?'}</h3>
+            <p className="text-[12.5px] text-muted mt-0.5">{story === 'mapa' ? 'Ingresos que entran a caja y bancos, y en qué se usan. Pasá el cursor por cada flujo.' : 'Ventas y otros ingresos menos cada grupo de costos (criterio devengado).'}{from && ` · ${date(from)} al ${date(to)}`}</p>
+          </div>
+          <Tabs value={story} onChange={setStory} items={[{ value: 'mapa', label: 'Mapa del dinero' }, { value: 'cascada', label: 'Cascada del resultado' }]} />
+        </div>
+        <div className="px-2 pb-4 pt-2">
+          {story === 'mapa' ? <MoneySankey db={db} range={{ from: from || '1900-01-01', to }} /> : <Waterfall db={db} range={{ from: from || '1900-01-01', to }} />}
+        </div>
       </Card>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-7">

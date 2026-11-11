@@ -67,6 +67,7 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
       subtitle={m.description}
       actions={
         <>
+          {m.type === 'ingreso' && !m.transferId && <Button size="sm" icon={<FileText className="size-3.5" />} onClick={() => open({ kind: 'doc', doc: 'recibo', id: m.id })}>Recibo</Button>}
           <Button size="sm" icon={<Pencil className="size-3.5" />} onClick={() => open({ kind: 'movement', id: m.id })}>Editar</Button>
           <Button size="icon-sm" variant="ghost" aria-label="Eliminar" onClick={del}><Trash2 className="size-4 text-negative" /></Button>
         </>
@@ -264,6 +265,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
           {!isP && s.status !== 'Anulada' && (saleInvoice
             ? <Button size="sm" variant="ghost" icon={<FileCheck2 className="size-3.5" />} onClick={() => open({ kind: 'view-invoice', id: saleInvoice.id })}>Ver factura {CBTE[saleInvoice.cbteTipo].letra} {cbteNumber(saleInvoice.ptoVta, saleInvoice.numero)}</Button>
             : <Button size="sm" variant="ghost" icon={<FileCheck2 className="size-3.5" />} onClick={() => open({ kind: 'invoice', saleId: s.id })}>Facturar</Button>)}
+          {!isP && s.status !== 'Anulada' && <Button size="sm" variant="ghost" icon={<Truck className="size-3.5" />} onClick={() => open({ kind: 'doc', doc: 'remito', id: s.id })}>Remito</Button>}
           {!isP && s.status !== 'Anulada' && <Button size="sm" variant="ghost" onClick={voidSale}>Anular venta</Button>}
         </div>
       </div>

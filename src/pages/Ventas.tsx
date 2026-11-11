@@ -7,6 +7,7 @@ import { inRange, latestRefPrice, payStatus, periodRange, productLabel, saleBala
 import { SALE_STATUSES, type Sale, type SaleStatus } from '@/data/types'
 import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, Tabs, Toolbar, useConfirm, useToast, type Column } from '@/components/ui'
 import { Kanban } from '@/components/Kanban'
+import { CalendarHeatmap } from '@/components/charts/money'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { InlineSelect, OperationRow } from '@/components/operations'
@@ -104,6 +105,12 @@ export function Ventas() {
     { key: 'pay', header: 'Cobro', sort: (r) => r.pay, cell: (r) => (r.status === 'Anulada' ? <Badge>—</Badge> : <PayBadge status={r.pay} />) },
   ]
   const cobradoPct = totalAmount ? (collectedPeriod / totalAmount) * 100 : 0
+  const heat = useMemo(() => {
+    const map = new Map<string, number>()
+    let total = 0
+    for (const r of valid) if (diffDays(today, r.date) <= 371) { map.set(r.date, (map.get(r.date) ?? 0) + r.total); total += r.total }
+    return { map, total }
+  }, [valid, today])
   const refRows = db.products.map((p) => {
     const ref = latestRefPrice(db, p.id)
     if (!ref) return null
@@ -178,6 +185,17 @@ export function Ventas() {
           </Card>
         </div>
       </div>
+
+      <Card padded className="mb-7">
+        <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
+          <div>
+            <h3 className="text-[15px] font-semibold text-ink">Calendario de ventas</h3>
+            <p className="text-[12.5px] text-muted mt-0.5">Cada cuadrado es un día; más oscuro, más facturación. Tocá un día para ver las ventas de ese mes.</p>
+          </div>
+          <span className="text-[12.5px] text-muted">Últimos 12 meses · {money(heat.total)}</span>
+        </div>
+        <CalendarHeatmap values={heat.map} today={today} onDay={(d) => setMonth(d.slice(0, 7))} />
+      </Card>
 
       <div id="historial" className="flex flex-wrap items-end justify-between gap-3 mb-3 scroll-mt-20">
         <div>

@@ -50,6 +50,7 @@ function NavContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                   <li key={it.to}>
                     <NavLink
                       to={it.to}
+                      viewTransition
                       end={it.to === '/'}
                       onClick={onNavigate}
                       title={collapsed ? it.label : undefined}

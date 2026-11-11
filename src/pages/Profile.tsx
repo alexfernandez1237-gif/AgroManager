@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  AlertCircle, ArrowDownLeft, ArrowLeft, ArrowUpRight, CheckCircle2, Clock, HandCoins, Mail, MapPin, MoreHorizontal, Pencil, Phone, Plus, Receipt,
+  AlertCircle, FileText, ArrowDownLeft, ArrowLeft, ArrowUpRight, CheckCircle2, Clock, HandCoins, Mail, MapPin, MoreHorizontal, Pencil, Phone, Plus, Receipt,
   ShoppingCart, Trash2, UserX,
 } from 'lucide-react'
 import { useStore } from '@/data/store'
@@ -119,6 +119,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           {party.email && <a href={`mailto:${party.email}`}><Button icon={<Mail className="size-4" />}>Email</Button></a>}
           {balance > 0 && <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: party.id })}>{isC ? 'Registrar cobro' : 'Registrar pago'}</Button>}
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>
+          <Button icon={<FileText className="size-4" />} onClick={() => open({ kind: 'doc', doc: isC ? 'estado-cliente' : 'estado-proveedor', id: party.id })}>Estado de cuenta</Button>
           <Popover open={menu} onClose={() => setMenu(false)} anchor={<Button size="icon" aria-label="Más acciones" onClick={() => setMenu(!menu)}><MoreHorizontal className="size-4" /></Button>}>
             <MenuItem icon={<Pencil />} onClick={() => { setMenu(false); open({ kind, id: party.id }) }}>Editar datos</MenuItem>
             <MenuItem danger icon={<Trash2 />} onClick={() => { setMenu(false); del() }}>Eliminar</MenuItem>

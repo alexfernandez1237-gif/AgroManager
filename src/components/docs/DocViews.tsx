@@ -1,0 +1,46 @@
+import { FileText, Truck, Wallet } from 'lucide-react'
+import { useStore } from '@/data/store'
+import { DocModal } from './DocModal'
+import { EstadoCuentaDocument, ReciboDocument, RemitoDocument } from './BusinessDocs'
+import { date, kg, money } from '@/lib/format'
+import { productLabel, purchaseBalance, saleBalance } from '@/data/selectors'
+
+export type DocKind = 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor'
+
+export function DocView({ doc, id, onClose }: { doc: DocKind; id: string; onClose: () => void }) {
+  const { db, idx } = useStore()
+  const company = db.settings.companyName
+  if (doc === 'remito') {
+    const s = db.sales.find((x) => x.id === id)
+    if (!s) return null
+    const c = idx.byId.client.get(s.clientId)
+    return (
+      <DocModal onClose={onClose} icon={<Truck className="size-4.5" />} title={`Remito de la venta ${s.number}`} description={`${c?.name} · ${date(s.date)}`} fileName={`Remito_${s.number}`} phone={c?.phone}
+        whatsapp={`Hola ${c?.name ?? ''}. Te enviamos el remito de ${company} por ${kg(s.kg)} de ${productLabel(idx.byId.product.get(s.productId))} (venta ${s.number}, ${date(s.date)}).`}>
+        <RemitoDocument saleId={id} />
+      </DocModal>
+    )
+  }
+  if (doc === 'recibo') {
+    const m = db.movements.find((x) => x.id === id)
+    if (!m) return null
+    const sale = m.link?.kind === 'sale' ? db.sales.find((x) => x.id === m.link!.id) : undefined
+    const c = m.partyId ? idx.byId.client.get(m.partyId) : sale ? idx.byId.client.get(sale.clientId) : undefined
+    return (
+      <DocModal onClose={onClose} icon={<Wallet className="size-4.5" />} title={`Recibo ${m.number.replace('M-', 'RC-')}`} description={`${c?.name ?? ''} · ${date(m.date)} · ${money(m.amount)}`} fileName={`Recibo_${m.number}`} phone={c?.phone}
+        whatsapp={`Hola ${c?.name ?? ''}. Confirmamos la recepción de ${money(m.amount)} el ${date(m.date)} (${m.method}). ${sale ? `Saldo pendiente de la venta ${sale.number}: ${money(saleBalance(sale, idx))}. ` : ''}¡Gracias! ${company}`}>
+        <ReciboDocument movementId={id} />
+      </DocModal>
+    )
+  }
+  const isC = doc === 'estado-cliente'
+  const p = (isC ? idx.byId.client : idx.byId.supplier).get(id)
+  if (!p) return null
+  const bal = isC ? db.sales.filter((s) => s.clientId === id).reduce((t, s) => t + saleBalance(s, idx), 0) : db.purchases.filter((x) => x.supplierId === id).reduce((t, x) => t + purchaseBalance(x, idx), 0)
+  return (
+    <DocModal onClose={onClose} icon={<FileText className="size-4.5" />} title={`Estado de cuenta · ${p.name}`} description={`Saldo ${isC ? 'a cobrar' : 'a pagar'}: ${money(bal)}`} fileName={`Estado_de_cuenta_${p.name.replace(/\W+/g, '_')}`} phone={p.phone}
+      whatsapp={isC ? `Hola ${p.name}. Te compartimos tu estado de cuenta con ${company}: saldo pendiente ${money(bal)}. Cualquier consulta, estamos a disposición.` : `Hola ${p.name}. Te compartimos el estado de cuenta de ${company}: saldo a pagar ${money(bal)}.`}>
+      <EstadoCuentaDocument partyId={id} kind={isC ? 'client' : 'supplier'} />
+    </DocModal>
+  )
+}

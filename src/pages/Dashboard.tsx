@@ -12,6 +12,7 @@ import {
 } from '@/data/selectors'
 import { lotStats } from '@/data/production'
 import { WeatherCard } from '@/components/Weather'
+import { CountUp } from '@/components/charts/money'
 import { Badge, Button, Card, IconBox, KpiTile, Ring, StackBar, Tabs, Timeline, Tip, type IconTone, type TimelineItem } from '@/components/ui'
 import { AreaTrend, EXPENSE, INCOME, MirrorBars, OTHER, SERIES } from '@/components/charts'
 import { addDays, date, dateShort, dayLabel, diffDays, kg, money, money2, monthLabel, moneyShort, number, parseDate, tons } from '@/lib/format'
@@ -152,7 +153,7 @@ export function Dashboard() {
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="text-[13px] text-muted flex items-center gap-1.5"><Banknote className="size-4 text-faint" /> Dinero disponible</div>
-              <div className="mt-1.5 text-[34px] leading-none font-semibold tracking-[-0.03em] tabular text-ink">{money(cashNow)}</div>
+              <div className="mt-1.5 text-[34px] leading-none font-semibold tracking-[-0.03em] tabular text-ink"><CountUp value={cashNow} /></div>
               <div className="mt-2 flex items-center gap-2 text-[12.5px]">
                 <span className={cn('inline-flex items-center gap-1 font-medium tabular', cashNow >= cashStart ? 'text-positive' : 'text-negative')}>
                   {cashNow >= cashStart ? <ArrowUpRight className="size-3.5" /> : <ArrowDownLeft className="size-3.5" />}
@@ -215,11 +216,11 @@ export function Dashboard() {
 
       {/* Indicadores */}
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 stagger">
-        <KpiTile to="/finanzas?tipo=ingreso" icon={<ArrowDownLeft />} label="Ingresos" value={money(k.income.value)} delta={delta(k.income.value, k.income.prev)} spark={series.map((s) => s.ingresos)} sparkColor={INCOME} hint="Cobros de ventas y otros ingresos efectivamente registrados (criterio caja)." />
-        <KpiTile to="/finanzas?tipo=egreso" icon={<ArrowUpRight />} label="Egresos" value={money(k.expense.value)} delta={delta(k.expense.value, k.expense.prev)} inverse spark={series.map((s) => s.egresos)} sparkColor={EXPENSE} hint="Pagos a proveedores, gastos y jornales pagados." />
-        <KpiTile to="/informes" icon={<Scale />} label="Resultado operativo" value={money(k.result.value)} tone={k.result.value < 0 ? 'negative' : undefined} delta={comparable && k.result.prev ? ((k.result.value - k.result.prev) / Math.abs(k.result.prev)) * 100 : null} spark={series.map((s) => s.ventas - s.compras)} sparkColor={SERIES[3]} hint="Estimado por devengado: ventas − compras − jornales − gastos del período, aunque no estén cobrados o pagados." />
-        <KpiTile to="/clientes" icon={<HandCoins />} label="Por cobrar" value={money(k.receivables.value)} delta={pctChange(k.receivables.value, k.receivables.prev)} inverse spark={balanceTrend.rec} sparkColor={SERIES[1]} foot={overdueRec ? <span className="text-negative">{moneyShort(overdueRec)} vencido</span> : 'Sin vencimientos'} />
-        <KpiTile to="/proveedores" icon={<Wallet />} label="Por pagar" value={money(k.payables.value)} delta={pctChange(k.payables.value, k.payables.prev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} foot="Proveedores y jornales" className="col-span-2 lg:col-span-1 xl:col-span-1" />
+        <KpiTile to="/finanzas?tipo=ingreso" icon={<ArrowDownLeft />} label="Ingresos" value={<CountUp value={k.income.value} />} delta={delta(k.income.value, k.income.prev)} spark={series.map((s) => s.ingresos)} sparkColor={INCOME} hint="Cobros de ventas y otros ingresos efectivamente registrados (criterio caja)." />
+        <KpiTile to="/finanzas?tipo=egreso" icon={<ArrowUpRight />} label="Egresos" value={<CountUp value={k.expense.value} />} delta={delta(k.expense.value, k.expense.prev)} inverse spark={series.map((s) => s.egresos)} sparkColor={EXPENSE} hint="Pagos a proveedores, gastos y jornales pagados." />
+        <KpiTile to="/informes" icon={<Scale />} label="Resultado operativo" value={<CountUp value={k.result.value} />} tone={k.result.value < 0 ? 'negative' : undefined} delta={comparable && k.result.prev ? ((k.result.value - k.result.prev) / Math.abs(k.result.prev)) * 100 : null} spark={series.map((s) => s.ventas - s.compras)} sparkColor={SERIES[3]} hint="Estimado por devengado: ventas − compras − jornales − gastos del período, aunque no estén cobrados o pagados." />
+        <KpiTile to="/clientes" icon={<HandCoins />} label="Por cobrar" value={<CountUp value={k.receivables.value} />} delta={pctChange(k.receivables.value, k.receivables.prev)} inverse spark={balanceTrend.rec} sparkColor={SERIES[1]} foot={overdueRec ? <span className="text-negative">{moneyShort(overdueRec)} vencido</span> : 'Sin vencimientos'} />
+        <KpiTile to="/proveedores" icon={<Wallet />} label="Por pagar" value={<CountUp value={k.payables.value} />} delta={pctChange(k.payables.value, k.payables.prev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} foot="Proveedores y jornales" className="col-span-2 lg:col-span-1 xl:col-span-1" />
       </div>
 
       {/* Accesos rápidos */}

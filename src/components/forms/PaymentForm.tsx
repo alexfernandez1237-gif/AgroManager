@@ -1,6 +1,7 @@
 import { HandCoins } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { useStore } from '@/data/store'
+import { useUI } from '@/components/layout/ui-state'
 import { PAYMENT_METHODS, type Movement, type PaymentMethod } from '@/data/types'
 import { crewJobBalance, crewJobTotal, nextNo, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
 import { Button, EmptyState, Field, Input, Modal, NumberInput, Select, useToast } from '@/components/ui'
@@ -11,6 +12,7 @@ import { cn, uid } from '@/lib/utils'
 /** Registrar pago (a proveedor o cuadrilla) o cobro (de cliente), imputado a una operación. */
 export function PaymentForm({ mode, partyId, linkId, crewJobId, onClose }: { mode: 'pago' | 'cobro'; partyId?: string; linkId?: string; crewJobId?: string; onClose: () => void }) {
   const { db, idx, today, transact } = useStore()
+  const { open: openO } = useUI()
   const toast = useToast()
   const isCrew = !!crewJobId
   const f = useForm({
@@ -70,6 +72,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, onClose }: { mod
       return
     }
     const amount = num(v.amount)
+    const newId = uid('m-')
     transact((d) => {
       let m: Partial<Movement>
       if (isCrew) {
@@ -86,9 +89,10 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, onClose }: { mod
         m = { type: 'ingreso', categoryId: prod?.line === 'Cebolla' ? 'c-vcb' : 'c-vot', activity: s.activity, description: `${amount >= selected.balance ? 'Cobro' : 'Cobro parcial'} venta ${s.number} — ${idx.byId.client.get(s.clientId)?.name}`, link: { kind: 'sale', id: s.id }, partyId: s.clientId }
         if (amount >= selected.balance - 1 && s.status === 'Entregada') s.status = 'Cerrada'
       }
-      d.movements.push({ ...m, id: uid('m-'), number: nextNo(d.movements, 'M-', 5), date: v.date, amount, accountId: v.accountId, method: v.method, receipt: v.receipt, notes: '', createdAt: new Date().toISOString() } as Movement)
+      d.movements.push({ ...m, id: newId, number: nextNo(d.movements, 'M-', 5), date: v.date, amount, accountId: v.accountId, method: v.method, receipt: v.receipt, notes: '', createdAt: new Date().toISOString() } as Movement)
     })
-    toast({ tone: 'success', title: mode === 'pago' ? 'Pago registrado' : 'Cobro registrado', description: `${money(amount)} imputado a ${selected.number}. Saldo restante: ${money(selected.balance - amount)}` })
+    toast({ tone: 'success', title: mode === 'pago' ? 'Pago registrado' : 'Cobro registrado', description: `${money(amount)} imputado a ${selected.number}. Saldo restante: ${money(selected.balance - amount)}`,
+      action: mode === 'cobro' && !isCrew ? { label: 'Ver recibo', run: () => openO({ kind: 'doc', doc: 'recibo', id: newId }) } : undefined })
     onClose()
   }
 

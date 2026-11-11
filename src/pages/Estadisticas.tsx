@@ -8,6 +8,7 @@ import { lotStats } from '@/data/production'
 import { Card, Delta, IconBox, KpiTile, PageHeader, StackBar, Tabs, Tip } from '@/components/ui'
 import { BarsChart, EXPENSE, HBarList, INCOME, Legend, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
+import { Waterfall } from '@/components/charts/money'
 import { kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
 import { cn, pctChange } from '@/lib/utils'
 import type { DB } from '@/data/types'
@@ -178,6 +179,11 @@ export function Estadisticas() {
 
       {tab === 'finanzas' && (
         <div className="flex flex-col gap-5 animate-fade-in">
+          <Card padded>
+            <h3 className="text-[15px] font-semibold text-ink">Cascada del resultado</h3>
+            <p className="text-[12.5px] text-muted mb-2">{label} · de las ventas al resultado, paso a paso</p>
+            <Waterfall db={db} range={current} />
+          </Card>
           <Card padded>
             <h3 className="text-[15px] font-semibold text-ink">Ingresos y costos por actividad</h3>
             <p className="text-[12.5px] text-muted mb-5">{label} · movimientos de caja</p>
