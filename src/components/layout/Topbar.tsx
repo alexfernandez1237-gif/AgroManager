@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, CalendarDays, ChevronDown, LogOut, Menu, Search, Settings, User, AlertCircle, AlertTriangle, Info, Check, Moon, Sun, Monitor, Keyboard, Compass, Sparkles } from 'lucide-react'
+import { Bell, CalendarDays, ChevronDown, LogOut, Menu, Search, Settings, User, AlertCircle, AlertTriangle, Info, Check, Moon, Sun, Monitor, Keyboard, Compass } from 'lucide-react'
 import { useTheme } from '@/lib/theme'
 import { MediaAvatar } from '@/components/media'
 import { findNav, findSection } from './nav'
@@ -168,7 +168,6 @@ export function Topbar() {
             <Search className="size-[18px]" />
           </button>
           {showPeriod && <PeriodPicker />}
-          <AssistantButton />
           <ThemeToggle />
           <Notifications />
           <div className="hidden sm:block h-6 w-px bg-line mx-1" />
@@ -179,11 +178,3 @@ export function Topbar() {
   )
 }
 
-function AssistantButton() {
-  const { open } = useUI()
-  return (
-    <button onClick={() => open({ kind: 'assistant' })} title="Asistente con IA" aria-label="Asistente con IA" className="h-9 w-9 grid place-items-center rounded-lg text-brand-700 hover:bg-brand-50 cursor-pointer">
-      <Sparkles className="size-[18px]" strokeWidth={1.8} />
-    </button>
-  )
-}

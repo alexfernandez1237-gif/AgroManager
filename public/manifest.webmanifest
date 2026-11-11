@@ -14,7 +14,6 @@
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Modo campo", "url": "/campo", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Ventas", "url": "/ventas", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Finanzas", "url": "/finanzas", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]

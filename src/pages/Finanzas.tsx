@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarClock, Download, Eye, FileWarning, LayoutList, Link2, MoreHorizontal, Paperclip, Pencil,
   Plus, Table2, Trash2, Wallet,
@@ -8,17 +8,17 @@ import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { ACTIVITIES, PAYMENT_METHODS, type Movement } from '@/data/types'
-import { accountBalance, cashSeries, isInternal, periodRange, upcomingDues, type Due } from '@/data/selectors'
+import { accountBalance, cashSeries, isInternal, periodRange, upcomingDues } from '@/data/selectors'
 import {
   Badge, Button, Card, DataTable, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip,
   Tabs, Toolbar, useConfirm, type Column, type IconTone,
 } from '@/components/ui'
 import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/components/charts'
-import { CountUp, MoneySankey, Waterfall } from '@/components/charts/money'
+import { CountUp, MoneySankey } from '@/components/charts/money'
 import { date, dateShort, dayLabel, diffDays, money, moneyShort } from '@/lib/format'
 import { cn, downloadFile, matches, toCSV } from '@/lib/utils'
 
-type TypeFilter = 'todos' | 'ingreso' | 'egreso' | 'transferencia' | 'pendientes'
+type TypeFilter = 'todos' | 'ingreso' | 'egreso' | 'transferencia'
 
 export function movementVisual(m: Movement): { tone: IconTone; icon: React.ReactNode; label: string } {
   if (m.transferId) return { tone: 'transfer', icon: <ArrowLeftRight />, label: 'Transferencia' }
@@ -51,38 +51,6 @@ function RowMenu({ m }: { m: Movement }) {
   )
 }
 
-function DueRow({ d, today }: { d: Due; today: string }) {
-  const { open } = useUI()
-  const days = diffDays(d.dueDate, today)
-  const isIn = d.kind === 'cobro'
-  return (
-    <div className={cn('group flex items-center gap-3 rounded-xl border border-dashed px-3 py-2.5 transition-colors', d.overdue ? 'border-negative/30 bg-negative-soft/30' : 'border-line-strong/70 hover:bg-subtle')}>
-      <div className={cn('w-12 shrink-0 rounded-lg text-center py-1', d.overdue ? 'bg-negative-soft text-negative' : 'bg-ink/[0.04] text-ink-2')}>
-        <div className="text-[15px] font-semibold leading-none tabular">{Number(d.dueDate.slice(8))}</div>
-        <div className="text-[10px] uppercase mt-0.5">{dateShort(d.dueDate).split(' ')[1]}</div>
-      </div>
-      <button
-        className="flex-1 min-w-0 text-left cursor-pointer"
-        onClick={() => (d.kind === 'jornal' ? undefined : open({ kind: d.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: d.refId }))}
-      >
-        <div className="text-[13px] text-ink font-medium truncate">{d.party}</div>
-        <div className="text-[12px] text-muted truncate">
-          {d.kind === 'jornal' ? `Jornales · ${d.number}` : `${isIn ? 'Venta' : 'Compra'} ${d.number}`} · {d.overdue ? <span className="text-negative">vencido hace {Math.abs(days)} días</span> : days === 0 ? 'vence hoy' : `vence en ${days} días`}
-        </div>
-      </button>
-      <div className="text-right">
-        <div className={cn('text-[13px] font-semibold tabular', isIn ? 'text-positive' : 'text-ink')}>{isIn ? '+' : '−'} {money(d.balance)}</div>
-        <button
-          onClick={() => open(d.kind === 'jornal' ? { kind: 'payment', mode: 'pago', crewJobId: d.refId } : { kind: 'payment', mode: isIn ? 'cobro' : 'pago', linkId: d.refId })}
-          className="text-[12px] text-brand-700 hover:underline cursor-pointer"
-        >
-          {isIn ? 'Registrar cobro' : 'Registrar pago'}
-        </button>
-      </div>
-    </div>
-  )
-}
-
 export function Finanzas() {
   const { db, idx, today } = useStore()
   const { period, open } = useUI()
@@ -103,8 +71,6 @@ export function Finanzas() {
   const [account, setAccount] = useState('')
   const [view, setView] = useState<'lista' | 'tabla'>(() => { try { return (localStorage.getItem('agromanager:fin-view') as 'lista' | 'tabla') ?? 'lista' } catch { return 'lista' } })
   const [chart, setChart] = useState<'saldo' | 'flujo'>('saldo')
-  const [story, setStory] = useState<'mapa' | 'cascada'>('mapa')
-  const [dueTab, setDueTab] = useState<'cobro' | 'pago'>('cobro')
   const [showAll, setShowAll] = useState(25)
   const noReceipt = params.get('sinComprobante') === '1'
   const setViewP = (v: 'lista' | 'tabla') => { setView(v); try { localStorage.setItem('agromanager:fin-view', v) } catch { /* noop */ } }
@@ -113,7 +79,7 @@ export function Finanzas() {
   const rows = useMemo(
     () =>
       inDates
-        .filter((m) => type === 'todos' || type === 'pendientes' || (type === 'transferencia' ? !!m.transferId : m.type === type && !m.transferId))
+        .filter((m) => type === 'todos' || (type === 'transferencia' ? !!m.transferId : m.type === type && !m.transferId))
         .filter((m) => (!cat || m.categoryId === cat) && (!act || m.activity === act) && (!method || m.method === method) && (!account || m.accountId === account))
         .filter((m) => !noReceipt || (!m.receipt && !m.link && m.type === 'egreso' && !m.transferId))
         .filter((m) => matches(q, m.number, m.description, m.receipt, idx.byId.category.get(m.categoryId)?.name, m.notes)),
@@ -155,7 +121,6 @@ export function Finanzas() {
   const dues = useMemo(() => upcomingDues(db, idx, today), [db, idx, today])
   const duesIn = dues.filter((d) => d.kind === 'cobro')
   const duesOut = dues.filter((d) => d.kind !== 'cobro')
-  const shownDues = (dueTab === 'cobro' ? duesIn : duesOut).filter((d) => d.overdue || diffDays(d.dueDate, today) <= 30)
 
   const activeFilters = [cat, act, method, account].filter(Boolean).length + (noReceipt ? 1 : 0)
   const clear = () => { setCat(''); setAct(''); setMethod(''); setAccount(''); setQ(''); setType('todos'); setParams({}) }
@@ -267,13 +232,12 @@ export function Finanzas() {
       <Card className="mb-5 overflow-hidden">
         <div className="px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-[15px] font-semibold text-ink">{story === 'mapa' ? '¿De dónde viene y a dónde va el dinero?' : '¿Cómo se llega al resultado?'}</h3>
-            <p className="text-[12.5px] text-muted mt-0.5">{story === 'mapa' ? 'Ingresos que entran a caja y bancos, y en qué se usan. Pasá el cursor por cada flujo.' : 'Ventas y otros ingresos menos cada grupo de costos (criterio devengado).'}{from && ` · ${date(from)} al ${date(to)}`}</p>
+            <h3 className="text-[15px] font-semibold text-ink">¿De dónde viene y a dónde va el dinero?</h3>
+            <p className="text-[12.5px] text-muted mt-0.5">Ingresos que entran a caja y bancos, y en qué se usan. Pasá el cursor por cada flujo.{from && ` · ${date(from)} al ${date(to)}`}</p>
           </div>
-          <Tabs value={story} onChange={setStory} items={[{ value: 'mapa', label: 'Mapa del dinero' }, { value: 'cascada', label: 'Cascada del resultado' }]} />
         </div>
         <div className="px-2 pb-4 pt-2">
-          {story === 'mapa' ? <MoneySankey db={db} range={{ from: from || '1900-01-01', to }} /> : <Waterfall db={db} range={{ from: from || '1900-01-01', to }} />}
+          <MoneySankey db={db} range={{ from: from || '1900-01-01', to }} />
         </div>
       </Card>
 
@@ -286,22 +250,22 @@ export function Finanzas() {
           <p className="text-[12.5px] text-muted mb-4">Tocá una categoría para ver sus movimientos.</p>
           {catSegs.length ? <StackBar segments={catSegs} format={moneyShort} height={12} columns={1} /> : <p className="text-muted text-[13px] py-8 text-center">Sin egresos con estos filtros.</p>}
         </Card>
-        <Card padded>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2"><CalendarClock className="size-4 text-muted" /><h3 className="text-[15px] font-semibold text-ink">Próximos vencimientos</h3></div>
-            <Tabs value={dueTab} onChange={setDueTab} items={[
-              { value: 'cobro', label: 'A cobrar', count: duesIn.length },
-              { value: 'pago', label: 'A pagar', count: duesOut.length },
-            ]} />
+        <Card padded className="flex flex-col">
+          <div className="flex items-center gap-2 mb-1"><CalendarClock className="size-4 text-muted" /><h3 className="text-[15px] font-semibold text-ink">Cobros y pagos pendientes</h3></div>
+          <p className="text-[12.5px] text-muted mb-4">El detalle día por día está en la Agenda.</p>
+          <div className="grid grid-cols-2 gap-3 flex-1">
+            <div className="rounded-xl border border-line p-3.5">
+              <div className="text-[12.5px] text-muted">A cobrar</div>
+              <div className="text-[18px] font-semibold tabular text-ink">{money(duesIn.reduce((s, d) => s + d.balance, 0))}</div>
+              <div className="text-[12px] text-negative">{moneyShort(duesIn.filter((d) => d.overdue).reduce((s, d) => s + d.balance, 0))} vencido</div>
+            </div>
+            <div className="rounded-xl border border-line p-3.5">
+              <div className="text-[12.5px] text-muted">A pagar</div>
+              <div className="text-[18px] font-semibold tabular text-ink">{money(duesOut.reduce((s, d) => s + d.balance, 0))}</div>
+              <div className="text-[12px] text-muted">{duesOut.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7).length} vencen esta semana</div>
+            </div>
           </div>
-          <div className="flex items-baseline justify-between text-[12.5px] text-muted mb-3">
-            <span>Vencidos y próximos 30 días</span>
-            <span>Total pendiente <b className="text-ink tabular">{money((dueTab === 'cobro' ? duesIn : duesOut).reduce((s, d) => s + d.balance, 0))}</b></span>
-          </div>
-          <div className="flex flex-col gap-2 max-h-[320px] overflow-y-auto scrollbar-thin pr-1">
-            {shownDues.slice(0, 12).map((d) => <DueRow key={d.id} d={d} today={today} />)}
-            {!shownDues.length && <p className="text-muted text-[13px] py-8 text-center">Nada pendiente en los próximos 30 días.</p>}
-          </div>
+          <Link to="/agenda" className="mt-4 self-start text-[13px] font-medium text-brand-700 hover:underline">Ver la agenda de vencimientos →</Link>
         </Card>
       </div>
 
@@ -320,11 +284,10 @@ export function Finanzas() {
             { value: 'ingreso', label: 'Ingresos', count: inDates.filter((m) => m.type === 'ingreso' && !m.transferId).length },
             { value: 'egreso', label: 'Egresos', count: inDates.filter((m) => m.type === 'egreso' && !m.transferId).length },
             { value: 'transferencia', label: 'Transferencias', count: transfers.length },
-            { value: 'pendientes', label: 'Pendientes', count: dues.length },
           ]} />
           <SearchInput value={q} onChange={setQ} placeholder="Buscar descripción, N°, comprobante…" className="w-full sm:w-72 sm:ml-auto" />
         </Toolbar>
-        {type !== 'pendientes' && (
+        {(
           <Toolbar className="bg-subtle/60">
             <div className="flex items-center gap-1.5">
               <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-[150px] h-9" aria-label="Desde" />
@@ -340,12 +303,7 @@ export function Finanzas() {
           </Toolbar>
         )}
 
-        {type === 'pendientes' ? (
-          <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-2">
-            {dues.filter((d) => matches(q, d.party, d.number)).map((d) => <DueRow key={d.id} d={d} today={today} />)}
-            {!dues.length && <div className="col-span-full py-12"><EmptyState art="calendar" icon={<CalendarClock />} title="No hay pendientes" description="Todas las operaciones están saldadas." /></div>}
-          </div>
-        ) : view === 'tabla' ? (
+        {view === 'tabla' ? (
           <DataTable
             key={`${type}-${cat}-${act}-${method}-${account}-${q}-${from}-${to}`}
             rows={rows}

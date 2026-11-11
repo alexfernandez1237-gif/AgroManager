@@ -9,7 +9,7 @@ import { Card, Delta, IconBox, KpiTile, PageHeader, StackBar, Tabs, Tip } from '
 import { BarsChart, EXPENSE, HBarList, INCOME, Legend, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { Waterfall } from '@/components/charts/money'
-import { kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
+import { kg, money, money2, moneyShort, number, tons } from '@/lib/format'
 import { cn, pctChange } from '@/lib/utils'
 import type { DB } from '@/data/types'
 
@@ -173,7 +173,7 @@ export function Estadisticas() {
               )
             })()}
           </Card>
-          <p className="text-[12px] text-faint flex items-center gap-1.5"><Factory className="size-3.5" />Detalle por lote en <Link to="/produccion/costos" className="text-brand-700 hover:underline">Costos de producción</Link>.</p>
+          <p className="text-[12px] text-faint flex items-center gap-1.5"><Factory className="size-3.5" />Detalle por lote en <Link to="/produccion/campanas" className="text-brand-700 hover:underline">Campañas</Link>.</p>
         </div>
       )}
 
@@ -209,12 +209,6 @@ export function Estadisticas() {
               })}
             </div>
             <Legend className="mt-5" items={[{ label: 'Ingresos', color: INCOME }, { label: 'Egresos', color: EXPENSE }]} />
-          </Card>
-          <Card padded>
-            <h3 className="text-[15px] font-semibold text-ink">Resultado de caja mensual</h3>
-            <p className="text-[12.5px] text-muted mb-3">Ingresos − egresos, últimos 12 meses</p>
-            <Legend className="mb-2" items={[{ label: 'Superávit', color: SERIES[0] }, { label: 'Déficit', color: SERIES[2] }]} />
-            <BarsChart data={series.map((s) => ({ ...s, pos: Math.max(0, s.resultado), neg: Math.min(0, s.resultado) }))} xKey="key" xFormat={(v) => monthLabel(v)} series={[{ key: 'pos', label: 'Superávit', color: SERIES[0] }, { key: 'neg', label: 'Déficit', color: SERIES[2] }]} stacked height={250} />
           </Card>
         </div>
       )}

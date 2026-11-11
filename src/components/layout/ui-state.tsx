@@ -16,7 +16,8 @@ export type Overlay =
   | { kind: 'view-supplier'; id: ID }
   | { kind: 'invoice'; saleId?: ID; creditFor?: ID }
   | { kind: 'view-invoice'; id: ID }
-  | { kind: 'assistant' }
+  | { kind: 'harvest'; lotId?: ID }
+  | { kind: 'crewJob' }
   | { kind: 'doc'; doc: 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor'; id: ID }
 
 interface UIState {

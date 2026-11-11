@@ -16,7 +16,6 @@ export const SHORTCUTS: { keys: string; label: string; overlay?: Overlay; path?:
   { keys: 'G V', label: 'Ir a Ventas', path: '/ventas' },
   { keys: 'G S', label: 'Ir a Stock', path: '/stock' },
   { keys: 'G A', label: 'Ir a la Agenda', path: '/agenda' },
-  { keys: 'G M', label: 'Ir al Modo campo', path: '/campo' },
 ]
 
 export function Shortcuts() {

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { PageSkeleton } from './components/ui'
 
@@ -11,7 +11,6 @@ const P = {
   Finanzas: lz(() => import('./pages/Finanzas'), 'Finanzas'),
   Agenda: lz(() => import('./pages/Agenda'), 'Agenda'),
   Facturacion: lz(() => import('./pages/Facturacion'), 'Facturacion'),
-  Campo: lz(() => import('./pages/Campo'), 'Campo'),
   Compras: lz(() => import('./pages/Compras'), 'Compras'),
   Ventas: lz(() => import('./pages/Ventas'), 'Ventas'),
   Stock: lz(() => import('./pages/Stock'), 'Stock'),
@@ -21,7 +20,6 @@ const P = {
   SupplierProfile: lz(() => import('./pages/Profile'), 'SupplierProfile'),
   Campos: lz(() => import('./pages/produccion/Campos'), 'Campos'),
   Campanas: lz(() => import('./pages/produccion/Campanas'), 'Campanas'),
-  Costos: lz(() => import('./pages/produccion/Costos'), 'Costos'),
   Cuadrillas: lz(() => import('./pages/produccion/Cuadrillas'), 'Cuadrillas'),
   Informes: lz(() => import('./pages/Informes'), 'Informes'),
   Estadisticas: lz(() => import('./pages/Estadisticas'), 'Estadisticas'),
@@ -33,9 +31,9 @@ const P = {
 }
 
 const routes: [string | undefined, keyof typeof P][] = [
-  [undefined, 'Dashboard'], ['finanzas', 'Finanzas'], ['agenda', 'Agenda'], ['facturacion', 'Facturacion'], ['campo', 'Campo'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['stock', 'Stock'],
+  [undefined, 'Dashboard'], ['finanzas', 'Finanzas'], ['agenda', 'Agenda'], ['facturacion', 'Facturacion'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['stock', 'Stock'],
   ['clientes', 'Clientes'], ['clientes/:id', 'ClientProfile'], ['proveedores', 'Proveedores'], ['proveedores/:id', 'SupplierProfile'],
-  ['produccion/campos', 'Campos'], ['produccion/campanas', 'Campanas'], ['produccion/costos', 'Costos'], ['produccion/cuadrillas', 'Cuadrillas'],
+  ['produccion/campos', 'Campos'], ['produccion/campanas', 'Campanas'], ['produccion/cuadrillas', 'Cuadrillas'],
   ['informes', 'Informes'], ['estadisticas', 'Estadisticas'], ['config/usuarios', 'Usuarios'], ['config/categorias', 'Categorias'],
   ['config/cuentas', 'Cuentas'], ['config/general', 'General'], ['*', 'NotFound'],
 ]
@@ -49,6 +47,9 @@ export function App() {
           const el = <Suspense fallback={<PageSkeleton />}><C /></Suspense>
           return path === undefined ? <Route key="index" index element={el} /> : <Route key={path} path={path} element={el} />
         })}
+        {/* Pantallas unificadas: los enlaces viejos llevan a su reemplazo. */}
+        <Route path="campo" element={<Navigate to="/" replace />} />
+        <Route path="produccion/costos" element={<Navigate to="/produccion/campanas" replace />} />
       </Route>
     </Routes>
   )

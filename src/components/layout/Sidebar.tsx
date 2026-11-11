@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { ChevronDown, ChevronsLeft, ChevronsRight, FlaskConical, Search, X } from 'lucide-react'
+import { ChevronDown, ChevronsLeft, ChevronsRight, FlaskConical, X } from 'lucide-react'
 import { NAV } from './nav'
 import { useUI } from './ui-state'
 import { BrandMark } from './Logo'
@@ -99,7 +99,7 @@ function DemoNote({ collapsed }: { collapsed: boolean }) {
 }
 
 export function Sidebar() {
-  const { collapsed, setCollapsed, mobileNav, setMobileNav, setSearchOpen } = useUI()
+  const { collapsed, setCollapsed, mobileNav, setMobileNav } = useUI()
   const { db } = useStore()
   const header = (mobile: boolean) => (
     <div className={cn('flex items-center h-[60px] shrink-0', collapsed && !mobile ? 'justify-center' : 'px-4 gap-2.5')}>
@@ -116,12 +116,6 @@ export function Sidebar() {
   const actions = (c: boolean) => (
     <div className={cn('flex flex-col gap-1.5 mb-3', c ? 'px-2' : 'px-3')}>
       <NewMenu collapsed={c} />
-      {!c && (
-        <button onClick={() => { setMobileNav(false); setSearchOpen(true) }} className="h-8 flex items-center gap-2 rounded-lg px-2.5 text-[13px] text-muted hover:bg-ink/[0.04] hover:text-ink cursor-pointer">
-          <Search className="size-4" /> Buscar
-          <kbd className="ml-auto text-[10.5px] font-sans border border-line rounded px-1 bg-surface">Ctrl K</kbd>
-        </button>
-      )}
     </div>
   )
   return (

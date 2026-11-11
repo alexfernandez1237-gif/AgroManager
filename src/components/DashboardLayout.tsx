@@ -3,13 +3,12 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, RotateCcw } from 'lucide
 import { Button, Modal } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
-export type WidgetId = 'hero' | 'kpis' | 'quick' | 'commercial' | 'weather' | 'stock' | 'campaign' | 'expenses'
+export type WidgetId = 'hero' | 'kpis' | 'commercial' | 'weather' | 'stock' | 'campaign' | 'expenses'
 export interface WidgetPref { id: WidgetId; on: boolean }
 
 export const WIDGETS: Record<WidgetId, { label: string; hint: string }> = {
   hero: { label: 'Dinero disponible y alertas', hint: 'Saldo de caja y bancos, y lo que requiere atención' },
   kpis: { label: 'Indicadores', hint: 'Ingresos, egresos, resultado, por cobrar y por pagar' },
-  quick: { label: 'Accesos rápidos', hint: 'Botones para registrar operaciones frecuentes' },
   commercial: { label: 'Actividad comercial', hint: 'Kilos comprados y vendidos, y últimas operaciones' },
   weather: { label: 'Clima', hint: 'Pronóstico para la ubicación del campo' },
   stock: { label: 'Stock disponible', hint: 'Kilos por producto contra el mínimo' },

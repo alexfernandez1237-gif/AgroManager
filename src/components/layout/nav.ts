@@ -1,12 +1,12 @@
 import {
-  BarChart3, Boxes, CalendarDays, Smartphone, FileCheck2, Building2, CalendarRange, Coins, FileBarChart, LayoutDashboard, Map, Receipt, Settings, ShoppingCart,
-  Tags, Truck, UserCog, Users, Wallet, Calculator,
+  BarChart3, Boxes, CalendarDays, FileCheck2, Building2, CalendarRange, Coins, FileBarChart, LayoutDashboard, Map, Receipt, Settings, ShoppingCart,
+  Tags, Truck, UserCog, Users, Wallet,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; period?: boolean }
 export const NAV: { section: string; items: NavItem[] }[] = [
-  { section: 'General', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, period: true }, { to: '/campo', label: 'Modo campo', icon: Smartphone }] },
+  { section: 'General', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, period: true }] },
   {
     section: 'Gestión',
     items: [
@@ -25,7 +25,6 @@ export const NAV: { section: string; items: NavItem[] }[] = [
     items: [
       { to: '/produccion/campos', label: 'Campos y lotes', icon: Map },
       { to: '/produccion/campanas', label: 'Campañas', icon: CalendarRange },
-      { to: '/produccion/costos', label: 'Costos de producción', icon: Calculator },
       { to: '/produccion/cuadrillas', label: 'Cuadrillas', icon: UserCog },
     ],
   },

@@ -14,7 +14,7 @@ export const TOUR_STEPS: { target: string; title: string; text: string }[] = [
   { target: 'period', title: 'Período', text: 'Elegí qué período querés analizar: este mes, los últimos 30 días, el año… Los indicadores se recalculan solos.' },
   { target: 'attention', title: 'Lo que requiere atención', text: 'Cobros vencidos, pagos por hacer y stock bajo, con botones para resolverlos en un clic.' },
   { target: 'nav', title: 'Módulos', text: 'Finanzas, ventas, stock, producción y análisis. Los números al costado avisan pendientes.' },
-  { target: 'theme', title: 'Listo', text: 'Podés cambiar a modo oscuro desde acá. Para cargar desde el celular, probá el “Modo campo”.' },
+  { target: 'theme', title: 'Listo', text: 'Podés cambiar entre modo oscuro y claro desde acá. En el celular, el botón + de abajo registra cualquier operación.' },
 ]
 
 export function Tour() {

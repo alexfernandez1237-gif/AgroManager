@@ -4,10 +4,10 @@ import { CustomizeDashboard, SMALL, useDashboardLayout, type WidgetId } from '@/
 import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle, AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Boxes, CalendarRange, CheckCircle2,
-  CircleDollarSign, HandCoins, Info, Receipt, Scale, Rocket, ShoppingCart, SlidersHorizontal, Sprout, Wallet,
+  HandCoins, Info, Receipt, Scale, Rocket, ShoppingCart, SlidersHorizontal, Sprout, Wallet,
 } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { useUI, type Overlay } from '@/components/layout/ui-state'
+import { useUI } from '@/components/layout/ui-state'
 import {
   cashSeries, computeAlerts, expensesByCategory, inRange, kpis, monthlySeries, payStatus, payablesAt, periodRange,
   productLabel, purchaseTotal, receivablesAt, saleTotal, stockByProduct, stockLevels, type Alert,
@@ -15,7 +15,7 @@ import {
 import { lotStats } from '@/data/production'
 import { WeatherCard } from '@/components/Weather'
 import { CountUp } from '@/components/charts/money'
-import { Badge, Button, Card, IconBox, KpiTile, Ring, StackBar, Tabs, Timeline, Tip, type IconTone, type TimelineItem } from '@/components/ui'
+import { Badge, Button, Card, IconBox, KpiTile, Ring, StackBar, Tabs, Timeline, Tip, type TimelineItem } from '@/components/ui'
 import { AreaTrend, EXPENSE, INCOME, MirrorBars, OTHER, SERIES } from '@/components/charts'
 import { addDays, date, dateShort, dayLabel, diffDays, kg, money, money2, monthLabel, moneyShort, number, parseDate, tons } from '@/lib/format'
 import { cn, pctChange } from '@/lib/utils'
@@ -122,15 +122,6 @@ export function Dashboard() {
   const hour = new Date().getHours()
   const greeting = hour < 13 ? 'Buen día' : hour < 20 ? 'Buenas tardes' : 'Buenas noches'
 
-  const quick: { label: string; hint: string; icon: React.ReactNode; tone: IconTone; o: Overlay }[] = [
-    { label: 'Nueva venta', hint: 'Descuenta stock', icon: <Receipt />, tone: 'brand', o: { kind: 'sale' } },
-    { label: 'Nueva compra', hint: 'Suma stock', icon: <ShoppingCart />, tone: 'info', o: { kind: 'purchase' } },
-    { label: 'Registrar cobro', hint: 'De un cliente', icon: <CircleDollarSign />, tone: 'positive', o: { kind: 'payment', mode: 'cobro' } },
-    { label: 'Registrar pago', hint: 'A un proveedor', icon: <Wallet />, tone: 'warning', o: { kind: 'payment', mode: 'pago' } },
-    { label: 'Nuevo ingreso', hint: 'Otros ingresos', icon: <ArrowDownLeft />, tone: 'positive', o: { kind: 'movement', type: 'ingreso' } },
-    { label: 'Nuevo egreso', hint: 'Gastos', icon: <ArrowUpRight />, tone: 'warning', o: { kind: 'movement', type: 'egreso' } },
-  ]
-
   const alertAction = (a: Alert): { label: string; run: () => void } | null => {
     const id = a.id.split('-').slice(1).join('-')
     if (a.kind === 'cobro') return { label: 'Cobrar', run: () => open({ kind: 'payment', mode: 'cobro', partyId: id }) }
@@ -213,22 +204,6 @@ export function Dashboard() {
         <KpiTile to="/informes" icon={<Scale />} label="Resultado operativo" value={<CountUp value={k.result.value} />} tone={k.result.value < 0 ? 'negative' : undefined} delta={comparable && k.result.prev ? ((k.result.value - k.result.prev) / Math.abs(k.result.prev)) * 100 : null} spark={series.map((s) => s.ventas - s.compras)} sparkColor={SERIES[3]} hint="Estimado por devengado: ventas − compras − jornales − gastos del período, aunque no estén cobrados o pagados." />
         <KpiTile to="/clientes" icon={<HandCoins />} label="Por cobrar" value={<CountUp value={k.receivables.value} />} delta={pctChange(k.receivables.value, k.receivables.prev)} inverse spark={balanceTrend.rec} sparkColor={SERIES[1]} foot={overdueRec ? <span className="text-negative">{moneyShort(overdueRec)} vencido</span> : 'Sin vencimientos'} />
         <KpiTile to="/proveedores" icon={<Wallet />} label="Por pagar" value={<CountUp value={k.payables.value} />} delta={pctChange(k.payables.value, k.payables.prev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} foot="Proveedores y jornales" className="col-span-2 lg:col-span-1 xl:col-span-1" />
-      </div>
-    ),
-    quick: (
-      <div>
-        <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-faint mb-2.5">Accesos rápidos</div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
-          {quick.map((q) => (
-            <button key={q.label} onClick={() => open(q.o)} className="group lift flex items-center gap-3 rounded-2xl border border-line/80 bg-surface px-3.5 py-3 text-left shadow-card hover:border-line-strong cursor-pointer">
-              <IconBox tone={q.tone}>{q.icon}</IconBox>
-              <span className="min-w-0">
-                <span className="block text-[13px] font-medium text-ink truncate">{q.label}</span>
-                <span className="block text-[11.5px] text-muted truncate">{q.hint}</span>
-              </span>
-            </button>
-          ))}
-        </div>
       </div>
     ),
     commercial: (

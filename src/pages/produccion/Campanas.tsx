@@ -9,12 +9,14 @@ import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons
 import { cn } from '@/lib/utils'
 import { lotTone } from './Campos'
 import { CampaignBudget } from '@/components/production/CampaignBudget'
+import { LotHistory } from '@/components/production/LotHistory'
 
 export function Campanas() {
   const { db, idx, today } = useStore()
   const stats = useMemo(() => lotStats(db, idx), [db, idx])
   const [sel, setSel] = useState(db.campaigns.find((c) => c.status === 'En curso')?.id ?? db.campaigns[0]?.id)
   const [form, setForm] = useState<{ id?: string } | null>(null)
+  const [hist, setHist] = useState<string | null>(null)
   const summary = (cid: string) => {
     const ls = stats.filter((s) => s.lot.campaignId === cid)
     const ha = ls.reduce((s, l) => s + l.lot.hectares, 0)
@@ -39,6 +41,8 @@ export function Campanas() {
     { key: 'cost', header: 'Costo', align: 'right', sort: (r) => r.cost, cell: (r) => <span className="whitespace-nowrap">{money(r.cost)}</span>, hideBelow: 'md' },
     { key: 'cha', header: 'Costo/ha', align: 'right', sort: (r) => r.costPerHa, cell: (r) => <span className="whitespace-nowrap">{money(r.costPerHa)}</span>, hideBelow: '2xl' },
     { key: 'kg', header: 'Cosechado / esperado', align: 'right', sort: (r) => r.harvestedKg, cell: (r) => <span className="whitespace-nowrap">{r.harvestedKg ? kg(r.harvestedKg) : '—'} <span className="text-muted">/ {tons(r.expectedKg)}</span></span>, hideBelow: 'lg' },
+    { key: 'ckg', header: 'Costo/kg', align: 'right', sort: (r) => r.costPerKg, cell: (r) => <span className="whitespace-nowrap">{money2(r.costPerKg)}</span>, hideBelow: 'xl' },
+    { key: 'margin', header: 'Margen est.', align: 'right', sort: (r) => r.margin, cell: (r) => <span className={cn('whitespace-nowrap font-medium', r.margin >= 0 ? 'text-positive' : 'text-negative')}>{moneyShort(r.margin)}</span>, hideBelow: 'md' },
     { key: 'status', header: 'Estado', cell: (r) => <Badge tone={lotTone(r.lot.status)} dot>{r.lot.status}</Badge> },
   ]
   return (
@@ -178,8 +182,8 @@ export function Campanas() {
           </Card>
           <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
             <Card className="xl:col-span-3 overflow-hidden">
-              <CardHeader title="Lotes de la campaña" />
-              <DataTable rows={s.ls.map((r) => ({ ...r, id: r.lot.id }))} columns={cols} pageSize={12} />
+              <CardHeader title="Lotes de la campaña" subtitle="Margen estimado = kg cosechados (o esperados) × precio promedio de venta de producción propia − costo. Tocá un lote para ver su historia." />
+              <DataTable rows={s.ls.map((r) => ({ ...r, id: r.lot.id }))} columns={cols} pageSize={12} onRowClick={(r) => setHist(r.lot.id)} />
             </Card>
             <Card className="xl:col-span-2">
               <CardHeader title="Costo por hectárea" subtitle="Por lote" />
@@ -191,6 +195,7 @@ export function Campanas() {
         </>
       )}
       {form && <CampaignForm id={form.id} onClose={() => setForm(null)} />}
+      {hist && <LotHistory id={hist} onClose={() => setHist(null)} />}
     </div>
   )
 }

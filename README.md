@@ -53,17 +53,16 @@ src/pages/         Pantallas por módulo
 | Función | Dónde | Cómo se adapta |
 | --- | --- | --- |
 | Mapa satelital de campos y lotes | Producción → Campos y lotes → *Mapa satelital* | “Ubicar campo…” (clic en el centro del campo) y “Dibujar contorno de…” (clic en cada esquina; mide la superficie). Los contornos de la demo son ficticios. |
-| Fotos por lote | Ficha del lote · Modo campo | Subir o sacar fotos; la más reciente es la portada de la tarjeta. |
+| Fotos por lote | Historia del lote (Campos y lotes) | Subir o sacar fotos; la más reciente es la portada de la tarjeta. |
 | Comprobantes y remitos | Movimientos, compras y ventas | Foto o PDF adjunto con vista previa. |
 | Logo y fotos de perfil | Configuración general · Usuarios · Cuadrillas | Subir imagen. |
-| Clima y alertas agro | Dashboard · Modo campo | Ubicación en *Configuración general → Ubicación*. Umbrales en `src/lib/weather.ts` (`THRESHOLDS`). Fuente: Open-Meteo. |
+| Clima y alertas agro | Dashboard | Ubicación en *Configuración general → Ubicación*. Umbrales en `src/lib/weather.ts` (`THRESHOLDS`). Fuente: Open-Meteo. |
 | Precios de referencia de mercado | *Configuración general → Precios de referencia* | Carga manual con fecha y fuente; se compara en Ventas y al vender. Los precios iniciales son **ejemplos**. |
 | Gráficos que filtran | Dashboard, Compras, Ventas | Tocar una barra abre las operaciones de ese mes. |
 | Edición en línea | Estado de ventas y de lotes | Selector directamente en la lista o tarjeta. |
 | Tableros (Kanban) | Ventas y Cuadrillas → vista *Tablero* | Arrastrar tarjetas entre columnas (en celular: “Mover a…”). |
 | Agenda de vencimientos | Gestión → Agenda | Calendario mensual de cobros, pagos y jornales. |
 | Deshacer | Al eliminar registros | Botón “Deshacer” en el aviso durante 8 segundos. |
-| Modo campo | General → Modo campo | Botones grandes para el celular. |
 | Autocompletado | Nueva venta / compra | Propone producto, precio y plazo de la última operación con ese cliente o proveedor. |
 | Atajos de teclado | Toda la app | `N` venta, `C` compra, `I` ingreso, `E` egreso, `T` transferencia, `G` + letra para navegar, `/` buscar, `?` ayuda. Se editan en `src/components/layout/Shortcuts.tsx`. |
 | Modo oscuro | Botón sol/luna en la barra superior | Colores en `src/index.css` (`:root[data-theme='dark']`). |
@@ -114,22 +113,10 @@ Remito (desde una venta), recibo (desde un cobro, con el importe en letras) y es
 - **Historia del lote:** tocá un lote en *Campos y lotes* para ver todo lo que pasó (siembra, gastos, jornales, fotos, cosechas), el rinde real vs. esperado y en qué se gastó.
 - **Presupuesto de campaña:** en *Campañas*, presupuesto por rubro vs. gastado, con proyección al cierre según el avance del calendario.
 - **Simulador de precio:** en *Stock*, "¿qué pasa si…?" con precio de venta, merma y gastos: muestra cuánto deja el stock de hoy y el precio de equilibrio. No guarda nada.
-- **Celular:** barra inferior con botón central para registrar, deslizar ventas y compras para cobrar, pagar o facturar, y **app instalable** (desde el navegador: *Agregar a pantalla de inicio*) que **abre sin señal** con los datos guardados en el teléfono. La facturación y el asistente necesitan conexión.
+- **Celular:** barra inferior con botón central para registrar, deslizar ventas y compras para cobrar, pagar o facturar, y **app instalable** (desde el navegador: *Agregar a pantalla de inicio*) que **abre sin señal** con los datos guardados en el teléfono. La facturación con ARCA necesita conexión.
 - **Inicio personalizable:** botón *Personalizar* en el inicio para ocultar y reordenar bloques (se guarda en el navegador).
 - **Empresa nueva:** al *Empezar en blanco*, un asistente de 4 pasos configura empresa, cuentas y productos.
 - **Importar planillas:** *Configuración general → Importar desde una planilla*: clientes, proveedores o movimientos desde CSV (Excel, Google Sheets o el homebanking). Detecta columnas, muestra errores y duplicados antes de importar y se puede deshacer. Hay plantillas para descargar.
-
-## Asistente con IA (opcional)
-
-Botón ✨ en la barra superior. Permite **cargar movimientos escribiendo** ("pagué 185 lucas de gasoil en efectivo ayer") o **con la foto de un comprobante**, y **hacer preguntas** sobre los números ("¿quién me debe más?"). Siempre arma un borrador que hay que revisar y confirmar: no guarda nada solo.
-
-Usa la API de Claude desde el servidor. Para activarlo, agregá en `.env`:
-
-```
-ANTHROPIC_API_KEY=tu-clave
-```
-
-(la clave se crea en platform.claude.com; cada consulta tiene un costo según el uso). Opcional: `AI_MODEL` para elegir el modelo (por defecto `claude-opus-5-5`; si un filtro de seguridad rechaza un pedido, la API lo reintenta automáticamente con otro modelo). Sin clave, la app funciona igual y el panel explica cómo configurarlo. Se envía sólo lo que escribís o la foto, más un resumen de saldos y totales para responder preguntas. Igual que la facturación, sólo responde a pedidos desde la computadora del servidor salvo `AI_ALLOW_REMOTE=1`.
 
 ## Coherencia de los datos
 
