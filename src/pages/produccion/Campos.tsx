@@ -1,3 +1,4 @@
+import { LotHistory } from '@/components/production/LotHistory'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { MapPin, MoreHorizontal, Pencil, Plus, Sprout, Tractor, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
@@ -23,6 +24,7 @@ export const lotTone = (s: LotStatus): Tone => (s === 'Cosechado' ? 'neutral' : 
 type Form = { k: 'field'; id?: string } | { k: 'lot'; id?: string; fieldId?: string } | { k: 'harvest'; lotId?: string } | null
 
 export function Campos() {
+  const [hist, setHist] = useState<string | null>(null)
   const { db, idx, today, update } = useStore()
   const confirm = useConfirm()
   const undoRemove = useUndoableRemove()
@@ -98,7 +100,7 @@ export function Campos() {
       {mapView === 'mapa' && (
         <div className="mb-7">
           <Suspense fallback={<div className="skeleton h-[440px] rounded-2xl" />}>
-            <FieldMap lots={db.lots.filter((l) => (!campaign || l.campaignId === campaign) && (!field || l.fieldId === field))} onLotClick={(id) => setForm({ k: 'lot', id })} height={440} />
+            <FieldMap lots={db.lots.filter((l) => (!campaign || l.campaignId === campaign) && (!field || l.fieldId === field))} onLotClick={(id) => setHist(id)} height={440} />
           </Suspense>
           <p className="text-[12px] text-faint mt-2">Pasá el cursor por un lote para ver sus datos y hacé clic para editarlo. Los contornos de la demo son ficticios: dibujá los tuyos con “Dibujar contorno de…”.</p>
         </div>
@@ -128,7 +130,7 @@ export function Campos() {
                   return (
                     <Tip key={l.id} style={{ flexGrow: l.hectares, flexBasis: 0, minWidth: 34 }} className="min-w-0"
                       content={<><b>{l.name}</b> · {productLabel(idx.byId.product.get(l.productId))}<br />{l.hectares} ha · {l.status}{st && st.cost > 0 && <><br />Costo {moneyShort(st.cost)}</>}</>}>
-                      <button onClick={() => setForm({ k: 'lot', id: l.id })} className="relative w-full h-full rounded-lg text-left p-2 cursor-pointer transition-[filter] hover:brightness-95" style={{ background: `${crop(l.productId)}26`, boxShadow: `inset 0 0 0 1.5px ${crop(l.productId)}66` }}>
+                      <button onClick={() => setHist(l.id)} className="relative w-full h-full rounded-lg text-left p-2 cursor-pointer transition-[filter] hover:brightness-95" style={{ background: `${crop(l.productId)}26`, boxShadow: `inset 0 0 0 1.5px ${crop(l.productId)}66` }}>
                         <span className="block text-[12px] font-semibold text-ink truncate">{l.name.replace('Lote ', 'L')}</span>
                         <span className="block text-[11px] text-ink-2/80 tabular">{l.hectares} ha</span>
                         <span className="absolute bottom-1.5 left-2 size-1.5 rounded-full" style={{ background: crop(l.productId) }} />
@@ -168,7 +170,7 @@ export function Campos() {
       {view === 'tabla' ? (
         <Card className="overflow-hidden">
           <DataTable key={`${campaign}${field}${status}${q}`} rows={rows.map((r) => ({ ...r, id: r.lot.id }))} columns={cols} pageSize={15} defaultSort={{ key: 'lot', dir: 'asc' }}
-            onRowClick={(s) => setForm({ k: 'lot', id: s.lot.id })}
+            onRowClick={(s) => setHist(s.lot.id)}
             footer={<tr className="bg-subtle font-medium"><td className="px-4 py-3" colSpan={2}>Total {rows.length} lotes</td><td className="px-4 py-3 text-right tabular">{number(rows.reduce((s, r) => s + r.lot.hectares, 0))} ha</td><td colSpan={6} /></tr>} />
         </Card>
       ) : rows.length === 0 ? (
@@ -187,7 +189,7 @@ export function Campos() {
                 </MediaCover>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <button className="text-left min-w-0 cursor-pointer" onClick={() => setForm({ k: 'lot', id: s.lot.id })}>
+                    <button className="text-left min-w-0 cursor-pointer" title="Ver historia del lote" onClick={() => setHist(s.lot.id)}>
                       <div className="text-[15px] font-semibold text-ink truncate">{s.fieldName} · {s.lot.name}</div>
                       <div className="text-[12.5px] text-muted">{s.productName} · {number(s.lot.hectares)} ha · {s.lot.irrigation}</div>
                     </button>
@@ -218,6 +220,7 @@ export function Campos() {
         </div>
       )}
       {form?.k === 'field' && <FieldForm id={form.id} onClose={() => setForm(null)} />}
+      {hist && <LotHistory id={hist} onClose={() => setHist(null)} onEdit={() => { setForm({ k: 'lot', id: hist }); setHist(null) }} />}
       {form?.k === 'lot' && <LotForm id={form.id} fieldId={form.fieldId ?? (field || undefined)} campaignId={campaign || undefined} onClose={() => setForm(null)} />}
       {form?.k === 'harvest' && <HarvestForm lotId={form.lotId} onClose={() => setForm(null)} />}
     </div>

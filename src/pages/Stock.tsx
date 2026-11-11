@@ -1,3 +1,4 @@
+import { StockSimulator } from '@/components/production/StockSimulator'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, Download, PackageCheck, ShoppingCart, SlidersHorizontal, Receipt, Tractor, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
@@ -177,6 +178,8 @@ export function Stock() {
           </div>
         </Card>
       </div>
+
+      <StockSimulator byProduct={byProduct} />
 
       <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
         <Tabs value={tab} onChange={setTab} items={[{ value: 'movimientos', label: 'Movimientos', count: moves.length }, { value: 'productos', label: 'Productos y variedades' }, { value: 'ubicaciones', label: 'Ubicaciones' }]} />

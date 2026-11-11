@@ -138,6 +138,8 @@ export interface Campaign {
   startDate: string
   endDate: string
   status: CampaignStatus
+  /** Presupuesto por rubro de costo (nombre del rubro → monto). Opcional. */
+  budget?: Record<string, number>
 }
 
 export type LotStatus = 'En preparación' | 'Sembrado' | 'En crecimiento' | 'En cosecha' | 'Cosechado' | 'En descanso'

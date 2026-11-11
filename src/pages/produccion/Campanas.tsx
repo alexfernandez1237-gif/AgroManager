@@ -8,6 +8,7 @@ import { BarsChart, SERIES } from '@/components/charts'
 import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { lotTone } from './Campos'
+import { CampaignBudget } from '@/components/production/CampaignBudget'
 
 export function Campanas() {
   const { db, idx, today } = useStore()
@@ -117,6 +118,7 @@ export function Campanas() {
             <Metric label={s.harvested ? 'Producción cosechada' : 'Producción esperada'} value={tons(s.harvested || s.expected)} sub={s.harvested ? `Rinde prom. ${number(s.harvested / s.ha)} kg/ha` : 'Según rinde esperado'} />
             <Metric label="Resultado estimado" value={money(s.revenue - s.cost)} tone={s.revenue - s.cost >= 0 ? 'positive' : 'negative'} sub={`Ingreso est. ${moneyShort(s.revenue)}`} />
           </div>
+          <CampaignBudget camp={camp} lots={s.ls} progress={camp.status === 'Finalizada' ? 100 : progress(camp)} />
           <Card className="mb-5 overflow-hidden">
             <div className="px-5 pt-5 pb-2 flex items-center justify-between gap-2">
               <div>
