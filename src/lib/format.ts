@@ -6,7 +6,6 @@ const num1 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
 export const money = (n: number) => ars.format(Math.round(n || 0)).replace(/ /g, ' ')
 export const money2 = (n: number) => ars2.format(n || 0).replace(/ /g, ' ')
 export const number = (n: number) => num.format(n || 0)
-export const number1 = (n: number) => num1.format(n || 0)
 export const kg = (n: number) => `${num.format(Math.round(n || 0))} kg`
 export const tons = (n: number) => `${num1.format((n || 0) / 1000)} t`
 export const pct = (n: number, digits = 1) =>
@@ -61,7 +60,6 @@ export function monthLabel(key: string, long = false) {
 export function longToday() {
   return new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
-export const monthKey = (iso: string) => iso.slice(0, 7)
 
 /** Etiqueta de día para líneas de tiempo: "Hoy", "Ayer" o "lunes 3 de noviembre". */
 export function dayLabel(today: string) {

@@ -1,18 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import {
-  ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarClock, Download, Eye, FileWarning, LayoutList, Link2, MoreHorizontal, Paperclip, Pencil,
-  Plus, Table2, Trash2, Wallet,
-} from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarClock, Download, Eye, FileWarning, Link2, MoreHorizontal, Paperclip, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { ACTIVITIES, PAYMENT_METHODS, type Movement } from '@/data/types'
 import { accountBalance, cashSeries, isInternal, periodRange, upcomingDues } from '@/data/selectors'
-import {
-  Badge, Button, Card, DataTable, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip,
-  Tabs, Toolbar, useConfirm, type Column, type IconTone,
-} from '@/components/ui'
+import { Badge, Button, Card, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Toolbar, useConfirm, type IconTone } from '@/components/ui'
 import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/components/charts'
 import { CountUp, MoneySankey } from '@/components/charts/money'
 import { date, dateShort, dayLabel, diffDays, money, moneyShort } from '@/lib/format'
@@ -69,11 +63,9 @@ export function Finanzas() {
   const [act, setAct] = useState('')
   const [method, setMethod] = useState('')
   const [account, setAccount] = useState('')
-  const [view, setView] = useState<'lista' | 'tabla'>(() => { try { return (localStorage.getItem('agromanager:fin-view') as 'lista' | 'tabla') ?? 'lista' } catch { return 'lista' } })
   const [chart, setChart] = useState<'saldo' | 'flujo'>('saldo')
   const [showAll, setShowAll] = useState(25)
   const noReceipt = params.get('sinComprobante') === '1'
-  const setViewP = (v: 'lista' | 'tabla') => { setView(v); try { localStorage.setItem('agromanager:fin-view', v) } catch { /* noop */ } }
 
   const inDates = useMemo(() => db.movements.filter((m) => (!from || m.date >= from) && (!to || m.date <= to)), [db.movements, from, to])
   const rows = useMemo(
@@ -132,26 +124,7 @@ export function Finanzas() {
     }))))
   }
 
-  const cols: Column<Movement>[] = [
-    { key: 'date', header: 'Fecha', sort: (m) => m.date + m.number, cell: (m) => <span className="text-muted whitespace-nowrap">{date(m.date)}</span>, width: '100px' },
-    {
-      key: 'desc', header: 'Descripción', sort: (m) => m.description,
-      cell: (m) => (
-        <div className="min-w-[220px] flex items-center gap-2.5">
-          <IconBox tone={movementVisual(m).tone} size="sm">{movementVisual(m).icon}</IconBox>
-          <div className="min-w-0">
-            <div className="text-ink font-medium line-clamp-1">{m.description}</div>
-            <div className="text-[12px] text-muted">{m.number}{m.receipt ? ` · ${m.receipt}` : ''}</div>
-          </div>
-        </div>
-      ),
-    },
-    { key: 'cat', header: 'Categoría', sort: (m) => idx.byId.category.get(m.categoryId)?.name ?? '', cell: (m) => <span className="whitespace-nowrap">{m.transferId ? 'Transferencia interna' : idx.byId.category.get(m.categoryId)?.name}</span>, hideBelow: 'md' },
-    { key: 'act', header: 'Actividad', sort: (m) => m.activity, cell: (m) => <span className="whitespace-nowrap text-muted">{m.activity}</span>, hideBelow: 'xl' },
-    { key: 'acc', header: 'Cuenta · Medio', cell: (m) => <div className="whitespace-nowrap"><div>{idx.byId.account.get(m.accountId)?.name}</div><div className="text-[12px] text-muted">{m.method}</div></div>, hideBelow: 'lg' },
-    { key: 'amount', header: 'Importe', align: 'right', sort: (m) => (m.type === 'ingreso' ? m.amount : -m.amount), cell: (m) => <span className={cn('font-medium whitespace-nowrap', m.transferId ? 'text-transfer' : m.type === 'ingreso' ? 'text-positive' : 'text-ink')}>{m.type === 'ingreso' ? '+' : '−'} {money(m.amount)}</span> },
-    { key: 'actions', header: '', cell: (m) => <RowMenu m={m} />, width: '48px', align: 'right' },
-  ]
+
 
   // Lista agrupada por día
   const sorted = useMemo(() => [...rows].sort((a, b) => (a.date === b.date ? b.number.localeCompare(a.number) : b.date.localeCompare(a.date))), [rows])
@@ -275,7 +248,6 @@ export function Finanzas() {
           <h2 className="text-[17px] font-semibold text-ink tracking-[-0.01em]">Movimientos</h2>
           <p className="text-[12.5px] text-muted mt-0.5">{rows.length} registros{from && ` entre el ${date(from)} y el ${date(to)}`}</p>
         </div>
-        <Tabs value={view} onChange={setViewP} items={[{ value: 'lista', label: <span className="flex items-center gap-1.5"><LayoutList className="size-3.5" />Lista</span> }, { value: 'tabla', label: <span className="flex items-center gap-1.5"><Table2 className="size-3.5" />Tabla</span> }]} />
       </div>
       <Card className="overflow-hidden">
         <Toolbar>
@@ -303,17 +275,7 @@ export function Finanzas() {
           </Toolbar>
         )}
 
-        {view === 'tabla' ? (
-          <DataTable
-            key={`${type}-${cat}-${act}-${method}-${account}-${q}-${from}-${to}`}
-            rows={rows}
-            columns={cols}
-            pageSize={15}
-            defaultSort={{ key: 'date', dir: 'desc' }}
-            onRowClick={(m) => open({ kind: 'view-movement', id: m.id })}
-            empty={<EmptyState art="receipt" icon={<Wallet />} title="No hay movimientos" description="Probá cambiar los filtros o el rango de fechas." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'movement' })}>Nuevo movimiento</Button>} />}
-          />
-        ) : rows.length === 0 ? (
+        {rows.length === 0 ? (
           <div className="py-14"><EmptyState art="receipt" icon={<Wallet />} title="No hay movimientos" description="Probá cambiar los filtros o el rango de fechas, o registrá uno nuevo." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'movement' })}>Nuevo movimiento</Button>} /></div>
         ) : (
           <div className="px-2 sm:px-4 py-3">

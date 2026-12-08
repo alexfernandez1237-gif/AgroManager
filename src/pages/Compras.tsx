@@ -5,14 +5,12 @@ import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, payStatus, periodRange, productLabel, purchaseBalance, purchaseTotal, type PayStatus } from '@/data/selectors'
 import type { Purchase } from '@/data/types'
-import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar, type Column } from '@/components/ui'
+import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar } from '@/components/ui'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { OperationRow } from '@/components/operations'
-import { PayBadge } from '@/components/StatusBadges'
 import { date, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
 import { downloadFile, matches, toCSV } from '@/lib/utils'
-import { useListView, viewTabs } from './Ventas'
 
 type Row = Purchase & { total: number; paid: number; balance: number; status: PayStatus; supplier: string; product: string }
 
@@ -26,7 +24,6 @@ export function Compras() {
   const [sup, setSup] = useState('')
   const [prod, setProd] = useState('')
   const [onlyPeriod, setOnlyPeriod] = useState(true)
-  const [view, setView] = useListView('agromanager:compras-view')
   const [limit, setLimit] = useState(20)
   const navigate = useNavigate()
   const month = params.get('mes') ?? ''
@@ -63,17 +60,7 @@ export function Compras() {
     return [...m.entries()].sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([id, x]) => ({ key: id, label: <Link to={`/proveedores/${id}`} className="hover:underline">{idx.byId.supplier.get(id)?.name}</Link>, value: x.v, sub: `${kg(x.kg)} · ${money2(x.v / x.kg)}/kg promedio` }))
   }, [inPeriod, idx])
 
-  const cols: Column<Row>[] = [
-    { key: 'number', header: 'N°', sort: (r) => r.number, cell: (r) => <span className="font-medium text-ink whitespace-nowrap">{r.number}</span> },
-    { key: 'date', header: 'Fecha', sort: (r) => r.date, cell: (r) => <span className="text-muted whitespace-nowrap">{date(r.date)}</span> },
-    { key: 'supplier', header: 'Proveedor', sort: (r) => r.supplier, cell: (r) => <span className="text-ink whitespace-nowrap">{r.supplier}</span> },
-    { key: 'product', header: 'Producto', sort: (r) => r.product, cell: (r) => <span className="whitespace-nowrap">{r.product}</span>, hideBelow: 'md' },
-    { key: 'kg', header: 'Cantidad', align: 'right', sort: (r) => r.kg, cell: (r) => <span className="whitespace-nowrap">{kg(r.kg)}</span> },
-    { key: 'price', header: 'Precio/kg', align: 'right', sort: (r) => r.pricePerKg, cell: (r) => <span className="whitespace-nowrap">{money2(r.pricePerKg)}</span>, hideBelow: '2xl' },
-    { key: 'total', header: 'Total', align: 'right', sort: (r) => r.total, cell: (r) => <span className="font-medium text-ink whitespace-nowrap">{money(r.total)}</span> },
-    { key: 'balance', header: 'Saldo', align: 'right', sort: (r) => r.balance, cell: (r) => (r.balance > 0 ? <span className="whitespace-nowrap">{money(r.balance)}</span> : <span className="text-faint">—</span>), hideBelow: 'lg' },
-    { key: 'status', header: 'Pago', sort: (r) => r.status, cell: (r) => <PayBadge status={r.status} /> },
-  ]
+
 
   return (
     <div>
@@ -129,7 +116,6 @@ export function Compras() {
           <h2 className="text-[17px] font-semibold text-ink tracking-[-0.01em]">Historial de compras</h2>
           <p className="text-[12.5px] text-muted mt-0.5">{rows.length} compras · {kg(rows.reduce((s, r) => s + r.kg, 0))} · {money(rows.reduce((s, r) => s + r.total, 0))}</p>
         </div>
-        <Tabs value={view} onChange={setView} items={viewTabs} />
       </div>
       <Card className="overflow-hidden">
         <Toolbar>
@@ -153,10 +139,7 @@ export function Compras() {
             </label>
           )}
         </Toolbar>
-        {view === 'tabla' ? (
-          <DataTable key={`${tab}${sup}${prod}${q}${onlyPeriod}`} rows={rows} columns={cols} pageSize={15} defaultSort={{ key: 'date', dir: 'desc' }} onRowClick={(r) => open({ kind: 'view-purchase', id: r.id })}
-            empty={<EmptyState art="receipt" icon={<ShoppingCart />} title="No hay compras" description="No se encontraron compras con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'purchase' })}>Nueva compra</Button>} />} />
-        ) : sortedRows.length === 0 ? (
+        {sortedRows.length === 0 ? (
           <div className="py-14"><EmptyState art="receipt" icon={<ShoppingCart />} title="No hay compras" description="No se encontraron compras con estos filtros. Probá ampliar el período o registrá una nueva." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'purchase' })}>Nueva compra</Button>} /></div>
         ) : (
           <div className="divide-y divide-line/70">

@@ -1,8 +1,10 @@
-import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange, Hammer } from 'lucide-react'
+import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange, Hammer, HandCoins, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { LABOR_TYPES, LOT_STATUSES, type Campaign, type CampaignStatus, type LaborType, type LotStatus } from '@/data/types'
-import { crewJobTotal, productLabel } from '@/data/selectors'
-import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
+import { crewJobBalance, crewJobTotal, productLabel } from '@/data/selectors'
+import { useUI } from '@/components/layout/ui-state'
+import { useUndoableRemove } from '@/lib/useUndo'
+import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { kg, money } from '@/lib/format'
 import { uid } from '@/lib/utils'
@@ -200,6 +202,14 @@ export function CrewJobForm({ id, crewId, onClose }: { id?: string; crewId?: str
   const { db, idx, insert, update, today } = useStore()
   const toast = useToast()
   const ex = db.crewJobs.find((j) => j.id === id)
+  const { open } = useUI()
+  const confirm = useConfirm()
+  const undoRemove = useUndoableRemove()
+  const balance = ex ? crewJobBalance(ex, idx) : 0
+  const del = async () => {
+    if (!ex) return
+    if (await confirm({ title: 'Eliminar trabajo', description: <>Se eliminará el trabajo y sus pagos vinculados ({money(crewJobTotal(ex) - balance)}).</>, danger: true, confirmLabel: 'Eliminar' })) { undoRemove('crewJobs', ex.id, 'Trabajo eliminado'); onClose() }
+  }
   const firstCrew = db.crews.find((c) => c.id === crewId) ?? db.crews.find((c) => c.active)
   const f = useForm({
     crewId: ex?.crewId ?? firstCrew?.id ?? '', lotId: ex?.lotId ?? '', task: ex?.task ?? '', date: ex?.date ?? today,
@@ -221,7 +231,13 @@ export function CrewJobForm({ id, crewId, onClose }: { id?: string; crewId?: str
     onClose()
   }
   return (
-    <Modal open onClose={onClose} icon={<Hammer className="size-4.5" />} title={ex ? 'Editar trabajo de cuadrilla' : 'Registrar trabajo de cuadrilla'} description="Los jornales quedan pendientes hasta que registres el pago." footer={footer(onClose, save, ex ? 'Guardar' : 'Registrar trabajo')}>
+    <Modal open onClose={onClose} icon={<Hammer className="size-4.5" />} title={ex ? 'Editar trabajo de cuadrilla' : 'Registrar trabajo de cuadrilla'} description="Los jornales quedan pendientes hasta que registres el pago." footer={ex ? (
+      <>
+        <Button variant="ghost" className="mr-auto text-negative" icon={<Trash2 className="size-4" />} onClick={del}>Eliminar</Button>
+        {balance > 0 && <Button icon={<HandCoins className="size-4" />} onClick={() => { onClose(); open({ kind: 'payment', mode: 'pago', crewJobId: ex.id }) }}>Pagar {money(balance)}</Button>}
+        <Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>Guardar</Button>
+      </>
+    ) : footer(onClose, save, 'Registrar trabajo')}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Cuadrilla" required><Select value={v.crewId} onChange={(e) => onCrew(e.target.value)}>{db.crews.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} /></Field>

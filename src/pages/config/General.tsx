@@ -9,13 +9,13 @@ import { downloadFile } from '@/lib/utils'
 import type { DB } from '@/data/types'
 import { DB_VERSION } from '@/data/seed'
 import { SinglePhoto } from '@/components/media'
-import { AppearanceSection, FiscalSection, LocationSection, RefPricesSection } from './Adapt'
+import { FiscalSection, LocationSection } from './Adapt'
 import { useLocation } from 'react-router-dom'
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 export function General() {
-  const { db, updateSettings, resetDemo, clearAll, transact, today } = useStore()
+  const { db, updateSettings, update, resetDemo, clearAll, transact, today } = useStore()
   const [wizard, setWizard] = useState(false)
   useEffect(() => {
     const id = window.location.hash.slice(1)
@@ -26,14 +26,14 @@ export function General() {
   const s = db.settings
   const f = useForm({ companyName: s.companyName, cuit: s.cuit, address: s.address, fiscalYearStartMonth: s.fiscalYearStartMonth, overdueDays: s.overdueDays as number | '', lowStockAlerts: s.lowStockAlerts })
   const v = f.values
-  const [api, setApi] = useState<{ ok: boolean; tables?: number } | null>(null)
+  const [api, setApi] = useState<{ ok: boolean } | null>(null)
   const { hash } = useLocation()
   useEffect(() => {
     if (hash) setTimeout(() => document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
   }, [hash])
   useEffect(() => {
-    if (import.meta.env.VITE_STATIC === '1') { setApi({ ok: false, tables: 0 }); return }
-    fetch('/api/meta').then((r) => r.json()).then((j) => setApi({ ok: true, tables: Object.keys(j.database?.tables ?? {}).length })).catch(() => setApi({ ok: false }))
+    if (import.meta.env.VITE_STATIC === '1') { setApi({ ok: false }); return }
+    fetch('/api/meta').then((r) => r.json()).then((j) => setApi({ ok: !!j.ok })).catch(() => setApi({ ok: false }))
   }, [])
   const size = new Blob([JSON.stringify(db)]).size
 
@@ -65,6 +65,7 @@ export function General() {
         <Card>
           <CardHeader title={<span className="flex items-center gap-2"><Building2 className="size-4 text-muted" />Empresa</span>} />
           <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Tu nombre" hint="Aparece en el saludo del inicio." className="sm:col-span-2"><Input value={db.users[0]?.name ?? ''} onChange={(e) => db.users[0] && update('users', db.users[0].id, { name: e.target.value })} placeholder="Tu nombre" /></Field>
             <Field label="Razón social" required error={f.errors.companyName}><Input value={v.companyName} onChange={(e) => f.set('companyName', e.target.value)} invalid={!!f.errors.companyName} /></Field>
             <Field label="CUIT" error={f.errors.cuit}><Input value={v.cuit} onChange={(e) => f.set('cuit', e.target.value)} invalid={!!f.errors.cuit} /></Field>
             <Field label="Domicilio" className="sm:col-span-2"><Input value={v.address} onChange={(e) => f.set('address', e.target.value)} /></Field>
@@ -84,15 +85,13 @@ export function General() {
         <ImportSection />
         <FiscalSection />
         <LocationSection />
-        <RefPricesSection />
-        <AppearanceSection />
         <Card>
           <CardHeader title={<span className="flex items-center gap-2"><Database className="size-4 text-muted" />Datos de la preview</span>} subtitle="Los datos se guardan en el almacenamiento local de este navegador. No es una base de datos de producción." />
           <div className="px-5 pb-5 flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
               <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Modo</div><div className="font-medium flex items-center gap-1.5 mt-0.5"><FlaskConical className="size-3.5 text-warning" />Demostración</div></div>
               <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Registros guardados</div><div className="font-medium mt-0.5 tabular">{(db.movements.length + db.sales.length + db.purchases.length).toLocaleString('es-AR')} · {(size / 1024).toFixed(0)} KB</div></div>
-              <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px] flex items-center gap-1"><Server className="size-3" />Servidor (Express + SQLite)</div><div className="mt-0.5">{api === null ? 'Verificando…' : api.ok ? <Badge tone="positive" dot>Conectado · {api.tables} tablas</Badge> : <Badge tone="neutral" dot>No disponible</Badge>}</div></div>
+              <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px] flex items-center gap-1"><Server className="size-3" />Servidor (facturación ARCA)</div><div className="mt-0.5">{api === null ? 'Verificando…' : api.ok ? <Badge tone="positive" dot>Conectado</Badge> : <Badge tone="neutral" dot>No disponible</Badge>}</div></div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button icon={<Download className="size-4" />} onClick={() => { downloadFile(`agromanager_backup_${today}.json`, JSON.stringify(db, null, 2), 'application/json'); toast({ tone: 'success', title: 'Copia descargada' }) }}>Descargar copia (JSON)</Button>

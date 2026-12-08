@@ -5,13 +5,12 @@ import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { lotStats, type LotStats } from '@/data/production'
 import { LOT_STATUSES, type LotStatus } from '@/data/types'
-import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, MenuItem, PageHeader, Popover, SearchInput, Tabs, Tip, useConfirm, useToast, type Column, type Tone } from '@/components/ui'
+import { Badge, Button, Card, EmptyState, FilterSelect, MenuItem, PageHeader, Popover, SearchInput, Tabs, Tip, useConfirm, useToast, type Tone } from '@/components/ui'
 import { productLabel } from '@/data/selectors'
-import { useListView } from '../Ventas'
 import { MediaCover } from '@/components/media'
 import { InlineSelect } from '@/components/operations'
 import { FieldForm, HarvestForm, LotForm } from '@/components/forms/production'
-import { date, diffDays, kg, moneyShort, number, tons } from '@/lib/format'
+import { date, diffDays, moneyShort, number, tons } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 
 /** Color por cultivo (misma paleta categórica de los gráficos). */
@@ -46,19 +45,8 @@ export function Campos() {
     }
   }
 
-  const cols: Column<LotStats>[] = [
-    { key: 'lot', header: 'Lote', sort: (s) => s.fieldName + s.lot.name, cell: (s) => <div className="min-w-[150px]"><div className="text-ink font-medium">{s.fieldName} · {s.lot.name}</div><div className="text-[12px] text-muted">{s.campaignName}</div></div> },
-    { key: 'crop', header: 'Cultivo', sort: (s) => s.productName, cell: (s) => <span className="whitespace-nowrap">{s.productName}</span> },
-    { key: 'ha', header: 'Superficie', align: 'right', sort: (s) => s.lot.hectares, cell: (s) => `${number(s.lot.hectares)} ha` },
-    { key: 'sow', header: 'Siembra', sort: (s) => s.lot.sowingDate, cell: (s) => <span className="text-muted whitespace-nowrap">{s.lot.sowingDate ? date(s.lot.sowingDate) : '—'}</span>, hideBelow: 'lg' },
-    { key: 'irr', header: 'Riego', cell: (s) => <span className="text-muted">{s.lot.irrigation}</span>, hideBelow: 'xl' },
-    { key: 'yield', header: 'Rinde (kg/ha)', align: 'right', sort: (s) => s.yieldKgHa, cell: (s) => <div className="whitespace-nowrap">{s.harvestedKg ? <span className={cn('font-medium', s.yieldKgHa >= s.lot.expectedYieldKgHa ? 'text-positive' : 'text-ink')}>{number(s.yieldKgHa)}</span> : <span className="text-faint">—</span>}<div className="text-[12px] text-muted">esp. {number(s.lot.expectedYieldKgHa)}</div></div>, hideBelow: 'md' },
-    { key: 'kg', header: 'Cosechado', align: 'right', sort: (s) => s.harvestedKg, cell: (s) => (s.harvestedKg ? kg(s.harvestedKg) : <span className="text-faint">—</span>), hideBelow: 'sm' },
-    { key: 'status', header: 'Estado', sort: (s) => s.lot.status, cell: (s) => <Badge tone={lotTone(s.lot.status)} dot>{s.lot.status}</Badge> },
-    { key: 'a', header: '', width: '48px', cell: (s) => <LotMenu onEdit={() => setForm({ k: 'lot', id: s.lot.id })} onHarvest={() => setForm({ k: 'harvest', lotId: s.lot.id })} onDelete={() => delLot(s)} canHarvest={!['En preparación', 'En descanso'].includes(s.lot.status)} /> },
-  ]
 
-  const [view, setView] = useListView('agromanager:lotes-view')
+
   const [mapView, setMapView] = useState<'mapa' | 'esquema'>(() => { try { return (localStorage.getItem('agromanager:campos-map') as 'mapa' | 'esquema') ?? 'mapa' } catch { return 'mapa' } })
   const setMapViewP = (v: 'mapa' | 'esquema') => { setMapView(v); try { localStorage.setItem('agromanager:campos-map', v) } catch { /* noop */ } }
   const crop = (pid: string) => CROP_COLORS[pid] ?? '#9ca19a'
@@ -163,17 +151,10 @@ export function Campos() {
           <FilterSelect label="Campo" value={field} onChange={setField} options={db.fields.map((c) => ({ value: c.id, label: c.name }))} />
           <FilterSelect label="Estado" value={status} onChange={setStatus} options={LOT_STATUSES.map((s) => ({ value: s, label: s }))} />
           <SearchInput value={q} onChange={setQ} placeholder="Buscar lote o cultivo…" className="w-full sm:w-52" />
-          <Tabs value={view} onChange={setView} items={[{ value: 'lista', label: 'Tarjetas' }, { value: 'tabla', label: 'Tabla' }]} />
         </div>
       </div>
 
-      {view === 'tabla' ? (
-        <Card className="overflow-hidden">
-          <DataTable key={`${campaign}${field}${status}${q}`} rows={rows.map((r) => ({ ...r, id: r.lot.id }))} columns={cols} pageSize={15} defaultSort={{ key: 'lot', dir: 'asc' }}
-            onRowClick={(s) => setHist(s.lot.id)}
-            footer={<tr className="bg-subtle font-medium"><td className="px-4 py-3" colSpan={2}>Total {rows.length} lotes</td><td className="px-4 py-3 text-right tabular">{number(rows.reduce((s, r) => s + r.lot.hectares, 0))} ha</td><td colSpan={6} /></tr>} />
-        </Card>
-      ) : rows.length === 0 ? (
+      {rows.length === 0 ? (
         <Card className="py-14"><EmptyState art="field" icon={<Sprout />} title="No hay lotes" description="No se encontraron lotes con estos filtros." action={<Button variant="primary" icon={<Sprout className="size-4" />} onClick={() => setForm({ k: 'lot' })}>Nuevo lote</Button>} /></Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 stagger">

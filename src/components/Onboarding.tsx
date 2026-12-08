@@ -14,7 +14,6 @@ const STEPS = [
 ] as const
 
 const DONE_KEY = 'agromanager:onboarding-done'
-export const onboardingDone = () => { try { return localStorage.getItem(DONE_KEY) === '1' } catch { return false } }
 const markDone = () => { try { localStorage.setItem(DONE_KEY, '1') } catch { /* noop */ } }
 
 /** ¿La empresa está vacía? (sin clientes, proveedores ni operaciones). */

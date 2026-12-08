@@ -46,14 +46,6 @@ export function OperationRow({ number, date: d, party, product, kgs, price, tota
   )
 }
 
-export function ListShell({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
-  return (
-    <div className="divide-y divide-line/70">
-      {children}
-      {footer}
-    </div>
-  )
-}
 
 /** Selector compacto con aspecto de etiqueta, para editar un estado sin abrir el formulario. */
 export function InlineSelect<T extends string>({ value, options, onChange, tone = 'neutral', label }: {

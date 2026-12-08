@@ -29,7 +29,7 @@ export function NewMenu({ collapsed, align = 'left' }: { collapsed?: boolean; al
       className="w-[340px] max-w-[calc(100vw-16px)] p-2"
       anchor={
         <button
-          data-tour="new"
+         
           onClick={() => setShow(!show)}
           title={collapsed ? 'Nuevo' : undefined}
           className={cn(

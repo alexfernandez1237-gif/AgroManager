@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Download, Eye, HandCoins, MoreHorizontal, Pencil, Plus, Users, Wallet, Truck, Receipt, ShoppingCart } from 'lucide-react'
+import { AlertCircle, Download, HandCoins, Plus, Users, Wallet, Truck, Receipt, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { monthlyBy, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
 import type { Party } from '@/data/types'
-import {
-  Avatar, Badge, Button, Card, DataTable, EmptyState, FilterSelect, MenuItem, Metric, PageHeader, Popover, SearchInput, Sparkline, Tabs, Toolbar, type Column,
-} from '@/components/ui'
-import { date, kg, money } from '@/lib/format'
+import { Avatar, Badge, Button, Card, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, Sparkline, Tabs, Toolbar } from '@/components/ui'
+import { date, money } from '@/lib/format'
 import { cn, downloadFile, matches, toCSV } from '@/lib/utils'
 import { SERIES } from '@/components/charts'
-import { useListView } from './Ventas'
 
 type Row = Party & { ops: number; total: number; kgs: number; balance: number; overdue: number; last: string; spark: number[] }
 
@@ -23,7 +20,6 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
   const [q, setQ] = useState('')
   const [type, setType] = useState('')
   const [tab, setTab] = useState<'todos' | 'saldo' | 'vencido'>('todos')
-  const [view, setView] = useListView(isC ? 'agromanager:clientes-view' : 'agromanager:proveedores-view')
   const navigate = useNavigate()
   const base = isC ? '/clientes' : '/proveedores'
 
@@ -49,35 +45,7 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
   const totalBalance = rows.reduce((s, r) => s + r.balance, 0)
   const totalOverdue = rows.reduce((s, r) => s + r.overdue, 0)
 
-  const cols: Column<Row>[] = [
-    {
-      key: 'name', header: isC ? 'Cliente' : 'Proveedor', sort: (r) => r.name,
-      cell: (r) => (
-        <div className="flex items-center gap-3 min-w-[220px]">
-          <Avatar name={r.name} />
-          <div className="min-w-0">
-            <div className="text-ink font-medium truncate">{r.name}</div>
-            <div className="text-[12px] text-muted truncate">{r.city}</div>
-          </div>
-        </div>
-      ),
-    },
-    { key: 'type', header: 'Tipo', sort: (r) => r.type, cell: (r) => <Badge tone="neutral">{r.type}</Badge>, hideBelow: 'md' },
-    { key: 'cuit', header: 'CUIT', cell: (r) => <span className="text-muted whitespace-nowrap tabular">{r.cuit || '—'}</span>, hideBelow: 'xl' },
-    { key: 'ops', header: 'Operaciones', align: 'right', sort: (r) => r.ops, cell: (r) => <div><div>{r.ops}</div>{r.kgs > 0 && <div className="text-[12px] text-muted whitespace-nowrap">{kg(r.kgs)}</div>}</div>, hideBelow: 'lg' },
-    { key: 'total', header: isC ? 'Total vendido' : 'Total comprado', align: 'right', sort: (r) => r.total, cell: (r) => <span className="whitespace-nowrap">{money(r.total)}</span>, hideBelow: 'sm' },
-    { key: 'last', header: 'Última op.', sort: (r) => r.last, cell: (r) => <span className="text-muted whitespace-nowrap">{r.last ? date(r.last) : '—'}</span>, hideBelow: 'xl' },
-    {
-      key: 'balance', header: 'Saldo', align: 'right', sort: (r) => r.balance,
-      cell: (r) => r.balance > 0 ? (
-        <div className="whitespace-nowrap">
-          <div className="font-medium text-ink">{money(r.balance)}</div>
-          {r.overdue > 0 && <div className="text-[12px] text-negative inline-flex items-center gap-1"><AlertCircle className="size-3" />{money(r.overdue)} vencido</div>}
-        </div>
-      ) : <span className="text-faint">Al día</span>,
-    },
-    { key: 'actions', header: '', width: '48px', cell: (r) => <Actions r={r} kind={kind} /> },
-  ]
+
 
   return (
     <div>
@@ -103,10 +71,8 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
           <Tabs value={tab} onChange={setTab} items={[{ value: 'todos', label: 'Todos', count: rows.length }, { value: 'saldo', label: 'Con saldo', count: rows.filter((r) => r.balance > 0).length }, { value: 'vencido', label: 'Vencidos', count: rows.filter((r) => r.overdue > 0).length }]} />
           <FilterSelect label="Tipo" value={type} onChange={setType} options={types.map((t) => ({ value: t, label: t }))} />
           <SearchInput value={q} onChange={setQ} placeholder="Buscar nombre, CUIT, localidad…" className="w-full sm:w-64 sm:ml-auto" />
-          <Tabs value={view} onChange={setView} items={[{ value: 'lista', label: 'Tarjetas' }, { value: 'tabla', label: 'Tabla' }]} />
         </Toolbar>
-        {view === 'lista' ? (
-          filtered.length ? (
+        {filtered.length ? (
             <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3 p-4 stagger">
               {[...filtered].sort((a, b) => b.overdue - a.overdue || b.balance - a.balance || b.total - a.total).map((r) => (
                 <button key={r.id} onClick={() => navigate(`${base}/${r.id}`)} className="lift text-left rounded-2xl border border-line/80 bg-surface p-4 hover:border-line-strong cursor-pointer flex flex-col gap-3">
@@ -132,32 +98,12 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
                 </button>
               ))}
             </div>
-          ) : <div className="py-14"><EmptyState art="search" icon={<Users />} title={`No se encontraron ${isC ? 'clientes' : 'proveedores'}`} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind })}>{isC ? 'Nuevo cliente' : 'Nuevo proveedor'}</Button>} /></div>
-        ) : (
-        <DataTable key={`${tab}${type}${q}`} rows={filtered} columns={cols} pageSize={15} defaultSort={{ key: 'balance', dir: 'desc' }} onRowClick={(r) => navigate(`${base}/${r.id}`)}
-          empty={<EmptyState art="search" icon={<Users />} title={`No se encontraron ${isC ? 'clientes' : 'proveedores'}`} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind })}>{isC ? 'Nuevo cliente' : 'Nuevo proveedor'}</Button>} />} />
-        )}
+          ) : <div className="py-14"><EmptyState art="search" icon={<Users />} title={`No se encontraron ${isC ? 'clientes' : 'proveedores'}`} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind })}>{isC ? 'Nuevo cliente' : 'Nuevo proveedor'}</Button>} /></div>}
       </Card>
     </div>
   )
 }
 
-function Actions({ r, kind }: { r: Row; kind: 'client' | 'supplier' }) {
-  const [openM, setOpenM] = useState(false)
-  const { open } = useUI()
-  const navigate = useNavigate()
-  const isC = kind === 'client'
-  return (
-    <div onClick={(e) => e.stopPropagation()}>
-      <Popover open={openM} onClose={() => setOpenM(false)} anchor={<Button variant="ghost" size="icon-sm" aria-label="Acciones" onClick={() => setOpenM(!openM)}><MoreHorizontal className="size-4" /></Button>}>
-        <MenuItem icon={<Eye />} onClick={() => { setOpenM(false); navigate(`${isC ? '/clientes' : '/proveedores'}/${r.id}`) }}>Ver perfil e historial</MenuItem>
-        <MenuItem icon={<Pencil />} onClick={() => { setOpenM(false); open({ kind, id: r.id }) }}>Editar datos</MenuItem>
-        <MenuItem icon={isC ? <Receipt /> : <ShoppingCart />} onClick={() => { setOpenM(false); open(isC ? { kind: 'sale', clientId: r.id } : { kind: 'purchase', supplierId: r.id }) }}>{isC ? 'Nueva venta' : 'Nueva compra'}</MenuItem>
-        {r.balance > 0 && <MenuItem icon={<HandCoins />} onClick={() => { setOpenM(false); open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: r.id }) }}>{isC ? 'Registrar cobro' : 'Registrar pago'}</MenuItem>}
-      </Popover>
-    </div>
-  )
-}
 
 export const Clientes = () => <PartyPage kind="client" />
 export const Proveedores = () => <PartyPage kind="supplier" />

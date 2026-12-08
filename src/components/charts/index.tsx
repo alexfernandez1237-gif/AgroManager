@@ -1,7 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from 'recharts'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ReactNode } from 'react'
 import { moneyShort, money } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -118,47 +116,6 @@ export function LinesChart({ data, xKey, series, height = 260, xFormat, yFormat 
   )
 }
 
-/** Dona con leyenda-tabla al costado (valores visibles = alivio de contraste). Más de 6 categorías se agrupan en "Otros". */
-export function Donut({ data, height = 200, format = money, centerLabel, centerValue, stacked = false }: {
-  data: { name: string; value: number }[]; height?: number; format?: (n: number) => string; centerLabel?: string; centerValue?: string; stacked?: boolean
-}) {
-  const sorted = [...data].filter((d) => d.value > 0).sort((a, b) => b.value - a.value)
-  const top = sorted.slice(0, 5)
-  const rest = sorted.slice(5).reduce((s, d) => s + d.value, 0)
-  const items = rest > 0 ? [...top, { name: 'Otros', value: rest }] : top
-  const total = items.reduce((s, d) => s + d.value, 0)
-  const colorOf = (i: number, name: string) => (name === 'Otros' ? OTHER : SERIES[i])
-  return (
-    <div className={cn('flex flex-col items-center gap-5', !stacked && 'sm:flex-row')}>
-      <div className="relative shrink-0" style={{ width: height, height }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie data={items} dataKey="value" nameKey="name" innerRadius="66%" outerRadius="100%" paddingAngle={1.5} stroke="#fff" strokeWidth={2} isAnimationActive={false}>
-              {items.map((d, i) => <Cell key={d.name} fill={colorOf(i, d.name)} />)}
-            </Pie>
-            <Tooltip content={<ChartTooltip format={format} />} />
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="absolute inset-0 grid place-items-center pointer-events-none text-center">
-          <div>
-            <div className="text-[11.5px] text-muted">{centerLabel ?? 'Total'}</div>
-            <div className="text-[15px] font-semibold text-ink tabular">{centerValue ?? moneyShort(total)}</div>
-          </div>
-        </div>
-      </div>
-      <ul className="flex-1 w-full min-w-0 flex flex-col gap-2">
-        {items.map((d, i) => (
-          <li key={d.name} className="flex items-center gap-2.5 text-[12.5px]">
-            <span className="size-2.5 rounded-[3px] shrink-0" style={{ background: colorOf(i, d.name) }} />
-            <span className="text-ink-2 truncate flex-1">{d.name}</span>
-            <span className="text-muted tabular">{total ? Math.round((d.value / total) * 100) : 0}%</span>
-            <span className="text-ink font-medium tabular text-right whitespace-nowrap">{format(d.value)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
 
 /** Barras horizontales simples en HTML (para rankings). */
 export function HBarList({ items, format = money, color = SERIES[0] }: { items: { label: ReactNode; value: number; sub?: ReactNode; key: string }[]; format?: (n: number) => string; color?: string }) {

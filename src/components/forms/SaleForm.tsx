@@ -2,7 +2,7 @@ import { AlertTriangle, Receipt, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/data/store'
 import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, type Activity, type Movement, type PaymentMethod, type Sale, type SaleStatus } from '@/data/types'
-import { latestRefPrice, nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
+import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
@@ -70,7 +70,6 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     f.set('dueDate', addDays(v.date, Math.max(0, diffDays(last.dueDate, last.date))))
     setSuggested(`Completado según la última venta a este cliente (${last.number}, ${date(last.date)}): producto, depósito, precio y plazo de cobro. Podés cambiar cualquier dato.`)
   }
-  const ref = latestRefPrice(db, v.productId)
   const onProduct = (pid: string) => {
     const loc = bestLocation(pid)
     f.set('productId', pid)
@@ -204,7 +203,6 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           </Field>
           <Field label="Precio por kg" required error={f.errors.pricePerKg} hint={<span className="flex flex-col gap-0.5">
               {lastPrice && !v.pricePerKg && <button type="button" className="text-brand-700 hover:underline cursor-pointer text-left" onClick={() => f.set('pricePerKg', lastPrice)}>Usar último precio ({money2(lastPrice)})</button>}
-              {ref && <span>Referencia de mercado: <b className="tabular">{money2(ref.price)}</b> · {date(ref.date)}{num(v.pricePerKg) > 0 && <span className={num(v.pricePerKg) >= ref.price ? 'text-positive' : 'text-warning'}> ({num(v.pricePerKg) >= ref.price ? '+' : ''}{Math.round(((num(v.pricePerKg) - ref.price) / ref.price) * 100)}%)</span>}</span>}
             </span>}>
             <NumberInput value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} prefix="$" invalid={!!f.errors.pricePerKg} />
           </Field>

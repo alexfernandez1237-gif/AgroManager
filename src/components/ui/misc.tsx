@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { isDark } from '@/lib/palette'
 import { pct } from '@/lib/format'
 import { Illustration, type Art } from './illustrations'
 
@@ -141,7 +140,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360
   return (
-    <span className={cn('inline-grid place-items-center size-8 rounded-lg text-[12px] font-semibold shrink-0', className)} style={isDark() ? { background: `hsl(${h} 18% 18%)`, color: `hsl(${h} 45% 80%)` } : { background: `hsl(${h} 30% 93%)`, color: `hsl(${h} 35% 32%)` }}>
+    <span className={cn('inline-grid place-items-center size-8 rounded-lg text-[12px] font-semibold shrink-0', className)} style={{ background: `hsl(${h} 18% 18%)`, color: `hsl(${h} 45% 80%)` }}>
       {initials}
     </span>
   )

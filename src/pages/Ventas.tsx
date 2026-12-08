@@ -1,33 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { CircleDollarSign, Columns3, Download, FileCheck2, HandCoins, LayoutList, Plus, Receipt, Table2, X } from 'lucide-react'
+import { CircleDollarSign, Download, FileCheck2, HandCoins, Plus, Receipt, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
-import { inRange, latestRefPrice, payStatus, periodRange, productLabel, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
+import { inRange, payStatus, periodRange, productLabel, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
 import { SALE_STATUSES, type Sale, type SaleStatus } from '@/data/types'
-import { Badge, Button, Card, DataTable, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar, useConfirm, useToast, type Column } from '@/components/ui'
-import { Kanban } from '@/components/Kanban'
+import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar, useConfirm, useToast } from '@/components/ui'
 import { CalendarHeatmap } from '@/components/charts/money'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { InlineSelect, OperationRow } from '@/components/operations'
-import { PayBadge, SaleStatusBadge } from '@/components/StatusBadges'
 import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
-import { cn, downloadFile, matches, toCSV } from '@/lib/utils'
+import { downloadFile, matches, toCSV } from '@/lib/utils'
 
 type Row = Sale & { total: number; collected: number; balance: number; pay: PayStatus; client: string; product: string }
-
-export type ListView = 'lista' | 'tabla' | 'tablero'
-export function useListView<V extends ListView = 'lista' | 'tabla'>(key: string) {
-  const [view, setView] = useState<V>(() => { try { return (localStorage.getItem(key) as V) ?? ('lista' as V) } catch { return 'lista' as V } })
-  const set = (v: V) => { setView(v); try { localStorage.setItem(key, v) } catch { /* noop */ } }
-  return [view, set] as const
-}
-
-export const viewTabs = [
-  { value: 'lista' as const, label: <span className="flex items-center gap-1.5"><LayoutList className="size-3.5" />Lista</span> },
-  { value: 'tabla' as const, label: <span className="flex items-center gap-1.5"><Table2 className="size-3.5" />Tabla</span> },
-]
 
 export function Ventas() {
   const { db, idx, today } = useStore()
@@ -41,7 +27,6 @@ export function Ventas() {
   const [prod, setProd] = useState('')
   const [status, setStatus] = useState('')
   const [onlyPeriod, setOnlyPeriod] = useState(true)
-  const [view, setView] = useListView<ListView>('agromanager:ventas-view')
   const month = params.get('mes') ?? ''
   const setMonth = (m: string) => { const p = new URLSearchParams(params); if (m) p.set('mes', m); else p.delete('mes'); setParams(p, { replace: true }); if (m) setTimeout(() => document.getElementById('historial')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
   const { transact } = useStore()
@@ -92,18 +77,7 @@ export function Ventas() {
     return [...m.entries()].sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([id, x]) => ({ key: id, label: <Link to={`/clientes/${id}`} className="hover:underline">{idx.byId.client.get(id)?.name}</Link>, value: x.v, sub: `${x.n} ventas · ${tons(x.kg)}` }))
   }, [inPeriod, idx])
 
-  const cols: Column<Row>[] = [
-    { key: 'number', header: 'N°', sort: (r) => r.number, cell: (r) => <span className="font-medium text-ink whitespace-nowrap">{r.number}</span> },
-    { key: 'date', header: 'Fecha', sort: (r) => r.date, cell: (r) => <span className="text-muted whitespace-nowrap">{date(r.date)}</span> },
-    { key: 'client', header: 'Cliente', sort: (r) => r.client, cell: (r) => <span className="text-ink whitespace-nowrap">{r.client}</span> },
-    { key: 'product', header: 'Producto', sort: (r) => r.product, cell: (r) => <span className="whitespace-nowrap">{r.product}</span>, hideBelow: 'md' },
-    { key: 'kg', header: 'Cantidad', align: 'right', sort: (r) => r.kg, cell: (r) => <span className="whitespace-nowrap">{kg(r.kg)}</span> },
-    { key: 'price', header: 'Precio/kg', align: 'right', sort: (r) => r.pricePerKg, cell: (r) => <span className="whitespace-nowrap">{money2(r.pricePerKg)}</span>, hideBelow: '2xl' },
-    { key: 'total', header: 'Total', align: 'right', sort: (r) => r.total, cell: (r) => <span className={r.status === 'Anulada' ? 'line-through text-faint' : 'font-medium text-ink whitespace-nowrap'}>{money(r.total)}</span> },
-    { key: 'balance', header: 'Saldo', align: 'right', sort: (r) => r.balance, cell: (r) => (r.balance > 0 ? <span className="whitespace-nowrap">{money(r.balance)}</span> : <span className="text-faint">—</span>), hideBelow: 'lg' },
-    { key: 'status', header: 'Estado', sort: (r) => r.status, cell: (r) => <SaleStatusBadge status={r.status} />, hideBelow: 'xl' },
-    { key: 'pay', header: 'Cobro', sort: (r) => r.pay, cell: (r) => (r.status === 'Anulada' ? <Badge>—</Badge> : <PayBadge status={r.pay} />) },
-  ]
+
   const cobradoPct = totalAmount ? (collectedPeriod / totalAmount) * 100 : 0
   const heat = useMemo(() => {
     const map = new Map<string, number>()
@@ -111,14 +85,6 @@ export function Ventas() {
     for (const r of valid) if (diffDays(today, r.date) <= 371) { map.set(r.date, (map.get(r.date) ?? 0) + r.total); total += r.total }
     return { map, total }
   }, [valid, today])
-  const refRows = db.products.map((p) => {
-    const ref = latestRefPrice(db, p.id)
-    if (!ref) return null
-    const ss = valid.filter((r) => r.productId === p.id && diffDays(today, r.date) <= 30)
-    const k = ss.reduce((a, r) => a + r.kg, 0)
-    const own = k ? ss.reduce((a, r) => a + r.total, 0) / k : 0
-    return { productId: p.id, label: productLabel(p), ref, own, diff: own ? ((own - ref.price) / ref.price) * 100 : null }
-  }).filter((x): x is NonNullable<typeof x> => !!x)
 
   return (
     <div>
@@ -161,23 +127,6 @@ export function Ventas() {
             </div>
             <Button className="w-full justify-center mt-4" icon={<HandCoins className="size-4" />} onClick={() => setTab('pendientes')}>Ver ventas por cobrar</Button>
           </Card>
-          <Card padded>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[15px] font-semibold text-ink">Precio de mercado</h3>
-              <Link to="/config/general#precios" className="text-[12px] text-brand-700 hover:underline">Cargar precios</Link>
-            </div>
-            {refRows.length ? (
-              <ul className="flex flex-col gap-2.5">
-                {refRows.map((r) => (
-                  <li key={r.productId} className="text-[12.5px]">
-                    <div className="flex justify-between"><span className="text-ink-2">{r.label}</span><span className={cn('font-semibold tabular', r.diff === null ? 'text-muted' : r.diff >= 0 ? 'text-positive' : 'text-warning')}>{r.diff === null ? 'sin ventas' : `${r.diff >= 0 ? '+' : ''}${Math.round(r.diff)}%`}</span></div>
-                    <div className="flex justify-between text-[11.5px] text-muted"><span>Mercado {money2(r.ref.price)} · {date(r.ref.date)}</span><span>Tuyo {r.own ? money2(r.own) : '—'}</span></div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="text-[12.5px] text-muted">Cargá un precio de referencia para comparar tus ventas con el mercado.</p>}
-            {refRows.some((r) => r.ref.source.startsWith('Ejemplo')) && <p className="mt-3 text-[11px] text-faint">Precios de ejemplo: reemplazalos por tu fuente (p. ej. Mercado Central).</p>}
-          </Card>
           <Card padded className="flex-1">
             <h3 className="text-[15px] font-semibold text-ink">Principales clientes</h3>
             <p className="text-[12.5px] text-muted mb-4">{label}</p>
@@ -202,7 +151,6 @@ export function Ventas() {
           <h2 className="text-[17px] font-semibold text-ink tracking-[-0.01em]">Historial de ventas</h2>
           <p className="text-[12.5px] text-muted mt-0.5">{rows.length} ventas · {kg(rows.filter((r) => r.status !== 'Anulada').reduce((s, r) => s + r.kg, 0))} · {money(rows.filter((r) => r.status !== 'Anulada').reduce((s, r) => s + r.total, 0))}</p>
         </div>
-        <Tabs value={view} onChange={setView} items={[...viewTabs, { value: 'tablero' as const, label: <span className="flex items-center gap-1.5"><Columns3 className="size-3.5" />Tablero</span> }]} />
       </div>
       <Card className="overflow-hidden">
         <Toolbar>
@@ -227,30 +175,7 @@ export function Ventas() {
             </label>
           )}
         </Toolbar>
-        {view === 'tablero' ? (
-          <Kanban
-            items={rows.filter((r) => r.status !== 'Anulada')}
-            columnOf={(r) => r.status}
-            columns={[
-              { id: 'Pendiente de entrega', title: 'Por entregar', hint: 'Vendidas, todavía en el depósito', tone: 'warning' },
-              { id: 'Entregada', title: 'Entregadas · por cobrar', hint: 'Arrastrá a “Cobradas” para registrar el cobro', tone: 'info' },
-              { id: 'Cerrada', title: 'Cobradas', hint: 'Operaciones completas', tone: 'positive' },
-            ]}
-            onMove={(r, col) => changeStatus(r, col as SaleStatus)}
-            renderCard={(r) => (
-              <button onClick={() => open({ kind: 'view-sale', id: r.id })} className="w-full text-left px-3 py-2.5 cursor-pointer">
-                <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-medium text-ink truncate">{r.client}</span><span className="text-[11.5px] text-faint shrink-0">{r.number}</span></div>
-                <div className="text-[12px] text-muted truncate">{r.product} · {kg(r.kg)}</div>
-                <div className="flex items-center justify-between mt-2"><span className="text-[11.5px] text-faint">{date(r.date)}</span><span className="text-[13px] font-semibold tabular">{money(r.total)}</span></div>
-                {r.balance > 0 && r.status !== 'Pendiente de entrega' && <div className={cn('mt-1 text-[11.5px] tabular', r.pay === 'Vencido' ? 'text-negative' : 'text-warning')}>Saldo {money(r.balance)}{r.pay === 'Vencido' ? ' · vencido' : ''}</div>}
-              </button>
-            )}
-          />
-        ) : view === 'tabla' ? (
-          <DataTable key={`${tab}${cli}${prod}${q}${status}${onlyPeriod}`} rows={rows} columns={cols} pageSize={15} defaultSort={{ key: 'date', dir: 'desc' }} onRowClick={(r) => open({ kind: 'view-sale', id: r.id })}
-            rowClassName={(r) => (r.status === 'Anulada' ? 'opacity-60' : undefined)}
-            empty={<EmptyState art="receipt" icon={<Receipt />} title="No hay ventas" description="No se encontraron ventas con estos filtros." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>} />} />
-        ) : sortedRows.length === 0 ? (
+        {sortedRows.length === 0 ? (
           <div className="py-14"><EmptyState art="receipt" icon={<Receipt />} title="No hay ventas" description="No se encontraron ventas con estos filtros. Probá ampliar el período o registrá una nueva." action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>} /></div>
         ) : (
           <div className="divide-y divide-line/70">

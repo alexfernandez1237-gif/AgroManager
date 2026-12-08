@@ -31,7 +31,7 @@ function NavContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
   const badges = useNavBadges()
   const [closed, toggle] = useCollapsedSections()
   return (
-    <nav data-tour="nav" className="flex-1 overflow-y-auto scrollbar-thin px-2.5 pb-4">
+    <nav className="flex-1 overflow-y-auto scrollbar-thin px-2.5 pb-4">
       {NAV.map((sec, si) => {
         const isClosed = !collapsed && closed.includes(sec.section) && si > 0
         return (

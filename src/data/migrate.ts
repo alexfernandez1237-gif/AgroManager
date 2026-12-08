@@ -49,14 +49,8 @@ export function stripLots(f: Field, lots: Lot[]): Map<string, [number, number][]
 export function migrate(db: DB): DB {
   const next = { ...db, settings: { ...db.settings } }
   if (!next.settings.location) next.settings.location = DEFAULT_LOCATION
-  if (!next.settings.refPrices) {
-    // Ejemplos para mostrar la función: reemplazar por una fuente real (p. ej. Mercado Central).
-    const ex = (productId: string, price: number, daysAgo: number) => {
-      const d = new Date(); d.setDate(d.getDate() - daysAgo)
-      return { id: `rp-${productId}-${daysAgo}`, productId, price, date: d.toISOString().slice(0, 10), source: 'Ejemplo — reemplazar por fuente real' }
-    }
-    next.settings.refPrices = [ex('p-val', 520, 3), ex('p-mor', 660, 3), ex('p-pap', 450, 6)]
-  }
+  // Los precios de referencia de ejemplo ya no se usan: se borran de los datos guardados.
+  if ('refPrices' in next.settings) delete (next.settings as Record<string, unknown>).refPrices
   if (!next.settings.fiscal) next.settings.fiscal = { ivaCondition: 'Responsable Inscripto', ptoVta: 1, iibb: '', startDate: '' }
   if (!next.invoices) next.invoices = []
   // Alícuota sugerida para frutas y hortalizas frescas: 10,5 % (verificar con el contador)

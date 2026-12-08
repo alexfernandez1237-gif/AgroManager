@@ -12,16 +12,6 @@ export function sum<T>(xs: T[], f: (x: T) => number) {
   return s
 }
 
-export function groupBy<T>(xs: T[], f: (x: T) => string) {
-  const m = new Map<string, T[]>()
-  for (const x of xs) {
-    const k = f(x)
-    const arr = m.get(k)
-    if (arr) arr.push(x)
-    else m.set(k, [x])
-  }
-  return m
-}
 
 export function normalize(s: string) {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()

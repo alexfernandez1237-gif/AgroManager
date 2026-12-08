@@ -1,11 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { OnboardingWizard, useIsEmptyCompany } from '@/components/Onboarding'
-import { CustomizeDashboard, SMALL, useDashboardLayout, type WidgetId } from '@/components/DashboardLayout'
 import { Link, useNavigate } from 'react-router-dom'
-import {
-  AlertCircle, AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Boxes, CalendarRange, CheckCircle2,
-  HandCoins, Info, Receipt, Scale, Rocket, ShoppingCart, SlidersHorizontal, Sprout, Wallet,
-} from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Boxes, CalendarRange, CheckCircle2, HandCoins, Info, Receipt, Scale, Rocket, ShoppingCart, Sprout, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
@@ -32,8 +28,6 @@ function monthEnds(today: string, n: number) {
 }
 
 export function Dashboard() {
-  const [layout, setLayout] = useDashboardLayout()
-  const [customize, setCustomize] = useState(false)
   const empty = useIsEmptyCompany()
   const [wizard, setWizard] = useState(false)
   const { db, idx, today } = useStore()
@@ -129,7 +123,7 @@ export function Dashboard() {
     return null
   }
 
-  const W: Record<WidgetId, ReactNode> = {
+  const W = {
     hero: (
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         <Card className="xl:col-span-2 overflow-hidden">
@@ -159,7 +153,7 @@ export function Dashboard() {
           </div>
         </Card>
 
-        <div data-tour="attention" className="flex flex-col min-w-0">
+        <div className="flex flex-col min-w-0">
         <Card className="flex flex-col overflow-hidden flex-1">
           <div className="px-5 pt-5 pb-3 flex items-center justify-between">
             <div>
@@ -329,17 +323,15 @@ export function Dashboard() {
         </Card>
     ),
   }
-  const visible = layout.filter((w) => w.on)
-  // Los widgets chicos se agrupan de a pares en una grilla de 2 columnas, respetando el orden elegido.
-  const blocks: ReactNode[] = []
-  let pair: WidgetId[] = []
-  const flush = () => { if (pair.length) blocks.push(<div key={pair.join()} className="grid grid-cols-1 lg:grid-cols-2 gap-5">{pair.map((id) => <div key={id} className="contents">{W[id]}</div>)}</div>); pair = [] }
-  for (const w of visible) {
-    if (SMALL.includes(w.id)) { pair.push(w.id); continue }
-    flush()
-    blocks.push(<div key={w.id} className="contents">{W[w.id]}</div>)
-  }
-  flush()
+  // Orden fijo del inicio: los bloques chicos van de a dos por fila.
+  const blocks = (
+    <>
+      {W.hero}
+      {W.kpis}
+      {W.commercial}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">{W.weather}{W.stock}{W.campaign}{W.expenses}</div>
+    </>
+  )
 
   return (
     <div className="flex flex-col gap-7">
@@ -354,7 +346,6 @@ export function Dashboard() {
             {urgent.length ? <span className="text-ink font-medium">{urgent.length} temas que requieren atención</span> : 'ningún tema urgente'}. Período: <span className="lowercase">{label}</span>.
           </p>
         </div>
-        <Button size="sm" icon={<SlidersHorizontal className="size-3.5" />} onClick={() => setCustomize(true)} className="self-start xl:self-auto">Personalizar</Button>
       </div>
 
       {empty && (
@@ -371,11 +362,9 @@ export function Dashboard() {
         </Card>
       )}
       {blocks}
-      {!visible.length && <Card className="py-12"><p className="text-center text-[13px] text-muted">Ocultaste todos los bloques. <button className="text-brand-700 hover:underline cursor-pointer" onClick={() => setCustomize(true)}>Personalizar</button></p></Card>}
 
       <p className="text-[12px] text-faint">Datos de demostración · Los indicadores se recalculan automáticamente con cada operación registrada.</p>
       {wizard && <OnboardingWizard onClose={() => setWizard(false)} />}
-      {customize && <CustomizeDashboard layout={layout} onChange={setLayout} onClose={() => setCustomize(false)} />}
     </div>
   )
 }

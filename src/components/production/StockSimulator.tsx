@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { FlaskConical } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { latestRefPrice, productLabel, purchaseTotal, saleTotal, type Index } from '@/data/selectors'
+import { productLabel, purchaseTotal, saleTotal, type Index } from '@/data/selectors'
 import { lotStats } from '@/data/production'
 import type { DB } from '@/data/types'
 import { Card, CardHeader, FilterSelect, NumberInput } from '@/components/ui'
@@ -40,8 +40,7 @@ export function StockSimulator({ byProduct }: { byProduct: Map<string, number> }
     const k = ss.reduce((s, x) => s + x.kg, 0)
     return k ? ss.reduce((s, x) => s + saleTotal(x), 0) / k : 0
   }, [db, pid, today])
-  const ref = latestRefPrice(db, pid)?.price ?? 0
-  const base = ref || lastSale || basis.value * 1.3 || 100
+  const base = lastSale || basis.value * 1.3 || 100
   const [state, setState] = useState<Record<string, Scenario>>({})
   const sc: Scenario = state[pid] ?? { price: Math.round(base), merma: 5, gastos: 0, cost: '' }
   const set = (patch: Partial<Scenario>) => setState((s) => ({ ...s, [pid]: { ...sc, ...patch } }))
@@ -56,7 +55,7 @@ export function StockSimulator({ byProduct }: { byProduct: Map<string, number> }
   const curve = Array.from({ length: 41 }, (_, i) => { const p = lo + ((hi - lo) * i) / 40; return { p: Math.round(p), m: Math.round(margin(p)) } })
   const mx = Math.max(...curve.map((c) => c.m)), mn = Math.min(...curve.map((c) => c.m))
   const zero = mx <= 0 ? 0 : mn >= 0 ? 100 : (mx / (mx - mn)) * 100
-  const marks = [ref ? { label: 'Ref. mercado', v: ref } : null, lastSale ? { label: 'Últimas ventas', v: lastSale } : null].filter((x): x is { label: string; v: number } => !!x)
+  const marks = [lastSale ? { label: 'Últimas ventas', v: lastSale } : null].filter((x): x is { label: string; v: number } => !!x)
   const chip = 'text-[11.5px] px-2 py-0.5 rounded-full cursor-pointer tabular'
 
   return (

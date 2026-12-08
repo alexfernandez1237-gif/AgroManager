@@ -218,8 +218,6 @@ export interface Settings {
   overdueDays: number
   /** Ubicación del establecimiento (clima y mapa). */
   location?: { lat: number; lng: number; label: string }
-  /** Precios de referencia de mercado cargados manualmente. */
-  refPrices?: RefPrice[]
   /** Datos fiscales del emisor para la factura electrónica. */
   fiscal?: FiscalSettings
 }
@@ -259,13 +257,6 @@ export interface Invoice {
   createdAt: string
 }
 
-export interface RefPrice {
-  id: ID
-  productId: ID
-  date: string
-  price: number // $/kg
-  source: string
-}
 
 export interface DB {
   version: number

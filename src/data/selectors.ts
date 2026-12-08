@@ -435,7 +435,3 @@ export function monthlyBy<T extends { date: string }>(items: T[], months: number
   return keys.map((k) => m.get(k)!)
 }
 
-/** Último precio de referencia de mercado cargado para un producto. */
-export function latestRefPrice(db: DB, productId: ID) {
-  return (db.settings.refPrices ?? []).filter((r) => r.productId === productId).sort((a, b) => b.date.localeCompare(a.date))[0]
-}

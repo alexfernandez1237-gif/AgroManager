@@ -1,14 +1,11 @@
 /** Secciones de configuración para adaptar AgroManager a cada establecimiento. */
 import { useEffect, useState } from 'react'
-import { Compass, FileCheck2, KeyRound, Keyboard, LocateFixed, MapPin, Monitor, Moon, Plus, Sun, Tag, Trash2 } from 'lucide-react'
+import { FileCheck2, KeyRound, LocateFixed, MapPin } from 'lucide-react'
 import { arcaCSR, arcaStatus, ENV_LABEL, type ArcaStatus } from '@/lib/arca'
 import { IVA_RATES } from '@/lib/fiscal'
 import { useStore } from '@/data/store'
-import { Badge, Button, Card, CardHeader, Field, Input, NumberInput, Select, Tabs, useToast } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, Field, Input, NumberInput, Select, useToast } from '@/components/ui'
 import { productLabel } from '@/data/selectors'
-import { date, money2, todayISO } from '@/lib/format'
-import { uid } from '@/lib/utils'
-import { useTheme } from '@/lib/theme'
 import { THRESHOLDS } from '@/lib/weather'
 
 export function LocationSection() {
@@ -50,61 +47,7 @@ export function LocationSection() {
   )
 }
 
-export function RefPricesSection() {
-  const { db, updateSettings } = useStore()
-  const toast = useToast()
-  const list = [...(db.settings.refPrices ?? [])].sort((a, b) => b.date.localeCompare(a.date))
-  const [productId, setProductId] = useState(db.products[0]?.id ?? '')
-  const [price, setPrice] = useState<number | ''>('')
-  const [day, setDay] = useState(todayISO())
-  const [source, setSource] = useState('Mercado Central de Buenos Aires')
-  const add = () => {
-    if (!price || price <= 0) { toast({ tone: 'error', title: 'Ingresá un precio por kg mayor a cero' }); return }
-    updateSettings({ refPrices: [...list, { id: uid('rp-'), productId, price, date: day, source: source.trim() || 'Sin fuente' }] })
-    setPrice('')
-    toast({ tone: 'success', title: 'Precio de referencia agregado' })
-  }
-  return (
-    <Card id="precios" className="scroll-mt-20">
-      <CardHeader title={<span className="flex items-center gap-2"><Tag className="size-4 text-muted" />Precios de referencia de mercado</span>} subtitle="Cargalos a mano desde tu fuente habitual. Se comparan con tus precios en Ventas y al registrar una venta." />
-      <div className="px-5 pb-4 grid grid-cols-1 sm:grid-cols-[1.4fr_1fr_1fr_1.6fr_auto] gap-3 items-end">
-        <Field label="Producto"><Select value={productId} onChange={(e) => setProductId(e.target.value)}>{db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
-        <Field label="Precio por kg"><NumberInput value={price} onChange={setPrice} prefix="$" /></Field>
-        <Field label="Fecha"><Input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Field>
-        <Field label="Fuente"><Input value={source} onChange={(e) => setSource(e.target.value)} /></Field>
-        <Button variant="primary" icon={<Plus className="size-4" />} onClick={add}>Agregar</Button>
-      </div>
-      <ul className="border-t border-line divide-y divide-line">
-        {list.map((r) => (
-          <li key={r.id} className="flex items-center gap-3 px-5 py-2.5 text-[13px]">
-            <span className="flex-1 min-w-0"><span className="text-ink">{productLabel(db.products.find((p) => p.id === r.productId))}</span><span className="text-muted"> · {date(r.date)} · {r.source}</span></span>
-            <span className="font-semibold tabular">{money2(r.price)}</span>
-            <Button size="icon-sm" variant="ghost" aria-label="Eliminar" onClick={() => updateSettings({ refPrices: list.filter((x) => x.id !== r.id) })}><Trash2 className="size-3.5 text-negative" /></Button>
-          </li>
-        ))}
-        {!list.length && <li className="px-5 py-4 text-[12.5px] text-muted">Todavía no cargaste precios de referencia.</li>}
-      </ul>
-    </Card>
-  )
-}
 
-export function AppearanceSection() {
-  const { pref, setPref } = useTheme()
-  return (
-    <Card>
-      <CardHeader title="Apariencia y ayuda" subtitle="El tema se guarda en este navegador." />
-      <div className="px-5 pb-5 flex flex-wrap items-center gap-3">
-        <Tabs value={pref} onChange={setPref} items={[
-          { value: 'light', label: <span className="flex items-center gap-1.5"><Sun className="size-3.5" />Claro</span> },
-          { value: 'dark', label: <span className="flex items-center gap-1.5"><Moon className="size-3.5" />Oscuro</span> },
-          { value: 'system', label: <span className="flex items-center gap-1.5"><Monitor className="size-3.5" />Según el sistema</span> },
-        ]} />
-        <Button icon={<Compass className="size-4" />} onClick={() => window.dispatchEvent(new Event('agromanager:tour'))}>Ver recorrido guiado</Button>
-        <Button icon={<Keyboard className="size-4" />} onClick={() => window.dispatchEvent(new Event('agromanager:shortcuts'))}>Atajos de teclado</Button>
-      </div>
-    </Card>
-  )
-}
 
 export function FiscalSection() {
   const { db, updateSettings, update } = useStore()
