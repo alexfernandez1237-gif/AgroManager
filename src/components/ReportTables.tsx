@@ -1,10 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Download, FileBarChart, Printer, Scale, Users, Truck, Package, LineChart } from 'lucide-react'
+import { Download, FileBarChart, Scale, Users, Truck, Package, LineChart } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { useUI } from '@/components/layout/ui-state'
-import { activityBreakdown, buildIndex, inRange, isInternal, monthlySeries, operatingResult, periodRange, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
+import { type Range, activityBreakdown, buildIndex, inRange, isInternal, monthlySeries, operatingResult, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
 import { ACTIVITIES } from '@/data/types'
-import { Card, Button, PageHeader } from '@/components/ui'
+import { Card, Button } from '@/components/ui'
 import { date, diffDays, kg, money, money2, monthLabel } from '@/lib/format'
 import { cn, downloadFile, toCSV } from '@/lib/utils'
 
@@ -19,11 +18,10 @@ const REPORTS: { key: Key; title: string; desc: string; icon: ReactNode }[] = [
 
 interface Table { head: string[]; rows: (string | number)[][]; foot?: (string | number)[]; align?: ('l' | 'r')[]; csv: Record<string, string | number>[] }
 
-export function Informes() {
+/** Tablas detalladas para exportar a Excel (CSV) o imprimir, del período elegido en Reportes. */
+export function ReportTables({ current, label }: { current: Range; label: string }) {
   const { db, today } = useStore()
-  const { period } = useUI()
   const [sel, setSel] = useState<Key>('resultados')
-  const { current, label } = periodRange(period, today)
   const idx = useMemo(() => buildIndex(db), [db])
 
   const report = useMemo<Table>(() => {
@@ -94,7 +92,6 @@ export function Informes() {
   const periodic = sel === 'resultados' || sel === 'productos'
   return (
     <div>
-      <PageHeader eyebrow={<><FileBarChart className="size-3.5" /> Análisis</>} title="Informes" description="Reportes listos para consultar, imprimir o exportar a Excel (CSV). Elegí un informe a la izquierda." />
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
         <div className="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar no-print">
           {REPORTS.map((r) => (
@@ -113,12 +110,11 @@ export function Informes() {
               <FileBarChart className="size-5 text-brand-600" />
               <div>
                 <div className="text-[15px] font-semibold text-ink">{rep.title}</div>
-                <div className="text-[12.5px] text-muted">{db.settings.companyName} · {periodic ? `${label} (${date(current.from === '1900-01-01' ? '2000-01-01' : current.from)} al ${date(current.to)})` : sel === 'flujo' ? 'Últimos 12 meses' : `Al ${date(today)}`}</div>
+                <div className="text-[12.5px] text-muted">{db.settings.companyName} · {periodic ? `${label} (${date(current.from)} al ${date(current.to)})` : sel === 'flujo' ? 'Últimos 12 meses' : `Al ${date(today)}`}</div>
               </div>
             </div>
             <div className="flex gap-2 no-print">
-              <Button size="sm" icon={<Printer className="size-3.5" />} onClick={() => window.print()}>Imprimir</Button>
-              <Button size="sm" variant="primary" icon={<Download className="size-3.5" />} onClick={() => downloadFile(`${sel}_${today}.csv`, toCSV(report.csv))}>Exportar CSV</Button>
+                            <Button size="sm" variant="primary" icon={<Download className="size-3.5" />} onClick={() => downloadFile(`${sel}_${today}.csv`, toCSV(report.csv))}>Exportar CSV</Button>
             </div>
           </div>
           <div className="overflow-x-auto">
@@ -147,7 +143,6 @@ export function Informes() {
           {sel === 'resultados' && (
             <div className="px-5 py-4 border-t border-line text-[13px] flex flex-wrap gap-x-6 gap-y-1">
               <span className="text-muted">Resultado operativo estimado (devengado): <b className={operatingResult(db, current) >= 0 ? 'text-positive' : 'text-negative'}>{money(operatingResult(db, current))}</b></span>
-              <span className="text-faint">Datos de demostración</span>
             </div>
           )}
         </Card>

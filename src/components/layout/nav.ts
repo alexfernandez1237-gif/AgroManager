@@ -1,9 +1,9 @@
-import { BarChart3, Boxes, CalendarDays, FileCheck2, CalendarRange, Coins, FileBarChart, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCog, Users, Wallet } from 'lucide-react'
+import { Boxes, FileText, CalendarDays, FileCheck2, CalendarRange, Coins, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCog, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; period?: boolean }
 export const NAV: { section: string; items: NavItem[] }[] = [
-  { section: 'General', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, period: true }] },
+  { section: 'General', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, period: true }, { to: '/reportes', label: 'Reportes', icon: FileText }] },
   {
     section: 'Gestión',
     items: [
@@ -23,13 +23,6 @@ export const NAV: { section: string; items: NavItem[] }[] = [
       { to: '/produccion/campos', label: 'Campos y lotes', icon: Map },
       { to: '/produccion/campanas', label: 'Campañas', icon: CalendarRange },
       { to: '/produccion/cuadrillas', label: 'Cuadrillas', icon: UserCog },
-    ],
-  },
-  {
-    section: 'Análisis',
-    items: [
-      { to: '/informes', label: 'Informes', icon: FileBarChart, period: true },
-      { to: '/estadisticas', label: 'Estadísticas', icon: BarChart3, period: true },
     ],
   },
   {

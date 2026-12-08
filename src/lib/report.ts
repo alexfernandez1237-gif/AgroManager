@@ -1,0 +1,128 @@
+import type { DB } from '@/data/types'
+import {
+  accountBalance, buildIndex, crewJobTotal, expensesByCategory, flows, inRange, operatingResult, payablesAt, productLabel,
+  purchaseTotal, receivablesAt, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, upcomingDues, type Range,
+} from '@/data/selectors'
+import { addDays, diffDays, parseDate, toISO } from '@/lib/format'
+
+export type ReportKind = 'dia' | 'semana' | 'mes' | 'anio'
+export const REPORT_KINDS: { value: ReportKind; label: string; title: string; prev: string }[] = [
+  { value: 'dia', label: 'Día', title: 'Reporte diario', prev: 'el día anterior' },
+  { value: 'semana', label: 'Semana', title: 'Reporte semanal', prev: 'la semana anterior' },
+  { value: 'mes', label: 'Mes', title: 'Reporte mensual', prev: 'el mes anterior' },
+  { value: 'anio', label: 'Año', title: 'Reporte anual', prev: 'el año anterior' },
+]
+
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+/** Rango del período elegido. offset 0 = el actual (hasta hoy), 1 = el anterior, etc. */
+export function reportRange(kind: ReportKind, offset: number, today: string): Range & { label: string; partial: boolean } {
+  const t = parseDate(today)
+  let from: Date, to: Date, label: string
+  if (kind === 'dia') {
+    from = to = parseDate(addDays(today, -offset))
+    label = from.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  } else if (kind === 'semana') {
+    const monday = addDays(today, -((t.getDay() + 6) % 7) - 7 * offset)
+    from = parseDate(monday); to = parseDate(addDays(monday, 6))
+    label = `Semana del ${from.getDate()} de ${MONTHS[from.getMonth()]} al ${to.getDate()} de ${MONTHS[to.getMonth()]}`
+  } else if (kind === 'mes') {
+    from = new Date(t.getFullYear(), t.getMonth() - offset, 1); to = new Date(from.getFullYear(), from.getMonth() + 1, 0)
+    label = `${MONTHS[from.getMonth()][0].toUpperCase()}${MONTHS[from.getMonth()].slice(1)} ${from.getFullYear()}`
+  } else {
+    from = new Date(t.getFullYear() - offset, 0, 1); to = new Date(from.getFullYear(), 11, 31)
+    label = `Año ${from.getFullYear()}`
+  }
+  const f = toISO(from), e = toISO(to)
+  const partial = e > today
+  return { from: f, to: partial ? today : e, label: label[0].toUpperCase() + label.slice(1), partial }
+}
+
+/** Período anterior equivalente, con la misma cantidad de días que el actual (comparación justa si el actual está en curso). */
+function previousRange(kind: ReportKind, cur: Range, offset: number, today: string): Range {
+  const prev = reportRange(kind, offset + 1, today)
+  const days = diffDays(cur.to, cur.from)
+  return { from: prev.from, to: addDays(prev.from, days) < prev.to ? addDays(prev.from, days) : prev.to }
+}
+
+export const pctDelta = (a: number, b: number) => (b ? ((a - b) / Math.abs(b)) * 100 : null)
+
+export function buildReport(db: DB, kind: ReportKind, offset: number, today: string) {
+  const range = reportRange(kind, offset, today)
+  const prev = previousRange(kind, range, offset, today)
+  const idx = buildIndex(db, range.to)
+  const f = flows(db, range), fp = flows(db, prev)
+  const result = operatingResult(db, range), resultPrev = operatingResult(db, prev)
+
+  const sales = db.sales.filter((s) => s.status !== 'Anulada' && inRange(s.date, range))
+  const salesPrev = db.sales.filter((s) => s.status !== 'Anulada' && inRange(s.date, prev))
+  const salesAmt = sales.reduce((a, s) => a + saleTotal(s), 0)
+  const salesKg = sales.reduce((a, s) => a + s.kg, 0)
+  const byClient = new Map<string, { amount: number; kg: number }>()
+  for (const s of sales) { const x = byClient.get(s.clientId) ?? { amount: 0, kg: 0 }; x.amount += saleTotal(s); x.kg += s.kg; byClient.set(s.clientId, x) }
+  const topClients = [...byClient].sort((a, b) => b[1].amount - a[1].amount).slice(0, 5).map(([id, x]) => ({ name: idx.byId.client.get(id)?.name ?? '—', ...x }))
+  const byProduct = new Map<string, { amount: number; kg: number }>()
+  for (const s of sales) { const x = byProduct.get(s.productId) ?? { amount: 0, kg: 0 }; x.amount += saleTotal(s); x.kg += s.kg; byProduct.set(s.productId, x) }
+  const salesByProduct = [...byProduct].sort((a, b) => b[1].amount - a[1].amount).map(([id, x]) => ({ name: productLabel(idx.byId.product.get(id)), ...x }))
+
+  const purchases = db.purchases.filter((p) => inRange(p.date, range))
+  const purchAmt = purchases.reduce((a, p) => a + purchaseTotal(p), 0)
+  const purchKg = purchases.reduce((a, p) => a + p.kg, 0)
+
+  const harvestKg = db.harvests.filter((h) => inRange(h.date, range)).reduce((a, h) => a + h.kg, 0)
+  const crewCost = db.crewJobs.filter((j) => inRange(j.date, range)).reduce((a, j) => a + crewJobTotal(j), 0)
+
+  const dues = upcomingDues(db, buildIndex(db), today)
+  const overdueIn = dues.filter((d) => d.kind === 'cobro' && d.overdue).reduce((a, d) => a + d.balance, 0)
+  const next7 = dues.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7)
+  const isCurrent = offset === 0
+
+  const levels = stockByProduct(stockLevels(db, { asOf: range.to }))
+  const stock = db.products.map((p) => ({ name: productLabel(p), kg: levels.get(p.id) ?? 0, low: p.minStockKg > 0 && (levels.get(p.id) ?? 0) < p.minStockKg })).filter((x) => x.kg > 0 || x.low)
+
+  return {
+    kind, range, prev, title: REPORT_KINDS.find((k) => k.value === kind)!.title, prevLabel: REPORT_KINDS.find((k) => k.value === kind)!.prev,
+    cash: totalCash(db, range.to),
+    accounts: db.accounts.map((a) => ({ name: a.name, balance: accountBalance(db, a.id, range.to) })),
+    income: f.income, incomePrev: fp.income, expense: f.expense, expensePrev: fp.expense,
+    result, resultPrev,
+    sales: { count: sales.length, amount: salesAmt, kg: salesKg, avg: salesKg ? salesAmt / salesKg : 0, amountPrev: salesPrev.reduce((a, s) => a + saleTotal(s), 0), byProduct: salesByProduct, top: topClients, collectedPending: sales.reduce((a, s) => a + saleBalance(s, idx), 0) },
+    purchases: { count: purchases.length, amount: purchAmt, kg: purchKg, avg: purchKg ? purchAmt / purchKg : 0 },
+    expenses: expensesByCategory(db, range).slice(0, 6),
+    receivables: receivablesAt(db, range.to), payables: payablesAt(db, range.to),
+    overdueIn: isCurrent ? overdueIn : null,
+    next7: isCurrent ? next7.slice(0, 6) : [],
+    harvestKg, crewCost, stock,
+    isCurrent,
+  }
+}
+export type Report = ReturnType<typeof buildReport>
+
+const $ = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR')
+const kgs = (n: number) => Math.round(n).toLocaleString('es-AR') + ' kg'
+const arrow = (a: number, b: number) => { const d = pctDelta(a, b); return d === null ? '' : ` (${d >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(d))}% vs. anterior)` }
+
+/** Texto del reporte para mandar por WhatsApp (con *negritas* de WhatsApp). */
+export function reportText(r: Report, company: string) {
+  const L: string[] = []
+  L.push(`*${company} — ${r.title}*`)
+  L.push(`${r.range.label}${r.range.partial ? ' (hasta hoy)' : ''}`)
+  L.push('')
+  L.push(`💰 *Plata en caja y bancos:* ${$(r.cash)}`)
+  L.push(`⬇️ Entró: ${$(r.income)}${arrow(r.income, r.incomePrev)}`)
+  L.push(`⬆️ Salió: ${$(r.expense)}${arrow(r.expense, r.expensePrev)}`)
+  L.push(`📊 *Resultado del período:* ${$(r.result)}${r.result >= 0 ? ' de ganancia' : ' de pérdida'}`)
+  L.push('')
+  L.push(`🧅 *Ventas:* ${r.sales.count} · ${kgs(r.sales.kg)} · ${$(r.sales.amount)}${r.sales.kg ? ` · promedio ${$(r.sales.avg)}/kg` : ''}`)
+  if (r.sales.top.length) L.push(`   Mejores clientes: ${r.sales.top.slice(0, 3).map((c) => `${c.name} (${$(c.amount)})`).join(', ')}`)
+  if (r.purchases.count) L.push(`🛒 *Compras:* ${r.purchases.count} · ${kgs(r.purchases.kg)} · ${$(r.purchases.amount)}`)
+  if (r.harvestKg) L.push(`🚜 Cosecha: ${kgs(r.harvestKg)}`)
+  if (r.crewCost) L.push(`👷 Jornales: ${$(r.crewCost)}`)
+  if (r.expenses.length) L.push(`💸 Principales gastos: ${r.expenses.slice(0, 3).map((e) => `${e.name} ${$(e.value)}`).join(', ')}`)
+  L.push('')
+  L.push(`📥 Nos deben: ${$(r.receivables)}${r.overdueIn ? ` (${$(r.overdueIn)} vencido)` : ''}`)
+  L.push(`📤 Debemos: ${$(r.payables)}`)
+  if (r.next7.length) L.push(`📅 Vence esta semana: ${r.next7.map((d) => `${d.kind === 'cobro' ? 'cobrar a' : 'pagar a'} ${d.party} ${$(d.balance)}`).join('; ')}`)
+  if (r.stock.length) L.push(`📦 Stock: ${r.stock.map((s) => `${s.name} ${kgs(s.kg)}${s.low ? ' ⚠️ bajo' : ''}`).join(', ')}`)
+  return L.join('\n')
+}

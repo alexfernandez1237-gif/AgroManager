@@ -21,8 +21,7 @@ const P = {
   Campos: lz(() => import('./pages/produccion/Campos'), 'Campos'),
   Campanas: lz(() => import('./pages/produccion/Campanas'), 'Campanas'),
   Cuadrillas: lz(() => import('./pages/produccion/Cuadrillas'), 'Cuadrillas'),
-  Informes: lz(() => import('./pages/Informes'), 'Informes'),
-  Estadisticas: lz(() => import('./pages/Estadisticas'), 'Estadisticas'),
+  Reportes: lz(() => import('./pages/Reportes'), 'Reportes'),
   Categorias: lz(() => import('./pages/config/Categorias'), 'Categorias'),
   Cuentas: lz(() => import('./pages/config/Cuentas'), 'Cuentas'),
   General: lz(() => import('./pages/config/General'), 'General'),
@@ -33,7 +32,7 @@ const routes: [string | undefined, keyof typeof P][] = [
   [undefined, 'Dashboard'], ['finanzas', 'Finanzas'], ['agenda', 'Agenda'], ['facturacion', 'Facturacion'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['stock', 'Stock'],
   ['clientes', 'Clientes'], ['clientes/:id', 'ClientProfile'], ['proveedores', 'Proveedores'], ['proveedores/:id', 'SupplierProfile'],
   ['produccion/campos', 'Campos'], ['produccion/campanas', 'Campanas'], ['produccion/cuadrillas', 'Cuadrillas'],
-  ['informes', 'Informes'], ['estadisticas', 'Estadisticas'], ['config/categorias', 'Categorias'],
+  ['reportes', 'Reportes'], ['config/categorias', 'Categorias'],
   ['config/cuentas', 'Cuentas'], ['config/general', 'General'], ['*', 'NotFound'],
 ]
 
@@ -49,6 +48,8 @@ export function App() {
         {/* Pantallas unificadas: los enlaces viejos llevan a su reemplazo. */}
         <Route path="campo" element={<Navigate to="/" replace />} />
         <Route path="produccion/costos" element={<Navigate to="/produccion/campanas" replace />} />
+        <Route path="informes" element={<Navigate to="/reportes" replace />} />
+        <Route path="estadisticas" element={<Navigate to="/reportes" replace />} />
         <Route path="config/usuarios" element={<Navigate to="/config/general" replace />} />
       </Route>
     </Routes>

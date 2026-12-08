@@ -1,6 +1,8 @@
 # AgroManager
 
-ERP agropecuario para la gestión integral de una empresa productora y comercializadora de cebolla: finanzas, compras, ventas, stock, clientes, proveedores, producción (campos, lotes, campañas, costos y cuadrillas), informes y estadísticas.
+ERP agropecuario para la gestión integral de una empresa productora y comercializadora de cebolla: finanzas, compras, ventas, stock, clientes, proveedores, producción (campos, lotes, campañas y cuadrillas) y **reportes por día, semana, mes o año para mandar por WhatsApp o PDF**.
+
+Pensado para que una persona cargue los datos (la parte administrativa) y le mande al dueño un reporte claro de cómo va la empresa.
 
 > **Estado: preview funcional.** Todos los datos son **ficticios y de demostración**. En esta etapa los datos se guardan en el almacenamiento local del navegador (`localStorage`) para que los cambios persistan al recargar. **No es una base de datos de producción.**
 
@@ -47,6 +49,14 @@ src/components/    UI (botones, formularios, tablas, modales), layout, gráficos
 src/pages/         Pantallas por módulo
 ```
 
+## Reportes para el dueño
+
+Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a períodos anteriores) y:
+
+- **Enviar por WhatsApp:** arma un mensaje con plata en caja y bancos, lo que entró y salió, la ganancia o pérdida, ventas, compras, gastos principales, lo que nos deben y debemos, vencimientos de la semana y stock. Cargá una vez el número de WhatsApp de quien lo recibe.
+- **PDF / Imprimir:** el mismo reporte como documento (en el diálogo de impresión elegí *Guardar como PDF*).
+- **Tablas para exportar:** estado de resultados, flujo de caja, cuentas corrientes y compras/ventas por producto, en CSV para Excel o el contador.
+
 ## Experiencia de uso
 
 - **Dashboard** como centro de operaciones: dinero disponible con su evolución, temas que requieren atención con acciones directas (cobrar/pagar), indicadores con tendencia, actividad reciente en línea de tiempo, stock y campaña en curso.
@@ -54,7 +64,6 @@ src/pages/         Pantallas por módulo
 - **Formularios por etapas** para compras y ventas, con el resumen (total, saldo, stock resultante) siempre visible.
 - **Transferencias entre cuentas propias**: mueven saldo sin contarse como ingreso ni egreso.
 - **Perfiles** de clientes y proveedores (`/clientes/:id`, `/proveedores/:id`) con situación, actividad, antigüedad del saldo e historial.
-- Vistas **Lista / Tabla** en los listados principales; la tabla conserva orden, filtros y paginación.
 
 ## Funciones interactivas (boceto adaptable)
 
@@ -63,24 +72,19 @@ src/pages/         Pantallas por módulo
 | Mapa satelital de campos y lotes | Producción → Campos y lotes → *Mapa satelital* | “Ubicar campo…” (clic en el centro del campo) y “Dibujar contorno de…” (clic en cada esquina; mide la superficie). Los contornos de la demo son ficticios. |
 | Fotos por lote | Historia del lote (Campos y lotes) | Subir o sacar fotos; la más reciente es la portada de la tarjeta. |
 | Comprobantes y remitos | Movimientos, compras y ventas | Foto o PDF adjunto con vista previa. |
-| Logo y fotos de perfil | Configuración general · Usuarios · Cuadrillas | Subir imagen. |
+| Logo y fotos | Configuración general · Cuadrillas | Subir imagen. |
 | Clima y alertas agro | Dashboard | Ubicación en *Configuración general → Ubicación*. Umbrales en `src/lib/weather.ts` (`THRESHOLDS`). Fuente: Open-Meteo. |
-| Precios de referencia de mercado | *Configuración general → Precios de referencia* | Carga manual con fecha y fuente; se compara en Ventas y al vender. Los precios iniciales son **ejemplos**. |
 | Gráficos que filtran | Dashboard, Compras, Ventas | Tocar una barra abre las operaciones de ese mes. |
 | Edición en línea | Estado de ventas y de lotes | Selector directamente en la lista o tarjeta. |
-| Tableros (Kanban) | Ventas y Cuadrillas → vista *Tablero* | Arrastrar tarjetas entre columnas (en celular: “Mover a…”). |
 | Agenda de vencimientos | Gestión → Agenda | Calendario mensual de cobros, pagos y jornales. |
 | Deshacer | Al eliminar registros | Botón “Deshacer” en el aviso durante 8 segundos. |
 | Autocompletado | Nueva venta / compra | Propone producto, precio y plazo de la última operación con ese cliente o proveedor. |
-| Atajos de teclado | Toda la app | `N` venta, `C` compra, `I` ingreso, `E` egreso, `T` transferencia, `G` + letra para navegar, `/` buscar, `?` ayuda. Se editan en `src/components/layout/Shortcuts.tsx`. |
-| Modo oscuro | Botón sol/luna en la barra superior | Colores en `src/index.css` (`:root[data-theme='dark']`). |
-| Recorrido guiado | Primera visita o menú del perfil | Pasos editables en `src/components/layout/Tour.tsx` (`TOUR_STEPS`). |
 
 ### Adaptarlo a tu empresa
 1. **Empezar con datos propios:** *Configuración general → Empezar en blanco* (conserva cuentas, categorías y productos) y seguí el asistente de inicio. Clientes, proveedores y movimientos se pueden importar desde una planilla.
 2. **Empresa:** razón social, CUIT, logo y ubicación en *Configuración general*.
 3. **Campos:** crear los campos y lotes, ubicarlos y dibujarlos en el mapa.
-4. **Catálogos:** categorías, cuentas y usuarios en *Configuración*.
+4. **Catálogos:** categorías y cuentas en *Configuración*.
 5. **Colores de la marca:** tokens en `src/index.css` y paleta de gráficos en `src/lib/palette.ts`.
 6. **Colores de cultivos:** `CROP_COLORS` en `src/pages/produccion/Campos.tsx` y `src/components/FieldMap.tsx`.
 
@@ -118,13 +122,12 @@ Remito (desde una venta), recibo (desde un cobro, con el importe en letras) y es
 
 ## Más funciones
 
-- **Estilo oscuro premium (por defecto):** fondo casi negro, acento verde lima y títulos en Space Grotesk. El botón de la luna en la barra superior cambia a modo claro (se guarda en el navegador). Colores en `src/index.css` (bloque `:root[data-theme='dark']`) y, para gráficos, en `src/lib/palette.ts`. Las facturas y documentos impresos salen siempre en blanco.
-- **Visualizaciones:** mapa del dinero (de dónde viene y a dónde va), cascada del resultado, calendario de ventas tipo mapa de calor y números animados.
+- **Estilo oscuro premium:** fondo casi negro, acento verde lima y títulos en Space Grotesk. Colores en `src/index.css` (bloque `:root[data-theme='dark']`) y, para gráficos, en `src/lib/palette.ts`. Las facturas, reportes y documentos impresos salen siempre en blanco.
+- **Visualizaciones:** mapa del dinero (de dónde viene y a dónde va), calendario de ventas tipo mapa de calor y números animados.
 - **Historia del lote:** tocá un lote en *Campos y lotes* para ver todo lo que pasó (siembra, gastos, jornales, fotos, cosechas), el rinde real vs. esperado y en qué se gastó.
 - **Presupuesto de campaña:** en *Campañas*, presupuesto por rubro vs. gastado, con proyección al cierre según el avance del calendario.
 - **Simulador de precio:** en *Stock*, "¿qué pasa si…?" con precio de venta, merma y gastos: muestra cuánto deja el stock de hoy y el precio de equilibrio. No guarda nada.
 - **Celular:** barra inferior con botón central para registrar, deslizar ventas y compras para cobrar, pagar o facturar, y **app instalable** (desde el navegador: *Agregar a pantalla de inicio*) que **abre sin señal** con los datos guardados en el teléfono. La facturación con ARCA necesita conexión.
-- **Inicio personalizable:** botón *Personalizar* en el inicio para ocultar y reordenar bloques (se guarda en el navegador).
 - **Empresa nueva:** al *Empezar en blanco*, un asistente de 4 pasos configura empresa, cuentas y productos.
 - **Importar planillas:** *Configuración general → Importar desde una planilla*: clientes, proveedores o movimientos desde CSV (Excel, Google Sheets o el homebanking). Detecta columnas, muestra errores y duplicados antes de importar y se puede deshacer. Hay plantillas para descargar.
 

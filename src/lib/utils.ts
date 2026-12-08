@@ -6,12 +6,6 @@ export function uid(prefix = '') {
   return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 }
 
-export function sum<T>(xs: T[], f: (x: T) => number) {
-  let s = 0
-  for (const x of xs) s += f(x)
-  return s
-}
-
 
 export function normalize(s: string) {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()

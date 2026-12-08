@@ -218,6 +218,8 @@ export interface Settings {
   overdueDays: number
   /** Ubicación del establecimiento (clima y mapa). */
   location?: { lat: number; lng: number; label: string }
+  /** WhatsApp de quien recibe los reportes. */
+  reportPhone?: string
   /** Datos fiscales del emisor para la factura electrónica. */
   fiscal?: FiscalSettings
 }

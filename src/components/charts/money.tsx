@@ -5,9 +5,9 @@ import { HEAT } from '@/lib/palette'
  * calendario de calor y números animados.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Sankey, Tooltip, XAxis, YAxis } from 'recharts'
+import { ResponsiveContainer, Sankey, Tooltip } from 'recharts'
 import type { DB } from '@/data/types'
-import { crewJobTotal, inRange, isInternal, purchaseTotal, saleTotal, type Range } from '@/data/selectors'
+import { inRange, isInternal, type Range } from '@/data/selectors'
 import { addDays, date, money, moneyShort, parseDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Tip } from '@/components/ui'
@@ -120,64 +120,6 @@ export function MoneySankey({ db, range, height = 360 }: { db: DB; range: Range;
           return <div className="rounded-lg border border-line bg-surface shadow-pop px-3 py-2 text-[12.5px]"><div className="text-muted">{label}</div><div className="font-semibold tabular">{money(pl.value)}</div></div>
         }} />
       </Sankey>
-    </ResponsiveContainer>
-  )
-}
-
-// ───────────────────────── Cascada del resultado ─────────────────────────
-export function resultSteps(db: DB, r: Range) {
-  const sales = db.sales.filter((s) => s.status !== 'Anulada' && inRange(s.date, r))
-  const ventas = sales.reduce((s, x) => s + saleTotal(x), 0)
-  const gastosVenta = sales.reduce((s, x) => s + (x.expenses || 0), 0)
-  const compras = db.purchases.filter((p) => inRange(p.date, r)).reduce((s, p) => s + purchaseTotal(p), 0)
-  const jornales = db.crewJobs.filter((j) => inRange(j.date, r)).reduce((s, j) => s + crewJobTotal(j), 0)
-  let produccion = 0, estructura = 0, otros = 0
-  for (const m of db.movements) {
-    if (!inRange(m.date, r) || m.link || isInternal(m)) continue
-    if (m.type === 'ingreso') otros += m.amount
-    else if (m.activity === 'Producción propia') produccion += m.amount
-    else estructura += m.amount
-  }
-  return [
-    { label: 'Ventas', value: ventas, hint: 'Facturado en el período (devengado)' },
-    { label: 'Otros ingresos', value: otros, hint: 'Servicios y otros ingresos no vinculados a ventas' },
-    { label: 'Gastos de venta', value: -gastosVenta, hint: 'Fletes y comisiones a cargo de la empresa' },
-    { label: 'Compras', value: -compras, hint: 'Mercadería comprada a terceros, con flete' },
-    { label: 'Jornales', value: -jornales, hint: 'Trabajos de cuadrilla devengados' },
-    { label: 'Producción', value: -produccion, hint: 'Insumos, riego, combustible y otros costos de campo' },
-    { label: 'Estructura', value: -estructura, hint: 'Sueldos, impuestos y gastos administrativos' },
-  ]
-}
-
-export function Waterfall({ db, range, height = 300 }: { db: DB; range: Range; height?: number }) {
-  const rows = useMemo(() => {
-    const steps = resultSteps(db, range)
-    let acc = 0
-    const out = steps.map((s) => {
-      const start = acc
-      acc += s.value
-      return { ...s, base: Math.min(start, acc), size: Math.abs(s.value), kind: s.value >= 0 ? 'up' : 'down', end: acc }
-    })
-    out.push({ label: 'Resultado', value: acc, hint: 'Ventas y otros ingresos menos todos los costos', base: Math.min(0, acc), size: Math.abs(acc), kind: 'total', end: acc })
-    return out
-  }, [db, range])
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={rows} margin={{ top: 22, right: 8, left: 0, bottom: 0 }} barCategoryGap="22%">
-        <CartesianGrid vertical={false} />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval={0} />
-        <YAxis tickLine={false} axisLine={false} width={64} tickFormatter={moneyShort} />
-        <Tooltip cursor={{ fill: 'rgba(0,0,0,0.035)' }} content={({ active, payload }: any) => {
-          if (!active || !payload?.length) return null
-          const r = payload[0].payload
-          return <div className="rounded-lg border border-line bg-surface shadow-pop px-3 py-2 text-[12.5px] max-w-[240px]"><div className="font-medium text-ink">{r.label}</div><div className={cn('font-semibold tabular', r.value >= 0 ? 'text-positive' : 'text-ink')}>{r.value >= 0 ? '+' : '−'} {money(Math.abs(r.value))}</div><div className="text-muted mt-0.5">{r.hint}</div></div>
-        }} />
-        <Bar dataKey="base" stackId="w" fill="transparent" isAnimationActive={false} />
-        <Bar dataKey="size" stackId="w" radius={[4, 4, 4, 4]} animationDuration={600}>
-          {rows.map((r) => <Cell key={r.label} fill={r.kind === 'total' ? (r.value >= 0 ? SERIES[1] : '#c8423b') : r.kind === 'up' ? INCOME : EXPENSE} />)}
-          <LabelList dataKey="value" position="top" formatter={(v: any) => (v ? moneyShort(Number(v)) : '')} style={{ fontSize: 11, fill: 'var(--color-muted)' }} />
-        </Bar>
-      </BarChart>
     </ResponsiveContainer>
   )
 }
