@@ -32,6 +32,7 @@ export function General() {
     if (hash) setTimeout(() => document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
   }, [hash])
   useEffect(() => {
+    if (import.meta.env.VITE_STATIC === '1') { setApi({ ok: false, tables: 0 }); return }
     fetch('/api/meta').then((r) => r.json()).then((j) => setApi({ ok: true, tables: Object.keys(j.database?.tables ?? {}).length })).catch(() => setApi({ ok: false }))
   }, [])
   const size = new Blob([JSON.stringify(db)]).size

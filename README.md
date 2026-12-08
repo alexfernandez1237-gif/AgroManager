@@ -22,6 +22,14 @@ npm run build
 npm start          # sirve la app compilada y la API en http://localhost:3000
 ```
 
+## Versión online (GitHub Pages)
+
+Cada vez que se suben cambios, GitHub publica la app en **https://alexfernandez1237-gif.github.io/AgroManager/** (proceso en `.github/workflows/pages.yml`). Desde el celular se abre con ese link y se instala con *Agregar a pantalla de inicio*; después abre sin señal.
+
+- Es una versión sin servidor: **los datos se guardan en cada celular o navegador** (no se comparten entre equipos).
+- La **facturación ARCA no está disponible** online: necesita el servidor con tu certificado (`npm start` en la computadora).
+- Para activarla la primera vez: en GitHub, *Settings → Pages → Source: GitHub Actions*.
+
 ## Stack
 
 | Capa | Tecnología |

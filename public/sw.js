@@ -7,17 +7,19 @@
  * - La API (/api, p. ej. ARCA) nunca se guarda: necesita conexión.
  * Los datos de la app viven en el navegador (localStorage/IndexedDB), así que también están sin señal.
  */
-const VERSION = 'agromanager-v1'
+const VERSION = 'agromanager-v2'
+// Carpeta donde está publicada la app ("/" en la computadora, "/AgroManager/" en GitHub Pages).
+const BASE = new URL(self.registration.scope).pathname
 const APP = `${VERSION}-app`
 const RUNTIME = `${VERSION}-runtime`
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(APP)
-    let files = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png']
+    let files = ['', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png'].map((f) => BASE + f)
     try {
-      const r = await fetch('/precache.json', { cache: 'no-store' })
-      if (r.ok) files = [...new Set([...files, ...(await r.json())])]
+      const r = await fetch(BASE + 'precache.json', { cache: 'no-store' })
+      if (r.ok) files = [...new Set([...files, ...(await r.json()).map((f) => BASE + f)])]
     } catch { /* sin lista: se guarda lo básico */ }
     await cache.addAll(files)
     await self.skipWaiting()
@@ -35,17 +37,17 @@ self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return
   const url = new URL(req.url)
-  if (url.origin === self.location.origin && url.pathname.startsWith('/api')) return
+  if (url.origin === self.location.origin && url.pathname.startsWith(BASE + 'api')) return
 
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try {
         const res = await fetch(req)
         const cache = await caches.open(APP)
-        cache.put('/', res.clone())
+        if (res.ok) cache.put(BASE, res.clone())
         return res
       } catch {
-        return (await caches.match('/')) || Response.error()
+        return (await caches.match(BASE)) || Response.error()
       }
     })())
     return
@@ -56,7 +58,7 @@ self.addEventListener('fetch', (event) => {
       const hit = await caches.match(req)
       if (hit) return hit
       const res = await fetch(req)
-      if (res.ok && url.pathname.startsWith('/assets/')) (await caches.open(APP)).put(req, res.clone())
+      if (res.ok && url.pathname.startsWith(BASE + 'assets/')) (await caches.open(APP)).put(req, res.clone())
       return res
     })())
     return

@@ -12,7 +12,7 @@ import { FeedbackProvider } from './components/ui'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <StoreProvider>
         <FeedbackProvider>
           <UIProvider>
@@ -26,5 +26,5 @@ createRoot(document.getElementById('root')!).render(
 
 // App instalable y disponible sin señal (sólo en la versión compilada; en desarrollo molestaría con copias viejas).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })
+  window.addEventListener('load', () => { navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {}) })
 }

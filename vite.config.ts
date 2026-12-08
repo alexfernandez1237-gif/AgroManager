@@ -9,13 +9,16 @@ function precacheList(): Plugin {
     name: 'agromanager-precache',
     apply: 'build',
     generateBundle(_opts, bundle) {
-      const files = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'precache.json').map((f) => '/' + f)
+      // Rutas relativas a la carpeta de la app (sirve tanto en la raíz como en una subcarpeta del link).
+      const files = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'precache.json')
       this.emitFile({ type: 'asset', fileName: 'precache.json', source: JSON.stringify(files) })
     },
   }
 }
 
+// VITE_BASE: carpeta donde se publica la app (por ejemplo /AgroManager/ en GitHub Pages). Por defecto, la raíz.
 export default defineConfig({
+  base: process.env.VITE_BASE || '/',
   plugins: [react(), tailwindcss(), precacheList()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {

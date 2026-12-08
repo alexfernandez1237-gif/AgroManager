@@ -22,6 +22,8 @@ export interface CaeResult {
 }
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
+  // Versión publicada en internet (GitHub Pages): no hay servidor, así que no se puede facturar.
+  if (import.meta.env.VITE_STATIC === '1') throw new Error('En la versión online la facturación electrónica no está disponible: necesita el servidor de AgroManager con tu certificado. Usala desde la computadora con "npm start".')
   let r: Response
   try {
     r = await fetch(`/api/arca${path}`, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
