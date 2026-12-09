@@ -1,5 +1,5 @@
 /**
- * Migraciones livianas: completan campos nuevos sin borrar los datos ni los
+ * Normalización: completa valores por defecto sin borrar los datos ni los
  * cambios que el usuario haya hecho. Cada paso es idempotente.
  */
 import type { DB, Field, Lot } from './types.ts'
@@ -46,7 +46,8 @@ export function stripLots(f: Field, lots: Lot[]): Map<string, [number, number][]
   return out
 }
 
-export function migrate(db: DB): DB {
+/** Ajustes idempotentes que se aplican siempre después de las migraciones versionadas. */
+export function normalize(db: DB): DB {
   const next = { ...db, settings: { ...db.settings } }
   if (!next.settings.location) next.settings.location = DEFAULT_LOCATION
   // Los precios de referencia de ejemplo ya no se usan: se borran de los datos guardados.

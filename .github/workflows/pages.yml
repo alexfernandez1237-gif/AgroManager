@@ -27,6 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Si algún test falla, no se publica.
+      - run: npm test
       - name: Compilar para /AgroManager/
         run: npm run build
         env:

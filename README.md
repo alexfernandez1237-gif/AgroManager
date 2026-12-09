@@ -88,6 +88,23 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 5. **Colores de la marca:** tokens en `src/index.css` y paleta de gráficos en `src/lib/palette.ts`.
 6. **Colores de cultivos:** `CROP_COLORS` en `src/pages/produccion/Campos.tsx` y `src/components/FieldMap.tsx`.
 
+### Datos, versiones y copias de seguridad
+- Los datos se guardan en **IndexedDB** del navegador (base `agromanager-data`). Los que versiones anteriores dejaron en `localStorage` se pasan solos la primera vez, con copia de seguridad.
+- Cada cambio del modelo de datos sube la versión y tiene una **migración reversible** (`up` y `down`) en `src/data/migrations.ts`. Antes de migrar, restaurar, restablecer la demo o empezar en blanco se guarda una **copia automática** (*Configuración → Copias de seguridad automáticas*, las últimas 20), que se puede descargar o restaurar.
+- Si los datos son de una versión más nueva de la app, no se modifican ni se guardan cambios hasta recargar la página.
+- Cada cambio se guarda en el momento, aunque se cierre la página enseguida.
+
+### Unidades y monedas
+- La unidad base es siempre el **kg**. Bolsa de 20, bolsa de 25, big bag y toneladas se convierten con los pesos de *Configuración → Unidades y monedas* (`src/lib/units.ts`). Las cabezas de hacienda se cuentan aparte.
+- La moneda base es el **peso**; los dólares se convierten con el **tipo de cambio por fecha** que se carga en la misma sección (`src/lib/currency.ts`). Los valores de la demo son de ejemplo.
+- *Configuración → ¿Qué hace la empresa?* define los roles del negocio (propietario, productor, acopiador, empacador, exportador, ganadero) para mostrar sólo los módulos que se usan.
+
+### Tests
+```bash
+npm test
+```
+Prueban unidades, monedas, migraciones y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.
 - El mapa usa imágenes de **Esri World Imagery** y el clima **Open-Meteo**: requieren conexión a internet. Sin conexión, el mapa muestra sólo los contornos y el clima un aviso.

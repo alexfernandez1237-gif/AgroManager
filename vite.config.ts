@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -26,6 +27,8 @@ export default defineConfig({
     port: 5173,
     proxy: { '/api': 'http://localhost:3000' },
   },
+  // Tests (npm test): cálculos puros, sin navegador.
+  test: { include: ['src/**/*.test.ts'], environment: 'node' },
   build: {
     chunkSizeWarningLimit: 1200,
   },

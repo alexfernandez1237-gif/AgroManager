@@ -9,11 +9,13 @@
  */
 import type {
   Account, Activity, Campaign, Category, Client, Crew, CrewJob, DB, Field, Harvest, Location, Lot,
-  Movement, PaymentMethod, Product, Purchase, Sale, StockAdjustment, Supplier, User,
+  FxRate, Movement, PaymentMethod, Product, Purchase, Sale, StockAdjustment, Supplier, User,
 } from './types.ts'
+import { CURRENT_VERSION, DEFAULT_ROLES, DEFAULT_UNITS } from './migrations.ts'
 import { addDays, diffDays, parseDate, todayISO } from '../lib/format.ts'
 
-export const DB_VERSION = 3
+/** Versión del modelo de datos (ver migrations.ts). */
+export const DB_VERSION = CURRENT_VERSION
 
 function mulberry32(a: number) {
   return function () {
@@ -454,14 +456,22 @@ export function createSeed(today = todayISO()): DB {
     if (min < 500_000) acc.openingBalance = round(acc.openingBalance - min + 2_000_000, 100_000)
   }
 
+  // Tipos de cambio de ejemplo, uno por semana (valores ficticios de la demo, no son cotizaciones reales).
+  const fxRates: FxRate[] = []
+  for (let d = START; d >= 0; d -= 7) {
+    const rate = round(1450 / Math.pow(1.012, d / 30) * (1 + (r() - 0.5) * 0.01), 5)
+    fxRates.push({ id: `fx-${d}`, date: D(d), rate, source: 'Ejemplo (demo)' })
+  }
+
   return {
     version: DB_VERSION,
     seededAt: today,
     settings: {
       companyName: 'Agropecuaria Los Álamos (demo)', cuit: '30-70000000-0', address: 'Ruta Nacional 3 km 845, Pedro Luro, Bs. As.',
       currency: 'ARS', fiscalYearStartMonth: 7, lowStockAlerts: true, overdueDays: 30,
+      units: { ...DEFAULT_UNITS }, businessRoles: [...DEFAULT_ROLES],
     },
     clients, suppliers, products, locations, accounts, categories, movements: numbered, purchases, sales, adjustments,
-    fields, campaigns, lots: lots.map(({ actualKgHa: _a, harvestStart: _h, ...l }) => l), harvests, crews, crewJobs, users, invoices: [],
+    fields, campaigns, lots: lots.map(({ actualKgHa: _a, harvestStart: _h, ...l }) => l), harvests, crews, crewJobs, users, invoices: [], fxRates,
   }
 }

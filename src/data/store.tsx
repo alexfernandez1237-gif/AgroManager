@@ -1,34 +1,19 @@
 /**
- * Store de la preview.
+ * Store de la app.
  *
- * IMPORTANTE: en esta etapa los datos viven en el almacenamiento local del
- * navegador (localStorage). No es una base de datos de producción: sirve para
- * que los datos de demostración y los cambios persistan al recargar. La capa
- * `actions` está aislada para reemplazarla luego por llamadas a la API
- * Express + SQLite sin tocar las pantallas.
+ * Los datos viven en el navegador: IndexedDB (ver persist.ts), con migraciones
+ * versionadas y copias de seguridad automáticas. La capa de acciones (insert,
+ * update, remove, transact) está aislada para sumarle más adelante la
+ * sincronización con un servidor sin tocar las pantallas.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CollectionKey, DB, ID, Movement, Settings } from './types'
-import { createSeed, DB_VERSION } from './seed'
-import { migrate } from './migrate'
+import { createSeed } from './seed'
+import { normalize } from './normalize'
 import { buildIndex, type Index } from './selectors'
+import { addBackup, getBackup, loadDatabase, prepareImport, writeState } from './persist'
 import { todayISO } from '@/lib/format'
 import { uid } from '@/lib/utils'
-
-const KEY = 'agromanager:preview-db'
-
-function load(): DB {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as DB
-      if (parsed.version === DB_VERSION) return migrate(parsed)
-    }
-  } catch {
-    /* almacenamiento no disponible */
-  }
-  return migrate(createSeed(todayISO()))
-}
 
 type Item<K extends CollectionKey> = DB[K][number]
 
@@ -44,35 +29,76 @@ interface StoreValue {
   transact: (fn: (draft: DB) => void) => void
   nextNumber: (key: 'movements' | 'purchases' | 'sales') => string
   updateSettings: (patch: Partial<Settings>) => void
-  resetDemo: () => void
+  resetDemo: () => Promise<void>
   /** Vuelve a un estado anterior (para "Deshacer"). */
   restore: (snapshot: DB) => void
-  clearAll: () => void
+  clearAll: () => Promise<void>
+  /** Reemplaza los datos por una copia (archivo o copia de seguridad), guardando antes los actuales. */
+  importData: (raw: unknown, reason: string) => Promise<DB>
+  restoreBackup: (id: number) => Promise<DB>
+  /** Guarda una copia de seguridad de los datos actuales. */
+  backupNow: (reason: string) => Promise<void>
+  /** Si está, los datos no se guardan (son de una versión más nueva de la app). */
+  readOnly?: string
+  saveError: string | null
 }
 
 const Ctx = createContext<StoreValue | null>(null)
 
+/** Carga los datos (y migra si hace falta) antes de mostrar la app. */
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [db, setDb] = useState<DB>(load)
+  const [state, setState] = useState<{ db: DB; notice?: string; readOnly?: string } | { error: string } | null>(null)
+  useEffect(() => {
+    let alive = true
+    loadDatabase(todayISO())
+      .then((r) => alive && setState({ db: r.db, notice: r.notice, readOnly: r.readOnly }))
+      .catch((e: unknown) => alive && setState({ error: e instanceof Error ? e.message : String(e) }))
+    return () => { alive = false }
+  }, [])
+  if (!state) return <Splash text="Abriendo tus datos…" />
+  if ('error' in state) return <Splash text={`No se pudieron abrir los datos: ${state.error}. No se modificó nada; probá recargar la página.`} />
+  return <LoadedStore initial={state.db} notice={state.notice} readOnly={state.readOnly}>{children}</LoadedStore>
+}
+
+function Splash({ text }: { text: string }) {
+  return <div className="min-h-dvh grid place-items-center bg-canvas text-muted text-[14px] px-6 text-center">{text}</div>
+}
+
+function LoadedStore({ initial, notice, readOnly, children }: { initial: DB; notice?: string; readOnly?: string; children: ReactNode }) {
+  const [db, setDb] = useState<DB>(initial)
   const [savedAt, setSavedAt] = useState<number | null>(null)
-  const first = useRef(true)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [banner, setBanner] = useState(notice ?? null)
+  const latest = useRef(db)
+  const dirty = useRef(false)
+  const writing = useRef(false)
+
+  // Guarda en el momento cada cambio. Si llega otro mientras se guarda, al terminar se guarda la última versión.
+  const flushRef = useRef<() => void>(() => {})
+  flushRef.current = () => {
+    if (readOnly || !dirty.current || writing.current) return
+    dirty.current = false
+    writing.current = true
+    writeState(latest.current)
+      .then(() => { setSavedAt(Date.now()); setSaveError(null) })
+      .catch((e: unknown) => { dirty.current = true; setSaveError(e instanceof Error ? e.message : 'No se pudo guardar') })
+      .finally(() => { writing.current = false; if (dirty.current) flushRef.current() })
+  }
+  const flush = useCallback(() => flushRef.current(), [])
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* noop */ }
-      return
-    }
-    const t = setTimeout(() => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(db))
-        setSavedAt(Date.now())
-      } catch {
-        /* cuota excedida o modo privado */
-      }
-    }, 150)
-    return () => clearTimeout(t)
-  }, [db])
+    latest.current = db
+    dirty.current = true
+    flush()
+  }, [db, flush])
+
+  // Al cerrar o cambiar de pestaña (o bloquear el celular) se guarda en el momento.
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flush() }
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', flush)
+    return () => { document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', flush) }
+  }, [flush])
 
   const transact = useCallback((fn: (draft: DB) => void) => {
     setDb((prev) => {
@@ -116,9 +142,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [db])
 
   const updateSettings = useCallback((patch: Partial<Settings>) => setDb((p) => ({ ...p, settings: { ...p.settings, ...patch } })), [])
-  const resetDemo = useCallback(() => setDb(migrate(createSeed(todayISO()))), [])
+  const backupNow = useCallback((reason: string) => addBackup(reason, latest.current), [])
+  const resetDemo = useCallback(async () => {
+    await backupNow('Antes de restablecer la demostración')
+    setDb(normalize(createSeed(todayISO())))
+  }, [backupNow])
   const restore = useCallback((snapshot: DB) => setDb(snapshot), [])
-  const clearAll = useCallback(() => {
+  const importData = useCallback(async (raw: unknown, reason: string) => {
+    const next = prepareImport(raw) // valida y migra antes de tocar nada
+    await backupNow(reason)
+    setDb(next)
+    return next
+  }, [backupNow])
+  const restoreBackup = useCallback(async (id: number) => {
+    const b = await getBackup(id)
+    if (!b) throw new Error('La copia ya no existe.')
+    return importData(b.data, `Antes de restaurar la copia del ${new Date(b.at).toLocaleString('es-AR')}`)
+  }, [importData])
+  const clearAll = useCallback(async () => {
+    await backupNow('Antes de empezar en blanco')
     setDb((p) => ({
       ...p, clients: [], suppliers: [], movements: [], purchases: [], sales: [], adjustments: [], harvests: [], crewJobs: [], lots: [], fields: [], invoices: [],
     }))
@@ -128,10 +170,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const today = todayISO()
 
   const value = useMemo<StoreValue>(
-    () => ({ db, idx, today, savedAt, insert, update, remove, transact, nextNumber, updateSettings, resetDemo, restore, clearAll }),
-    [db, idx, today, savedAt, insert, update, remove, transact, nextNumber, updateSettings, resetDemo, restore, clearAll],
+    () => ({ db, idx, today, savedAt, insert, update, remove, transact, nextNumber, updateSettings, resetDemo, restore, clearAll, importData, restoreBackup, backupNow, readOnly, saveError }),
+    [db, idx, today, savedAt, insert, update, remove, transact, nextNumber, updateSettings, resetDemo, restore, clearAll, importData, restoreBackup, backupNow, readOnly, saveError],
   )
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+  const warn = readOnly ?? (saveError ? `No se pudieron guardar los últimos cambios (${saveError}). No cierres la página y descargá una copia desde Configuración.` : null) ?? banner
+  return (
+    <Ctx.Provider value={value}>
+      {warn && (
+        <div role="status" className={`fixed top-0 inset-x-0 z-[70] px-4 py-2 text-[13px] flex items-center gap-3 justify-center ${readOnly || saveError ? 'bg-negative text-on-brand' : 'bg-brand-600 text-on-brand'}`}>
+          <span>{warn}</span>
+          {!readOnly && !saveError && <button onClick={() => setBanner(null)} className="underline cursor-pointer shrink-0">Entendido</button>}
+        </div>
+      )}
+      {children}
+    </Ctx.Provider>
+  )
 }
 
 export function useStore() {

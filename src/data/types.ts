@@ -208,6 +208,38 @@ export interface User {
   lastAccess: string
 }
 
+/** Monedas: el peso es la moneda base; el dólar se convierte con el tipo de cambio de cada fecha. */
+export type Currency = 'ARS' | 'USD'
+export const CURRENCIES: Currency[] = ['ARS', 'USD']
+
+/** Tipo de cambio ARS por 1 USD en una fecha (carga manual). */
+export interface FxRate {
+  id: ID
+  date: string // YYYY-MM-DD
+  rate: number // pesos por dólar
+  source: string // p. ej. "BNA vendedor", "MEP", "acordado"
+}
+
+/** Unidades de carga. La base es siempre el kg; las cabezas son para hacienda (no se convierten a kg). */
+export type UnitKey = 'kg' | 'bolsa20' | 'bolsa25' | 'bigbag' | 't' | 'cabeza'
+/** Peso real (en kg) de cada envase. Configurable: una "bolsa de 20" puede pesar 19,5 kg netos. */
+export interface UnitSettings {
+  bolsa20Kg: number
+  bolsa25Kg: number
+  bigBagKg: number
+}
+
+/** Roles del negocio: definen qué módulos se muestran. Una empresa puede tener varios a la vez. */
+export type BusinessRole = 'propietario' | 'productor' | 'acopiador' | 'empacador' | 'exportador' | 'ganadero'
+export const BUSINESS_ROLES: { value: BusinessRole; label: string; hint: string }[] = [
+  { value: 'propietario', label: 'Propietario de campo', hint: 'Lo trabaja, lo arrienda o hace mediería' },
+  { value: 'productor', label: 'Productor', hint: 'Siembra y cosecha, en campo propio o arrendado' },
+  { value: 'acopiador', label: 'Comprador / acopiador', hint: 'Compra cebolla a otros productores' },
+  { value: 'empacador', label: 'Empacador', hint: 'Galpón: clasifica y embolsa' },
+  { value: 'exportador', label: 'Vendedor / exportador', hint: 'Mercado interno y exportación' },
+  { value: 'ganadero', label: 'Ganadero', hint: 'Hacienda: rodeo, altas, bajas y ventas' },
+]
+
 export interface Settings {
   companyName: string
   cuit: string
@@ -222,6 +254,10 @@ export interface Settings {
   reportPhone?: string
   /** Datos fiscales del emisor para la factura electrónica. */
   fiscal?: FiscalSettings
+  /** Peso de cada envase (desde la versión 4 de los datos). */
+  units: UnitSettings
+  /** Roles del negocio activos (desde la versión 4 de los datos). */
+  businessRoles: BusinessRole[]
 }
 
 export type IvaCondition = 'Responsable Inscripto' | 'Monotributo' | 'Exento' | 'Consumidor Final'
@@ -282,6 +318,8 @@ export interface DB {
   crewJobs: CrewJob[]
   users: User[]
   invoices: Invoice[]
+  /** Tipos de cambio ARS/USD por fecha (desde la versión 4). */
+  fxRates: FxRate[]
 }
 
 export type CollectionKey = {

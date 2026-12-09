@@ -6,8 +6,8 @@ import { useStore } from '@/data/store'
 import { Badge, Button, Card, CardHeader, Checkbox, Field, Input, NumberInput, Select, useConfirm, useToast } from '@/components/ui'
 import { useForm, num } from '@/lib/useForm'
 import { downloadFile } from '@/lib/utils'
-import type { DB } from '@/data/types'
-import { DB_VERSION } from '@/data/seed'
+import { BackupsSection } from './Backups'
+import { UnitsCurrencySection, BusinessRolesSection } from './Business'
 import { SinglePhoto } from '@/components/media'
 import { FiscalSection, LocationSection } from './Adapt'
 import { useLocation } from 'react-router-dom'
@@ -15,7 +15,7 @@ import { useLocation } from 'react-router-dom'
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 export function General() {
-  const { db, updateSettings, update, resetDemo, clearAll, transact, today } = useStore()
+  const { db, updateSettings, update, resetDemo, clearAll, importData, today } = useStore()
   const [wizard, setWizard] = useState(false)
   useEffect(() => {
     const id = window.location.hash.slice(1)
@@ -42,18 +42,15 @@ export function General() {
     updateSettings({ ...v, overdueDays: num(v.overdueDays) })
     toast({ tone: 'success', title: 'Configuración guardada' })
   }
-  const restore = (file: File) => {
-    file.text().then((t) => {
-      try {
-        const data = JSON.parse(t) as DB
-        if (data.version !== DB_VERSION || !Array.isArray(data.movements)) throw new Error()
-        transact((d) => Object.assign(d, data))
-        toast({ tone: 'success', title: 'Copia restaurada', description: `${data.movements.length} movimientos importados.` })
-      } catch {
-        toast({ tone: 'error', title: 'Archivo inválido', description: 'No es una copia de seguridad de AgroManager compatible.' })
-      }
-    })
+  const restore = async (file: File) => {
+    try {
+      const next = await importData(JSON.parse(await file.text()), `Antes de restaurar el archivo ${file.name}`)
+      toast({ tone: 'success', title: 'Copia restaurada', description: `${next.movements.length} movimientos. Los datos anteriores quedaron en las copias de seguridad.` })
+    } catch (e) {
+      toast({ tone: 'error', title: 'No se pudo restaurar', description: e instanceof SyntaxError ? 'El archivo no es una copia de AgroManager.' : e instanceof Error ? e.message : 'Archivo inválido.' })
+    }
   }
+
 
   return (
     <div className="max-w-4xl">
@@ -84,9 +81,11 @@ export function General() {
         </Card>
         <ImportSection />
         <FiscalSection />
+        <BusinessRolesSection />
+        <UnitsCurrencySection />
         <LocationSection />
         <Card>
-          <CardHeader title={<span className="flex items-center gap-2"><Database className="size-4 text-muted" />Datos de la preview</span>} subtitle="Los datos se guardan en el almacenamiento local de este navegador. No es una base de datos de producción." />
+          <CardHeader title={<span className="flex items-center gap-2"><Database className="size-4 text-muted" />Datos de la preview</span>} subtitle="Los datos se guardan en este navegador (IndexedDB). Descargá una copia cada tanto para tenerla también fuera del navegador." />
           <div className="px-5 pb-5 flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
               <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Modo</div><div className="font-medium flex items-center gap-1.5 mt-0.5"><FlaskConical className="size-3.5 text-warning" />Demostración</div></div>
@@ -96,11 +95,12 @@ export function General() {
             <div className="flex flex-wrap gap-2">
               <Button icon={<Download className="size-4" />} onClick={() => { downloadFile(`agromanager_backup_${today}.json`, JSON.stringify(db, null, 2), 'application/json'); toast({ tone: 'success', title: 'Copia descargada' }) }}>Descargar copia (JSON)</Button>
               <label className="inline-flex"><input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} /><span className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-line bg-surface text-[13.5px] font-medium text-ink-2 hover:bg-subtle shadow-xs cursor-pointer"><Upload className="size-4" />Restaurar copia</span></label>
-              <Button icon={<RotateCcw className="size-4" />} onClick={async () => { if (await confirm({ title: 'Restablecer datos de demostración', description: 'Se reemplazarán todos los datos actuales por el conjunto de demostración original. Los cambios que hiciste se perderán.', confirmLabel: 'Restablecer', danger: true })) { resetDemo(); toast({ tone: 'success', title: 'Datos de demostración restablecidos' }) } }}>Restablecer demo</Button>
-              <Button variant="ghost" className="text-negative" icon={<Trash2 className="size-4" />} onClick={async () => { if (await confirm({ title: 'Vaciar datos', description: 'Se eliminarán clientes, proveedores, operaciones, movimientos y lotes. Se conservan la configuración, cuentas, categorías y productos. Después te guiamos para configurar tu empresa. Podés restablecer la demo cuando quieras.', confirmLabel: 'Vaciar todo', danger: true })) { clearAll(); setWizard(true) } }}>Empezar en blanco</Button>
+              <Button icon={<RotateCcw className="size-4" />} onClick={async () => { if (await confirm({ title: 'Restablecer datos de demostración', description: 'Se reemplazarán todos los datos actuales por el conjunto de demostración original. Antes se guarda una copia de seguridad automática de los datos actuales.', confirmLabel: 'Restablecer', danger: true })) { await resetDemo(); toast({ tone: 'success', title: 'Datos de demostración restablecidos' }) } }}>Restablecer demo</Button>
+              <Button variant="ghost" className="text-negative" icon={<Trash2 className="size-4" />} onClick={async () => { if (await confirm({ title: 'Vaciar datos', description: 'Se eliminarán clientes, proveedores, operaciones, movimientos y lotes. Se conservan la configuración, cuentas, categorías y productos. Después te guiamos para configurar tu empresa. Podés restablecer la demo cuando quieras.', confirmLabel: 'Vaciar todo', danger: true })) { await clearAll(); setWizard(true) } }}>Empezar en blanco</Button>
             </div>
           </div>
         </Card>
+        <BackupsSection />
       </div>
       {wizard && <OnboardingWizard onClose={() => setWizard(false)} />}
     </div>
