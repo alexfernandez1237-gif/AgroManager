@@ -1,7 +1,9 @@
-import { Boxes, FileText, ScrollText, CalendarDays, FileCheck2, CalendarRange, Coins, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCog, Users, Wallet } from 'lucide-react'
+import { Boxes, Droplets, FileSignature, FileText, LandPlot, ScrollText, CalendarDays, FileCheck2, CalendarRange, Coins, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCog, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import type { BusinessRole } from '@/data/types'
 
-export interface NavItem { to: string; label: string; icon: LucideIcon; period?: boolean }
+/** `roles`: el módulo aparece sólo si el negocio tiene alguno de esos roles (Configuración → General). Sin `roles`, aparece siempre. */
+export interface NavItem { to: string; label: string; icon: LucideIcon; period?: boolean; roles?: BusinessRole[] }
 export const NAV: { section: string; items: NavItem[] }[] = [
   { section: 'General', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, period: true }, { to: '/reportes', label: 'Reportes', icon: FileText }] },
   {
@@ -21,8 +23,11 @@ export const NAV: { section: string; items: NavItem[] }[] = [
   {
     section: 'Producción',
     items: [
-      { to: '/produccion/campos', label: 'Campos y lotes', icon: Map },
-      { to: '/produccion/campanas', label: 'Campañas', icon: CalendarRange },
+      { to: '/produccion/campos', label: 'Mapa y siembras', icon: Map, roles: ['productor', 'propietario'] },
+      { to: '/produccion/tierras', label: 'Tierras', icon: LandPlot, roles: ['productor', 'propietario'] },
+      { to: '/produccion/arrendamientos', label: 'Arrendamientos', icon: FileSignature, roles: ['productor', 'propietario'] },
+      { to: '/produccion/riego', label: 'Riego', icon: Droplets, roles: ['productor', 'propietario'] },
+      { to: '/produccion/campanas', label: 'Campañas', icon: CalendarRange, roles: ['productor'] },
       { to: '/produccion/cuadrillas', label: 'Cuadrillas', icon: UserCog },
     ],
   },
@@ -36,5 +41,10 @@ export const NAV: { section: string; items: NavItem[] }[] = [
   },
 ]
 export const ALL_NAV = NAV.flatMap((s) => s.items)
+/** Menú filtrado por los roles del negocio (si no hay roles elegidos, se muestra todo). */
+export function navFor(roles: BusinessRole[] | undefined) {
+  const show = (i: NavItem) => !i.roles || !roles?.length || i.roles.some((r) => roles.includes(r))
+  return NAV.map((s) => ({ ...s, items: s.items.filter(show) })).filter((s) => s.items.length > 0)
+}
 export const findNav = (path: string) => ALL_NAV.find((i) => (i.to === '/' ? path === '/' : path.startsWith(i.to)))
 export const findSection = (path: string) => NAV.find((s) => s.items.some((i) => (i.to === '/' ? path === '/' : path.startsWith(i.to))))?.section

@@ -8,6 +8,7 @@ import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, u
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { kg, money } from '@/lib/format'
 import { uid } from '@/lib/utils'
+import { setTenancy, tenancyOf } from '@/lib/land'
 import { SummaryBox } from './shared'
 import { MediaGallery, SinglePhoto } from '@/components/media'
 
@@ -19,11 +20,11 @@ export function FieldForm({ id, onClose }: { id?: string; onClose: () => void })
   const { db, insert, update } = useStore()
   const toast = useToast()
   const ex = db.fields.find((f) => f.id === id)
-  const f = useForm({ name: ex?.name ?? '', location: ex?.location ?? '', hectares: (ex?.hectares ?? '') as number | '', tenure: ex?.tenure ?? 'Propio', notes: ex?.notes ?? '' })
+  const f = useForm({ name: ex?.name ?? '', location: ex?.location ?? '', hectares: (ex?.hectares ?? '') as number | '', tenure: ex?.tenure ?? 'Propio', notes: ex?.notes ?? '', renspa: ex?.renspa ?? '', irrigableHa: (ex?.irrigableHa ?? '') as number | '' })
   const v = f.values
   const save = () => {
-    if (!f.validate({ name: required('El nombre'), hectares: positive('La superficie') })) return
-    const data = { name: v.name.trim(), location: v.location.trim(), hectares: num(v.hectares), tenure: v.tenure as 'Propio' | 'Arrendado', notes: v.notes }
+    if (!f.validate({ name: required('El nombre'), hectares: positive('La superficie'), irrigableHa: (x) => (x !== '' && num(x) > num(v.hectares) ? 'No puede superar la superficie total' : undefined), renspa: (x) => (x && !/^[\d./-]{6,}$/.test(String(x).trim()) ? 'Revisá el formato del RENSPA (números, puntos y barra)' : undefined) })) return
+    const data = { name: v.name.trim(), location: v.location.trim(), hectares: num(v.hectares), tenure: v.tenure as 'Propio' | 'Arrendado', notes: v.notes, renspa: v.renspa.trim() || undefined, irrigableHa: v.irrigableHa === '' ? undefined : num(v.irrigableHa) }
     if (ex) update('fields', ex.id, data)
     else insert('fields', { ...data, id: uid('f-') })
     toast({ tone: 'success', title: ex ? 'Campo actualizado' : 'Campo creado', description: data.name })
@@ -35,7 +36,9 @@ export function FieldForm({ id, onClose }: { id?: string; onClose: () => void })
         <Field label="Nombre" required error={f.errors.name}><Input value={v.name} onChange={(e) => f.set('name', e.target.value)} invalid={!!f.errors.name} autoFocus /></Field>
         <Field label="Ubicación"><Input value={v.location} onChange={(e) => f.set('location', e.target.value)} placeholder="Localidad, partido" /></Field>
         <Field label="Superficie total" required error={f.errors.hectares}><NumberInput value={v.hectares} onChange={(x) => f.set('hectares', x)} suffix="ha" invalid={!!f.errors.hectares} /></Field>
-        <Field label="Tenencia"><Select value={v.tenure} onChange={(e) => f.set('tenure', e.target.value as 'Propio' | 'Arrendado')}><option>Propio</option><option>Arrendado</option></Select></Field>
+        <Field label="Superficie regable" error={f.errors.irrigableHa}><NumberInput value={v.irrigableHa} onChange={(x) => f.set('irrigableHa', x)} suffix="ha" invalid={!!f.errors.irrigableHa} /></Field>
+        <Field label="N° de RENSPA" error={f.errors.renspa} hint="Registro de SENASA del establecimiento."><Input value={v.renspa} onChange={(e) => f.set('renspa', e.target.value)} placeholder="06.876.0.00412/00" invalid={!!f.errors.renspa} /></Field>
+        <Field label="Tenencia general" hint="La tenencia de cada lote se fija por campaña."><Select value={v.tenure} onChange={(e) => f.set('tenure', e.target.value as 'Propio' | 'Arrendado')}><option>Propio</option><option>Arrendado</option></Select></Field>
         <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} /></Field>
       </div>
     </Modal>
@@ -43,7 +46,7 @@ export function FieldForm({ id, onClose }: { id?: string; onClose: () => void })
 }
 
 export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fieldId?: string; campaignId?: string; onClose: () => void }) {
-  const { db, insert, update } = useStore()
+  const { db, transact } = useStore()
   const toast = useToast()
   const ex = db.lots.find((l) => l.id === id)
   const active = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns[0]
@@ -51,20 +54,38 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
     name: ex?.name ?? '', fieldId: ex?.fieldId ?? fieldId ?? db.fields[0]?.id ?? '', campaignId: ex?.campaignId ?? campaignId ?? active?.id ?? '',
     hectares: (ex?.hectares ?? '') as number | '', productId: ex?.productId ?? 'p-val', sowingDate: ex?.sowingDate ?? '', status: (ex?.status ?? 'En preparación') as LotStatus,
     expectedYieldKgHa: (ex?.expectedYieldKgHa ?? 45000) as number | '', irrigation: ex?.irrigation ?? 'Gravitacional',
+    plotId: ex?.plotId ?? '', newPlot: false,
   })
   const v = f.values
   const field = db.fields.find((x) => x.id === v.fieldId)
+  const plots = db.plots.filter((p) => p.fieldId === v.fieldId)
+  const plot = plots.find((p) => p.id === v.plotId)
+  // Al elegir un lote físico se proponen su nombre y superficie.
+  const onPlot = (id: string) => {
+    if (id === '__new') { f.set('newPlot', true); f.set('plotId', ''); return }
+    f.set('newPlot', false); f.set('plotId', id)
+    const p = plots.find((x) => x.id === id)
+    if (p) { f.set('name', p.name); if (v.hectares === '') f.set('hectares', p.hectares) }
+  }
   const used = db.lots.filter((l) => l.fieldId === v.fieldId && l.campaignId === v.campaignId && l.id !== ex?.id).reduce((s, l) => s + l.hectares, 0)
   const free = (field?.hectares ?? 0) - used
   const save = () => {
     const ok = f.validate({
       name: required('El nombre'), fieldId: required('El campo'), campaignId: required('La campaña'),
+      plotId: (x) => (!x && !v.newPlot ? 'Elegí el lote físico o creá uno nuevo' : undefined),
       hectares: (x) => positive('La superficie')(x) || (num(x) > free ? `Supera la superficie libre del campo (${free} ha)` : undefined),
     })
     if (!ok) return
-    const data = { ...v, name: v.name.trim(), hectares: num(v.hectares), expectedYieldKgHa: num(v.expectedYieldKgHa) }
-    if (ex) update('lots', ex.id, data)
-    else insert('lots', { ...data, id: uid('lt-') })
+    const { newPlot, ...rest } = v
+    const plotId = newPlot ? uid('pl-') : v.plotId
+    const data = { ...rest, plotId, name: v.name.trim(), hectares: num(v.hectares), expectedYieldKgHa: num(v.expectedYieldKgHa) }
+    transact((d) => {
+      if (newPlot) d.plots.push({ id: plotId, fieldId: v.fieldId, name: data.name, hectares: data.hectares, soilType: '', irrigable: !/secano/i.test(v.irrigation), notes: '' })
+      if (ex) Object.assign(d.lots.find((l) => l.id === ex.id)!, data)
+      else d.lots.push({ ...data, id: uid('lt-') })
+      // Tenencia por campaña: si no está cargada, se toma la general del campo.
+      if (!tenancyOf(d, plotId, data.campaignId)) setTenancy(d, plotId, data.campaignId, field?.tenure === 'Arrendado' ? 'arrendado' : 'propio')
+    })
     toast({ tone: 'success', title: ex ? 'Lote actualizado' : 'Lote creado', description: `${field?.name} · ${data.name}` })
     onClose()
   }
@@ -73,6 +94,12 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Campo" required><Select value={v.fieldId} onChange={(e) => f.set('fieldId', e.target.value)}>{db.fields.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.hectares} ha)</option>)}</Select></Field>
         <Field label="Campaña" required><Select value={v.campaignId} onChange={(e) => f.set('campaignId', e.target.value)}>{db.campaigns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
+        <Field label="Lote físico" required error={f.errors.plotId} hint={plot ? `${plot.hectares} ha · ${plot.soilType || 'suelo sin cargar'}` : v.newPlot ? 'Se crea un lote físico nuevo con este nombre y superficie.' : 'La parcela, que se repite de campaña en campaña.'}>
+          <Select value={v.newPlot ? '__new' : v.plotId} onChange={(e) => onPlot(e.target.value)} placeholder="Elegí un lote" invalid={!!f.errors.plotId}>
+            {plots.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.hectares} ha)</option>)}
+            <option value="__new">+ Nuevo lote físico…</option>
+          </Select>
+        </Field>
         <Field label="Nombre del lote" required error={f.errors.name}><Input value={v.name} onChange={(e) => f.set('name', e.target.value)} placeholder="Ej.: Lote 3" invalid={!!f.errors.name} /></Field>
         <Field label="Superficie" required error={f.errors.hectares} hint={`Libre en el campo: ${free} ha`}><NumberInput value={v.hectares} onChange={(x) => f.set('hectares', x)} suffix="ha" invalid={!!f.errors.hectares} /></Field>
         <Field label="Cultivo"><Select value={v.productId} onChange={(e) => f.set('productId', e.target.value)}>{db.products.filter((p) => p.own).map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
@@ -249,6 +276,38 @@ export function CrewJobForm({ id, crewId, onClose }: { id?: string; crewId?: str
         <Field label="Días" required error={f.errors.days}><NumberInput value={v.days} onChange={(x) => f.set('days', x)} step="0.5" invalid={!!f.errors.days} /></Field>
         <Field label="Jornal (persona/día)" required error={f.errors.rate}><NumberInput value={v.rate} onChange={(x) => f.set('rate', x)} prefix="$" invalid={!!f.errors.rate} /></Field>
         <div className="self-end"><SummaryBox rows={[{ label: `${num(v.workers)} × ${num(v.days)} días`, value: money(total), strong: false }]} /></div>
+        <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} /></Field>
+      </div>
+    </Modal>
+  )
+}
+
+/** Lote físico (parcela): superficie, suelo y riego. Se repite en cada campaña. */
+export function PlotForm({ id, fieldId, onClose }: { id?: string; fieldId?: string; onClose: () => void }) {
+  const { db, insert, update } = useStore()
+  const toast = useToast()
+  const ex = db.plots.find((p) => p.id === id)
+  const f = useForm({ fieldId: ex?.fieldId ?? fieldId ?? db.fields[0]?.id ?? '', name: ex?.name ?? '', hectares: (ex?.hectares ?? '') as number | '', soilType: ex?.soilType ?? '', irrigable: ex?.irrigable ?? true, notes: ex?.notes ?? '' })
+  const v = f.values
+  const field = db.fields.find((x) => x.id === v.fieldId)
+  const used = db.plots.filter((p) => p.fieldId === v.fieldId && p.id !== ex?.id).reduce((s, p) => s + p.hectares, 0)
+  const free = Math.max(0, (field?.hectares ?? 0) - used)
+  const save = () => {
+    if (!f.validate({ name: required('El nombre'), fieldId: required('El establecimiento'), hectares: (x) => positive('La superficie')(x) || (num(x) > free + 0.001 ? `Supera la superficie libre del establecimiento (${free} ha)` : undefined) })) return
+    const data = { fieldId: v.fieldId, name: v.name.trim(), hectares: num(v.hectares), soilType: v.soilType.trim(), irrigable: v.irrigable, notes: v.notes }
+    if (ex) update('plots', ex.id, data)
+    else insert('plots', { ...data, id: uid('pl-') })
+    toast({ tone: 'success', title: ex ? 'Lote actualizado' : 'Lote físico creado', description: `${field?.name} · ${data.name}` })
+    onClose()
+  }
+  return (
+    <Modal open onClose={onClose} icon={<MapIcon className="size-4.5" />} title={ex ? `Editar ${ex.name}` : 'Nuevo lote físico'} description="La parcela de tierra. Lo que se siembra en cada campaña se carga como siembra." footer={footer(onClose, save, ex ? 'Guardar' : 'Crear lote')}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Establecimiento" required><Select value={v.fieldId} onChange={(e) => f.set('fieldId', e.target.value)}>{db.fields.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
+        <Field label="Nombre" required error={f.errors.name}><Input value={v.name} onChange={(e) => f.set('name', e.target.value)} placeholder="Ej.: Lote 4" invalid={!!f.errors.name} autoFocus /></Field>
+        <Field label="Superficie" required error={f.errors.hectares} hint={`Libre en el establecimiento: ${free} ha`}><NumberInput value={v.hectares} onChange={(x) => f.set('hectares', x)} suffix="ha" invalid={!!f.errors.hectares} /></Field>
+        <Field label="Tipo de suelo"><Input value={v.soilType} onChange={(e) => f.set('soilType', e.target.value)} placeholder="Franco arenoso, arcilloso…" list="soils" /><datalist id="soils"><option value="Franco" /><option value="Franco arenoso" /><option value="Arenoso franco" /><option value="Franco arcilloso" /><option value="Arcilloso" /></datalist></Field>
+        <div className="sm:col-span-2"><Checkbox checked={v.irrigable} onChange={(x) => f.set('irrigable', x)} label="Lote regable" description="Tiene acceso al riego (canal o perforación)." /></div>
         <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} /></Field>
       </div>
     </Modal>

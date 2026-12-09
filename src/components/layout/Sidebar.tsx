@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { ChevronDown, ChevronsLeft, ChevronsRight, FlaskConical, X } from 'lucide-react'
-import { NAV } from './nav'
+import { navFor } from './nav'
 import { useUI } from './ui-state'
 import { BrandMark } from './Logo'
 import { NewMenu } from './NewMenu'
@@ -30,6 +30,8 @@ function Badge({ b, collapsed }: { b: NavBadge; collapsed: boolean }) {
 function NavContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const badges = useNavBadges()
   const [closed, toggle] = useCollapsedSections()
+  const { db } = useStore()
+  const NAV = navFor(db.settings.businessRoles)
   return (
     <nav className="flex-1 overflow-y-auto scrollbar-thin px-2.5 pb-4">
       {NAV.map((sec, si) => {

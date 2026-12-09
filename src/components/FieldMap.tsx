@@ -37,8 +37,10 @@ export function polygonHa(pts: [number, number][]) {
 
 type Mode = { kind: 'view' } | { kind: 'draw'; lotId: string; pts: [number, number][] } | { kind: 'locate'; fieldId: string }
 
-export default function FieldMap({ lots, onLotClick, height = 420 }: { lots: Lot[]; onLotClick?: (id: string) => void; height?: number }) {
+export default function FieldMap({ lots: rawLots, onLotClick, height = 420 }: { lots: Lot[]; onLotClick?: (id: string) => void; height?: number }) {
   const { db, idx, update, transact } = useStore()
+  // Si la siembra no tiene contorno propio, se usa el del lote físico.
+  const lots = useMemo(() => rawLots.map((l) => (l.coords || !l.plotId ? l : { ...l, coords: db.plots.find((p) => p.id === l.plotId)?.coords })), [rawLots, db.plots])
   const toast = useToast()
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -157,6 +159,8 @@ export default function FieldMap({ lots, onLotClick, height = 420 }: { lots: Lot
       const l = d.lots.find((x) => x.id === mode.lotId)!
       l.coords = mode.pts.map(([a, b]) => [Number(a.toFixed(6)), Number(b.toFixed(6))])
       if (useArea) l.hectares = Math.round(drawHa * 10) / 10
+      const plot = d.plots.find((p) => p.id === l.plotId)
+      if (plot) { plot.coords = l.coords; if (useArea) plot.hectares = l.hectares }
     })
     toast({ tone: 'success', title: 'Contorno guardado', description: `${drawLot?.name} · ${number(drawHa)} ha medidas en el mapa` })
     setMode({ kind: 'view' })

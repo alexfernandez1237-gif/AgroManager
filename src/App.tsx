@@ -22,6 +22,9 @@ const P = {
   Campos: lz(() => import('./pages/produccion/Campos'), 'Campos'),
   Campanas: lz(() => import('./pages/produccion/Campanas'), 'Campanas'),
   Cuadrillas: lz(() => import('./pages/produccion/Cuadrillas'), 'Cuadrillas'),
+  Tierras: lz(() => import('./pages/produccion/Tierras'), 'Tierras'),
+  Arrendamientos: lz(() => import('./pages/produccion/Arrendamientos'), 'Arrendamientos'),
+  Riego: lz(() => import('./pages/produccion/Riego'), 'Riego'),
   Reportes: lz(() => import('./pages/Reportes'), 'Reportes'),
   Categorias: lz(() => import('./pages/config/Categorias'), 'Categorias'),
   Cuentas: lz(() => import('./pages/config/Cuentas'), 'Cuentas'),
@@ -33,6 +36,7 @@ const routes: [string | undefined, keyof typeof P][] = [
   [undefined, 'Dashboard'], ['finanzas', 'Finanzas'], ['agenda', 'Agenda'], ['cheques', 'Cheques'], ['facturacion', 'Facturacion'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['stock', 'Stock'],
   ['clientes', 'Clientes'], ['clientes/:id', 'ClientProfile'], ['proveedores', 'Proveedores'], ['proveedores/:id', 'SupplierProfile'],
   ['produccion/campos', 'Campos'], ['produccion/campanas', 'Campanas'], ['produccion/cuadrillas', 'Cuadrillas'],
+  ['produccion/tierras', 'Tierras'], ['produccion/arrendamientos', 'Arrendamientos'], ['produccion/riego', 'Riego'],
   ['reportes', 'Reportes'], ['config/categorias', 'Categorias'],
   ['config/cuentas', 'Cuentas'], ['config/general', 'General'], ['*', 'NotFound'],
 ]

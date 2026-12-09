@@ -107,16 +107,23 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - **Reportes en pesos o dólares**: cada importe se convierte con el tipo de cambio de su fecha.
 - **Adjuntos** en clientes, proveedores y cheques, además de movimientos, compras, ventas y lotes.
 
+### Tierras, arrendamientos y riego
+- **Tierras** (menú *Producción*): cada establecimiento con RENSPA, hectáreas totales y regables, y sus **lotes físicos** (la parcela: superficie, suelo, si es regable). Lo que se siembra cada campaña es una *siembra* sobre un lote físico, así queda el **historial de rotación** (qué hubo en cada lote, campaña por campaña) y la **tenencia** de cada lote en cada campaña (propio, arrendado, cedido o mediería).
+- **Arrendamientos**: contratos de tierra que se toman o se ceden, por campaña y por lotes. Se pagan a **monto fijo** (pesos o dólares, en cuotas), **en especie** (p. ej. 300 bolsas de 25 kg) o con un **porcentaje de la cosecha** de esos lotes. Pagar o cobrar registra el movimiento en Finanzas; entregar o recibir mercadería mueve el stock. Muestra saldo, vencido y próxima cuota; foto o PDF del contrato.
+- **Riego**: derechos de riego por establecimiento (consorcio y hectáreas), **canon** en cuotas con su estado (pagada, parcial, pendiente, vencida) y pago, y **turnos de riego** por lote con el último riego de cada lote.
+- El inicio avisa cuotas de arrendamiento y de canon vencidas o por vencer en 10 días.
+- El menú muestra estos módulos sólo si en *Configuración → ¿Qué hace la empresa?* está marcado *Propietario de campo* o *Productor*.
+
 ### Tests
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.
 - El mapa usa imágenes de **Esri World Imagery** y el clima **Open-Meteo**: requieren conexión a internet. Sin conexión, el mapa muestra sólo los contornos y el clima un aviso.
-- Los datos guardados de versiones anteriores se completan automáticamente (migración en `src/data/migrate.ts`), sin borrar los cambios del usuario.
+- Los datos guardados de versiones anteriores se completan automáticamente (migraciones versionadas y reversibles en `src/data/migrations.ts`), sin borrar los cambios del usuario.
 
 ## Facturación electrónica ARCA (ex AFIP)
 

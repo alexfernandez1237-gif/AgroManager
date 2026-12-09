@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, CornerDownLeft, Search } from 'lucide-react'
 import { useUI, type Overlay } from './ui-state'
-import { ALL_NAV } from './nav'
+import { navFor } from './nav'
 import { useStore } from '@/data/store'
 import { productLabel, purchaseTotal, saleTotal } from '@/data/selectors'
 import { date, money } from '@/lib/format'
@@ -30,7 +30,7 @@ export function GlobalSearch() {
   const hits = useMemo<Hit[]>(() => {
     const go = (o: Overlay) => () => { setSearchOpen(false); open(o) }
     const out: Hit[] = []
-    const pages = ALL_NAV.filter((n) => matches(q, n.label)).slice(0, q ? 4 : 6)
+    const pages = navFor(db.settings.businessRoles).flatMap((x) => x.items).filter((n) => matches(q, n.label)).slice(0, q ? 4 : 6)
     for (const n of pages) out.push({ id: `nav-${n.to}`, group: 'Ir a', title: n.label, sub: 'Módulo', action: () => { setSearchOpen(false); navigate(n.to) } })
     if (!q.trim()) {
       out.push({ id: 'qa-sale', group: 'Acciones', title: 'Nueva venta', sub: 'Registrar venta de mercadería', action: go({ kind: 'sale' }) })

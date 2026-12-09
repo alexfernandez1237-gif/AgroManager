@@ -56,7 +56,7 @@ export interface Category {
   type: MovementType
 }
 
-export type LinkKind = 'purchase' | 'sale' | 'crewJob'
+export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon'
 
 export interface Movement {
   id: ID
@@ -139,6 +139,8 @@ export interface StockAdjustment {
   locationId: ID
   kg: number // positivo entra, negativo sale (merma, descarte)
   reason: string
+  /** Origen del ajuste, p. ej. pago de un arrendamiento en especie. */
+  ref?: { kind: 'lease'; id: ID }
 }
 
 export interface Field {
@@ -150,7 +152,63 @@ export interface Field {
   notes: string
   /** Centro aproximado del campo [lat, lng] para el mapa. Opcional. */
   center?: [number, number]
+  /** N° de RENSPA del establecimiento (desde la versión 6). */
+  renspa?: string
+  /** Hectáreas con derecho o posibilidad de riego. */
+  irrigableHa?: number
 }
+
+/**
+ * Lote físico (parcela): la tierra, que no cambia de una campaña a otra.
+ * Cada campaña, lo que se siembra en él es un `Lot` (siembra) con `plotId`.
+ */
+export interface Plot {
+  id: ID
+  fieldId: ID
+  name: string
+  hectares: number
+  soilType: string
+  irrigable: boolean
+  coords?: [number, number][]
+  notes: string
+}
+
+/** Tenencia de un lote físico en una campaña. */
+export type TenureKind = 'propio' | 'arrendado' | 'cedido' | 'medieria'
+export const TENURE_LABEL: Record<TenureKind, string> = { propio: 'Propio', arrendado: 'Arrendado (yo arriendo)', cedido: 'Cedido (me arriendan)', medieria: 'Mediería' }
+export interface Tenancy { id: ID; plotId: ID; campaignId: ID; kind: TenureKind; leaseId?: ID }
+
+/** Contrato de arrendamiento. "tomado": yo arriendo y pago; "cedido": arriendo mi campo y cobro. */
+export interface Lease {
+  id: ID
+  number: string
+  direction: 'tomado' | 'cedido'
+  /** Propietario (si lo tomo) o arrendatario (si lo cedo). */
+  partyName: string
+  partyId?: ID
+  plotIds: ID[]
+  campaignId: ID
+  startDate: string
+  endDate: string
+  /** fijo: importe en $ o USD; especie: cantidad de un producto (p. ej. bolsas de cebolla); porcentaje: % de la cosecha. */
+  priceType: 'fijo' | 'especie' | 'porcentaje'
+  currency: Currency
+  /** Producto y unidad para pagos en especie o porcentaje. */
+  kindProductId?: ID
+  kindUnit?: UnitKey
+  kindUnitKg?: number
+  percent?: number
+  /** Cuotas: importe (fijo) o cantidad en la unidad del contrato (especie). */
+  installments: { id: ID; dueDate: string; amount: number; note: string }[]
+  notes: string
+}
+
+/** Derecho de riego de un establecimiento y su consorcio. */
+export interface WaterRight { id: ID; fieldId: ID; consortium: string; rightHa: number; notes: string }
+/** Cuota del canon de riego. Se paga con un movimiento vinculado (link 'canon'). */
+export interface CanonInstallment { id: ID; waterRightId: ID; period: string; dueDate: string; amount: number; currency: Currency }
+/** Turno de riego en un lote físico. */
+export interface IrrigationTurn { id: ID; plotId: ID; date: string; hours: number; notes: string }
 
 export type CampaignStatus = 'Planificada' | 'En curso' | 'Finalizada'
 export interface Campaign {
@@ -179,6 +237,8 @@ export interface Lot {
   irrigation: string
   /** Contorno del lote en el mapa: lista de puntos [lat, lng]. Opcional. */
   coords?: [number, number][]
+  /** Lote físico donde se hizo esta siembra (desde la versión 6). */
+  plotId?: ID
 }
 
 export interface Harvest {
@@ -367,6 +427,13 @@ export interface DB {
   fxRates: FxRate[]
   /** Cartera de cheques y e-cheq (desde la versión 5). */
   cheques: Cheque[]
+  /** Tierras, tenencia, arrendamientos y riego (desde la versión 6). */
+  plots: Plot[]
+  tenancies: Tenancy[]
+  leases: Lease[]
+  waterRights: WaterRight[]
+  canonInstallments: CanonInstallment[]
+  irrigationTurns: IrrigationTurn[]
 }
 
 export type CollectionKey = {

@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 5
+export const CURRENT_VERSION = 6
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -84,6 +84,61 @@ export const MIGRATIONS: Migration[] = [
         purchases: (d.purchases as Rec[]).map((x) => strip(x, ['currency', 'fxRate', 'unit', 'unitKg'])),
       }
       delete out.cheques
+      return out
+    },
+  },
+  {
+    to: 6,
+    description: 'Lotes físicos separados de la siembra de cada campaña, tenencia por campaña, arrendamientos y riego',
+    up: (d) => {
+      type Rec = Record<string, unknown>
+      const fields = d.fields as Rec[]
+      const lots = (d.lots as Rec[]).map((l) => ({ ...l }))
+      // Cada combinación campo + nombre de lote es un mismo lote físico en distintas campañas.
+      const plots: Rec[] = []
+      const byKey = new Map<string, Rec>()
+      const order = [...lots].sort((a, b) => String(b.sowingDate ?? '').localeCompare(String(a.sowingDate ?? ''))) // más reciente primero
+      for (const l of order) {
+        if (l.plotId) continue
+        const key = `${l.fieldId}|${String(l.name).trim().toLowerCase()}`
+        let p = byKey.get(key)
+        if (!p) {
+          p = { id: `pl-${l.id}`, fieldId: l.fieldId, name: l.name, hectares: l.hectares, soilType: '', irrigable: !/secano/i.test(String(l.irrigation ?? '')), coords: l.coords, notes: '' }
+          if (!p.coords) delete p.coords
+          byKey.set(key, p)
+          plots.push(p)
+        } else if ((l.hectares as number) > (p.hectares as number)) p.hectares = l.hectares
+        l.plotId = p.id
+      }
+      const tenure = new Map(fields.map((f) => [f.id, f.tenure === 'Arrendado' ? 'arrendado' : 'propio']))
+      const seen = new Set<string>()
+      const tenancies: Rec[] = []
+      for (const l of lots) {
+        const k = `${l.plotId}|${l.campaignId}`
+        if (seen.has(k)) continue
+        seen.add(k)
+        tenancies.push({ id: `tn-${l.id}`, plotId: l.plotId, campaignId: l.campaignId, kind: tenure.get(l.fieldId) ?? 'propio' })
+      }
+      return {
+        ...d, version: 6, lots,
+        plots: Array.isArray(d.plots) ? d.plots : plots,
+        tenancies: Array.isArray(d.tenancies) ? d.tenancies : tenancies,
+        leases: Array.isArray(d.leases) ? d.leases : [],
+        waterRights: Array.isArray(d.waterRights) ? d.waterRights : [],
+        canonInstallments: Array.isArray(d.canonInstallments) ? d.canonInstallments : [],
+        irrigationTurns: Array.isArray(d.irrigationTurns) ? d.irrigationTurns : [],
+      }
+    },
+    down: (d) => {
+      type Rec = Record<string, unknown>
+      const out: RawData = {
+        ...d, version: 5,
+        lots: (d.lots as Rec[]).map((l) => { const x = { ...l }; delete x.plotId; return x }),
+        fields: (d.fields as Rec[]).map((f) => { const x = { ...f }; delete x.renspa; delete x.irrigableHa; return x }),
+        adjustments: (d.adjustments as Rec[]).map((a) => { const x = { ...a }; delete x.ref; return x }),
+        movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; const k = (x.link as Rec | undefined)?.kind; if (k === 'lease' || k === 'canon') delete x.link; return x }),
+      }
+      for (const k of ['plots', 'tenancies', 'leases', 'waterRights', 'canonInstallments', 'irrigationTurns']) delete out[k]
       return out
     },
   },
