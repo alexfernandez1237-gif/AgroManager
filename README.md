@@ -114,11 +114,18 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - El inicio avisa cuotas de arrendamiento y de canon vencidas o por vencer en 10 días.
 - El menú muestra estos módulos sólo si en *Configuración → ¿Qué hace la empresa?* está marcado *Propietario de campo* o *Productor*.
 
+### Producción: siembra, labores, insumos y cosecha
+- **Siembra completa** (en *Mapa y siembras → Nuevo lote*): ciclo (temprana, intermedia, tardía), tablón, surco o plano con líneas, kg de semilla/ha, densidad, lote de semilla y **siembra bajo contrato** (p. ej. girasol semilla). Cultivos de la zona (trigo, cebada, avena, maíz, girasol, girasol semilla, zapallo, verdeos) se agregan con un clic en *Configuración → Productos y cultivos*.
+- **Labores** (cuaderno de campo): preparación, siembra, fertilización, pulverización, riego, cosecha… propias o de **contratista** (precio por ha en $ o US$, con su pago vinculado). Cada labor registra los **insumos usados** (dosis por ha o total), que salen del stock.
+- **Insumos**: semillas, fertilizantes, fitosanitarios y combustible con stock, **costo promedio ponderado**, stock mínimo con aviso, compras (pagadas en el momento o después) y recuentos. El costo de lo usado se imputa al lote donde se aplicó.
+- **Cosecha**: manual (con cuadrilla) o mecánica, en kg, bolsas, big bags o toneladas, con **calidad**. **Rinde por lote** contra lo esperado. **Stock en campo** (pilas, big bags) con mermas, descartes y **traslados** al galpón.
+- El costo de cada lote suma ahora gastos imputados, jornales, labores de contratistas e insumos usados.
+
 ### Tests
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.

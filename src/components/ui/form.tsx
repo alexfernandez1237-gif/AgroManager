@@ -30,7 +30,8 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
       return (
         <div className="relative">
           {prefix && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-muted pointer-events-none">{prefix}</span>}
-          <input ref={ref} className={cn(control, prefix && 'pl-7', suffix && 'pr-10', invalid && 'border-negative/60 focus:border-negative focus:ring-negative/15', className)} {...rest} />
+          <input ref={ref} className={cn(control, invalid && 'border-negative/60 focus:border-negative focus:ring-negative/15', className)} {...rest}
+            style={{ ...rest.style, ...(prefix ? { paddingLeft: 18 + prefix.length * 7.5 } : {}), ...(suffix ? { paddingRight: 18 + suffix.length * 7 } : {}) }} />
           {suffix && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] text-muted pointer-events-none">{suffix}</span>}
         </div>
       )

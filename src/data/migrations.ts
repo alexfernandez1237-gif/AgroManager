@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 6
+export const CURRENT_VERSION = 7
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -139,6 +139,44 @@ export const MIGRATIONS: Migration[] = [
         movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; const k = (x.link as Rec | undefined)?.kind; if (k === 'lease' || k === 'canon') delete x.link; return x }),
       }
       for (const k of ['plots', 'tenancies', 'leases', 'waterRights', 'canonInstallments', 'irrigationTurns']) delete out[k]
+      return out
+    },
+  },
+  {
+    to: 7,
+    description: 'Siembra completa, labores (cuaderno de campo), insumos con stock, cosecha manual o mecánica con calidad y stock en campo',
+    up: (d) => {
+      type Rec = Record<string, unknown>
+      // Tipo de cultivo de cada producto, deducido del nombre (se puede cambiar en Configuración).
+      const crop = (p: Rec) => {
+        const n = `${p.name} ${p.variety}`.toLowerCase()
+        if (p.line === 'Cebolla' || /cebolla/.test(n)) return 'Cebolla'
+        if (/trigo|cebada|avena|ma[ií]z|centeno|sorgo/.test(n)) return 'Cereal'
+        if (/girasol|soja|colza/.test(n)) return 'Oleaginosa'
+        if (/verdeo|alfalfa|pastura|vicia|forraj/.test(n)) return 'Forrajera'
+        return 'Hortaliza'
+      }
+      return {
+        ...d, version: 7,
+        products: (d.products as Rec[]).map((p) => (p.crop ? p : { ...p, crop: crop(p) })),
+        inputs: Array.isArray(d.inputs) ? d.inputs : [],
+        inputMoves: Array.isArray(d.inputMoves) ? d.inputMoves : [],
+        fieldTasks: Array.isArray(d.fieldTasks) ? d.fieldTasks : [],
+      }
+    },
+    down: (d) => {
+      type Rec = Record<string, unknown>
+      const strip = (list: unknown, keys: string[]) => (list as Rec[]).map((x) => { const y = { ...x }; for (const k of keys) delete y[k]; return y })
+      const out: RawData = {
+        ...d, version: 6,
+        products: strip(d.products, ['crop']),
+        lots: strip(d.lots, ['cycle', 'bed', 'rowsPerBed', 'seedKgHa', 'plantsHa', 'seedLot', 'contract']),
+        harvests: strip(d.harvests, ['method', 'unit', 'unitKg', 'quality', 'crewId']),
+        locations: strip(d.locations, ['fieldId', 'format']),
+        adjustments: strip(d.adjustments, ['kind', 'transferId']),
+        movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; const k = (x.link as Rec | undefined)?.kind; if (k === 'task' || k === 'input') delete x.link; return x }),
+      }
+      for (const k of ['inputs', 'inputMoves', 'fieldTasks']) delete out[k]
       return out
     },
   },

@@ -7,7 +7,7 @@ import { Badge, Button, Card, CardHeader, Checkbox, Field, Input, NumberInput, S
 import { useForm, num } from '@/lib/useForm'
 import { downloadFile } from '@/lib/utils'
 import { BackupsSection } from './Backups'
-import { UnitsCurrencySection, BusinessRolesSection } from './Business'
+import { UnitsCurrencySection, BusinessRolesSection, ProductsSection } from './Business'
 import { SinglePhoto } from '@/components/media'
 import { FiscalSection, LocationSection } from './Adapt'
 import { useLocation } from 'react-router-dom'
@@ -82,6 +82,7 @@ export function General() {
         <ImportSection />
         <FiscalSection />
         <BusinessRolesSection />
+        <ProductsSection />
         <UnitsCurrencySection />
         <LocationSection />
         <Card>

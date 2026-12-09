@@ -1,6 +1,6 @@
 import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange, Hammer, HandCoins, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { LABOR_TYPES, LOT_STATUSES, type Campaign, type CampaignStatus, type LaborType, type LotStatus } from '@/data/types'
+import { CROP_GROUPS, HARVEST_QUALITIES, LABOR_TYPES, LOT_STATUSES, ZONE_CROPS, type BedType, type Campaign, type CampaignStatus, type HarvestQuality, type LaborType, type LotStatus, type SowingCycle, type UnitKey } from '@/data/types'
 import { crewJobBalance, crewJobTotal, productLabel } from '@/data/selectors'
 import { useUI } from '@/components/layout/ui-state'
 import { useUndoableRemove } from '@/lib/useUndo'
@@ -11,6 +11,11 @@ import { uid } from '@/lib/utils'
 import { setTenancy, tenancyOf } from '@/lib/land'
 import { SummaryBox } from './shared'
 import { MediaGallery, SinglePhoto } from '@/components/media'
+import { useState } from 'react'
+import { ProductForm } from './ProductForm'
+import { FieldLocationForm } from './fieldwork'
+import { QtyField, unitWeight } from './trade-inputs'
+import { formatQty } from '@/lib/units'
 
 const footer = (onClose: () => void, save: () => void, label: string) => (
   <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
@@ -55,7 +60,11 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
     hectares: (ex?.hectares ?? '') as number | '', productId: ex?.productId ?? 'p-val', sowingDate: ex?.sowingDate ?? '', status: (ex?.status ?? 'En preparación') as LotStatus,
     expectedYieldKgHa: (ex?.expectedYieldKgHa ?? 45000) as number | '', irrigation: ex?.irrigation ?? 'Gravitacional',
     plotId: ex?.plotId ?? '', newPlot: false,
+    cycle: (ex?.cycle ?? '') as SowingCycle | '', bed: (ex?.bed ?? '') as BedType | '', rowsPerBed: (ex?.rowsPerBed ?? '') as number | '', seedKgHa: (ex?.seedKgHa ?? '') as number | '',
+    plantsHa: (ex?.plantsHa ?? '') as number | '', seedLot: ex?.seedLot ?? '', contract: ex?.contract ?? '',
   })
+  const [newProduct, setNewProduct] = useState(false)
+  const [showContract, setShowContract] = useState(!!ex?.contract)
   const v = f.values
   const field = db.fields.find((x) => x.id === v.fieldId)
   const plots = db.plots.filter((p) => p.fieldId === v.fieldId)
@@ -67,6 +76,15 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
     const p = plots.find((x) => x.id === id)
     if (p) { f.set('name', p.name); if (v.hectares === '') f.set('hectares', p.hectares) }
   }
+  // Al elegir el cultivo se propone su rinde habitual en la zona y si es bajo contrato.
+  const onProduct = (pid: string) => {
+    f.set('productId', pid)
+    const p = db.products.find((x) => x.id === pid)
+    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+    const z = p && (ZONE_CROPS.find((c) => same(c.name, p.name) && same(c.variety, p.variety)) ?? ZONE_CROPS.find((c) => same(c.name, p.name)))
+    if (z && !ex && z.yieldKgHa) f.set('expectedYieldKgHa', z.yieldKgHa)
+    if (p && /contrato/i.test(p.variety)) setShowContract(true)
+  }
   const used = db.lots.filter((l) => l.fieldId === v.fieldId && l.campaignId === v.campaignId && l.id !== ex?.id).reduce((s, l) => s + l.hectares, 0)
   const free = (field?.hectares ?? 0) - used
   const save = () => {
@@ -76,9 +94,13 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
       hectares: (x) => positive('La superficie')(x) || (num(x) > free ? `Supera la superficie libre del campo (${free} ha)` : undefined),
     })
     if (!ok) return
-    const { newPlot, ...rest } = v
+    const { newPlot, cycle, bed, rowsPerBed, seedKgHa, plantsHa, seedLot, contract, ...rest } = v
     const plotId = newPlot ? uid('pl-') : v.plotId
-    const data = { ...rest, plotId, name: v.name.trim(), hectares: num(v.hectares), expectedYieldKgHa: num(v.expectedYieldKgHa) }
+    const data = {
+      ...rest, plotId, name: v.name.trim(), hectares: num(v.hectares), expectedYieldKgHa: num(v.expectedYieldKgHa),
+      cycle: cycle || undefined, bed: bed || undefined, rowsPerBed: rowsPerBed === '' ? undefined : num(rowsPerBed), seedKgHa: seedKgHa === '' ? undefined : num(seedKgHa),
+      plantsHa: plantsHa === '' ? undefined : num(plantsHa), seedLot: seedLot.trim() || undefined, contract: contract.trim() || undefined,
+    }
     transact((d) => {
       if (newPlot) d.plots.push({ id: plotId, fieldId: v.fieldId, name: data.name, hectares: data.hectares, soilType: '', irrigable: !/secano/i.test(v.irrigation), notes: '' })
       if (ex) Object.assign(d.lots.find((l) => l.id === ex.id)!, data)
@@ -102,11 +124,31 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
         </Field>
         <Field label="Nombre del lote" required error={f.errors.name}><Input value={v.name} onChange={(e) => f.set('name', e.target.value)} placeholder="Ej.: Lote 3" invalid={!!f.errors.name} /></Field>
         <Field label="Superficie" required error={f.errors.hectares} hint={`Libre en el campo: ${free} ha`}><NumberInput value={v.hectares} onChange={(x) => f.set('hectares', x)} suffix="ha" invalid={!!f.errors.hectares} /></Field>
-        <Field label="Cultivo"><Select value={v.productId} onChange={(e) => f.set('productId', e.target.value)}>{db.products.filter((p) => p.own).map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
+        <Field label="Cultivo">
+          <Select value={v.productId} onChange={(e) => { if (e.target.value === '__new') { setNewProduct(true); return } onProduct(e.target.value) }}>
+            {CROP_GROUPS.map((g) => { const l = db.products.filter((p) => p.own && (p.crop ?? 'Otro') === g); return l.length ? <optgroup key={g} label={g}>{l.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</optgroup> : null })}
+            <option value="__new">+ Nuevo cultivo…</option>
+          </Select>
+        </Field>
         <Field label="Rinde esperado"><NumberInput value={v.expectedYieldKgHa} onChange={(x) => f.set('expectedYieldKgHa', x)} suffix="kg/ha" /></Field>
         <Field label="Fecha de siembra"><Input type="date" value={v.sowingDate} onChange={(e) => f.set('sowingDate', e.target.value)} /></Field>
         <Field label="Estado"><Select value={v.status} onChange={(e) => f.set('status', e.target.value as LotStatus)}>{LOT_STATUSES.map((s) => <option key={s}>{s}</option>)}</Select></Field>
         <Field label="Riego" className="sm:col-span-2"><Select value={v.irrigation} onChange={(e) => f.set('irrigation', e.target.value)}><option>Gravitacional</option><option>Pivote</option><option>Goteo</option><option>Secano</option></Select></Field>
+        <div className="sm:col-span-2 rounded-lg border border-line p-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="col-span-2 sm:col-span-3 text-[13px] font-medium text-ink-2">Datos de siembra <span className="text-muted font-normal">· opcionales</span></div>
+          <Field label="Ciclo"><Select value={v.cycle} onChange={(e) => f.set('cycle', e.target.value as SowingCycle | '')}><option value="">—</option><option>Temprana</option><option>Intermedia</option><option>Tardía</option></Select></Field>
+          <Field label="Sistema"><Select value={v.bed} onChange={(e) => f.set('bed', e.target.value as BedType | '')}><option value="">—</option><option>Tablón</option><option>Surco</option><option>Plano</option></Select></Field>
+          <Field label={v.bed === 'Tablón' ? 'Líneas por tablón' : 'Líneas por surco'}><NumberInput value={v.rowsPerBed} onChange={(x) => f.set('rowsPerBed', x)} /></Field>
+          <Field label="Semilla"><NumberInput value={v.seedKgHa} onChange={(x) => f.set('seedKgHa', x)} suffix="kg/ha" /></Field>
+          <Field label="Densidad"><NumberInput value={v.plantsHa} onChange={(x) => f.set('plantsHa', x)} suffix="pl/ha" /></Field>
+          <Field label="Lote de semilla"><Input value={v.seedLot} onChange={(e) => f.set('seedLot', e.target.value)} placeholder="Partida, rótulo" /></Field>
+          {showContract ? (
+            <Field label="Contrato" className="col-span-2 sm:col-span-3" hint="Empresa, precio y condiciones (p. ej. girasol semilla, cebolla a fasón)."><Textarea rows={2} value={v.contract} onChange={(e) => f.set('contract', e.target.value)} /></Field>
+          ) : (
+            <button type="button" className="col-span-2 sm:col-span-3 text-left text-[12.5px] text-brand-700 hover:underline cursor-pointer" onClick={() => setShowContract(true)}>+ Siembra bajo contrato</button>
+          )}
+        </div>
+        {newProduct && <ProductForm onClose={() => setNewProduct(false)} onCreated={(pid) => onProduct(pid)} />}
         {ex && (
           <div className="sm:col-span-2 rounded-xl border border-line bg-subtle/60 p-3">
             <MediaGallery kind="lot" refId={ex.id} title="Fotos del lote" hint="Estado del cultivo, plagas, daños, avance de cosecha. La más reciente se usa como portada." emptyText="Todavía no hay fotos de este lote." />
@@ -120,44 +162,77 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
 export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () => void }) {
   const { db, idx, transact, today } = useStore()
   const toast = useToast()
-  const lots = db.lots.filter((l) => l.status !== 'En preparación' && l.status !== 'En descanso')
-  const f = useForm({ lotId: lotId ?? lots[0]?.id ?? '', date: today, kg: '' as number | '', locationId: 'l-emp', notes: '', markHarvested: false })
+  // Primero los lotes de la campaña en curso.
+  const cur = db.campaigns.find((c) => c.status === 'En curso')?.id
+  const lots = db.lots.filter((l) => l.status !== 'En preparación' && l.status !== 'En descanso').sort((a, b) => Number(b.campaignId === cur) - Number(a.campaignId === cur))
+  const first = db.lots.find((l) => l.id === lotId) ?? lots.find((l) => l.status === 'En cosecha') ?? lots[0]
+  const isOnion = (pid?: string) => db.products.find((p) => p.id === pid)?.crop === 'Cebolla'
+  const defUnit = (pid: string | undefined, method: 'Manual' | 'Mecánica'): UnitKey => (isOnion(pid) ? (method === 'Manual' ? 'bolsa25' : 'bigbag') : 't')
+  const defLoc = db.locations.find((l) => l.kind === 'Galpón')?.id ?? db.locations[0]?.id ?? ''
+  const f = useForm({
+    lotId: first?.id ?? '', date: today, qty: '' as number | '', unit: defUnit(first?.productId, 'Manual'), method: 'Manual' as 'Manual' | 'Mecánica',
+    quality: 'Primera' as HarvestQuality, crewId: db.crews[0]?.id ?? '', locationId: defLoc, notes: '', markHarvested: false,
+  })
   const v = f.values
+  const [newLoc, setNewLoc] = useState(false)
   const lot = db.lots.find((l) => l.id === v.lotId)
+  const cfg = db.settings.units
+  const kgs = num(v.qty) * unitWeight(v.unit, cfg)
   const prev = db.harvests.filter((h) => h.lotId === v.lotId).reduce((s, h) => s + h.kg, 0)
+  const showIn: UnitKey = isOnion(lot?.productId) ? 'bolsa25' : 't'
+  const onLot = (id: string) => { f.set('lotId', id); f.set('unit', defUnit(db.lots.find((l) => l.id === id)?.productId, v.method)) }
+  const onMethod = (m: 'Manual' | 'Mecánica') => { f.set('method', m); f.set('unit', defUnit(lot?.productId, m)) }
   const save = () => {
-    if (!f.validate({ lotId: required('El lote'), kg: positive('La cantidad') }) || !lot) return
+    if (!f.validate({ lotId: required('El lote'), qty: positive('La cantidad'), locationId: required('El destino') }) || !lot) return
     transact((d) => {
-      d.harvests.push({ id: uid('h-'), date: v.date, lotId: lot.id, productId: lot.productId, locationId: v.locationId, kg: num(v.kg), notes: v.notes })
+      d.harvests.push({
+        id: uid('h-'), date: v.date, lotId: lot.id, productId: lot.productId, locationId: v.locationId, kg: Math.round(kgs * 100) / 100, notes: v.notes.trim(),
+        method: v.method, unit: v.unit, unitKg: unitWeight(v.unit, cfg), quality: v.quality, crewId: v.method === 'Manual' && v.crewId ? v.crewId : undefined,
+      })
       const l = d.lots.find((x) => x.id === lot.id)!
       l.status = v.markHarvested ? 'Cosechado' : 'En cosecha'
     })
-    toast({ tone: 'success', title: 'Cosecha registrada', description: `${kg(num(v.kg))} ingresaron a ${idx.byId.location.get(v.locationId)?.name}` })
+    toast({ tone: 'success', title: 'Cosecha registrada', description: `${formatQty(kgs, v.unit, cfg)}${v.unit !== 'kg' ? ` (${kg(kgs)})` : ''} a ${idx.byId.location.get(v.locationId)?.name}` })
     onClose()
   }
+  const field = db.locations.filter((l) => l.kind === 'Campo')
+  const shed = db.locations.filter((l) => l.kind !== 'Campo')
   return (
-    <Modal open onClose={onClose} icon={<Tractor className="size-4.5" />} title="Registrar cosecha" description="Los kilos cosechados ingresan al stock como producción propia." footer={footer(onClose, save, 'Registrar cosecha')}>
+    <Modal open onClose={onClose} icon={<Tractor className="size-4.5" />} title="Registrar cosecha" description="Lo cosechado entra al stock: a una pila o big bags en el campo, o directo al galpón." footer={footer(onClose, save, 'Registrar cosecha')}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Lote" required className="sm:col-span-2" error={f.errors.lotId}>
-          <Select value={v.lotId} onChange={(e) => f.set('lotId', e.target.value)} placeholder="Seleccioná un lote">
+          <Select value={v.lotId} onChange={(e) => onLot(e.target.value)} placeholder="Seleccioná un lote">
             {lots.map((l) => <option key={l.id} value={l.id}>{idx.byId.field.get(l.fieldId)?.name} · {l.name} — {productLabel(idx.byId.product.get(l.productId))} ({idx.byId.campaign.get(l.campaignId)?.name})</option>)}
           </Select>
         </Field>
-        <Field label="Cantidad cosechada" required error={f.errors.kg}><NumberInput value={v.kg} onChange={(x) => f.set('kg', x)} suffix="kg" invalid={!!f.errors.kg} /></Field>
+        <Field label="Cosecha"><Select value={v.method} onChange={(e) => onMethod(e.target.value as 'Manual' | 'Mecánica')}><option value="Manual">Manual (cuadrilla)</option><option value="Mecánica">Mecánica</option></Select></Field>
         <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} /></Field>
-        <Field label="Depósito de destino" className="sm:col-span-2"><Select value={v.locationId} onChange={(e) => f.set('locationId', e.target.value)}>{db.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
+        <QtyField label="Cantidad cosechada" qty={v.qty} unit={v.unit} cfg={cfg} onQty={(x) => f.set('qty', x)} onUnit={(u) => f.set('unit', u)} error={f.errors.qty} />
+        <Field label="Calidad"><Select value={v.quality} onChange={(e) => f.set('quality', e.target.value as HarvestQuality)}>{HARVEST_QUALITIES.map((q) => <option key={q}>{q}</option>)}</Select></Field>
+        {v.method === 'Manual' ? (
+          <Field label="Cuadrilla"><Select value={v.crewId} onChange={(e) => f.set('crewId', e.target.value)}><option value="">Personal propio</option>{db.crews.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+        ) : <div className="hidden sm:block" />}
+        <Field label="Destino" className="sm:col-span-2" error={f.errors.locationId} hint={field.length === 0 ? 'Para dejarla en el campo, creá una pila o big bags.' : undefined}>
+          <Select value={v.locationId} onChange={(e) => { if (e.target.value === '__new') { setNewLoc(true); return } f.set('locationId', e.target.value) }}>
+            {field.length > 0 && <optgroup label="En el campo">{field.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</optgroup>}
+            <optgroup label="Galpones y cámaras">{shed.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</optgroup>
+            <option value="__new">+ Nueva pila o big bags en el campo…</option>
+          </Select>
+        </Field>
         {lot && (
           <div className="sm:col-span-2">
             <SummaryBox rows={[
-              { label: 'Cosechado anteriormente', value: kg(prev) },
-              { label: 'Total con esta entrega', value: kg(prev + num(v.kg)), strong: true },
-              { label: 'Rinde resultante', value: `${kg((prev + num(v.kg)) / lot.hectares)}/ha`, tone: (prev + num(v.kg)) / lot.hectares >= lot.expectedYieldKgHa ? 'positive' : undefined },
+              { label: 'Cosechado anteriormente', value: formatQty(prev, showIn, cfg) },
+              { label: 'Total con esta carga', value: `${formatQty(prev + kgs, showIn, cfg)} · ${kg(prev + kgs)}`, strong: true },
+              { label: 'Rinde resultante', value: `${kg((prev + kgs) / lot.hectares)}/ha · ${formatQty((prev + kgs) / lot.hectares, showIn, cfg)}/ha`, tone: lot.expectedYieldKgHa && (prev + kgs) / lot.hectares >= lot.expectedYieldKgHa ? 'positive' : undefined },
               { label: 'Rinde esperado', value: `${kg(lot.expectedYieldKgHa)}/ha`, tone: 'muted' },
             ]} />
           </div>
         )}
+        <Field label="Observaciones" className="sm:col-span-2"><Input value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder="Humedad, calibre, daños…" /></Field>
         <div className="sm:col-span-2"><Checkbox checked={v.markHarvested} onChange={(x) => f.set('markHarvested', x)} label="Cosecha finalizada" description="Marca el lote como cosechado." /></div>
       </div>
+      {newLoc && <FieldLocationForm fieldId={lot?.fieldId} onClose={() => setNewLoc(false)} onCreated={(id) => f.set('locationId', id)} />}
     </Modal>
   )
 }

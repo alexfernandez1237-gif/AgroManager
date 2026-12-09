@@ -1,5 +1,6 @@
 import type { DB, ID, Lot } from './types'
 import { crewJobTotal, mvARS, saleTotal, type Index } from './selectors'
+import { fieldworkCostsByLot } from '@/lib/fieldwork'
 
 export interface LotStats {
   lot: Lot
@@ -44,6 +45,8 @@ export function lotStats(db: DB, idx: Index): LotStats[] {
     add(mv.lotId, idx.byId.category.get(mv.categoryId)?.name ?? 'Otros', mvARS(mv))
   }
   for (const j of db.crewJobs) if (j.lotId) add(j.lotId, 'Mano de obra y cuadrillas', crewJobTotal(j))
+  // Labores de contratistas e insumos usados (desde la versión 7)
+  for (const [lotId, cats] of fieldworkCostsByLot(db)) for (const [cat, v] of cats) add(lotId, cat, v)
   const harvested = new Map<ID, number>()
   for (const h of db.harvests) harvested.set(h.lotId, (harvested.get(h.lotId) ?? 0) + h.kg)
 

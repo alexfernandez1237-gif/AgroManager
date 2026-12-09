@@ -32,13 +32,35 @@ export interface Product {
   line: 'Cebolla' | 'Otros'
   /** Alícuota de IVA para facturar (%). */
   ivaRate?: number
+  /** Tipo de cultivo (desde la versión 7). */
+  crop?: CropGroup
 }
+
+export type CropGroup = 'Cebolla' | 'Hortaliza' | 'Cereal' | 'Oleaginosa' | 'Forrajera' | 'Otro'
+export const CROP_GROUPS: CropGroup[] = ['Cebolla', 'Hortaliza', 'Cereal', 'Oleaginosa', 'Forrajera', 'Otro']
+/** Cultivos habituales del valle para agregar con un clic. */
+export const ZONE_CROPS: { name: string; variety: string; crop: CropGroup; yieldKgHa: number }[] = [
+  { name: 'Cebolla', variety: 'Valenciana', crop: 'Cebolla', yieldKgHa: 50000 },
+  { name: 'Cebolla', variety: 'Morada', crop: 'Cebolla', yieldKgHa: 40000 },
+  { name: 'Zapallo', variety: 'Anco', crop: 'Hortaliza', yieldKgHa: 25000 },
+  { name: 'Trigo', variety: 'Pan', crop: 'Cereal', yieldKgHa: 3500 },
+  { name: 'Cebada', variety: 'Cervecera', crop: 'Cereal', yieldKgHa: 4000 },
+  { name: 'Avena', variety: 'Grano', crop: 'Cereal', yieldKgHa: 2500 },
+  { name: 'Maíz', variety: 'Grano', crop: 'Cereal', yieldKgHa: 11000 },
+  { name: 'Girasol', variety: 'Aceitero', crop: 'Oleaginosa', yieldKgHa: 2800 },
+  { name: 'Girasol', variety: 'Semilla bajo contrato', crop: 'Oleaginosa', yieldKgHa: 1800 },
+  { name: 'Verdeo', variety: 'Avena / vicia', crop: 'Forrajera', yieldKgHa: 0 },
+]
 
 export interface Location {
   id: ID
   name: string
   kind: 'Galpón' | 'Cámara de frío' | 'Campo' | 'Playón'
+  /** Stock en campo: establecimiento y forma (pila, big bags…). Desde la versión 7. */
+  fieldId?: ID
+  format?: FieldStockFormat
 }
+export type FieldStockFormat = 'Pila' | 'Big bags' | 'Bolsas' | 'Granel'
 
 export interface Account {
   id: ID
@@ -56,7 +78,7 @@ export interface Category {
   type: MovementType
 }
 
-export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon'
+export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon' | 'task' | 'input'
 
 export interface Movement {
   id: ID
@@ -141,7 +163,11 @@ export interface StockAdjustment {
   reason: string
   /** Origen del ajuste, p. ej. pago de un arrendamiento en especie. */
   ref?: { kind: 'lease'; id: ID }
+  /** Tipo de ajuste (desde la versión 7). Un traslado son dos ajustes con el mismo transferId. */
+  kind?: AdjustmentKind
+  transferId?: ID
 }
+export type AdjustmentKind = 'merma' | 'descarte' | 'traslado' | 'recuento'
 
 export interface Field {
   id: ID
@@ -239,6 +265,62 @@ export interface Lot {
   coords?: [number, number][]
   /** Lote físico donde se hizo esta siembra (desde la versión 6). */
   plotId?: ID
+  /** Datos de siembra (desde la versión 7). */
+  cycle?: SowingCycle
+  bed?: BedType
+  /** Líneas por tablón o por surco. */
+  rowsPerBed?: number
+  seedKgHa?: number
+  /** Densidad lograda o buscada (plantas por hectárea). */
+  plantsHa?: number
+  /** Lote o partida de la semilla (trazabilidad). */
+  seedLot?: string
+  /** Siembra bajo contrato (p. ej. girasol semilla): empresa y condiciones. */
+  contract?: string
+}
+export type SowingCycle = 'Temprana' | 'Intermedia' | 'Tardía'
+export type BedType = 'Tablón' | 'Surco' | 'Plano'
+
+/** Insumos con stock: semillas, fertilizantes, fitosanitarios, combustible (desde la versión 7). */
+export type InputKind = 'Semilla' | 'Fertilizante' | 'Herbicida' | 'Insecticida' | 'Fungicida' | 'Combustible' | 'Otro'
+export const INPUT_KINDS: InputKind[] = ['Semilla', 'Fertilizante', 'Herbicida', 'Insecticida', 'Fungicida', 'Combustible', 'Otro']
+export type InputUnit = 'kg' | 'l' | 'unidad'
+export interface Input { id: ID; name: string; kind: InputKind; unit: InputUnit; minStock: number; notes: string }
+/**
+ * Movimiento de stock de un insumo. Entrada (compra): qty > 0 con costo unitario.
+ * Salida (consumo en una labor): qty < 0 con taskId y lotId; se valúa al costo promedio.
+ */
+export interface InputMove {
+  id: ID
+  inputId: ID
+  date: string
+  qty: number
+  unitCost?: number
+  currency: Currency
+  fxRate?: number
+  supplierId?: ID
+  taskId?: ID
+  lotId?: ID
+  notes: string
+}
+
+/** Labores del cuaderno de campo (desde la versión 7). */
+export type TaskKind = 'Preparación de suelo' | 'Siembra' | 'Trasplante' | 'Fertilización' | 'Pulverización' | 'Riego' | 'Desmalezado' | 'Cosecha' | 'Otra'
+export const TASK_KINDS: TaskKind[] = ['Preparación de suelo', 'Siembra', 'Trasplante', 'Fertilización', 'Pulverización', 'Riego', 'Desmalezado', 'Cosecha', 'Otra']
+export interface FieldTask {
+  id: ID
+  lotId: ID
+  date: string
+  kind: TaskKind
+  /** Propio (maquinaria y gente propia) o contratista (se le paga por hectárea). */
+  mode: 'propio' | 'contratista'
+  contractorId?: ID
+  hectares: number
+  /** Precio por hectárea del contratista, en la moneda de la labor. */
+  costPerHa: number
+  currency: Currency
+  fxRate?: number
+  notes: string
 }
 
 export interface Harvest {
@@ -249,7 +331,15 @@ export interface Harvest {
   locationId: ID
   kg: number
   notes: string
+  /** Desde la versión 7: forma de cosecha, unidad en que se cargó, calidad y cuadrilla. */
+  method?: 'Manual' | 'Mecánica'
+  unit?: UnitKey
+  unitKg?: number
+  quality?: HarvestQuality
+  crewId?: ID
 }
+export type HarvestQuality = 'Primera' | 'Segunda' | 'Mezcla' | 'Descarte'
+export const HARVEST_QUALITIES: HarvestQuality[] = ['Primera', 'Segunda', 'Mezcla', 'Descarte']
 
 /** Tipo de personal. Opcional: sólo se muestra si fue registrado explícitamente. */
 export type LaborType = 'Personal propio' | 'Personal de terceros' | 'Cuadrilla externa'
@@ -434,6 +524,10 @@ export interface DB {
   waterRights: WaterRight[]
   canonInstallments: CanonInstallment[]
   irrigationTurns: IrrigationTurn[]
+  /** Labores e insumos (desde la versión 7). */
+  inputs: Input[]
+  inputMoves: InputMove[]
+  fieldTasks: FieldTask[]
 }
 
 export type CollectionKey = {

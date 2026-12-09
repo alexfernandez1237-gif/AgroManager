@@ -1,4 +1,5 @@
 import { landAlerts } from '@/lib/land'
+import { fieldworkAlerts } from '@/lib/fieldwork'
 import { useMemo, useState } from 'react'
 import { OnboardingWizard, useIsEmptyCompany } from '@/components/Onboarding'
 import { Link, useNavigate } from 'react-router-dom'
@@ -55,9 +56,10 @@ export function Dashboard() {
 
   const alerts = useMemo(() => {
     const order = { critical: 0, warning: 1, info: 2 }
-    return [...computeAlerts(db, today), ...landAlerts(db, today)].sort((a, b) => order[a.severity] - order[b.severity] || (b.amount ?? 0) - (a.amount ?? 0))
+    return [...computeAlerts(db, today), ...landAlerts(db, today), ...fieldworkAlerts(db, today)].sort((a, b) => order[a.severity] - order[b.severity] || (b.amount ?? 0) - (a.amount ?? 0))
   }, [db, today])
   const urgent = alerts.filter((a) => a.severity !== 'info')
+  const [allAlerts, setAllAlerts] = useState(false)
   const overdueRec = useMemo(() => db.sales.filter((s) => s.dueDate < today).reduce((t, s) => t + Math.max(0, saleTotal(s) - (idx.collected.get(s.id) ?? 0)) * (s.status === 'Anulada' ? 0 : 1), 0), [db.sales, idx, today])
 
   // Comercial
@@ -173,7 +175,7 @@ export function Dashboard() {
                 <CheckCircle2 className="size-8 text-positive mb-2 animate-check" /> No hay pendientes. ¡Buen trabajo!
               </div>
             )}
-            {alerts.slice(0, 8).map((a) => {
+            {(allAlerts ? alerts : alerts.slice(0, 8)).map((a) => {
               const act = alertAction(a)
               return (
                 <div key={a.id} className="group flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-ink/[0.03] transition-colors">
@@ -191,7 +193,7 @@ export function Dashboard() {
               )
             })}
           </div>
-          {alerts.length > 8 && <div className="px-5 py-2.5 border-t border-line text-[12px] text-muted">+{alerts.length - 8} más en notificaciones</div>}
+          {alerts.length > 8 && <div className="px-5 py-2 border-t border-line"><button className="text-[12.5px] text-brand-700 hover:underline cursor-pointer" onClick={() => setAllAlerts((x) => !x)}>{allAlerts ? 'Ver menos' : `Ver todos los avisos (${alerts.length})`}</button></div>}
         </Card>
         </div>
       </div>

@@ -25,6 +25,9 @@ const P = {
   Tierras: lz(() => import('./pages/produccion/Tierras'), 'Tierras'),
   Arrendamientos: lz(() => import('./pages/produccion/Arrendamientos'), 'Arrendamientos'),
   Riego: lz(() => import('./pages/produccion/Riego'), 'Riego'),
+  Labores: lz(() => import('./pages/produccion/Labores'), 'Labores'),
+  Insumos: lz(() => import('./pages/produccion/Insumos'), 'Insumos'),
+  Cosecha: lz(() => import('./pages/produccion/Cosecha'), 'Cosecha'),
   Reportes: lz(() => import('./pages/Reportes'), 'Reportes'),
   Categorias: lz(() => import('./pages/config/Categorias'), 'Categorias'),
   Cuentas: lz(() => import('./pages/config/Cuentas'), 'Cuentas'),
@@ -37,6 +40,7 @@ const routes: [string | undefined, keyof typeof P][] = [
   ['clientes', 'Clientes'], ['clientes/:id', 'ClientProfile'], ['proveedores', 'Proveedores'], ['proveedores/:id', 'SupplierProfile'],
   ['produccion/campos', 'Campos'], ['produccion/campanas', 'Campanas'], ['produccion/cuadrillas', 'Cuadrillas'],
   ['produccion/tierras', 'Tierras'], ['produccion/arrendamientos', 'Arrendamientos'], ['produccion/riego', 'Riego'],
+  ['produccion/labores', 'Labores'], ['produccion/insumos', 'Insumos'], ['produccion/cosecha', 'Cosecha'],
   ['reportes', 'Reportes'], ['config/categorias', 'Categorias'],
   ['config/cuentas', 'Cuentas'], ['config/general', 'General'], ['*', 'NotFound'],
 ]

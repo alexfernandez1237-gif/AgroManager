@@ -4,7 +4,7 @@
  * Cada fase agrega su propio bloque, sin alterar el stock ni los saldos ya generados
  * salvo donde se indica.
  */
-import type { CanonInstallment, Cheque, DB, Lease, Sale, UnitKey } from './types.ts'
+import type { CanonInstallment, Cheque, DB, FieldTask, InputMove, Lease, Lot, Movement, Sale, UnitKey } from './types.ts'
 import { rateOn } from '../lib/currency.ts'
 import { addDays } from '../lib/format.ts'
 
@@ -18,8 +18,17 @@ export function hash01(s: string) {
 export function enrichDemo(db: DB, today: string): DB {
   fase1(db, today)
   fase2(db, today)
+  fase3(db, today)
+  numberMovements(db)
   fixNegativeBalances(db)
   return db
+}
+
+/** Numera los movimientos agregados por las fases de la demo. */
+function numberMovements(db: DB) {
+  const nums = db.movements.map((m) => Number(m.number.replace(/\D/g, '')) || 0)
+  let n = Math.max(0, ...nums)
+  for (const m of db.movements.filter((x) => !x.number).sort((a, b) => a.date.localeCompare(b.date))) m.number = `M-${String(++n).padStart(5, '0')}`
 }
 
 /** Fase 1: caja en dólares, exportaciones en USD, cargas en bolsas y big bags, cheques y e-cheq. */
@@ -153,8 +162,165 @@ function fase2(db: DB, today: string) {
       db.irrigationTurns.push({ id: `tr-${l.id}-${i}`, plotId: l.plotId!, date: d, hours: Math.round(l.hectares * 0.9 + hash01(l.id + i) * 4), notes: '' })
     }
   }
-  // Numeración de los movimientos nuevos
-  const nums = db.movements.map((m) => Number(m.number.replace(/\D/g, '')) || 0)
-  let n = Math.max(0, ...nums)
-  for (const m of db.movements.filter((x) => !x.number).sort((a, b) => a.date.localeCompare(b.date))) m.number = `M-${String(++n).padStart(5, '0')}`
+}
+
+/**
+ * Fase 3: cultivos de la zona, siembra completa, insumos con stock, labores, cosecha y stock en campo.
+ * Las compras de insumos de la campaña en curso que estaban imputadas directo al lote pasan a ser
+ * compras al stock + consumo en una labor, por el mismo importe: el costo de cada lote no cambia.
+ */
+function fase3(db: DB, today: string) {
+  const current = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns.at(-1)!
+  const min = (a: string, b: string) => (a < b ? a : b)
+  const units = db.settings.units
+
+  // Cultivos nuevos
+  db.products.push(
+    { id: 'p-tri', name: 'Trigo', variety: 'Pan', minStockKg: 0, own: true, line: 'Otros', crop: 'Cereal', ivaRate: 10.5 },
+    { id: 'p-gis', name: 'Girasol', variety: 'Semilla bajo contrato', minStockKg: 0, own: true, line: 'Otros', crop: 'Oleaginosa', ivaRate: 10.5 },
+  )
+  db.suppliers.push({ id: 'pr-ctr', name: 'Servicios Agrícolas Ascasubi (demo)', cuit: '30-71555444-2', city: 'Hilario Ascasubi', phone: '2914 55-0101', email: '', type: 'Contratista', notes: 'Preparación de suelo, siembra y cosecha de granos.', createdAt: `${addDays(today, -400)}T10:00:00.000Z` })
+  if (!db.categories.some((c) => /labores contratadas/i.test(c.name))) db.categories.push({ id: 'c-lab', name: 'Labores contratadas', type: 'egreso' })
+  const labCat = db.categories.find((c) => /labores contratadas/i.test(c.name))!.id
+
+  // Siembra completa en los lotes de cebolla y zapallo
+  for (const l of db.lots) {
+    const h = hash01(l.id + 'siembra')
+    if (l.productId === 'p-val' || l.productId === 'p-mor') {
+      Object.assign(l, { cycle: l.productId === 'p-val' ? 'Tardía' : 'Intermedia', bed: 'Tablón', rowsPerBed: 4, seedKgHa: 4, plantsHa: Math.round((600 + h * 120)) * 1000, seedLot: `${l.productId === 'p-val' ? 'VS14' : 'MOR'}-${(l.sowingDate || today).slice(0, 4)}-0${1 + Math.floor(h * 8)}` })
+    } else if (l.productId === 'p-zap') Object.assign(l, { bed: 'Surco', rowsPerBed: 1, seedKgHa: 3, plantsHa: 5000 })
+  }
+
+  // Lotes nuevos en El Triunfo: trigo (secano) y girasol semilla bajo contrato (regable)
+  const newLot = (id: string, name: string, ha: number, productId: string, sowing: string, status: Lot['status'], yieldKgHa: number, irrigable: boolean, extra: Partial<Lot>) => {
+    const plotId = `pl-${id}`
+    db.plots.push({ id: plotId, fieldId: 'f-tri', name, hectares: ha, soilType: 'Franco', irrigable, notes: '' })
+    db.tenancies.push({ id: `tn-${id}`, plotId, campaignId: current.id, kind: 'propio' })
+    const lot: Lot = { id, fieldId: 'f-tri', campaignId: current.id, plotId, name, hectares: ha, productId, sowingDate: sowing, status, expectedYieldKgHa: yieldKgHa, irrigation: irrigable ? 'Gravitacional' : 'Secano', ...extra }
+    db.lots.push(lot)
+    return lot
+  }
+  const trigo = newLot('lt-12', 'Lote 3', 25, 'p-tri', addDays(today, -180), 'En cosecha', 4000, false, { bed: 'Plano', seedKgHa: 120, plantsHa: 2_500_000, seedLot: 'Fiscalizada 2026 — partida 118' })
+  const girasol = newLot('lt-13', 'Lote 4', 20, 'p-gis', addDays(today, -32), 'Sembrado', 1800, true, {
+    bed: 'Surco', rowsPerBed: 1, plantsHa: 55_000, seedLot: 'Líneas provistas por el semillero',
+    contract: 'Multiplicación de semilla híbrida para un semillero (demo). Se entrega todo lo cosechado; precio: 1,6 × girasol pizarra Bahía Blanca. El semillero provee la semilla y la asistencia técnica.',
+  })
+  for (let d = addDays(girasol.sowingDate, 6), i = 0; d <= today; d = addDays(d, 8), i++) db.irrigationTurns.push({ id: `tr-${girasol.id}-${i}`, plotId: girasol.plotId!, date: d, hours: 16 + Math.round(hash01(girasol.id + i) * 4), notes: '' })
+
+  // Catálogo de insumos
+  db.inputs.push(
+    { id: 'in-sval', name: 'Semilla cebolla Valenciana sintética 14', kind: 'Semilla', unit: 'kg', minStock: 0, notes: '' },
+    { id: 'in-smor', name: 'Semilla cebolla Morada', kind: 'Semilla', unit: 'kg', minStock: 0, notes: '' },
+    { id: 'in-szap', name: 'Semilla zapallo Anco', kind: 'Semilla', unit: 'kg', minStock: 0, notes: '' },
+    { id: 'in-stri', name: 'Semilla de trigo fiscalizada', kind: 'Semilla', unit: 'kg', minStock: 0, notes: '' },
+    { id: 'in-dap', name: 'Fosfato diamónico 18-46-0', kind: 'Fertilizante', unit: 'kg', minStock: 2000, notes: '' },
+    { id: 'in-urea', name: 'Urea granulada 46-0-0', kind: 'Fertilizante', unit: 'kg', minStock: 3000, notes: '' },
+    { id: 'in-oxi', name: 'Herbicida post-emergente (oxifluorfen + ioxinil)', kind: 'Herbicida', unit: 'l', minStock: 20, notes: 'Banda verde. Respetar carencia.' },
+    { id: 'in-man', name: 'Mancozeb 80 % (fungicida)', kind: 'Fungicida', unit: 'kg', minStock: 50, notes: '' },
+    { id: 'in-gas', name: 'Gasoil', kind: 'Combustible', unit: 'l', minStock: 1000, notes: 'Tanque de 5.000 l en La Esperanza.' },
+  )
+  const moves: InputMove[] = db.inputMoves
+  const tasks: FieldTask[] = db.fieldTasks
+  const task = (t: Omit<FieldTask, 'currency' | 'costPerHa' | 'mode' | 'notes'> & Partial<FieldTask>) => { const x: FieldTask = { mode: 'propio', costPerHa: 0, currency: 'ARS', notes: '', ...t }; tasks.push(x); return x }
+  const use = (t: FieldTask, inputId: string, qty: number) => moves.push({ id: `ic-${t.id}-${inputId}`, inputId, date: t.date, qty: -Math.round(qty * 10) / 10, currency: 'ARS', taskId: t.id, lotId: t.lotId, notes: '' })
+  const buy = (id: string, inputId: string, date: string, qty: number, unitCost: number, supplierId: string, pay?: { categoryId: string; description: string }) => {
+    moves.push({ id, inputId, date, qty, unitCost, currency: 'ARS', supplierId, notes: 'Compra' })
+    if (pay) db.movements.push({ id: `m-${id}`, number: '', type: 'egreso', date, amount: Math.round(qty * unitCost), currency: 'ARS', categoryId: pay.categoryId, activity: 'Producción propia', accountId: 'a-gal', method: 'Transferencia', description: pay.description, receipt: `FC A ${4000 + Math.floor(hash01(id) * 900)}`, notes: '', partyId: supplierId, link: { kind: 'input', id }, createdAt: `${date}T11:00:00.000Z` } as Movement)
+  }
+
+  // Compras de la campaña en curso imputadas al lote → compra al stock + consumo en la labor
+  const lotById = new Map(db.lots.map((l) => [l.id, l]))
+  const rules: { re: RegExp; input: (l: Lot) => string; dose: number; kind: FieldTask['kind']; note: string }[] = [
+    { re: /semilla de cebolla/i, input: (l) => (l.productId === 'p-mor' ? 'in-smor' : 'in-sval'), dose: 4, kind: 'Siembra', note: 'Siembra en tablones de 4 líneas' },
+    { re: /semilla de zapallo/i, input: () => 'in-szap', dose: 3, kind: 'Siembra', note: 'Siembra en surcos' },
+    { re: /fosfato/i, input: () => 'in-dap', dose: 300, kind: 'Fertilización', note: 'Fertilización de base' },
+    { re: /urea/i, input: () => 'in-urea', dose: 250, kind: 'Fertilización', note: 'Refertilización' },
+    { re: /herbicida/i, input: () => 'in-oxi', dose: 6, kind: 'Pulverización', note: 'Herbicida post-emergente' },
+    { re: /fungicida/i, input: () => 'in-man', dose: 2.5, kind: 'Pulverización', note: 'Fungicida preventivo' },
+  ]
+  const conv = db.movements
+    .filter((m) => m.lotId && m.type === 'egreso' && lotById.get(m.lotId)?.campaignId === current.id)
+    .map((m) => ({ m, lot: lotById.get(m.lotId!)!, rule: rules.find((r) => r.re.test(m.description)) }))
+    .filter((x): x is { m: Movement; lot: Lot; rule: (typeof rules)[number] } => !!x.rule)
+  // Un precio por insumo (así el costo promedio es exactamente ese precio)
+  const price = new Map<string, number>()
+  for (const x of conv) {
+    const id = x.rule.input(x.lot)
+    if (price.has(id)) continue
+    const same = conv.filter((y) => y.rule.input(y.lot) === id)
+    price.set(id, Math.round(same.reduce((s, y) => s + y.m.amount, 0) / same.reduce((s, y) => s + y.lot.hectares * y.rule.dose, 0)))
+  }
+  for (const { m, lot, rule } of conv) {
+    const inputId = rule.input(lot)
+    const p = price.get(inputId)!
+    const qty = Math.round((m.amount / p) * 10) / 10
+    m.amount = Math.round(qty * p) // la factura coincide con lo que entra al stock
+    const entryId = `im-${m.id}`
+    moves.push({ id: entryId, inputId, date: m.date, qty, unitCost: p, currency: 'ARS', supplierId: m.partyId, notes: 'Compra' })
+    delete m.lotId
+    m.link = { kind: 'input', id: entryId }
+    const date = min(rule.kind === 'Siembra' && lot.sowingDate >= m.date ? lot.sowingDate : addDays(m.date, 1), today)
+    const t = task({ id: `ft-${m.id}`, lotId: lot.id, date, kind: rule.kind, hectares: lot.hectares, notes: rule.note })
+    moves.push({ id: `ic-${m.id}`, inputId, date, qty: -qty, currency: 'ARS', taskId: t.id, lotId: lot.id, notes: '' })
+    if (rule.kind === 'Siembra') use(t, 'in-gas', lot.hectares * 12)
+  }
+
+  // Compras de insumos que quedan en stock (con su pago)
+  const ureaP = price.get('in-urea') ?? 1100
+  const dapP = price.get('in-dap') ?? 1300
+  buy('im-gas-1', 'in-gas', addDays(today, -200), 4000, 1250, 'pr-ene', { categoryId: 'c-com', description: 'Gasoil 4.000 l — tanque La Esperanza' })
+  buy('im-gas-2', 'in-gas', addDays(today, -25), 3000, 1350, 'pr-ene', { categoryId: 'c-com', description: 'Gasoil 3.000 l — tanque La Esperanza' })
+  buy('im-stri', 'in-stri', addDays(today, -186), 3000, 620, 'pr-sem', { categoryId: 'c-sem', description: 'Semilla de trigo fiscalizada 3.000 kg' })
+  buy('im-urea-x', 'in-urea', addDays(today, -130), 5000, ureaP, 'pr-agq', { categoryId: 'c-fer', description: 'Urea granulada 5.000 kg' })
+  buy('im-dap-x', 'in-dap', addDays(today, -36), 3000, dapP, 'pr-agq', { categoryId: 'c-fer', description: 'Fosfato diamónico 3.000 kg' })
+  buy('im-man-x', 'in-man', addDays(today, -12), 120, 14_500, 'pr-agq', { categoryId: 'c-agq', description: 'Mancozeb 80 % 120 kg' })
+  buy('im-oxi-x', 'in-oxi', addDays(today, -40), 60, price.get('in-oxi') ?? 52_000, 'pr-agq', { categoryId: 'c-agq', description: 'Herbicida post-emergente 60 l' })
+
+  // Labores de contratista (preparación de suelo, siembra y cosecha de granos) y propias
+  const payTask = (t: FieldTask, days: number) => {
+    const date = min(addDays(t.date, days), today)
+    db.movements.push({ id: `m-${t.id}`, number: '', type: 'egreso', date, amount: Math.round(t.hectares * t.costPerHa), currency: 'ARS', categoryId: labCat, activity: 'Producción propia', accountId: 'a-gal', method: 'Transferencia', description: `${t.kind} — ${db.fields.find((f) => f.id === lotById.get(t.lotId)?.fieldId)?.name ?? ''} ${lotById.get(t.lotId)?.name ?? ''} (contratista)`, receipt: `FC B ${700 + Math.floor(hash01(t.id) * 200)}`, notes: '', partyId: 'pr-ctr', link: { kind: 'task', id: t.id }, createdAt: `${date}T12:00:00.000Z` } as Movement)
+  }
+  for (const l of db.lots.filter((x) => x.campaignId === current.id && x.sowingDate && (x.productId === 'p-val' || x.productId === 'p-mor'))) {
+    const t = task({ id: `ft-prep-${l.id}`, lotId: l.id, date: addDays(l.sowingDate, -20), kind: 'Preparación de suelo', mode: 'contratista', contractorId: 'pr-ctr', hectares: l.hectares, costPerHa: 185_000, notes: 'Cincel, rastra y armado de tablones' })
+    payTask(t, 12)
+  }
+  const tSiembraTrigo = task({ id: 'ft-trigo-siembra', lotId: trigo.id, date: trigo.sowingDate, kind: 'Siembra', mode: 'contratista', contractorId: 'pr-ctr', hectares: 25, costPerHa: 95_000, notes: 'Siembra directa a 17,5 cm' })
+  use(tSiembraTrigo, 'in-stri', 25 * 120)
+  payTask(tSiembraTrigo, 15)
+  const tUreaTrigo = task({ id: 'ft-trigo-urea', lotId: trigo.id, date: addDays(today, -120), kind: 'Fertilización', hectares: 25, notes: 'Urea al macollaje' })
+  use(tUreaTrigo, 'in-urea', 25 * 100)
+  use(tUreaTrigo, 'in-gas', 25 * 4)
+  task({ id: 'ft-trigo-cosecha', lotId: trigo.id, date: addDays(today, -5), kind: 'Cosecha', mode: 'contratista', contractorId: 'pr-ctr', hectares: 25, costPerHa: 165_000, notes: 'Cosechadora con tolva; se embolsa en big bags en el campo' })
+  const tPrepGir = task({ id: 'ft-gir-prep', lotId: girasol.id, date: addDays(girasol.sowingDate, -15), kind: 'Preparación de suelo', mode: 'contratista', contractorId: 'pr-ctr', hectares: 20, costPerHa: 185_000, notes: 'Rastra y surcado' })
+  payTask(tPrepGir, 10)
+  const tSiembraGir = task({ id: 'ft-gir-siembra', lotId: girasol.id, date: girasol.sowingDate, kind: 'Siembra', hectares: 20, notes: 'Surcos a 70 cm; hembras y machos según el semillero' })
+  use(tSiembraGir, 'in-dap', 20 * 100)
+  use(tSiembraGir, 'in-gas', 20 * 10)
+  const tFung = task({ id: 'ft-fung-lt6', lotId: 'lt-6', date: addDays(today, -6), kind: 'Pulverización', hectares: lotById.get('lt-6')?.hectares ?? 11, notes: 'Fungicida preventivo por humedad' })
+  use(tFung, 'in-man', (lotById.get('lt-6')?.hectares ?? 11) * 2.5)
+  use(tFung, 'in-gas', 30)
+
+  // Cosechas: forma, unidad y calidad; las manuales con cuadrilla
+  for (const h of db.harvests) {
+    const r = hash01(h.id + 'cosecha')
+    const manual = h.productId === 'p-mor' || (h.productId === 'p-val' && r < 0.5)
+    h.method = manual ? 'Manual' : 'Mecánica'
+    h.unit = manual ? 'bolsa25' : 'bigbag'
+    h.unitKg = manual ? units.bolsa25Kg : units.bigBagKg
+    h.quality = r < 0.75 ? 'Primera' : 'Mezcla'
+    if (manual) h.crewId = r < 0.25 ? 'cr-tol' : 'cr-ben'
+  }
+
+  // Trigo cosechado en big bags que quedan en el campo; una parte ya se trasladó al acopio
+  db.locations.push({ id: 'l-cam-tri', name: 'Big bags en campo — El Triunfo', kind: 'Campo', fieldId: 'f-tri', format: 'Big bags' })
+  db.harvests.push(
+    { id: 'h-tri-1', date: addDays(today, -5), lotId: trigo.id, productId: 'p-tri', locationId: 'l-cam-tri', kg: 38_000, notes: '', method: 'Mecánica', unit: 'bigbag', unitKg: units.bigBagKg, quality: 'Primera' },
+    { id: 'h-tri-2', date: addDays(today, -2), lotId: trigo.id, productId: 'p-tri', locationId: 'l-cam-tri', kg: 26_500, notes: 'Humedad 14,5 %', method: 'Mecánica', unit: 'bigbag', unitKg: units.bigBagKg, quality: 'Segunda' },
+  )
+  db.adjustments.push(
+    { id: 'aj-tri-tf-1', date: addDays(today, -1), productId: 'p-tri', locationId: 'l-cam-tri', kg: -30_000, reason: 'Traslado a Galpón Central de acopio', kind: 'traslado', transferId: 'tf-tri-1' },
+    { id: 'aj-tri-tf-2', date: addDays(today, -1), productId: 'p-tri', locationId: 'l-aco', kg: 30_000, reason: 'Traslado desde Big bags en campo — El Triunfo', kind: 'traslado', transferId: 'tf-tri-1' },
+    { id: 'aj-tri-merma', date: addDays(today, -1), productId: 'p-tri', locationId: 'l-cam-tri', kg: -400, reason: 'Merma por big bags rotos', kind: 'merma' },
+  )
 }

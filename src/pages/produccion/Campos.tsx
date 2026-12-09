@@ -16,7 +16,7 @@ import { cn, matches } from '@/lib/utils'
 /** Color por cultivo (misma paleta categórica de los gráficos). */
 const FieldMap = lazy(() => import('@/components/FieldMap'))
 
-export const CROP_COLORS: Record<string, string> = { 'p-val': '#1f8a5b', 'p-mor': '#6250d6', 'p-zap': '#eda100' }
+export const CROP_COLORS: Record<string, string> = { 'p-val': '#1f8a5b', 'p-mor': '#6250d6', 'p-zap': '#eda100', 'p-tri': '#c2853a', 'p-gis': '#3b82c4' }
 
 export const lotTone = (s: LotStatus): Tone => (s === 'Cosechado' ? 'neutral' : s === 'En crecimiento' ? 'positive' : s === 'En cosecha' ? 'warning' : s === 'Sembrado' ? 'brand' : 'info')
 
@@ -61,8 +61,8 @@ export function Campos() {
     <div>
       <PageHeader
         eyebrow={<><Sprout className="size-3.5" /> Producción</>}
-        title="Campos y lotes"
-        description="Superficie, cultivos y estado de cada lote. Las cosechas ingresan al stock como producción propia."
+        title="Mapa y siembras"
+        description="Qué hay sembrado en cada lote, en el mapa y en lista, con su estado y su historia. Las cosechas ingresan al stock como producción propia."
         actions={
           <>
             <Button icon={<Tractor className="size-4" />} onClick={() => setForm({ k: 'harvest' })}>Registrar cosecha</Button>

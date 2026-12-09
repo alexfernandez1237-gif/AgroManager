@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Camera, Pencil, Receipt, Sprout, Tractor, Users } from 'lucide-react'
+import { Camera, ClipboardList, Pencil, Receipt, Sprout, Tractor, Users } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { crewJobTotal } from '@/data/selectors'
 import { lotStats } from '@/data/production'
@@ -11,6 +11,9 @@ import { MediaGallery } from '@/components/media'
 import { date, kg, money, moneyShort, number } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { cn } from '@/lib/utils'
+import { INPUT_UNIT_SHORT, taskCost } from '@/lib/fieldwork'
+import { plotRotation } from '@/lib/land'
+import { productLabel } from '@/data/selectors'
 import { POSITIVE, WARNING } from '@/lib/palette'
 
 /**
@@ -27,7 +30,15 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
     if (!st) return []
     const out: TimelineItem[] = []
     const lot = st.lot
-    if (lot.sowingDate) out.push({ id: 'sow', date: lot.sowingDate, icon: <Sprout />, tone: 'brand', title: `Siembra de ${st.productName}`, sub: `${number(lot.hectares)} ha · ${lot.irrigation || 'sin riego indicado'}` })
+    const sowing = [lot.cycle && `ciclo ${lot.cycle.toLowerCase()}`, lot.bed && `${lot.bed.toLowerCase()}${lot.rowsPerBed ? ` de ${lot.rowsPerBed} líneas` : ''}`, lot.seedKgHa && `${number(lot.seedKgHa)} kg/ha de semilla`, lot.plantsHa && `${number(lot.plantsHa)} pl/ha`, lot.seedLot && `semilla ${lot.seedLot}`].filter(Boolean).join(' · ')
+    if (lot.sowingDate) out.push({ id: 'sow', date: lot.sowingDate, icon: <Sprout />, tone: 'brand', title: `Siembra de ${st.productName}`, sub: `${number(lot.hectares)} ha · ${lot.irrigation || 'sin riego indicado'}${sowing ? ` · ${sowing}` : ''}` })
+    for (const t of db.fieldTasks) {
+      if (t.lotId !== id) continue
+      const c = taskCost(db, t)
+      const uses = db.inputMoves.filter((m) => m.taskId === t.id).map((m) => { const i = db.inputs.find((x) => x.id === m.inputId); return `${i?.name ?? 'insumo'} ${number(Math.round(-m.qty * 100) / 100)} ${INPUT_UNIT_SHORT[i?.unit ?? 'kg']}` })
+      const who = t.mode === 'contratista' ? db.suppliers.find((x) => x.id === t.contractorId)?.name ?? 'contratista' : 'propio'
+      out.push({ id: t.id, date: t.date, icon: <ClipboardList />, tone: 'info', title: `${t.kind} · ${who}`, sub: [uses.join(', '), t.notes].filter(Boolean).join(' · ') || `${number(t.hectares)} ha`, amount: c.total ? <span className="text-negative">-{money(c.total)}</span> : undefined })
+    }
     for (const m of db.movements) {
       if (m.lotId !== id || m.type !== 'egreso' || m.link?.kind === 'crewJob') continue
       out.push({ id: m.id, date: m.date, icon: <Receipt />, tone: 'negative', title: m.description || idx.byId.category.get(m.categoryId)?.name || 'Gasto', sub: `${idx.byId.category.get(m.categoryId)?.name ?? ''} · ${m.number}`, amount: <span className="text-negative">-{formatMoney(m.amount, m.currency)}</span>, onClick: () => open({ kind: 'view-movement', id: m.id }) })
@@ -38,7 +49,7 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
     }
     for (const h of db.harvests) {
       if (h.lotId !== id) continue
-      out.push({ id: h.id, date: h.date, icon: <Tractor />, tone: 'positive', title: `Cosecha: ${kg(h.kg)}`, sub: `A ${idx.byId.location.get(h.locationId)?.name ?? 'depósito'}${h.notes ? ` · ${h.notes}` : ''}`, amount: <span className="text-positive">+{kg(h.kg)}</span> })
+      out.push({ id: h.id, date: h.date, icon: <Tractor />, tone: 'positive', title: `Cosecha${h.method ? ` ${h.method.toLowerCase()}` : ''}: ${kg(h.kg)}`, sub: `A ${idx.byId.location.get(h.locationId)?.name ?? 'depósito'}${h.quality ? ` · ${h.quality}` : ''}${h.notes ? ` · ${h.notes}` : ''}`, amount: <span className="text-positive">+{kg(h.kg)}</span> })
     }
     for (const p of photos) out.push({ id: p.id, date: p.date.slice(0, 10), icon: <Camera />, tone: 'info', title: p.caption || 'Foto del lote', sub: p.name })
     return out.sort((a, b) => b.date.localeCompare(a.date))
@@ -51,6 +62,7 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
   // Costo/ha promedio de los otros lotes de la misma campaña, como referencia.
   const peers = lotStats(db, idx).filter((s) => s.lot.campaignId === lot.campaignId && s.lot.id !== id && s.cost > 0)
   const peerCha = peers.length ? peers.reduce((s, p) => s + p.costPerHa, 0) / peers.length : 0
+  const rotation = lot.plotId ? plotRotation(db, lot.plotId) : []
 
   return (
     <Drawer open onClose={onClose} title={`${st.fieldName} · ${lot.name}`} subtitle={`${st.productName} · ${st.campaignName}`}
@@ -75,6 +87,13 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
           { label: 'Resultado est.', value: money(st.margin), tone: st.margin >= 0 ? 'positive' : 'negative' },
         ]} />
 
+        {(lot.contract || rotation.length > 1) && (
+          <div className="rounded-xl border border-line p-3 text-[12.5px] flex flex-col gap-1.5">
+            {lot.contract && <div><span className="font-medium text-ink">Contrato:</span> <span className="text-ink-2">{lot.contract}</span></div>}
+            {rotation.length > 1 && <div><span className="font-medium text-ink">Rotación del lote:</span> <span className="text-ink-2">{rotation.map((r) => `${idx.byId.campaign.get(r.campaignId)?.name.replace('Campaña ', '') ?? ''} ${productLabel(idx.byId.product.get(r.productId))}`).join(' → ')}</span></div>}
+          </div>
+        )}
+
         {segs.length > 0 && (
           <div>
             <div className="text-[13px] font-semibold text-ink mb-2">¿En qué se gastó?</div>
@@ -86,7 +105,7 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
 
         <div>
           <div className="text-[13px] font-semibold text-ink mb-2">Historia</div>
-          {items.length ? <Timeline items={items} dayLabel={(d) => date(d)} /> : <EmptyState art="field" title="Sin novedades" description="Cuando registres gastos, jornales, fotos o cosechas de este lote aparecen acá." />}
+          {items.length ? <Timeline items={items} dayLabel={(d) => date(d)} /> : <EmptyState art="field" title="Sin novedades" description="Cuando registres labores, gastos, jornales, fotos o cosechas de este lote aparecen acá." />}
         </div>
       </div>
     </Drawer>
