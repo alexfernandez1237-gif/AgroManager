@@ -8,10 +8,19 @@
  * corrientes surgen de los movimientos de pago/cobro vinculados.
  */
 import type {
-  Account, Activity, Campaign, Category, Client, Crew, CrewJob, DB, Field, Harvest, Location, Lot,
-  FxRate, Movement, PaymentMethod, Product, Purchase, Sale, StockAdjustment, Supplier, User,
+  Account as AccountNow, Activity, Campaign, Category, Client, Crew, CrewJob, DB, Field, Harvest, Location, Lot,
+  FxRate, Movement as MovementNow, PaymentMethod, Product, Purchase as PurchaseNow, Sale as SaleNow, StockAdjustment, Supplier, TradeTerms, User,
 } from './types.ts'
-import { CURRENT_VERSION, DEFAULT_ROLES, DEFAULT_UNITS } from './migrations.ts'
+import { CURRENT_VERSION, DEFAULT_ROLES, DEFAULT_UNITS, asDB, migrateTo, type RawData } from './migrations.ts'
+import { enrichDemo } from './demo.ts'
+
+// La demo se genera con la forma de la versión 4 de los datos y se actualiza con las
+// mismas migraciones que los datos reales (así cada carga de la demo prueba las migraciones).
+// Después, enrichDemo agrega ejemplos de los módulos nuevos de cada fase.
+type Account = Omit<AccountNow, 'currency'>
+type Movement = Omit<MovementNow, 'currency' | 'fxRate' | 'reversal'>
+type Purchase = Omit<PurchaseNow, keyof TradeTerms>
+type Sale = Omit<SaleNow, keyof TradeTerms>
 import { addDays, diffDays, parseDate, todayISO } from '../lib/format.ts'
 
 /** Versión del modelo de datos (ver migrations.ts). */
@@ -463,8 +472,8 @@ export function createSeed(today = todayISO()): DB {
     fxRates.push({ id: `fx-${d}`, date: D(d), rate, source: 'Ejemplo (demo)' })
   }
 
-  return {
-    version: DB_VERSION,
+  const v4 = {
+    version: 4,
     seededAt: today,
     settings: {
       companyName: 'Agropecuaria Los Álamos (demo)', cuit: '30-70000000-0', address: 'Ruta Nacional 3 km 845, Pedro Luro, Bs. As.',
@@ -474,4 +483,5 @@ export function createSeed(today = todayISO()): DB {
     clients, suppliers, products, locations, accounts, categories, movements: numbered, purchases, sales, adjustments,
     fields, campaigns, lots: lots.map(({ actualKgHa: _a, harvestStart: _h, ...l }) => l), harvests, crews, crewJobs, users, invoices: [], fxRates,
   }
+  return enrichDemo(asDB(migrateTo(v4 as unknown as RawData, CURRENT_VERSION).data), today)
 }

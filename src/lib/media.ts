@@ -7,7 +7,10 @@
  */
 import { useEffect, useState } from 'react'
 
-export type MediaKind = 'lot' | 'movement' | 'purchase' | 'sale' | 'logo' | 'user' | 'crew' | 'field'
+/** Tipo de registro al que se adjunta el archivo. */
+export type MediaKind =
+  | 'lot' | 'movement' | 'purchase' | 'sale' | 'logo' | 'user' | 'crew' | 'field' | 'cheque' | 'client' | 'supplier' | 'invoice'
+  | 'lease' | 'water' | 'plot' | 'task' | 'input' | 'harvest' | 'employee' | 'packing' | 'load' | 'herd' | 'campaign'
 export interface Media {
   id: string
   kind: MediaKind

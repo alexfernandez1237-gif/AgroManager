@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Download, HandCoins, Plus, ShoppingCart, Wallet, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
-import { inRange, payStatus, periodRange, productLabel, purchaseBalance, purchaseTotal, type PayStatus } from '@/data/selectors'
+import { inRange, payStatus, periodRange, productLabel, purchaseBalance, purchaseTotal, opRate, type PayStatus } from '@/data/selectors'
 import type { Purchase } from '@/data/types'
 import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar } from '@/components/ui'
 import { HBarList, SERIES } from '@/components/charts'
@@ -145,7 +145,7 @@ export function Compras() {
           <div className="divide-y divide-line/70">
             {sortedRows.slice(0, limit).map((r) => (
               <SwipeRow key={r.id} actions={r.balance > 0 ? [{ label: 'Pagar', icon: <Wallet />, tone: 'warning', onClick: () => open({ kind: 'payment', mode: 'pago', partyId: r.supplierId, linkId: r.id }) }] : []}>
-                <OperationRow number={r.number} date={r.date} party={r.supplier} product={r.product} kgs={r.kg} price={r.pricePerKg} total={r.total} settled={r.paid} balance={r.balance}
+                <OperationRow number={r.number} date={r.date} party={r.supplier} product={r.product} kgs={r.kg} price={r.pricePerKg * opRate(r)} op={r} total={r.total} settled={r.paid} balance={r.balance}
                   status={r.status} settledLabel="Pagado" icon={<ShoppingCart />} tone="info" onClick={() => open({ kind: 'view-purchase', id: r.id })} />
               </SwipeRow>
             ))}

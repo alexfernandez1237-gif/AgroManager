@@ -8,10 +8,11 @@ import {
   Badge, Button, Card, DetailRow, Drawer, EmptyState, IconBox, Ring, useConfirm, useToast,
 } from '@/components/ui'
 import {
-  payStatus, productLabel, purchaseBalance, purchaseGoods, purchaseTotal, saleBalance, saleTotal, type Index,
-} from '@/data/selectors'
+  payStatus, productLabel, purchaseBalance, purchaseGoods, purchaseTotal, saleBalance, saleTotal, balanceInOpCurrency, type Index, } from '@/data/selectors'
 import type { DB, Movement, Purchase, Sale } from '@/data/types'
 import { date, kg, money, money2 } from '@/lib/format'
+import { formatMoney } from '@/lib/currency'
+import { unitInfo } from '@/lib/units'
 import { MovementTypeBadge, PayBadge, SaleStatusBadge } from './StatusBadges'
 import { cn } from '@/lib/utils'
 import { NEGATIVE, POSITIVE } from '@/lib/palette'
@@ -34,7 +35,7 @@ function PaymentsList({ items, idx }: { items: Movement[]; idx: Index }) {
             <div className="text-[13px] text-ink truncate">{m.description}</div>
             <div className="text-[12px] text-muted">{date(m.date)} · {m.method} · {idx.byId.account.get(m.accountId)?.name}</div>
           </div>
-          <div className="text-[13.5px] font-medium tabular text-ink">{money(m.amount)}</div>
+          <div className="text-[13.5px] font-medium tabular text-ink">{formatMoney(m.amount, m.currency)}</div>
         </button>
       ))}
     </div>
@@ -54,7 +55,7 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
   const lot = m.lotId ? idx.byId.lot.get(m.lotId) : undefined
   const party = m.partyId ? idx.byId.client.get(m.partyId) ?? idx.byId.supplier.get(m.partyId) : undefined
   const del = async () => {
-    if (await confirm({ title: 'Eliminar movimiento', description: <>Se eliminará <b>{m.number}</b> por <b>{money(m.amount)}</b>.{link && ' El saldo de la operación vinculada volverá a quedar pendiente.'} Esta acción no se puede deshacer.</>, danger: true, confirmLabel: 'Eliminar' })) {
+    if (await confirm({ title: 'Eliminar movimiento', description: <>Se eliminará <b>{m.number}</b> por <b>{formatMoney(m.amount, m.currency)}</b>.{link && ' El saldo de la operación vinculada volverá a quedar pendiente.'} Esta acción no se puede deshacer.</>, danger: true, confirmLabel: 'Eliminar' })) {
       undoRemove('movements', m.id, 'Movimiento eliminado')
       onClose()
     }
@@ -78,7 +79,7 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
         <div className="text-[12.5px] text-muted">Importe</div>
         {m.transferId && <div className="text-[12px] text-transfer mb-1">Transferencia interna: no afecta ingresos ni egresos.</div>}
         <div className={cn('text-[28px] font-semibold tabular tracking-tight', m.transferId ? 'text-transfer' : m.type === 'ingreso' ? 'text-positive' : 'text-ink')}>
-          {m.type === 'ingreso' ? '+' : '−'} {money(m.amount)}
+          {m.type === 'ingreso' ? '+' : '−'} {formatMoney(m.amount, m.currency)}
         </div>
       </Card>
       <Card className="px-5 py-1">
@@ -131,18 +132,23 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
   const product = idx.byId.product.get(op.productId)
   const movs = linkedMovements(db, op.id)
   const status = payStatus(total, settled, op.dueDate, today)
+  // Importes en la moneda de la operación (las de dólares se siguen en dólares).
+  const usd = op.currency === 'USD'
+  const fm = (ars: number) => formatMoney(balanceInOpCurrency(ars, op), op.currency)
+  const qty = op.unit !== 'kg' ? `${(op.kg / (op.unitKg || 1)).toLocaleString('es-AR', { maximumFractionDigits: 1 })} ${unitInfo(op.unit).plural}` : kg(op.kg)
+  const ppk = usd ? `US$ ${op.pricePerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(op.pricePerKg)
   const voided = !isP && s.status === 'Anulada'
   const saleInvoice = !isP ? db.invoices.find((i) => i.saleId === op.id && CBTE[i.cbteTipo]?.kind === 'Factura') : undefined
   const lifecycle = isP
     ? [
         { label: 'Registrada', sub: date(op.date), done: true },
         { label: 'En stock', sub: 'Ingresó al depósito', done: true },
-        { label: 'Pagada', sub: settled >= total - 1 ? 'Completo' : status === 'Vencido' ? 'Vencida' : `Saldo ${money(balance)}`, done: settled >= total - 1, warn: status === 'Vencido' },
+        { label: 'Pagada', sub: settled >= total - 1 ? 'Completo' : status === 'Vencido' ? 'Vencida' : `Saldo ${fm(balance)}`, done: settled >= total - 1, warn: status === 'Vencido' },
       ]
     : [
         { label: 'Registrada', sub: date(op.date), done: true },
         { label: voided ? 'Anulada' : 'Entregada', sub: voided ? 'Stock devuelto' : s.status === 'Pendiente de entrega' ? 'Pendiente' : 'Salió del depósito', done: !voided && s.status !== 'Pendiente de entrega', warn: voided },
-        { label: 'Cobrada', sub: voided ? '—' : balance <= 0 ? 'Completo' : status === 'Vencido' ? 'Vencida' : `Saldo ${money(balance)}`, done: !voided && balance <= 0, warn: !voided && status === 'Vencido' },
+        { label: 'Cobrada', sub: voided ? '—' : balance <= 0 ? 'Completo' : status === 'Vencido' ? 'Vencida' : `Saldo ${fm(balance)}`, done: !voided && balance <= 0, warn: !voided && status === 'Vencido' },
       ]
 
   const del = async () => {
@@ -186,9 +192,9 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
             <div className="text-[11.5px] text-muted">{isP ? 'Proveedor' : 'Depósito de origen'}</div>
           </div>
           <div className="flex-1 min-w-0 flex flex-col items-center">
-            <div className="text-[18px] font-semibold tabular text-ink">{kg(op.kg)}</div>
+            <div className="text-[18px] font-semibold tabular text-ink">{qty}</div>
             <div className="w-full flex items-center gap-1 my-1"><span className="h-px flex-1 bg-line-strong" /><ArrowRight className="size-4 text-faint" /></div>
-            <div className="text-[11.5px] text-muted truncate max-w-full">{productLabel(product)} · {money2(op.pricePerKg)}/kg</div>
+            <div className="text-[11.5px] text-muted truncate max-w-full">{productLabel(product)} · {ppk}/kg{op.unit !== 'kg' ? ` · ${kg(op.kg)}` : ''}</div>
           </div>
           <div className="flex-1 min-w-0 text-center">
             <IconBox tone={isP ? 'brand' : 'positive'} size="lg" className="mx-auto">{isP ? <Warehouse /> : <Store />}</IconBox>
@@ -219,15 +225,15 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
             <div className="text-[16px] font-semibold tabular">{total ? Math.round((settled / total) * 100) : 0}%</div>
           </Ring>
           <div className="flex-1 grid grid-cols-3 gap-3 text-[12px]">
-            <div><div className="text-muted">Total</div><div className="text-[15px] font-semibold tabular text-ink">{money(total)}</div></div>
-            <div><div className="text-muted">{isP ? 'Pagado' : 'Cobrado'}</div><div className="text-[15px] font-semibold tabular text-positive">{money(settled)}</div></div>
-            <div><div className="text-muted">Saldo</div><div className={cn('text-[15px] font-semibold tabular', balance > 0 ? 'text-warning' : 'text-ink')}>{money(balance)}</div></div>
+            <div><div className="text-muted">Total</div><div className="text-[15px] font-semibold tabular text-ink">{fm(total)}</div>{usd && <div className="text-[11px] text-muted">{money(total)} a $ {op.fxRate}</div>}</div>
+            <div><div className="text-muted">{isP ? 'Pagado' : 'Cobrado'}</div><div className="text-[15px] font-semibold tabular text-positive">{fm(settled)}</div></div>
+            <div><div className="text-muted">Saldo</div><div className={cn('text-[15px] font-semibold tabular', balance > 0 ? 'text-warning' : 'text-ink')}>{fm(balance)}</div></div>
             <div className="col-span-3 flex items-center gap-2"><PayBadge status={status} /><span className="text-muted">Vence {date(op.dueDate)}</span></div>
           </div>
         </div>
         {balance > 0 && (!('status' in op) || s.status !== 'Anulada') && (
           <Button className="mt-4 w-full justify-center" variant="primary" icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: isP ? 'pago' : 'cobro', linkId: op.id })}>
-            {isP ? 'Registrar pago' : 'Registrar cobro'} · {money(balance)}
+            {isP ? 'Registrar pago' : 'Registrar cobro'} · {fm(balance)}
           </Button>
         )}
       </Card>
@@ -238,8 +244,9 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
           </DetailRow>
           <DetailRow label="Producto">{productLabel(product)}</DetailRow>
           <DetailRow label={isP ? 'Destino' : 'Origen'}>{idx.byId.location.get(op.locationId)?.name}</DetailRow>
-          <DetailRow label="Cantidad">{kg(op.kg)}</DetailRow>
-          <DetailRow label="Precio por kg">{money2(op.pricePerKg)}</DetailRow>
+          <DetailRow label="Cantidad">{qty}{op.unit !== 'kg' && ` (${kg(op.kg)})`}</DetailRow>
+          <DetailRow label="Precio por kg">{ppk}</DetailRow>
+          <DetailRow label="Moneda">{usd ? `Dólares · tipo de cambio $ ${op.fxRate?.toLocaleString('es-AR')}` : 'Pesos'}</DetailRow>
           {isP ? (
             <>
               <DetailRow label="Mercadería">{money(purchaseGoods(p))}</DetailRow>

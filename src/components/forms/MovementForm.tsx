@@ -7,6 +7,7 @@ import { ACTIVITIES, PAYMENT_METHODS, type Activity, type Movement, type Movemen
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { money } from '@/lib/format'
+import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { cn, uid } from '@/lib/utils'
 
 export function MovementForm({ id, type: initialType, onClose }: { id?: string; type?: MovementType; onClose: () => void }) {
@@ -30,8 +31,11 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
     notes: existing?.notes ?? '',
     lotId: existing?.lotId ?? '',
     partyId: existing?.partyId ?? '',
+    fxRate: (existing?.fxRate ?? suggestedRate(db.fxRates, existing?.date ?? today) ?? '') as number | '',
   })
   const v = f.values
+  const accCur = db.accounts.find((a) => a.id === v.accountId)?.currency ?? 'ARS'
+  const usd = accCur === 'USD'
   const cats = db.categories.filter((c) => c.type === v.type)
   const linked = existing?.link
   const linkLabel = linked
@@ -48,6 +52,7 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
       categoryId: required('La categoría'),
       activity: required('La actividad'),
       accountId: required('La cuenta'),
+      fxRate: (x) => (usd ? validateRate(x === '' ? '' : Number(x)) : undefined),
       description: (x) => (!String(x).trim() ? 'Ingresá una descripción breve' : undefined),
     })
     if (!ok) {
@@ -55,18 +60,19 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
       return
     }
     const data = {
-      type: v.type, amount: num(v.amount), date: v.date, categoryId: v.categoryId, activity: v.activity as Activity, accountId: v.accountId,
+      currency: accCur, fxRate: num(v.fxRate) || undefined,
+      type: v.type, amount: usd ? Math.round(num(v.amount) * 100) / 100 : num(v.amount), date: v.date, categoryId: v.categoryId, activity: v.activity as Activity, accountId: v.accountId,
       method: v.method, description: v.description.trim(), receipt: v.receipt.trim(), notes: v.notes.trim(),
       lotId: v.lotId || undefined, partyId: v.partyId || undefined,
     }
     if (existing) {
       update('movements', existing.id, data)
-      toast({ tone: 'success', title: 'Movimiento actualizado', description: `${existing.number} · ${money(data.amount)}` })
+      toast({ tone: 'success', title: 'Movimiento actualizado', description: `${existing.number} · ${formatMoney(data.amount, accCur)}` })
     } else {
       const number = nextNumber('movements')
       saved.current = true
       insert('movements', { ...data, id: mid, number, createdAt: new Date().toISOString() } as Movement)
-      toast({ tone: 'success', title: v.type === 'ingreso' ? 'Ingreso registrado' : 'Egreso registrado', description: `${number} · ${money(data.amount)}` })
+      toast({ tone: 'success', title: v.type === 'ingreso' ? 'Ingreso registrado' : 'Egreso registrado', description: `${number} · ${formatMoney(data.amount, accCur)}` })
     }
     onClose()
   }
@@ -115,10 +121,15 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
           </div>
         )}
         <Field label="Importe" required error={f.errors.amount}>
-          <NumberInput value={v.amount} onChange={(x) => f.set('amount', x)} prefix="$" invalid={!!f.errors.amount} />
+          <NumberInput value={v.amount} onChange={(x) => f.set('amount', x)} prefix={usd ? 'US$' : '$'} invalid={!!f.errors.amount} />
         </Field>
+        {usd && (
+          <Field label="Tipo de cambio" required error={f.errors.fxRate} hint={num(v.fxRate) > 0 && num(v.amount) > 0 ? `= ${money(num(v.amount) * num(v.fxRate))}` : 'Pesos por dólar del día'}>
+            <NumberInput value={v.fxRate} onChange={(x) => f.set('fxRate', x)} prefix="$" invalid={!!f.errors.fxRate} />
+          </Field>
+        )}
         <Field label="Fecha" required error={f.errors.date}>
-          <Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} invalid={!!f.errors.date} />
+          <Input type="date" value={v.date} max={today} onChange={(e) => { f.set('date', e.target.value); if (!existing) { const sr = suggestedRate(db.fxRates, e.target.value); if (sr) f.set('fxRate', sr) } }} invalid={!!f.errors.date} />
         </Field>
         <Field label="Categoría" required error={f.errors.categoryId}>
           <Select value={v.categoryId} onChange={(e) => f.set('categoryId', e.target.value)} placeholder="Seleccioná una categoría" invalid={!!f.errors.categoryId}>
@@ -132,7 +143,7 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
         </Field>
         <Field label="Cuenta" required error={f.errors.accountId}>
           <Select value={v.accountId} onChange={(e) => f.set('accountId', e.target.value)} invalid={!!f.errors.accountId}>
-            {db.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            {db.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.currency === 'USD' ? ' (US$)' : ''}</option>)}
           </Select>
         </Field>
         <Field label="Medio de pago">

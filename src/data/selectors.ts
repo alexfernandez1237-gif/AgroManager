@@ -1,4 +1,4 @@
-import type { Activity, CrewJob, DB, ID, Movement, Product, Purchase, Sale } from './types.ts'
+import type { Activity, Currency, CrewJob, DB, ID, Movement, Product, Purchase, Sale, TradeTerms } from './types.ts'
 import { addDays, diffDays, parseDate, toISO } from '../lib/format.ts'
 
 // ───────────────────────── Períodos ─────────────────────────
@@ -35,9 +35,33 @@ export const inRange = (iso: string, r: Range) => iso >= r.from && iso <= r.to
 
 // ───────────────────────── Etiquetas ─────────────────────────
 export const productLabel = (p?: Product) => (p ? `${p.name} ${p.variety}` : '—')
-export const purchaseTotal = (p: Purchase) => Math.round(p.kg * p.pricePerKg + (p.freight || 0) + (p.extraCosts || 0))
-export const purchaseGoods = (p: Purchase) => Math.round(p.kg * p.pricePerKg)
-export const saleTotal = (s: Sale) => Math.round(s.kg * s.pricePerKg)
+
+// ───────────────────────── Monedas ─────────────────────────
+// La moneda base es el peso. Cada operación en dólares guarda su tipo de cambio y
+// se valúa en pesos con ESE tipo de cambio; una deuda en dólares se sigue llevando
+// en dólares (los cobros en pesos se convierten con el tipo de cambio del día del cobro).
+/** Pesos que vale un importe, con el tipo de cambio dado (pesos por dólar). */
+export const arsOf = (amount: number, currency: Currency | undefined, rate?: number) => (currency === 'USD' ? amount * (rate || 0) : amount)
+/** Importe de un movimiento en pesos. */
+export const mvARS = (m: Movement) => arsOf(m.amount, m.currency, m.fxRate)
+/** Pesos por unidad de moneda de la operación (1 si es en pesos). */
+export const opRate = (x: Pick<TradeTerms, 'currency' | 'fxRate'>) => (x.currency === 'USD' ? x.fxRate || 0 : 1)
+/** Tipo de cambio vigente (último cargado hasta la fecha). 0 si no hay ninguno. */
+export function latestRate(db: DB, asOf?: string) {
+  let best: { date: string; rate: number } | undefined
+  for (const r of db.fxRates ?? []) if ((!asOf || r.date <= asOf) && (!best || r.date >= best.date)) best = r
+  return best?.rate ?? 0
+}
+
+/** Total de la compra en su moneda (mercadería + flete + gastos). */
+export const purchaseAmount = (p: Purchase) => p.kg * p.pricePerKg + (p.freight || 0) + (p.extraCosts || 0)
+/** Total de la compra en pesos. */
+export const purchaseTotal = (p: Purchase) => Math.round(purchaseAmount(p) * opRate(p))
+export const purchaseGoods = (p: Purchase) => Math.round(p.kg * p.pricePerKg * opRate(p))
+/** Total de la venta en su moneda. */
+export const saleAmount = (s: Sale) => s.kg * s.pricePerKg
+/** Total de la venta en pesos. */
+export const saleTotal = (s: Sale) => Math.round(saleAmount(s) * opRate(s))
 export const crewJobTotal = (j: CrewJob) => Math.round(j.workers * j.days * j.rate)
 
 // ───────────────────────── Índices derivados ─────────────────────────
@@ -65,15 +89,19 @@ export function buildIndex(db: DB, asOf?: string): Index {
   const collected = new Map<ID, number>()
   const saleExpensesPaid = new Map<ID, number>()
   const crewPaid = new Map<ID, number>()
+  const map = <T extends { id: ID }>(xs: T[]) => new Map(xs.map((x) => [x.id, x]))
+  const sales = map(db.sales)
+  const purchases = map(db.purchases)
   for (const m of db.movements) {
     if (!m.link || (asOf && m.date > asOf)) continue
-    const add = (map: Map<ID, number>) => map.set(m.link!.id, (map.get(m.link!.id) ?? 0) + m.amount)
+    const op = m.link.kind === 'sale' ? sales.get(m.link.id) : m.link.kind === 'purchase' ? purchases.get(m.link.id) : undefined
+    const v = (m.reversal ? -1 : 1) * settledARS(m, op)
+    const add = (mp: Map<ID, number>) => mp.set(m.link!.id, (mp.get(m.link!.id) ?? 0) + v)
     if (m.link.kind === 'purchase' && m.type === 'egreso') add(paid)
-    else if (m.link.kind === 'sale' && m.type === 'ingreso') add(collected)
+    else if (m.link.kind === 'sale' && (m.type === 'ingreso' || m.reversal)) add(collected)
     else if (m.link.kind === 'sale' && m.type === 'egreso') add(saleExpensesPaid)
     else if (m.link.kind === 'crewJob' && m.type === 'egreso') add(crewPaid)
   }
-  const map = <T extends { id: ID }>(xs: T[]) => new Map(xs.map((x) => [x.id, x]))
   return {
     paid, collected, saleExpensesPaid, crewPaid,
     byId: {
@@ -83,6 +111,20 @@ export function buildIndex(db: DB, asOf?: string): Index {
     },
   }
 }
+
+/**
+ * Cuánto cancela un pago/cobro de una operación, expresado en pesos al tipo de
+ * cambio de la operación. Para operaciones en dólares, el pago se pasa a dólares
+ * con el tipo de cambio del día del pago (así la deuda en dólares baja en dólares).
+ */
+export function settledARS(m: Movement, op?: TradeTerms): number {
+  const ars = mvARS(m)
+  if (!op || op.currency !== 'USD') return ars
+  const usd = m.currency === 'USD' ? m.amount : ars / (m.fxRate || op.fxRate || 1)
+  return usd * (op.fxRate || 0)
+}
+/** Saldo en la moneda de la operación (p. ej. dólares para una exportación). */
+export const balanceInOpCurrency = (balanceARS: number, op: Pick<TradeTerms, 'currency' | 'fxRate'>) => (op.currency === 'USD' ? balanceARS / (op.fxRate || 1) : balanceARS)
 
 export const purchaseBalance = (p: Purchase, idx: Index) => Math.max(0, purchaseTotal(p) - (idx.paid.get(p.id) ?? 0))
 export const saleBalance = (s: Sale, idx: Index) => (s.status === 'Anulada' ? 0 : Math.max(0, saleTotal(s) - (idx.collected.get(s.id) ?? 0)))
@@ -157,8 +199,10 @@ export function accountBalance(db: DB, accountId: ID, asOf?: string) {
   }
   return bal
 }
+/** Total en caja y bancos, en pesos. Las cuentas en dólares se valúan al último tipo de cambio. */
 export function totalCash(db: DB, asOf?: string) {
-  return db.accounts.reduce((s, a) => s + accountBalance(db, a.id, asOf), 0)
+  const rate = latestRate(db, asOf)
+  return db.accounts.reduce((s, a) => s + arsOf(accountBalance(db, a.id, asOf), a.currency, rate), 0)
 }
 
 /** Movimientos internos (fondeo de caja) que no son ingresos ni egresos reales. */
@@ -177,26 +221,30 @@ export function payablesAt(db: DB, asOf: string) {
   )
 }
 
-export function flows(db: DB, r: Range) {
+/** Convierte un importe en pesos de una fecha a la moneda del reporte (identidad = pesos). */
+export type Conv = (ars: number, date: string) => number
+const ID_CONV: Conv = (x) => x
+
+export function flows(db: DB, r: Range, conv: Conv = ID_CONV) {
   let income = 0
   let expense = 0
   for (const m of db.movements) {
     if (!inRange(m.date, r) || isInternal(m)) continue
-    if (m.type === 'ingreso') income += m.amount
-    else expense += m.amount
+    if (m.type === 'ingreso') income += conv(mvARS(m), m.date)
+    else expense += conv(mvARS(m), m.date)
   }
   return { income, expense }
 }
 
 /** Resultado operativo estimado (criterio devengado): ventas + otros ingresos − compras − jornales − gastos no vinculados. */
-export function operatingResult(db: DB, r: Range) {
+export function operatingResult(db: DB, r: Range, conv: Conv = ID_CONV) {
   let res = 0
-  for (const s of db.sales) if (s.status !== 'Anulada' && inRange(s.date, r)) res += saleTotal(s) - (s.expenses || 0)
-  for (const p of db.purchases) if (inRange(p.date, r)) res -= purchaseTotal(p)
-  for (const j of db.crewJobs) if (inRange(j.date, r)) res -= crewJobTotal(j)
+  for (const s of db.sales) if (s.status !== 'Anulada' && inRange(s.date, r)) res += conv(saleTotal(s) - (s.expenses || 0), s.date)
+  for (const p of db.purchases) if (inRange(p.date, r)) res -= conv(purchaseTotal(p), p.date)
+  for (const j of db.crewJobs) if (inRange(j.date, r)) res -= conv(crewJobTotal(j), j.date)
   for (const m of db.movements) {
     if (!inRange(m.date, r) || m.link || isInternal(m)) continue
-    res += m.type === 'ingreso' ? m.amount : -m.amount
+    res += (m.type === 'ingreso' ? 1 : -1) * conv(mvARS(m), m.date)
   }
   return res
 }
@@ -231,8 +279,8 @@ export function monthlySeries(db: DB, months: number, today: string) {
     if (isInternal(m)) continue
     const row = rows.get(m.date.slice(0, 7))
     if (!row) continue
-    if (m.type === 'ingreso') row.ingresos += m.amount
-    else row.egresos += m.amount
+    if (m.type === 'ingreso') row.ingresos += mvARS(m)
+    else row.egresos += mvARS(m)
   }
   for (const s of db.sales) {
     const row = rows.get(s.date.slice(0, 7))
@@ -249,11 +297,11 @@ export function monthlySeries(db: DB, months: number, today: string) {
   return [...rows.values()].map((r) => ({ ...r, resultado: r.ingresos - r.egresos }))
 }
 
-export function expensesByCategory(db: DB, r: Range) {
+export function expensesByCategory(db: DB, r: Range, conv: Conv = ID_CONV) {
   const m = new Map<string, number>()
   for (const x of db.movements) {
     if (x.type !== 'egreso' || !inRange(x.date, r) || isInternal(x)) continue
-    m.set(x.categoryId, (m.get(x.categoryId) ?? 0) + x.amount)
+    m.set(x.categoryId, (m.get(x.categoryId) ?? 0) + conv(mvARS(x), x.date))
   }
   return [...m.entries()].map(([id, value]) => ({ id, name: db.categories.find((c) => c.id === id)?.name ?? '—', value })).sort((a, b) => b.value - a.value)
 }
@@ -263,8 +311,8 @@ export function activityBreakdown(db: DB, r: Range) {
   for (const x of db.movements) {
     if (!inRange(x.date, r) || isInternal(x)) continue
     const row = m.get(x.activity) ?? { income: 0, expense: 0 }
-    if (x.type === 'ingreso') row.income += x.amount
-    else row.expense += x.amount
+    if (x.type === 'ingreso') row.income += mvARS(x)
+    else row.expense += mvARS(x)
     m.set(x.activity, row)
   }
   return [...m.entries()].map(([activity, v]) => ({ activity, ...v, result: v.income - v.expense }))
@@ -274,7 +322,7 @@ export function activityBreakdown(db: DB, r: Range) {
 export interface Alert {
   id: string
   severity: 'critical' | 'warning' | 'info'
-  kind: 'cobro' | 'pago' | 'stock' | 'incompleto' | 'cuadrilla'
+  kind: 'cobro' | 'pago' | 'stock' | 'incompleto' | 'cuadrilla' | 'cheque'
   title: string
   detail: string
   amount?: number
@@ -335,8 +383,16 @@ export function computeAlerts(db: DB, today: string): Alert[] {
   for (const s of db.sales.filter((x) => x.status === 'Pendiente de entrega')) {
     out.push({ id: `inc-${s.id}`, severity: 'warning', kind: 'incompleto', title: `Venta ${s.number} sin entregar`, detail: `${idx.byId.client.get(s.clientId)?.name ?? ''} · ${s.kg.toLocaleString('es-AR')} kg`, to: `/ventas?id=${s.id}` })
   }
-  const noReceipt = db.movements.filter((m) => m.type === 'egreso' && !m.receipt && !m.link && !isInternal(m) && diffDays(today, m.date) <= 45 && m.amount >= 300000)
+  const noReceipt = db.movements.filter((m) => m.type === 'egreso' && !m.receipt && !m.link && !isInternal(m) && diffDays(today, m.date) <= 45 && mvARS(m) >= 300000)
   if (noReceipt.length) out.push({ id: 'noreceipt', severity: 'info', kind: 'incompleto', title: `${noReceipt.length} egreso${noReceipt.length > 1 ? 's' : ''} sin comprobante`, detail: 'Cargá el comprobante para completar el registro', to: '/finanzas?sinComprobante=1' })
+  // Cheques: recibidos para depositar y propios por debitar en los próximos días
+  for (const c of db.cheques ?? []) {
+    const days = diffDays(c.dueDate, today)
+    const amount = arsOf(c.amount, c.currency, latestRate(db, today))
+    if (c.direction === 'recibido' && c.status === 'En cartera' && days <= 0) out.push({ id: `chq-${c.id}`, severity: 'warning', kind: 'cheque', title: `Depositar ${c.kind === 'Echeq' ? 'e-cheq' : 'cheque'} N° ${c.number}`, detail: `${c.drawer} · ${days === 0 ? 'vence hoy' : `se puede depositar desde hace ${-days} días`}`, amount, to: '/cheques' })
+    if (c.direction === 'emitido' && c.status === 'Emitido' && days >= 0 && days <= 7) out.push({ id: `chq-${c.id}`, severity: 'warning', kind: 'cheque', title: `Fondos para ${c.kind === 'Echeq' ? 'e-cheq' : 'cheque'} N° ${c.number}`, detail: `A ${c.drawer === db.settings.companyName ? 'proveedor' : c.drawer} · se debita ${days === 0 ? 'hoy' : `en ${days} días`}`, amount, to: '/cheques' })
+    if (c.status === 'Rechazado' && diffDays(today, c.history.at(-1)?.date ?? c.dueDate) <= 30) out.push({ id: `chq-${c.id}`, severity: 'critical', kind: 'cheque', title: `Cheque rechazado N° ${c.number}`, detail: `${c.drawer} · reclamar el pago`, amount, to: '/cheques' })
+  }
   const order = { critical: 0, warning: 1, info: 2 }
   return out.sort((a, b) => order[a.severity] - order[b.severity] || (b.amount ?? 0) - (a.amount ?? 0))
 }
@@ -351,11 +407,14 @@ export function cashSeries(db: DB, days: number, today: string, accountId?: stri
   const from = addDays(today, -(days - 1))
   const accs = accountId ? db.accounts.filter((a) => a.id === accountId) : db.accounts
   const ids = new Set(accs.map((a) => a.id))
-  let bal = accs.reduce((s, a) => s + a.openingBalance, 0)
+  const rate = latestRate(db, today)
+  let bal = accs.reduce((s, a) => s + arsOf(a.openingBalance, a.currency, rate), 0)
   const byDay = new Map<string, number>()
   for (const m of db.movements) {
     if (!ids.has(m.accountId)) continue
-    const v = m.type === 'ingreso' ? m.amount : -m.amount
+    // Cuentas en dólares: valuadas al último tipo de cambio, igual que el total de caja.
+    const amt = m.currency === 'USD' ? m.amount * rate : m.amount
+    const v = m.type === 'ingreso' ? amt : -amt
     if (m.date < from) bal += v
     else byDay.set(m.date, (byDay.get(m.date) ?? 0) + v)
   }

@@ -43,8 +43,11 @@ export interface Location {
 export interface Account {
   id: ID
   name: string
-  kind: 'Caja' | 'Banco' | 'Billetera virtual'
+  /** "Valores": cartera de cheques recibidos todavía no depositados. */
+  kind: 'Caja' | 'Banco' | 'Billetera virtual' | 'Valores'
   openingBalance: number
+  /** Moneda de la cuenta (desde la versión 5). Los saldos se llevan en esta moneda. */
+  currency: Currency
 }
 
 export interface Category {
@@ -73,9 +76,27 @@ export interface Movement {
   transferId?: ID // par de movimientos de una transferencia entre cuentas propias
   lotId?: ID
   createdAt: string
+  /** Moneda del importe: la de la cuenta (desde la versión 5). */
+  currency: Currency
+  /** Pesos por dólar del día. Obligatorio si la moneda es USD o si se imputa a una operación en dólares. */
+  fxRate?: number
+  /** Contraasiento de un cobro (p. ej. cheque rechazado): resta de lo cobrado en la operación vinculada. */
+  reversal?: boolean
 }
 
-export interface Purchase {
+/** Datos comerciales comunes a compras y ventas (desde la versión 5). */
+export interface TradeTerms {
+  /** Moneda de la operación. pricePerKg, flete y gastos están en esta moneda. */
+  currency: Currency
+  /** Pesos por dólar de la fecha de la operación. */
+  fxRate?: number
+  /** Unidad en que se cargó y se muestra la cantidad (el kg sigue siendo la base). */
+  unit: UnitKey
+  /** Kilos por unidad al momento de la operación (para que un cambio de configuración no altere el histórico). */
+  unitKg: number
+}
+
+export interface Purchase extends TradeTerms {
   id: ID
   number: string
   date: string
@@ -94,7 +115,7 @@ export interface Purchase {
 export type SaleStatus = 'Pendiente de entrega' | 'Entregada' | 'Cerrada' | 'Anulada'
 export const SALE_STATUSES: SaleStatus[] = ['Pendiente de entrega', 'Entregada', 'Cerrada', 'Anulada']
 
-export interface Sale {
+export interface Sale extends TradeTerms {
   id: ID
   number: string
   date: string
@@ -240,6 +261,30 @@ export const BUSINESS_ROLES: { value: BusinessRole; label: string; hint: string 
   { value: 'ganadero', label: 'Ganadero', hint: 'Hacienda: rodeo, altas, bajas y ventas' },
 ]
 
+/** Cheques y e-cheq recibidos (de clientes) y emitidos (propios, a proveedores). */
+export type ChequeStatus = 'En cartera' | 'Depositado' | 'Endosado' | 'Acreditado' | 'Rechazado' | 'Emitido' | 'Debitado' | 'Anulado'
+export interface Cheque {
+  id: ID
+  direction: 'recibido' | 'emitido'
+  kind: 'Cheque' | 'Echeq'
+  number: string
+  bank: string
+  /** Quien firma el cheque (librador). */
+  drawer: string
+  partyId?: ID
+  amount: number
+  currency: Currency
+  issueDate: string
+  /** Fecha de pago (cheques de pago diferido). */
+  dueDate: string
+  status: ChequeStatus
+  /** Movimiento que lo originó (cobro o pago). */
+  movementId?: ID
+  /** Movimientos posteriores: depósito, endoso, rechazo. */
+  history: { date: string; status: ChequeStatus; note: string; movementId?: ID }[]
+  notes: string
+}
+
 export interface Settings {
   companyName: string
   cuit: string
@@ -320,6 +365,8 @@ export interface DB {
   invoices: Invoice[]
   /** Tipos de cambio ARS/USD por fecha (desde la versión 4). */
   fxRates: FxRate[]
+  /** Cartera de cheques y e-cheq (desde la versión 5). */
+  cheques: Cheque[]
 }
 
 export type CollectionKey = {

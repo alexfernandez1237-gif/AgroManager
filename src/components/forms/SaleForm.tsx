@@ -1,7 +1,10 @@
 import { AlertTriangle, Receipt, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/data/store'
-import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, type Activity, type Movement, type PaymentMethod, type Sale, type SaleStatus } from '@/data/types'
+import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, type Activity, type Currency, type Movement, type PaymentMethod, type Sale, type SaleStatus, type UnitKey } from '@/data/types'
+import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
+import { formatQty } from '@/lib/units'
+import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
 import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
@@ -30,8 +33,12 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     productId: existing?.productId ?? 'p-val',
     locationId: existing?.locationId ?? bestLocation('p-val'),
     date: existing?.date ?? today,
-    kg: (existing?.kg ?? '') as number | '',
-    pricePerKg: (existing?.pricePerKg ?? '') as number | '',
+    // Cantidad y precio en la unidad y moneda de la operación (se guardan en kg y precio por kg).
+    kg: (existing ? existing.kg / (existing.unitKg || 1) : '') as number | '',
+    pricePerKg: (existing ? existing.pricePerKg * (existing.unitKg || 1) : '') as number | '',
+    unit: (existing?.unit ?? 'kg') as UnitKey,
+    currency: (existing?.currency ?? 'ARS') as Currency,
+    fxRate: (existing?.fxRate ?? suggestedRate(db.fxRates, existing?.date ?? today) ?? '') as number | '',
     expenses: (existing?.expenses ?? '') as number | '',
     collected: '' as number | '',
     status: (existing?.status ?? 'Entregada') as SaleStatus,
@@ -42,18 +49,24 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     notes: existing?.notes ?? '',
   })
   const v = f.values
+  const w = existing && existing.unit === v.unit ? existing.unitKg || 1 : unitWeight(v.unit, db.settings.units)
+  const kgV = num(v.kg) * w
+  const ppk = w ? num(v.pricePerKg) / w : 0
+  const usd = v.currency === 'USD'
+  const rate = num(v.fxRate)
+  const fm = (n: number) => formatMoney(n, v.currency)
   const available = stockAt(levels, v.productId, v.locationId)
-  const total = Math.round(num(v.kg) * num(v.pricePerKg))
-  const collected = existing ? collectedSoFar : num(v.collected)
+  const total = usd ? Math.round(kgV * ppk * 100) / 100 : Math.round(kgV * ppk)
+  const collected = existing ? collectedSoFar / (usd ? existing.fxRate || rate || 1 : 1) : num(v.collected)
   const balance = v.status === 'Anulada' ? 0 : Math.max(0, total - collected)
   const net = total - num(v.expenses)
-  const overStock = num(v.kg) > available && v.status !== 'Anulada'
+  const overStock = kgV > available + 0.001 && v.status !== 'Anulada'
 
   // último precio de venta para sugerir
   const lastPrice = useMemo(() => {
-    const s = [...db.sales].filter((x) => x.productId === v.productId && x.status !== 'Anulada').sort((a, b) => b.date.localeCompare(a.date))[0]
-    return s?.pricePerKg
-  }, [db.sales, v.productId])
+    const s = [...db.sales].filter((x) => x.productId === v.productId && x.status !== 'Anulada' && x.currency === v.currency).sort((a, b) => b.date.localeCompare(a.date))[0]
+    return s ? s.pricePerKg * w : undefined
+  }, [db.sales, v.productId, v.currency, w])
 
   // Autocompletado: al elegir un cliente en una venta nueva se proponen los datos de su última venta
   const [suggested, setSuggested] = useState<string | null>(null)
@@ -66,7 +79,9 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     f.set('productId', last.productId)
     f.set('locationId', loc)
     f.set('activity', defaultActivity(last.productId, loc))
-    if (!v.pricePerKg) f.set('pricePerKg', last.pricePerKg)
+    if (!v.pricePerKg && last.currency === v.currency) f.set('pricePerKg', last.pricePerKg * (last.unitKg || 1))
+    f.set('unit', last.unit); f.set('currency', last.currency)
+    if (last.currency === 'USD' && v.fxRate === '') f.set('fxRate', suggestedRate(db.fxRates, v.date) ?? '')
     f.set('dueDate', addDays(v.date, Math.max(0, diffDays(last.dueDate, last.date))))
     setSuggested(`Completado según la última venta a este cliente (${last.number}, ${date(last.date)}): producto, depósito, precio y plazo de cobro. Podés cambiar cualquier dato.`)
   }
@@ -79,7 +94,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
 
   const STEPS = ['Operación', 'Cantidades', 'Cobro']
   const [step, setStep] = useState(0)
-  const STEP_KEYS: string[][] = [["clientId", "productId", "locationId", "date"], ["kg", "pricePerKg"], ["collected"]]
+  const STEP_KEYS: string[][] = [["clientId", "productId", "locationId", "date"], ["kg", "pricePerKg", "fxRate"], ["collected"]]
   const allRules = () => ({
       clientId: required('El cliente'),
       productId: required('El producto'),
@@ -87,6 +102,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       date: required('La fecha'),
       kg: (x) => positive('La cantidad')(x) || (overStock ? `Stock insuficiente: hay ${kg(available)} disponibles` : undefined),
       pricePerKg: positive('El precio'),
+      fxRate: (x) => (usd ? validateRate(x === '' ? '' : Number(x)) : undefined),
       collected: (x) => (!existing && num(x) > total ? 'El cobro no puede superar el total' : undefined),
   }) as Parameters<typeof f.validate>[0]
   const pick = (keys: string[]) => Object.fromEntries(Object.entries(allRules()).filter(([k]) => keys.includes(k))) as Parameters<typeof f.validate>[0]
@@ -105,7 +121,8 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       return
     }
     const data = {
-      clientId: v.clientId, productId: v.productId, locationId: v.locationId, date: v.date, kg: num(v.kg), pricePerKg: num(v.pricePerKg),
+      clientId: v.clientId, productId: v.productId, locationId: v.locationId, date: v.date, kg: kgV, pricePerKg: ppk,
+      unit: v.unit, unitKg: w, currency: v.currency, fxRate: usd ? rate : suggestedRate(db.fxRates, v.date) ?? undefined,
       expenses: num(v.expenses), status: v.status, activity: v.activity, dueDate: v.dueDate, notes: v.notes.trim(),
     }
     const cli = idx.byId.client.get(v.clientId)!
@@ -113,7 +130,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     const now = new Date().toISOString()
     if (existing) {
       if (saleTotal({ ...existing, ...data }) < collectedSoFar) {
-        toast({ tone: 'error', title: 'El total no puede ser menor a lo ya cobrado', description: `Cobrado: ${money(collectedSoFar)}` })
+        toast({ tone: 'error', title: 'El total no puede ser menor a lo ya cobrado', description: `Cobrado: ${fm(collected)}` })
         return
       }
       transact((d) => {
@@ -136,8 +153,12 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       transact((d) => {
         d.sales.push({ ...data, id: sid, number, createdAt: now } as Sale)
         if (num(v.collected) > 0) {
+          const acc = d.accounts.find((a) => a.id === v.accountId)!
+          const dayRate = rate || suggestedRate(d.fxRates, v.date) || 0
+          const amt = convert(num(v.collected), v.currency, acc.currency, dayRate)
           d.movements.push({
-            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'ingreso', date: v.date, amount: num(v.collected), categoryId: product.line === 'Cebolla' ? 'c-vcb' : 'c-vot',
+            currency: acc.currency, fxRate: dayRate || undefined,
+            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'ingreso', date: v.date, amount: acc.currency === 'USD' ? Math.round(amt * 100) / 100 : Math.round(amt), categoryId: product.line === 'Cebolla' ? 'c-vcb' : 'c-vot',
             activity: data.activity, accountId: v.accountId, method: v.method, description: `${num(v.collected) >= total ? 'Cobro' : 'Cobro parcial'} venta ${number} — ${cli.name}`,
             receipt: '', notes: '', link: { kind: 'sale', id: sid }, partyId: v.clientId, createdAt: now,
           } as Movement)
@@ -149,7 +170,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           } as Movement)
         }
       })
-      toast({ tone: 'success', title: `Venta ${number} registrada`, description: `${kg(data.kg)} de ${productLabel(product)} · quedan ${kg(available - data.kg)}` })
+      toast({ tone: 'success', title: `Venta ${number} registrada`, description: `${formatQty(data.kg, v.unit === 'kg' ? 'kg' : v.unit, db.settings.units)} de ${productLabel(product)} · quedan ${kg(available - data.kg)}` })
     }
     onClose()
   }
@@ -198,14 +219,10 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           </div>
           <div className={step === 1 ? 'contents' : 'hidden'}>
           <SectionTitle>Cantidades y precio</SectionTitle>
-          <Field label="Cantidad" required error={f.errors.kg}>
-            <NumberInput value={v.kg} onChange={(x) => f.set('kg', x)} suffix="kg" invalid={!!f.errors.kg || overStock} step="1" />
-          </Field>
-          <Field label="Precio por kg" required error={f.errors.pricePerKg} hint={<span className="flex flex-col gap-0.5">
-              {lastPrice && !v.pricePerKg && <button type="button" className="text-brand-700 hover:underline cursor-pointer text-left" onClick={() => f.set('pricePerKg', lastPrice)}>Usar último precio ({money2(lastPrice)})</button>}
-            </span>}>
-            <NumberInput value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} prefix="$" invalid={!!f.errors.pricePerKg} />
-          </Field>
+          <QtyField qty={v.kg} unit={v.unit} cfg={db.settings.units} onQty={(x) => f.set('kg', x)} onUnit={(u) => { const nw = unitWeight(u, db.settings.units); if (v.kg !== '') f.set('kg', Math.round((num(v.kg) * w / nw) * 1000) / 1000); if (v.pricePerKg !== '') f.set('pricePerKg', Math.round((num(v.pricePerKg) / w) * nw * 100) / 100); f.set('unit', u) }} error={f.errors.kg} invalid={overStock} />
+          <PriceField value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} unit={v.unit} currency={v.currency} error={f.errors.pricePerKg}
+            hint={lastPrice && !v.pricePerKg ? <button type="button" className="text-brand-700 hover:underline cursor-pointer text-left" onClick={() => f.set('pricePerKg', Math.round(lastPrice * 100) / 100)}>Usar último precio ({fm(lastPrice)})</button> : v.unit !== 'kg' && ppk > 0 ? `= ${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg` : undefined} />
+          <CurrencyFields currency={v.currency} onCurrency={(c) => f.set('currency', c)} fxRate={v.fxRate} onFxRate={(x) => f.set('fxRate', x)} rates={db.fxRates} date={v.date} error={f.errors.fxRate} />
           {overStock && (
             <div className="sm:col-span-2 flex items-center gap-2 rounded-lg bg-negative-soft text-negative px-3 py-2 text-[12.5px]">
               <AlertTriangle className="size-4 shrink-0" /> La cantidad supera el stock disponible en este depósito ({kg(available)}).
@@ -224,12 +241,12 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <SectionTitle>Cobro y estado</SectionTitle>
           {existing ? (
             <div className="sm:col-span-2 rounded-lg bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
-              Cobrado hasta ahora: <b className="text-ink tabular">{money(collectedSoFar)}</b>. Para nuevos cobros usá <b>Registrar cobro</b>.
+              Cobrado hasta ahora: <b className="text-ink tabular">{fm(collected)}</b>. Para nuevos cobros usá <b>Registrar cobro</b>.
             </div>
           ) : (
             <>
-              <Field label="Importe cobrado" error={f.errors.collected} hint={total > 0 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('collected', total)}>Cobrar total ({money(total)})</button> : undefined}>
-                <NumberInput value={v.collected} onChange={(x) => f.set('collected', x)} prefix="$" invalid={!!f.errors.collected} />
+              <Field label={`Importe cobrado${usd ? ' (en dólares)' : ''}`} error={f.errors.collected} hint={total > 0 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('collected', total)}>Cobrar total ({fm(total)})</button> : undefined}>
+                <NumberInput value={v.collected} onChange={(x) => f.set('collected', x)} prefix={usd ? 'US$' : '$'} invalid={!!f.errors.collected} />
               </Field>
               <Field label="Medio de cobro">
                 <Select value={v.method} onChange={(e) => f.set('method', e.target.value as PaymentMethod)}>
@@ -238,7 +255,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
               </Field>
               <Field label="Cuenta de destino">
                 <Select value={v.accountId} onChange={(e) => f.set('accountId', e.target.value)}>
-                  {db.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  {db.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.currency === 'USD' ? ' (US$)' : ''}</option>)}
                 </Select>
               </Field>
             </>
@@ -260,18 +277,19 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
         <div className="lg:sticky lg:top-0 self-start flex flex-col gap-3">
           <SummaryBox
             rows={[
-              { label: 'Cantidad', value: kg(num(v.kg)) },
-              { label: 'Precio por kg', value: money2(num(v.pricePerKg)) },
-              { label: 'Total de la venta', value: money(total), strong: true },
-              { label: existing ? 'Cobrado' : 'Importe cobrado', value: money(collected), tone: 'positive' },
-              { label: 'Saldo pendiente', value: money(balance), tone: balance > 0 ? 'warning' : 'muted' },
+              { label: 'Cantidad', value: v.unit === 'kg' ? kg(kgV) : `${formatQty(kgV, v.unit, { ...db.settings.units, ...(v.unit === 'bolsa20' ? { bolsa20Kg: w } : v.unit === 'bolsa25' ? { bolsa25Kg: w } : v.unit === 'bigbag' ? { bigBagKg: w } : {}) })} · ${kg(kgV)}` },
+              { label: 'Precio por kg', value: usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk) },
+              { label: 'Total de la venta', value: fm(total), strong: true },
+              ...(usd ? [{ label: 'Equivale a', value: rate ? money(total * rate) : 'falta el tipo de cambio' }] : []),
+              { label: existing ? 'Cobrado' : 'Importe cobrado', value: fm(collected), tone: 'positive' },
+              { label: 'Saldo pendiente', value: fm(balance), tone: balance > 0 ? 'warning' : 'muted' },
             ]}
           />
           <SummaryBox
             rows={[
-              { label: 'Gastos asociados', value: `− ${money(num(v.expenses))}` },
-              { label: 'Ingreso neto', value: money(net), strong: true, tone: net >= 0 ? undefined : 'negative' },
-              { label: 'Stock luego de la venta', value: kg(Math.max(0, available - num(v.kg))), tone: overStock ? 'negative' : 'muted' },
+              { label: 'Gastos asociados (en pesos)', value: `− ${money(num(v.expenses))}` },
+              { label: 'Ingreso neto', value: money(usd ? total * rate - num(v.expenses) : net), strong: true, tone: (usd ? total * rate - num(v.expenses) : net) >= 0 ? undefined : 'negative' },
+              { label: 'Stock luego de la venta', value: kg(Math.max(0, available - kgV)), tone: overStock ? 'negative' : 'muted' },
             ]}
           />
         </div>

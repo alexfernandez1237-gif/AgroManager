@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 4
+export const CURRENT_VERSION = 5
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -51,6 +51,39 @@ export const MIGRATIONS: Migration[] = [
       delete settings.businessRoles
       const out: RawData = { ...d, version: 3, settings }
       delete out.fxRates
+      return out
+    },
+  },
+  {
+    to: 5,
+    description: 'Monedas por operación (ARS/USD con tipo de cambio), unidades de carga en compras y ventas, cuentas en dólares y cartera de cheques',
+    up: (d) => {
+      type Rec = Record<string, unknown>
+      const accounts: Rec[] = (d.accounts as Rec[]).map((a) => ({ currency: 'ARS', ...a }))
+      // Cuenta para los cheques recibidos que todavía no se depositaron.
+      if (!accounts.some((a) => a.kind === 'Valores')) accounts.push({ id: 'a-cartera', name: 'Cartera de cheques', kind: 'Valores', openingBalance: 0, currency: 'ARS' })
+      const trade = (x: Rec) => ({ currency: 'ARS', unit: 'kg', unitKg: 1, ...x })
+      return {
+        ...d, version: 5, accounts,
+        movements: (d.movements as Rec[]).map((m) => ({ currency: 'ARS', ...m })),
+        sales: (d.sales as Rec[]).map(trade),
+        purchases: (d.purchases as Rec[]).map(trade),
+        cheques: Array.isArray(d.cheques) ? d.cheques : [],
+      }
+    },
+    down: (d) => {
+      type Rec = Record<string, unknown>
+      const strip = (x: Rec, keys: string[]) => { const y = { ...x }; for (const k of keys) delete y[k]; return y }
+      const movements = (d.movements as Rec[]).map((m) => strip(m, ['currency', 'fxRate', 'reversal']))
+      const used = new Set(movements.map((m) => m.accountId))
+      const out: RawData = {
+        ...d, version: 4,
+        accounts: (d.accounts as Rec[]).filter((a) => !(a.id === 'a-cartera' && !used.has('a-cartera'))).map((a) => strip(a, ['currency'])),
+        movements,
+        sales: (d.sales as Rec[]).map((x) => strip(x, ['currency', 'fxRate', 'unit', 'unitKg'])),
+        purchases: (d.purchases as Rec[]).map((x) => strip(x, ['currency', 'fxRate', 'unit', 'unitKg'])),
+      }
+      delete out.cheques
       return out
     },
   },

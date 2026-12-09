@@ -1,4 +1,4 @@
-import { Boxes, FileText, CalendarDays, FileCheck2, CalendarRange, Coins, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCog, Users, Wallet } from 'lucide-react'
+import { Boxes, FileText, ScrollText, CalendarDays, FileCheck2, CalendarRange, Coins, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCog, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; period?: boolean }
@@ -8,6 +8,7 @@ export const NAV: { section: string; items: NavItem[] }[] = [
     section: 'Gestión',
     items: [
       { to: '/finanzas', label: 'Finanzas', icon: Wallet, period: true },
+      { to: '/cheques', label: 'Cheques', icon: ScrollText },
       { to: '/agenda', label: 'Agenda', icon: CalendarDays },
       { to: '/compras', label: 'Compras', icon: ShoppingCart, period: true },
       { to: '/ventas', label: 'Ventas', icon: Receipt, period: true },

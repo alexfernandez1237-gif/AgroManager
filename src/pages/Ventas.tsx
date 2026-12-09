@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CircleDollarSign, Download, FileCheck2, HandCoins, Plus, Receipt, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
-import { inRange, payStatus, periodRange, productLabel, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
+import { inRange, payStatus, periodRange, productLabel, saleBalance, saleTotal, opRate, type PayStatus } from '@/data/selectors'
 import { SALE_STATUSES, type Sale, type SaleStatus } from '@/data/types'
 import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar, useConfirm, useToast } from '@/components/ui'
 import { CalendarHeatmap } from '@/components/charts/money'
@@ -186,7 +186,7 @@ export function Ventas() {
                   ? { label: 'Factura', icon: <FileCheck2 />, tone: 'info' as const, onClick: () => open({ kind: 'view-invoice', id: db.invoices.find((i) => i.saleId === r.id && !i.asoc)!.id }) }
                   : { label: 'Facturar', icon: <FileCheck2 />, tone: 'brand' as const, onClick: () => open({ kind: 'invoice', saleId: r.id }) },
               ]}>
-              <OperationRow number={r.number} date={r.date} party={r.client} product={r.product} kgs={r.kg} price={r.pricePerKg} total={r.total} settled={r.collected} balance={r.balance}
+              <OperationRow number={r.number} date={r.date} party={r.client} product={r.product} kgs={r.kg} price={r.pricePerKg * opRate(r)} op={r} total={r.total} settled={r.collected} balance={r.balance}
                 status={r.pay} settledLabel="Cobrado" icon={<Receipt />} tone="brand" voided={r.status === 'Anulada'} onClick={() => open({ kind: 'view-sale', id: r.id })}
                 inline={r.status !== 'Anulada' ? <InlineSelect label="Estado" value={r.status} options={SALE_STATUSES} onChange={(v) => changeStatus(r, v)} tone={r.status === 'Pendiente de entrega' ? 'warning' : r.status === 'Entregada' ? 'info' : 'positive'} /> : undefined} />
               </SwipeRow>

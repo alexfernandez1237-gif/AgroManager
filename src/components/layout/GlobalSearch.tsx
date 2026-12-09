@@ -7,6 +7,7 @@ import { ALL_NAV } from './nav'
 import { useStore } from '@/data/store'
 import { productLabel, purchaseTotal, saleTotal } from '@/data/selectors'
 import { date, money } from '@/lib/format'
+import { formatMoney } from '@/lib/currency'
 import { cn, matches } from '@/lib/utils'
 
 interface Hit { id: string; group: string; title: string; sub: string; right?: string; action: () => void }
@@ -44,7 +45,7 @@ export function GlobalSearch() {
     for (const p of db.purchases.filter((p) => matches(q, p.number, idx.byId.supplier.get(p.supplierId)?.name, productLabel(idx.byId.product.get(p.productId)))).slice(-6).reverse())
       out.push({ id: p.id, group: 'Compras', title: `${p.number} · ${idx.byId.supplier.get(p.supplierId)?.name}`, sub: `${date(p.date)} · ${productLabel(idx.byId.product.get(p.productId))}`, right: money(purchaseTotal(p)), action: go({ kind: 'view-purchase', id: p.id }) })
     for (const m of db.movements.filter((m) => matches(q, m.number, m.description, m.receipt)).slice(-6).reverse())
-      out.push({ id: m.id, group: 'Movimientos', title: m.description, sub: `${m.number} · ${date(m.date)}`, right: `${m.type === 'ingreso' ? '+' : '−'} ${money(m.amount)}`, action: go({ kind: 'view-movement', id: m.id }) })
+      out.push({ id: m.id, group: 'Movimientos', title: m.description, sub: `${m.number} · ${date(m.date)}`, right: `${m.type === 'ingreso' ? '+' : '−'} ${formatMoney(m.amount, m.currency)}`, action: go({ kind: 'view-movement', id: m.id }) })
     return out
   }, [q, db, idx, navigate, open, setSearchOpen])
 

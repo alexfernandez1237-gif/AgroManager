@@ -76,7 +76,7 @@ export function ReciboDocument({ movementId }: { movementId: string }) {
       <Header title="RECIBO" number={m.number.replace('M-', 'RC-')} fecha={m.date} />
       <div className="px-4 py-4 flex flex-col gap-2 text-[13px] leading-relaxed">
         <div>Recibimos de <b>{party?.name ?? '—'}</b>{party?.cuit && <> (CUIT {party.cuit})</>}</div>
-        <div>la suma de <b>PESOS {toWords(m.amount)}</b></div>
+        <div>la suma de <b>{m.currency === 'USD' ? 'DÓLARES ESTADOUNIDENSES' : 'PESOS'} {toWords(m.amount)}</b></div>
         <div>en concepto de: <b>{m.description}</b>{inv && <> · {CBTE[inv.cbteTipo].kind} {CBTE[inv.cbteTipo].letra} {cbteNumber(inv.ptoVta, inv.numero)}</>}</div>
       </div>
       <table className="w-full border-collapse border-t border-[#d9d9d3]">
@@ -85,7 +85,7 @@ export function ReciboDocument({ movementId }: { movementId: string }) {
       </table>
       <div className="flex justify-between items-end border-t border-[#d9d9d3] px-4 py-3">
         <div className="text-[11.5px] text-[#5f645d]">{sale ? <>Saldo pendiente de la venta {sale.number} luego de este pago: <b>{money2(saleBalance(sale, idx))}</b></> : null}</div>
-        <div className="text-[15px] font-bold">TOTAL {money2(m.amount)}</div>
+        <div className="text-[15px] font-bold">TOTAL {m.currency === 'USD' ? `US$ ${m.amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}` : money2(m.amount)}</div>
       </div>
       <div className="grid grid-cols-2 pb-4 border-t border-[#d9d9d3]"><span /><Sign label="Firma y aclaración" /></div>
     </Sheet>

@@ -7,7 +7,7 @@ import { HEAT } from '@/lib/palette'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ResponsiveContainer, Sankey, Tooltip } from 'recharts'
 import type { DB } from '@/data/types'
-import { inRange, isInternal, type Range } from '@/data/selectors'
+import { inRange, isInternal, mvARS, type Range } from '@/data/selectors'
 import { addDays, date, money, moneyShort, parseDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Tip } from '@/components/ui'
@@ -46,7 +46,7 @@ export function moneyFlows(db: DB, r: Range) {
     if (!inRange(m.date, r) || isInternal(m)) continue
     const name = db.categories.find((c) => c.id === m.categoryId)?.name ?? 'Otros'
     const map = m.type === 'ingreso' ? inc : exp
-    map.set(name, (map.get(name) ?? 0) + m.amount)
+    map.set(name, (map.get(name) ?? 0) + mvARS(m))
   }
   const top = (m: Map<string, number>, n: number, other: string) => {
     const xs = [...m.entries()].sort((a, b) => b[1] - a[1])

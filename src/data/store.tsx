@@ -9,7 +9,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CollectionKey, DB, ID, Movement, Settings } from './types'
 import { createSeed } from './seed'
-import { normalize } from './normalize'
+import { fillDefaults, normalize } from './normalize'
 import { buildIndex, type Index } from './selectors'
 import { addBackup, getBackup, loadDatabase, prepareImport, writeState } from './persist'
 import { todayISO } from '@/lib/format'
@@ -104,13 +104,19 @@ function LoadedStore({ initial, notice, readOnly, children }: { initial: DB; not
     setDb((prev) => {
       const draft: DB = structuredClone(prev)
       fn(draft)
+      fillDefaults(draft)
       return draft
     })
   }, [])
 
   const insert = useCallback(<K extends CollectionKey>(key: K, item: Omit<Item<K>, 'id'> & { id?: ID }) => {
     const full = { ...item, id: item.id ?? uid(key.slice(0, 2) + '-') } as Item<K>
-    setDb((prev) => ({ ...prev, [key]: [...(prev[key] as Item<K>[]), full] }))
+    setDb((prev) => {
+      let rec = full
+      // Un movimiento siempre está en la moneda de su cuenta.
+      if (key === 'movements') rec = { ...full, currency: prev.accounts.find((x) => x.id === (full as unknown as Movement).accountId)?.currency ?? 'ARS' } as Item<K>
+      return { ...prev, [key]: [...(prev[key] as Item<K>[]), rec] }
+    })
     return full
   }, [])
 

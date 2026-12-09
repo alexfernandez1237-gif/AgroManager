@@ -11,7 +11,9 @@ import { monthlyBy, payStatus, productLabel, purchaseBalance, purchaseTotal, sal
 import { Avatar, Badge, Button, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
 import { BarsChart, Legend, SERIES } from '@/components/charts'
 import { OperationRow } from '@/components/operations'
+import { MediaGallery } from '@/components/media'
 import { date, dayLabel, diffDays, kg, money, monthLabel, moneyShort, parseDate, tons } from '@/lib/format'
+import { formatMoney } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
 interface Op { id: string; number: string; date: string; dueDate: string; productId: string; product: string; kg: number; price: number; total: number; settled: number; balance: number; status: PayStatus; voided: boolean; pendingDelivery: boolean }
@@ -78,7 +80,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   const timeline: TimelineItem[] = movs.slice(0, 40).map((m) => ({
     id: m.id, date: m.date, icon: m.type === 'ingreso' ? <ArrowDownLeft /> : <ArrowUpRight />, tone: m.type === 'ingreso' ? 'positive' : 'warning',
     title: m.description, sub: `${idx.byId.account.get(m.accountId)?.name} · ${m.method}${m.receipt ? ` · ${m.receipt}` : ''}`,
-    amount: <span className={m.type === 'ingreso' ? 'text-positive' : 'text-ink'}>{m.type === 'ingreso' ? '+' : '−'} {money(m.amount)}</span>,
+    amount: <span className={m.type === 'ingreso' ? 'text-positive' : 'text-ink'}>{m.type === 'ingreso' ? '+' : '−'} {formatMoney(m.amount, m.currency)}</span>,
     onClick: () => open({ kind: 'view-movement', id: m.id }),
   }))
 
@@ -207,6 +209,9 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           )}
         </div>
       </div>
+      <Card padded className="mt-5">
+        <MediaGallery kind={isC ? 'client' : 'supplier'} refId={party.id} title="Documentos y adjuntos" hint="Contratos, constancias de CUIT, condiciones comerciales, fotos." accept="image/*,application/pdf" emptyText="Todavía no hay documentos adjuntos." />
+      </Card>
     </div>
   )
 }

@@ -1,7 +1,10 @@
 import { ShoppingCart, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '@/data/store'
-import { PAYMENT_METHODS, type Movement, type PaymentMethod, type Purchase } from '@/data/types'
+import { PAYMENT_METHODS, type Currency, type Movement, type PaymentMethod, type Purchase, type UnitKey } from '@/data/types'
+import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
+import { formatQty } from '@/lib/units'
+import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
 import { nextNo, productLabel, purchaseTotal } from '@/data/selectors'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
@@ -19,8 +22,12 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     productId: existing?.productId ?? 'p-val',
     locationId: existing?.locationId ?? 'l-aco',
     date: existing?.date ?? today,
-    kg: (existing?.kg ?? '') as number | '',
-    pricePerKg: (existing?.pricePerKg ?? '') as number | '',
+    // Cantidad y precio en la unidad y moneda de la operación (se guardan en kg y precio por kg).
+    kg: (existing ? existing.kg / (existing.unitKg || 1) : '') as number | '',
+    pricePerKg: (existing ? existing.pricePerKg * (existing.unitKg || 1) : '') as number | '',
+    unit: (existing?.unit ?? 'kg') as UnitKey,
+    currency: (existing?.currency ?? 'ARS') as Currency,
+    fxRate: (existing?.fxRate ?? suggestedRate(db.fxRates, existing?.date ?? today) ?? '') as number | '',
     freight: (existing?.freight ?? '') as number | '',
     extraCosts: (existing?.extraCosts ?? '') as number | '',
     paid: '' as number | '',
@@ -30,16 +37,23 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     notes: existing?.notes ?? '',
   })
   const v = f.values
-  const subtotal = num(v.kg) * num(v.pricePerKg)
-  const total = Math.round(subtotal + num(v.freight) + num(v.extraCosts))
-  const paid = existing ? paidSoFar : num(v.paid)
+  const w = existing && existing.unit === v.unit ? existing.unitKg || 1 : unitWeight(v.unit, db.settings.units)
+  const kgV = num(v.kg) * w
+  const ppk = w ? num(v.pricePerKg) / w : 0
+  const usd = v.currency === 'USD'
+  const rate = num(v.fxRate)
+  const fm = (n: number) => formatMoney(n, v.currency)
+  const subtotal = kgV * ppk
+  const rnd = (n: number) => (usd ? Math.round(n * 100) / 100 : Math.round(n))
+  const total = rnd(subtotal + num(v.freight) + num(v.extraCosts))
+  const paid = existing ? paidSoFar / (usd ? existing.fxRate || rate || 1 : 1) : num(v.paid)
   const balance = Math.max(0, total - paid)
-  const costPerKg = num(v.kg) ? total / num(v.kg) : 0
+  const costPerKg = kgV ? total / kgV : 0
   const merchandise = db.products
 
   const STEPS = ['Operación', 'Cantidades', 'Pago']
   const [step, setStep] = useState(0)
-  const STEP_KEYS: string[][] = [["supplierId", "productId", "locationId", "date"], ["kg", "pricePerKg"], ["paid"]]
+  const STEP_KEYS: string[][] = [["supplierId", "productId", "locationId", "date"], ["kg", "pricePerKg", "fxRate"], ["paid"]]
   const allRules = () => ({
       supplierId: required('El proveedor'),
       productId: required('El producto'),
@@ -47,6 +61,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       date: required('La fecha'),
       kg: positive('La cantidad'),
       pricePerKg: positive('El precio'),
+      fxRate: (x) => (usd ? validateRate(x === '' ? '' : Number(x)) : undefined),
       paid: (x) => (!existing && num(x) > total ? 'El pago no puede superar el total' : undefined),
   }) as Parameters<typeof f.validate>[0]
   const pick = (keys: string[]) => Object.fromEntries(Object.entries(allRules()).filter(([k]) => keys.includes(k))) as Parameters<typeof f.validate>[0]
@@ -63,7 +78,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     if (!last) { setSuggested(null); return }
     f.set('productId', last.productId)
     f.set('locationId', last.locationId)
-    if (!v.pricePerKg) f.set('pricePerKg', last.pricePerKg)
+    if (!v.pricePerKg && last.currency === v.currency) f.set('pricePerKg', last.pricePerKg * (last.unitKg || 1))
+    f.set('unit', last.unit); f.set('currency', last.currency)
     f.set('dueDate', addDays(v.date, Math.max(0, diffDays(last.dueDate, last.date))))
     setSuggested(`Completado según la última compra a este proveedor (${last.number}, ${date(last.date)}): producto, destino, precio y plazo. Podés cambiar cualquier dato.`)
   }
@@ -79,13 +95,14 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       return
     }
     const data = {
-      supplierId: v.supplierId, productId: v.productId, locationId: v.locationId, date: v.date, kg: num(v.kg), pricePerKg: num(v.pricePerKg),
+      supplierId: v.supplierId, productId: v.productId, locationId: v.locationId, date: v.date, kg: kgV, pricePerKg: ppk,
+      unit: v.unit, unitKg: w, currency: v.currency, fxRate: usd ? rate : suggestedRate(db.fxRates, v.date) ?? undefined,
       freight: num(v.freight), extraCosts: num(v.extraCosts), dueDate: v.dueDate, notes: v.notes.trim(),
     }
     const sup = idx.byId.supplier.get(v.supplierId)!
     if (existing) {
       if (purchaseTotal({ ...existing, ...data }) < paidSoFar) {
-        toast({ tone: 'error', title: 'El total no puede ser menor a lo ya pagado', description: `Pagado: ${money(paidSoFar)}` })
+        toast({ tone: 'error', title: 'El total no puede ser menor a lo ya pagado', description: `Pagado: ${fm(paid)}` })
         return
       }
       transact((d) => {
@@ -100,15 +117,19 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       transact((d) => {
         d.purchases.push({ ...data, id: pid, number, createdAt: new Date().toISOString() } as Purchase)
         if (num(v.paid) > 0) {
+          const acc = d.accounts.find((a) => a.id === v.accountId)!
+          const dayRate = rate || suggestedRate(d.fxRates, v.date) || 0
+          const amt = convert(num(v.paid), v.currency, acc.currency, dayRate)
           d.movements.push({
-            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', date: v.date, amount: num(v.paid), categoryId: 'c-mer',
+            currency: acc.currency, fxRate: dayRate || undefined,
+            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', date: v.date, amount: acc.currency === 'USD' ? Math.round(amt * 100) / 100 : Math.round(amt), categoryId: 'c-mer',
             activity: product.line === 'Cebolla' ? 'Reventa de cebolla' : 'Otros productos', accountId: v.accountId, method: v.method,
             description: `${num(v.paid) >= total ? 'Pago' : 'Pago a cuenta'} compra ${number} — ${sup.name}`, receipt: '', notes: '',
             link: { kind: 'purchase', id: pid }, partyId: v.supplierId, createdAt: new Date().toISOString(),
           } as Movement)
         }
       })
-      toast({ tone: 'success', title: `Compra ${number} registrada`, description: `${kg(data.kg)} de ${productLabel(product)} · stock actualizado` })
+      toast({ tone: 'success', title: `Compra ${number} registrada`, description: `${v.unit === 'kg' ? kg(data.kg) : formatQty(data.kg, v.unit, db.settings.units)} de ${productLabel(product)} · stock actualizado` })
     }
     onClose()
   }
@@ -160,17 +181,14 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           </div>
           <div className={step === 1 ? 'contents' : 'hidden'}>
           <SectionTitle>Cantidades y costos</SectionTitle>
-          <Field label="Cantidad" required error={f.errors.kg}>
-            <NumberInput value={v.kg} onChange={(x) => f.set('kg', x)} suffix="kg" invalid={!!f.errors.kg} step="1" />
-          </Field>
-          <Field label="Precio por kg" required error={f.errors.pricePerKg}>
-            <NumberInput value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} prefix="$" invalid={!!f.errors.pricePerKg} />
-          </Field>
+          <QtyField qty={v.kg} unit={v.unit} cfg={db.settings.units} onQty={(x) => f.set('kg', x)} onUnit={(u) => { const nw = unitWeight(u, db.settings.units); if (v.kg !== '') f.set('kg', Math.round((num(v.kg) * w / nw) * 1000) / 1000); if (v.pricePerKg !== '') f.set('pricePerKg', Math.round((num(v.pricePerKg) / w) * nw * 100) / 100); f.set('unit', u) }} error={f.errors.kg} />
+          <PriceField value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} unit={v.unit} currency={v.currency} error={f.errors.pricePerKg} hint={v.unit !== 'kg' && ppk > 0 ? `= ${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg` : undefined} />
+          <CurrencyFields currency={v.currency} onCurrency={(c) => f.set('currency', c)} fxRate={v.fxRate} onFxRate={(x) => f.set('fxRate', x)} rates={db.fxRates} date={v.date} error={f.errors.fxRate} />
           <Field label="Flete">
-            <NumberInput value={v.freight} onChange={(x) => f.set('freight', x)} prefix="$" />
+            <NumberInput value={v.freight} onChange={(x) => f.set('freight', x)} prefix={usd ? 'US$' : '$'} />
           </Field>
           <Field label="Gastos adicionales" hint="Descarga, bolsas, comisiones.">
-            <NumberInput value={v.extraCosts} onChange={(x) => f.set('extraCosts', x)} prefix="$" />
+            <NumberInput value={v.extraCosts} onChange={(x) => f.set('extraCosts', x)} prefix={usd ? 'US$' : '$'} />
           </Field>
           </div>
           <div className={step === 2 ? 'contents' : 'hidden'}>
@@ -181,8 +199,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
             </div>
           ) : (
             <>
-              <Field label="Importe pagado" error={f.errors.paid} hint={total > 0 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('paid', total)}>Pagar total ({money(total)})</button> : undefined}>
-                <NumberInput value={v.paid} onChange={(x) => f.set('paid', x)} prefix="$" invalid={!!f.errors.paid} />
+              <Field label={`Importe pagado${usd ? " (en dólares)" : ""}`} error={f.errors.paid} hint={total > 0 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('paid', total)}>Pagar total ({fm(total)})</button> : undefined}>
+                <NumberInput value={v.paid} onChange={(x) => f.set('paid', x)} prefix={usd ? "US$" : "$"} invalid={!!f.errors.paid} />
               </Field>
               <Field label="Medio de pago">
                 <Select value={v.method} onChange={(e) => f.set('method', e.target.value as PaymentMethod)}>
@@ -191,7 +209,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
               </Field>
               <Field label="Cuenta de origen" className="sm:col-span-2">
                 <Select value={v.accountId} onChange={(e) => f.set('accountId', e.target.value)}>
-                  {db.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  {db.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.currency === 'USD' ? ' (US$)' : ''}</option>)}
                 </Select>
               </Field>
             </>
@@ -205,17 +223,18 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
         <div className="lg:sticky lg:top-0 self-start flex flex-col gap-3">
           <SummaryBox
             rows={[
-              { label: 'Mercadería', value: money(subtotal) },
-              { label: 'Flete', value: money(num(v.freight)) },
-              { label: 'Gastos adicionales', value: money(num(v.extraCosts)) },
-              { label: 'Total de la operación', value: money(total), strong: true },
-              { label: existing ? 'Pagado' : 'Importe pagado', value: money(paid), tone: 'positive' },
-              { label: 'Saldo pendiente', value: money(balance), tone: balance > 0 ? 'warning' : 'muted' },
+              { label: 'Mercadería', value: fm(subtotal) },
+              { label: 'Flete', value: fm(num(v.freight)) },
+              { label: 'Gastos adicionales', value: fm(num(v.extraCosts)) },
+              { label: 'Total de la operación', value: fm(total), strong: true },
+              ...(usd ? [{ label: 'Equivale a', value: rate ? money(total * rate) : 'falta el tipo de cambio' }] : []),
+              { label: existing ? 'Pagado' : 'Importe pagado', value: fm(paid), tone: 'positive' },
+              { label: 'Saldo pendiente', value: fm(balance), tone: balance > 0 ? 'warning' : 'muted' },
             ]}
           />
           <div className="rounded-xl border border-line px-4 py-3 text-[12.5px] text-muted">
             Costo final por kg
-            <div className="text-[18px] font-semibold text-ink tabular mt-0.5">{money2(costPerKg)}</div>
+            <div className="text-[18px] font-semibold text-ink tabular mt-0.5">{usd ? `US$ ${costPerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(costPerKg)}</div>
             <div className="mt-1">incluye flete y gastos</div>
           </div>
         </div>

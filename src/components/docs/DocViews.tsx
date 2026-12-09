@@ -3,6 +3,7 @@ import { useStore } from '@/data/store'
 import { DocModal } from './DocModal'
 import { EstadoCuentaDocument, ReciboDocument, RemitoDocument } from './BusinessDocs'
 import { date, kg, money } from '@/lib/format'
+import { formatMoney } from '@/lib/currency'
 import { productLabel, purchaseBalance, saleBalance } from '@/data/selectors'
 
 export type DocKind = 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor'
@@ -27,8 +28,8 @@ export function DocView({ doc, id, onClose }: { doc: DocKind; id: string; onClos
     const sale = m.link?.kind === 'sale' ? db.sales.find((x) => x.id === m.link!.id) : undefined
     const c = m.partyId ? idx.byId.client.get(m.partyId) : sale ? idx.byId.client.get(sale.clientId) : undefined
     return (
-      <DocModal onClose={onClose} icon={<Wallet className="size-4.5" />} title={`Recibo ${m.number.replace('M-', 'RC-')}`} description={`${c?.name ?? ''} · ${date(m.date)} · ${money(m.amount)}`} fileName={`Recibo_${m.number}`} phone={c?.phone}
-        whatsapp={`Hola ${c?.name ?? ''}. Confirmamos la recepción de ${money(m.amount)} el ${date(m.date)} (${m.method}). ${sale ? `Saldo pendiente de la venta ${sale.number}: ${money(saleBalance(sale, idx))}. ` : ''}¡Gracias! ${company}`}>
+      <DocModal onClose={onClose} icon={<Wallet className="size-4.5" />} title={`Recibo ${m.number.replace('M-', 'RC-')}`} description={`${c?.name ?? ''} · ${date(m.date)} · ${formatMoney(m.amount, m.currency)}`} fileName={`Recibo_${m.number}`} phone={c?.phone}
+        whatsapp={`Hola ${c?.name ?? ''}. Confirmamos la recepción de ${formatMoney(m.amount, m.currency)} el ${date(m.date)} (${m.method}). ${sale ? `Saldo pendiente de la venta ${sale.number}: ${money(saleBalance(sale, idx))}. ` : ''}¡Gracias! ${company}`}>
         <ReciboDocument movementId={id} />
       </DocModal>
     )

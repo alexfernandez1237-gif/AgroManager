@@ -1,5 +1,5 @@
 import type { DB, ID, Lot } from './types'
-import { crewJobTotal, saleTotal, type Index } from './selectors'
+import { crewJobTotal, mvARS, saleTotal, type Index } from './selectors'
 
 export interface LotStats {
   lot: Lot
@@ -41,7 +41,7 @@ export function lotStats(db: DB, idx: Index): LotStats[] {
   // Gastos imputados al lote (excluye pagos de jornales: se toman devengados abajo)
   for (const mv of db.movements) {
     if (!mv.lotId || mv.type !== 'egreso' || mv.link?.kind === 'crewJob') continue
-    add(mv.lotId, idx.byId.category.get(mv.categoryId)?.name ?? 'Otros', mv.amount)
+    add(mv.lotId, idx.byId.category.get(mv.categoryId)?.name ?? 'Otros', mvARS(mv))
   }
   for (const j of db.crewJobs) if (j.lotId) add(j.lotId, 'Mano de obra y cuadrillas', crewJobTotal(j))
   const harvested = new Map<ID, number>()

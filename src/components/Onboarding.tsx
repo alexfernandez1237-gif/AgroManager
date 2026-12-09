@@ -96,7 +96,7 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
               </div>
             ))}
           </div>
-          <Button size="sm" className="mt-3" icon={<Plus className="size-3.5" />} onClick={() => setAccounts([...accounts, { id: uid('ac-'), name: '', kind: 'Banco', openingBalance: 0 }])}>Agregar cuenta</Button>
+          <Button size="sm" className="mt-3" icon={<Plus className="size-3.5" />} onClick={() => setAccounts([...accounts, { id: uid('ac-'), name: '', kind: 'Banco', openingBalance: 0, currency: 'ARS' }])}>Agregar cuenta</Button>
         </div>
       )}
 

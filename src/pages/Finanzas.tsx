@@ -5,11 +5,12 @@ import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { ACTIVITIES, PAYMENT_METHODS, type Movement } from '@/data/types'
-import { accountBalance, cashSeries, isInternal, periodRange, upcomingDues } from '@/data/selectors'
+import { accountBalance, cashSeries, isInternal, periodRange, totalCash as totalCashARS, upcomingDues } from '@/data/selectors'
 import { Badge, Button, Card, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Toolbar, useConfirm, type IconTone } from '@/components/ui'
 import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/components/charts'
 import { CountUp, MoneySankey } from '@/components/charts/money'
 import { date, dateShort, dayLabel, diffDays, money, moneyShort } from '@/lib/format'
+import { formatMoney } from '@/lib/currency'
 import { cn, downloadFile, matches, toCSV } from '@/lib/utils'
 
 type TypeFilter = 'todos' | 'ingreso' | 'egreso' | 'transferencia'
@@ -36,7 +37,7 @@ function RowMenu({ m }: { m: Movement }) {
         <MenuItem icon={<Pencil />} onClick={() => { setOpen(false); openO({ kind: 'movement', id: m.id }) }}>Editar</MenuItem>
         <MenuItem danger icon={<Trash2 />} onClick={async () => {
           setOpen(false)
-          if (await confirm({ title: m.transferId ? 'Eliminar transferencia' : 'Eliminar movimiento', description: <>Se eliminará <b>{m.number}</b> · {m.description} por <b>{money(m.amount)}</b>.{m.transferId && ' También se elimina el movimiento de la otra cuenta.'}</>, danger: true, confirmLabel: 'Eliminar' })) {
+          if (await confirm({ title: m.transferId ? 'Eliminar transferencia' : 'Eliminar movimiento', description: <>Se eliminará <b>{m.number}</b> · {m.description} por <b>{formatMoney(m.amount, m.currency)}</b>.{m.transferId && ' También se elimina el movimiento de la otra cuenta.'}</>, danger: true, confirmLabel: 'Eliminar' })) {
             undoRemove('movements', m.id, 'Movimiento eliminado')
           }
         }}>Eliminar</MenuItem>
@@ -85,7 +86,7 @@ export function Finanzas() {
   const days = Math.min(365, Math.max(14, from ? diffDays(to, from) + 1 : 365))
   const cash = useMemo(() => cashSeries(db, days, to || today, account || undefined), [db, days, to, today, account])
   const accSpark = useMemo(() => Object.fromEntries(db.accounts.map((a) => [a.id, cashSeries(db, 30, today, a.id).map((x) => x.saldo)])), [db, today])
-  const totalCash = db.accounts.reduce((s, a) => s + accountBalance(db, a.id), 0)
+  const totalCash = totalCashARS(db)
 
   const flowSeries = useMemo(() => {
     const keyOf = (iso: string) => (days <= 45 ? iso : days <= 200 ? weekStart(iso) : iso.slice(0, 7))
@@ -159,7 +160,7 @@ export function Finanzas() {
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="text-[13px] text-muted">{account ? idx.byId.account.get(account)?.name : 'Dinero disponible en todas las cuentas'}</div>
-              <div className="font-display text-[34px] font-semibold tracking-[-0.03em] tabular leading-tight mt-1"><CountUp value={account ? accountBalance(db, account) : totalCash} /></div>
+              <div className="font-display text-[34px] font-semibold tracking-[-0.03em] tabular leading-tight mt-1"><CountUp value={account ? accountBalance(db, account) : totalCash} format={(n) => formatMoney(n, account ? idx.byId.account.get(account)?.currency ?? 'ARS' : 'ARS')} /></div>
             </div>
             <Tabs value={chart} onChange={setChart} items={[{ value: 'saldo', label: 'Evolución del saldo' }, { value: 'flujo', label: 'Ingresos y egresos' }]} />
           </div>
@@ -183,7 +184,7 @@ export function Finanzas() {
                 <span className="w-1 self-stretch rounded-full" style={{ background: SERIES[i] ?? OTHER }} />
                 <div className="flex-1 min-w-0">
                   <div className="text-[12.5px] text-muted truncate">{a.name}</div>
-                  <div className={cn('text-[17px] font-semibold tabular', bal < 0 ? 'text-negative' : 'text-ink')}>{money(bal)}</div>
+                  <div className={cn('text-[17px] font-semibold tabular', bal < 0 ? 'text-negative' : 'text-ink')}>{formatMoney(bal, a.currency)}</div>
                 </div>
                 <div className="w-20"><Sparkline data={accSpark[a.id]} color={SERIES[i] ?? OTHER} height={28} width={80} /></div>
               </button>
@@ -304,7 +305,7 @@ export function Finanzas() {
                         {!m.receipt && !m.link && !m.transferId && m.type === 'egreso' ? <Badge tone="warning"><FileWarning className="size-3" />Sin comprobante</Badge> : m.receipt ? <span title={m.receipt}><Paperclip className="size-3.5 text-faint" /></span> : null}
                       </div>
                       <span className={cn('text-[14px] font-semibold tabular whitespace-nowrap w-[130px] text-right', m.transferId ? 'text-transfer' : m.type === 'ingreso' ? 'text-positive' : 'text-ink')}>
-                        {m.type === 'ingreso' ? '+' : '−'} {money(m.amount)}
+                        {m.type === 'ingreso' ? '+' : '−'} {formatMoney(m.amount, m.currency)}
                       </span>
                       <RowMenu m={m} />
                     </div>

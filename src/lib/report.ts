@@ -1,8 +1,8 @@
-import type { DB } from '@/data/types'
+import type { Currency, DB } from '@/data/types'
+import { formatMoney, suggestedRate } from '@/lib/currency'
 import {
   accountBalance, buildIndex, crewJobTotal, expensesByCategory, flows, inRange, operatingResult, payablesAt, productLabel,
-  purchaseTotal, receivablesAt, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, upcomingDues, type Range,
-} from '@/data/selectors'
+  purchaseTotal, receivablesAt, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, upcomingDues, type Range, type Conv } from '@/data/selectors'
 import { addDays, diffDays, parseDate, toISO } from '@/lib/format'
 
 export type ReportKind = 'dia' | 'semana' | 'mes' | 'anio'
@@ -47,33 +47,42 @@ function previousRange(kind: ReportKind, cur: Range, offset: number, today: stri
 
 export const pctDelta = (a: number, b: number) => (b ? ((a - b) / Math.abs(b)) * 100 : null)
 
-export function buildReport(db: DB, kind: ReportKind, offset: number, today: string) {
+/** Pasa pesos de una fecha a la moneda del reporte, con el tipo de cambio vigente en esa fecha. */
+export function converter(db: DB, currency: Currency): Conv {
+  if (currency === 'ARS') return (x) => x
+  return (ars, date) => { const r = suggestedRate(db.fxRates, date); return r ? ars / r : 0 }
+}
+
+export function buildReport(db: DB, kind: ReportKind, offset: number, today: string, currency: Currency = 'ARS') {
   const range = reportRange(kind, offset, today)
   const prev = previousRange(kind, range, offset, today)
   const idx = buildIndex(db, range.to)
-  const f = flows(db, range), fp = flows(db, prev)
-  const result = operatingResult(db, range), resultPrev = operatingResult(db, prev)
+  const conv = converter(db, currency)
+  const at = (ars: number) => conv(ars, range.to)
+  const f = flows(db, range, conv), fp = flows(db, prev, conv)
+  const result = operatingResult(db, range, conv), resultPrev = operatingResult(db, prev, conv)
 
   const sales = db.sales.filter((s) => s.status !== 'Anulada' && inRange(s.date, range))
   const salesPrev = db.sales.filter((s) => s.status !== 'Anulada' && inRange(s.date, prev))
-  const salesAmt = sales.reduce((a, s) => a + saleTotal(s), 0)
+  const salesAmt = sales.reduce((a, s) => a + conv(saleTotal(s), s.date), 0)
   const salesKg = sales.reduce((a, s) => a + s.kg, 0)
   const byClient = new Map<string, { amount: number; kg: number }>()
-  for (const s of sales) { const x = byClient.get(s.clientId) ?? { amount: 0, kg: 0 }; x.amount += saleTotal(s); x.kg += s.kg; byClient.set(s.clientId, x) }
+  for (const s of sales) { const x = byClient.get(s.clientId) ?? { amount: 0, kg: 0 }; x.amount += conv(saleTotal(s), s.date); x.kg += s.kg; byClient.set(s.clientId, x) }
   const topClients = [...byClient].sort((a, b) => b[1].amount - a[1].amount).slice(0, 5).map(([id, x]) => ({ name: idx.byId.client.get(id)?.name ?? '—', ...x }))
   const byProduct = new Map<string, { amount: number; kg: number }>()
-  for (const s of sales) { const x = byProduct.get(s.productId) ?? { amount: 0, kg: 0 }; x.amount += saleTotal(s); x.kg += s.kg; byProduct.set(s.productId, x) }
+  for (const s of sales) { const x = byProduct.get(s.productId) ?? { amount: 0, kg: 0 }; x.amount += conv(saleTotal(s), s.date); x.kg += s.kg; byProduct.set(s.productId, x) }
   const salesByProduct = [...byProduct].sort((a, b) => b[1].amount - a[1].amount).map(([id, x]) => ({ name: productLabel(idx.byId.product.get(id)), ...x }))
 
   const purchases = db.purchases.filter((p) => inRange(p.date, range))
-  const purchAmt = purchases.reduce((a, p) => a + purchaseTotal(p), 0)
+  const purchAmt = purchases.reduce((a, p) => a + conv(purchaseTotal(p), p.date), 0)
   const purchKg = purchases.reduce((a, p) => a + p.kg, 0)
 
   const harvestKg = db.harvests.filter((h) => inRange(h.date, range)).reduce((a, h) => a + h.kg, 0)
-  const crewCost = db.crewJobs.filter((j) => inRange(j.date, range)).reduce((a, j) => a + crewJobTotal(j), 0)
+  const crewCost = db.crewJobs.filter((j) => inRange(j.date, range)).reduce((a, j) => a + conv(crewJobTotal(j), j.date), 0)
 
   const dues = upcomingDues(db, buildIndex(db), today)
-  const overdueIn = dues.filter((d) => d.kind === 'cobro' && d.overdue).reduce((a, d) => a + d.balance, 0)
+  const overdueIn = at(dues.filter((d) => d.kind === 'cobro' && d.overdue).reduce((a, d) => a + d.balance, 0))
+  const next7Conv = (xs: typeof dues) => xs.map((d) => ({ ...d, balance: at(d.balance) }))
   const next7 = dues.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7)
   const isCurrent = offset === 0
 
@@ -82,31 +91,33 @@ export function buildReport(db: DB, kind: ReportKind, offset: number, today: str
 
   return {
     kind, range, prev, title: REPORT_KINDS.find((k) => k.value === kind)!.title, prevLabel: REPORT_KINDS.find((k) => k.value === kind)!.prev,
-    cash: totalCash(db, range.to),
-    accounts: db.accounts.map((a) => ({ name: a.name, balance: accountBalance(db, a.id, range.to) })),
+    currency,
+    cash: at(totalCash(db, range.to)),
+    accounts: db.accounts.map((a) => ({ name: a.name, balance: accountBalance(db, a.id, range.to), currency: a.currency })),
     income: f.income, incomePrev: fp.income, expense: f.expense, expensePrev: fp.expense,
     result, resultPrev,
-    sales: { count: sales.length, amount: salesAmt, kg: salesKg, avg: salesKg ? salesAmt / salesKg : 0, amountPrev: salesPrev.reduce((a, s) => a + saleTotal(s), 0), byProduct: salesByProduct, top: topClients, collectedPending: sales.reduce((a, s) => a + saleBalance(s, idx), 0) },
+    sales: { count: sales.length, amount: salesAmt, kg: salesKg, avg: salesKg ? salesAmt / salesKg : 0, amountPrev: salesPrev.reduce((a, s) => a + conv(saleTotal(s), s.date), 0), byProduct: salesByProduct, top: topClients, collectedPending: sales.reduce((a, s) => a + saleBalance(s, idx), 0) },
     purchases: { count: purchases.length, amount: purchAmt, kg: purchKg, avg: purchKg ? purchAmt / purchKg : 0 },
-    expenses: expensesByCategory(db, range).slice(0, 6),
-    receivables: receivablesAt(db, range.to), payables: payablesAt(db, range.to),
+    expenses: expensesByCategory(db, range, conv).slice(0, 6),
+    receivables: at(receivablesAt(db, range.to)), payables: at(payablesAt(db, range.to)),
     overdueIn: isCurrent ? overdueIn : null,
-    next7: isCurrent ? next7.slice(0, 6) : [],
+    next7: isCurrent ? next7Conv(next7.slice(0, 6)) : [],
     harvestKg, crewCost, stock,
     isCurrent,
   }
 }
 export type Report = ReturnType<typeof buildReport>
 
-const $ = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR')
+let $ = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR')
 const kgs = (n: number) => Math.round(n).toLocaleString('es-AR') + ' kg'
 const arrow = (a: number, b: number) => { const d = pctDelta(a, b); return d === null ? '' : ` (${d >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(d))}% vs. anterior)` }
 
 /** Texto del reporte para mandar por WhatsApp (con *negritas* de WhatsApp). */
 export function reportText(r: Report, company: string) {
+  $ = (n: number) => formatMoney(n, r.currency)
   const L: string[] = []
   L.push(`*${company} — ${r.title}*`)
-  L.push(`${r.range.label}${r.range.partial ? ' (hasta hoy)' : ''}`)
+  L.push(`${r.range.label}${r.range.partial ? ' (hasta hoy)' : ''}${r.currency === 'USD' ? ' · en dólares' : ''}`)
   L.push('')
   L.push(`💰 *Plata en caja y bancos:* ${$(r.cash)}`)
   L.push(`⬇️ Entró: ${$(r.income)}${arrow(r.income, r.incomePrev)}`)

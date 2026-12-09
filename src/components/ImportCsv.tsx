@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardHeader, Select, Tabs, Textarea, useToast } fro
 import { norm, parseCSV, parseDateAR, parseNumber } from '@/lib/csv'
 import { money } from '@/lib/format'
 import { cn, downloadFile, uid } from '@/lib/utils'
+import { rateOn } from '@/lib/currency'
 
 type Target = 'clients' | 'suppliers' | 'movements'
 interface FieldDef { key: string; label: string; required?: boolean; aliases: string[] }
@@ -129,7 +130,7 @@ export function ImportSection() {
         ok: !errors.length && !dup, errors, dup,
         values: { ...v, date: date ?? v.date, amount: n === null ? v.amount : (type === 'egreso' ? '-' : '+') + money(amount), type, category: cat?.name ?? '', account: acc?.name ?? '' },
         build: (d: DB, num: () => string) => {
-          const m: Movement = { id: uid('mv-'), number: num(), type, date: date!, amount: Math.round(amount), categoryId: cat!.id, activity, accountId: acc!.id, method, description: v.description || `Importado${fileName ? ` de ${fileName}` : ''}`, receipt: '', notes: v.notes, createdAt: new Date().toISOString() }
+          const m: Movement = { currency: acc!.currency, fxRate: acc!.currency === 'USD' ? rateOn(d.fxRates, date!)?.rate : undefined, id: uid('mv-'), number: num(), type, date: date!, amount: acc!.currency === 'USD' ? Math.round(amount * 100) / 100 : Math.round(amount), categoryId: cat!.id, activity, accountId: acc!.id, method, description: v.description || `Importado${fileName ? ` de ${fileName}` : ''}`, receipt: '', notes: v.notes, createdAt: new Date().toISOString() }
           d.movements.push(m)
         },
       }

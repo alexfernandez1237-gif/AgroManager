@@ -5,7 +5,9 @@ import { Button, Card, Field, Input, PageHeader, Tabs } from '@/components/ui'
 import { ReportTables } from '@/components/ReportTables'
 import { buildReport, pctDelta, REPORT_KINDS, reportText, type Report, type ReportKind } from '@/lib/report'
 import { printDocument, shareWhatsApp } from '@/lib/print'
-import { date, kg, money, todayISO } from '@/lib/format'
+import { date, kg, todayISO } from '@/lib/format'
+import { formatMoney } from '@/lib/currency'
+import type { Currency } from '@/data/types'
 
 /**
  * Reportes de la empresa por día, semana, mes o año: un resumen claro para mandar por
@@ -16,7 +18,9 @@ export function Reportes() {
   const [kind, setKind] = useState<ReportKind>(() => { try { return (localStorage.getItem('agromanager:report-kind') as ReportKind) || 'semana' } catch { return 'semana' } })
   const [offset, setOffset] = useState(0)
   const [view, setView] = useState<'reporte' | 'tablas'>('reporte')
-  const report = useMemo(() => buildReport(db, kind, offset, today), [db, kind, offset, today])
+  const [currency, setCurrency] = useState<Currency>('ARS')
+  const report = useMemo(() => buildReport(db, kind, offset, today, currency), [db, kind, offset, today, currency])
+  const noRates = currency === 'USD' && !db.fxRates.length
   const phone = db.settings.reportPhone ?? ''
   const pick = (k: ReportKind) => { setKind(k); setOffset(0); try { localStorage.setItem('agromanager:report-kind', k) } catch { /* noop */ } }
 
@@ -34,6 +38,8 @@ export function Reportes() {
             <Button variant="ghost" size="icon-sm" aria-label="Período siguiente" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 1))}><ChevronRight className="size-4" /></Button>
           </div>
           {offset > 0 && <Button size="sm" variant="ghost" onClick={() => setOffset(0)}>Volver al actual</Button>}
+          <Tabs className="sm:ml-auto" value={currency} onChange={setCurrency} items={[{ value: 'ARS', label: 'Pesos' }, { value: 'USD', label: 'Dólares' }]} />
+          {noRates && <span className="text-[12px] text-warning w-full">Para ver el reporte en dólares cargá los tipos de cambio en Configuración → Unidades y monedas.</span>}
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <Field label="WhatsApp de quien recibe el reporte" hint="Con código de área, sin 0 ni 15. Ej.: 2235551234" className="w-full sm:w-72">
@@ -78,11 +84,12 @@ function Delta({ a, b, inverse }: { a: number; b: number; inverse?: boolean }) {
 
 function ReportDocument({ r }: { r: Report }) {
   const { db } = useStore()
+  const fm = (n: number) => formatMoney(n, r.currency)
   const big = [
-    { l: 'Plata en caja y bancos', v: money(r.cash), sub: `al ${date(r.range.to)}` },
-    { l: 'Entró', v: money(r.income), d: <Delta a={r.income} b={r.incomePrev} /> },
-    { l: 'Salió', v: money(r.expense), d: <Delta a={r.expense} b={r.expensePrev} inverse /> },
-    { l: r.result >= 0 ? 'Ganancia del período' : 'Pérdida del período', v: money(Math.abs(r.result)), tone: r.result >= 0 ? 'text-[#1f7a4c]' : 'text-[#b3261e]', sub: 'ventas − compras − gastos' },
+    { l: 'Plata en caja y bancos', v: fm(r.cash), sub: `al ${date(r.range.to)}` },
+    { l: 'Entró', v: fm(r.income), d: <Delta a={r.income} b={r.incomePrev} /> },
+    { l: 'Salió', v: fm(r.expense), d: <Delta a={r.expense} b={r.expensePrev} inverse /> },
+    { l: r.result >= 0 ? 'Ganancia del período' : 'Pérdida del período', v: fm(Math.abs(r.result)), tone: r.result >= 0 ? 'text-[#1f7a4c]' : 'text-[#b3261e]', sub: 'ventas − compras − gastos' },
   ]
   return (
     <div className="doc-sheet mx-auto w-full max-w-[794px] bg-white text-[#151714] text-[12.5px] leading-snug rounded-md border border-[#d9d9d3] p-6 sm:p-8 flex flex-col gap-6">
@@ -91,7 +98,7 @@ function ReportDocument({ r }: { r: Report }) {
           <div className="text-[20px] font-bold">{db.settings.companyName}</div>
           <div className="text-[15px] font-semibold text-[#3d4a2a]">{r.title} · {r.range.label}{r.range.partial ? ' (hasta hoy)' : ''}</div>
         </div>
-        <div className="text-[11px] text-[#5f645d] sm:text-right">Emitido el {date(todayISO())}<br />Comparado con {r.prevLabel}</div>
+        <div className="text-[11px] text-[#5f645d] sm:text-right">Emitido el {date(todayISO())}<br />Comparado con {r.prevLabel}{r.currency === 'USD' && <><br />En dólares, al tipo de cambio de cada fecha</>}</div>
       </header>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -106,37 +113,37 @@ function ReportDocument({ r }: { r: Report }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <Section title="Ventas">
-          <Row l={`${r.sales.count} ventas`} r={money(r.sales.amount)} strong />
+          <Row l={`${r.sales.count} ventas`} r={fm(r.sales.amount)} strong />
           <Row l="Kilos vendidos" r={kg(r.sales.kg)} />
-          {r.sales.kg > 0 && <Row l="Precio promedio" r={`${money(r.sales.avg)}/kg`} />}
+          {r.sales.kg > 0 && <Row l="Precio promedio" r={`${r.currency === 'USD' ? `US$ ${r.sales.avg.toFixed(3)}` : fm(r.sales.avg)}/kg`} />}
           <Row l="Comparado con el anterior" r={<Delta a={r.sales.amount} b={r.sales.amountPrev} />} />
           {r.sales.byProduct.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Por producto</div>}
-          {r.sales.byProduct.map((p) => <Row key={p.name} l={p.name} r={`${kg(p.kg)} · ${money(p.amount)}`} />)}
+          {r.sales.byProduct.map((p) => <Row key={p.name} l={p.name} r={`${kg(p.kg)} · ${fm(p.amount)}`} />)}
           {r.sales.top.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Mejores clientes</div>}
-          {r.sales.top.map((c) => <Row key={c.name} l={c.name} r={money(c.amount)} />)}
+          {r.sales.top.map((c) => <Row key={c.name} l={c.name} r={fm(c.amount)} />)}
         </Section>
         <Section title="Compras y producción">
-          <Row l={`${r.purchases.count} compras`} r={money(r.purchases.amount)} strong />
+          <Row l={`${r.purchases.count} compras`} r={fm(r.purchases.amount)} strong />
           <Row l="Kilos comprados" r={kg(r.purchases.kg)} />
-          {r.purchases.kg > 0 && <Row l="Costo promedio (con flete)" r={`${money(r.purchases.avg)}/kg`} />}
+          {r.purchases.kg > 0 && <Row l="Costo promedio (con flete)" r={`${r.currency === 'USD' ? `US$ ${r.purchases.avg.toFixed(3)}` : fm(r.purchases.avg)}/kg`} />}
           <Row l="Cosechado" r={kg(r.harvestKg)} />
-          <Row l="Jornales de cuadrillas" r={money(r.crewCost)} />
+          <Row l="Jornales de cuadrillas" r={fm(r.crewCost)} />
           {r.expenses.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Principales gastos</div>}
-          {r.expenses.map((e) => <Row key={e.id} l={e.name} r={money(e.value)} />)}
+          {r.expenses.map((e) => <Row key={e.id} l={e.name} r={fm(e.value)} />)}
         </Section>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <Section title="Cuentas por cobrar y pagar">
-          <Row l="Nos deben (clientes)" r={money(r.receivables)} strong />
-          {r.overdueIn !== null && r.overdueIn > 0 && <Row l="  de eso, vencido" r={money(r.overdueIn)} tone="neg" />}
-          <Row l="Debemos (proveedores y jornales)" r={money(r.payables)} strong />
+          <Row l="Nos deben (clientes)" r={fm(r.receivables)} strong />
+          {r.overdueIn !== null && r.overdueIn > 0 && <Row l="  de eso, vencido" r={fm(r.overdueIn)} tone="neg" />}
+          <Row l="Debemos (proveedores y jornales)" r={fm(r.payables)} strong />
           {r.next7.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Vence en los próximos 7 días</div>}
-          {r.next7.map((d) => <Row key={d.id} l={`${date(d.dueDate)} · ${d.kind === 'cobro' ? 'Cobrar a' : 'Pagar a'} ${d.party}`} r={money(d.balance)} />)}
+          {r.next7.map((d) => <Row key={d.id} l={`${date(d.dueDate)} · ${d.kind === 'cobro' ? 'Cobrar a' : 'Pagar a'} ${d.party}`} r={fm(d.balance)} />)}
         </Section>
         <Section title="Plata y stock">
-          {r.accounts.map((a) => <Row key={a.name} l={a.name} r={money(a.balance)} />)}
-          <Row l="Total en caja y bancos" r={money(r.cash)} strong />
+          {r.accounts.map((a) => <Row key={a.name} l={a.name} r={formatMoney(a.balance, a.currency)} />)}
+          <Row l="Total en caja y bancos" r={fm(r.cash)} strong />
           {r.stock.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Stock en depósito</div>}
           {r.stock.map((s) => <Row key={s.name} l={s.name} r={`${kg(s.kg)}${s.low ? ' · bajo el mínimo' : ''}`} tone={s.low ? 'neg' : undefined} />)}
         </Section>

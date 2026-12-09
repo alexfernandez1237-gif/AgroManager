@@ -72,3 +72,19 @@ export function normalize(db: DB): DB {
   next.lots = lots
   return next
 }
+
+/**
+ * Completa moneda y unidad que falten en registros nuevos (red de seguridad para
+ * formularios): un movimiento siempre está en la moneda de su cuenta.
+ */
+export function fillDefaults(d: DB): void {
+  const cur = new Map(d.accounts.map((a) => [a.id, a.currency]))
+  for (const m of d.movements) {
+    const c = cur.get(m.accountId) ?? 'ARS'
+    if (m.currency !== c) m.currency = c
+  }
+  for (const x of [...d.sales, ...d.purchases]) {
+    if (!x.currency) x.currency = 'ARS'
+    if (!x.unit) { x.unit = 'kg'; x.unitKg = 1 }
+  }
+}

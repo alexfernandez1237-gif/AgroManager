@@ -10,6 +10,7 @@ const P = {
   Dashboard: lz(() => import('./pages/Dashboard'), 'Dashboard'),
   Finanzas: lz(() => import('./pages/Finanzas'), 'Finanzas'),
   Agenda: lz(() => import('./pages/Agenda'), 'Agenda'),
+  Cheques: lz(() => import('./pages/Cheques'), 'Cheques'),
   Facturacion: lz(() => import('./pages/Facturacion'), 'Facturacion'),
   Compras: lz(() => import('./pages/Compras'), 'Compras'),
   Ventas: lz(() => import('./pages/Ventas'), 'Ventas'),
@@ -29,7 +30,7 @@ const P = {
 }
 
 const routes: [string | undefined, keyof typeof P][] = [
-  [undefined, 'Dashboard'], ['finanzas', 'Finanzas'], ['agenda', 'Agenda'], ['facturacion', 'Facturacion'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['stock', 'Stock'],
+  [undefined, 'Dashboard'], ['finanzas', 'Finanzas'], ['agenda', 'Agenda'], ['cheques', 'Cheques'], ['facturacion', 'Facturacion'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['stock', 'Stock'],
   ['clientes', 'Clientes'], ['clientes/:id', 'ClientProfile'], ['proveedores', 'Proveedores'], ['proveedores/:id', 'SupplierProfile'],
   ['produccion/campos', 'Campos'], ['produccion/campanas', 'Campanas'], ['produccion/cuadrillas', 'Cuadrillas'],
   ['reportes', 'Reportes'], ['config/categorias', 'Categorias'],

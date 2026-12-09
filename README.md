@@ -99,6 +99,14 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - La moneda base es el **peso**; los dólares se convierten con el **tipo de cambio por fecha** que se carga en la misma sección (`src/lib/currency.ts`). Los valores de la demo son de ejemplo.
 - *Configuración → ¿Qué hace la empresa?* define los roles del negocio (propietario, productor, acopiador, empacador, exportador, ganadero) para mostrar sólo los módulos que se usan.
 
+### Operaciones en pesos o en dólares, en bolsas o big bags
+- **Compras y ventas** se cargan en kg, bolsas de 20 o 25, big bags o toneladas (se guarda el peso por envase de ese momento) y en **pesos o dólares** con el tipo de cambio del día (se sugiere el vigente).
+- **Cuentas en dólares** (*Configuración → Cuentas*): llevan su saldo en dólares; el total de caja las valúa al último tipo de cambio. Una transferencia entre una cuenta en pesos y una en dólares registra la compra o venta de dólares.
+- **Deudas en dólares**: un cobro o pago en pesos se pasa a dólares con el tipo de cambio del día del cobro, así la deuda baja en dólares. En pesos, las operaciones se valúan al tipo de cambio de la operación.
+- **Cheques y e-cheq** (menú *Cheques*): al cobrar con cheque o e-cheq se guarda en la cartera (cuenta "Cartera de cheques") con número, banco y fecha de pago. Desde la cartera se **deposita** (pasa al banco), se **endosa** a un proveedor (al registrar un pago con medio Cheque) o se marca **rechazado** (sale de la cuenta y la deuda del cliente vuelve). Los emitidos se siguen hasta que se debitan. Alertas en el inicio para depositar o tener fondos.
+- **Reportes en pesos o dólares**: cada importe se convierte con el tipo de cambio de su fecha.
+- **Adjuntos** en clientes, proveedores y cheques, además de movimientos, compras, ventas y lotes.
+
 ### Tests
 ```bash
 npm test

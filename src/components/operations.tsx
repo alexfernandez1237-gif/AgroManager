@@ -1,16 +1,20 @@
 import type { ReactNode } from 'react'
 import { Badge, IconBox, Tip, type IconTone } from '@/components/ui'
 import type { PayStatus } from '@/data/selectors'
+import type { TradeTerms } from '@/data/types'
 import { date, kg, money, money2 } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 /** Fila visual de una operación comercial (compra o venta). */
-export function OperationRow({ number, date: d, party, product, kgs, price, total, settled, balance, status, extra, icon, tone, onClick, settledLabel, voided, inline }: {
+/** `op` (opcional): la operación, para mostrar la cantidad en su unidad y el precio en su moneda. */
+export function OperationRow({ number, date: d, party, product, kgs, price, total, settled, balance, status, extra, icon, tone, onClick, settledLabel, voided, inline, op }: {
   number: string; date: string; party: string; product: string; kgs: number; price: number; total: number; settled: number; balance: number
   status: PayStatus; extra?: ReactNode; icon: ReactNode; tone: IconTone; onClick: () => void; settledLabel: string; voided?: boolean
   /** Control editable en línea (p. ej. estado), se muestra debajo del cliente/proveedor. */
   inline?: ReactNode
+  op?: Pick<TradeTerms, 'unit' | 'unitKg' | 'currency' | 'fxRate'> & { kg: number; pricePerKg: number }
 }) {
+  const usd = op?.currency === 'USD'
   const pct = total ? Math.min(100, (settled / total) * 100) : 0
   const barColor = status === 'Vencido' ? 'bg-negative' : pct >= 100 ? 'bg-positive' : 'bg-brand-500'
   return (
@@ -25,8 +29,8 @@ export function OperationRow({ number, date: d, party, product, kgs, price, tota
         {inline && <div className="mt-1" onClick={(e) => e.stopPropagation()}>{inline}</div>}
       </div>
       <div className="hidden md:block min-w-0">
-        <div className="text-[13px] text-ink-2 tabular">{kg(kgs)}</div>
-        <div className="text-[12px] text-muted tabular">{money2(price)} / kg</div>
+        <div className="text-[13px] text-ink-2 tabular">{op && op.unit !== 'kg' ? qtyText(op) : kg(kgs)}</div>
+        <div className="text-[12px] text-muted tabular">{usd ? `US$ ${op!.pricePerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(price)} / kg</div>
       </div>
       <div className="hidden md:block">
         {voided ? <span className="text-[12px] text-muted">Anulada</span> : (
@@ -40,7 +44,7 @@ export function OperationRow({ number, date: d, party, product, kgs, price, tota
       </div>
       <div className="text-right row-span-2 md:row-span-1">
         <div className={cn('text-[14px] font-semibold tabular whitespace-nowrap', voided ? 'line-through text-faint' : 'text-ink')}>{money(total)}</div>
-        <div className="mt-0.5 flex justify-end gap-1">{extra}{!voided && status !== 'Pagado' && <Badge tone={status === 'Vencido' ? 'negative' : 'warning'}>{status === 'Pendiente' ? (settledLabel === 'Cobrado' ? 'A cobrar' : 'A pagar') : status}</Badge>}</div>
+        <div className="mt-0.5 flex justify-end gap-1">{usd && <Badge tone="info">US$ {Math.round(op!.kg * op!.pricePerKg).toLocaleString('es-AR')}</Badge>}{extra}{!voided && status !== 'Pagado' && <Badge tone={status === 'Vencido' ? 'negative' : 'warning'}>{status === 'Pendiente' ? (settledLabel === 'Cobrado' ? 'A cobrar' : 'A pagar') : status}</Badge>}</div>
       </div>
     </div>
   )
@@ -65,4 +69,11 @@ export function InlineSelect<T extends string>({ value, options, onChange, tone 
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
   )
+}
+
+/** "1.200 bolsas de 20 kg" con el peso guardado en la operación. */
+function qtyText(op: Pick<TradeTerms, 'unit' | 'unitKg'> & { kg: number }) {
+  const n = op.kg / (op.unitKg || 1)
+  const name = op.unit === 'bolsa20' ? 'bolsas de 20' : op.unit === 'bolsa25' ? 'bolsas de 25' : op.unit === 'bigbag' ? 'big bags' : op.unit === 't' ? 't' : 'kg'
+  return `${n.toLocaleString('es-AR', { maximumFractionDigits: op.unit === 't' ? 2 : 1 })} ${name}`
 }

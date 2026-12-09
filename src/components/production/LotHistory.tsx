@@ -9,6 +9,7 @@ import { SERIES } from '@/components/charts'
 import { useMedia } from '@/lib/media'
 import { MediaGallery } from '@/components/media'
 import { date, kg, money, moneyShort, number } from '@/lib/format'
+import { formatMoney } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 import { POSITIVE, WARNING } from '@/lib/palette'
 
@@ -29,7 +30,7 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
     if (lot.sowingDate) out.push({ id: 'sow', date: lot.sowingDate, icon: <Sprout />, tone: 'brand', title: `Siembra de ${st.productName}`, sub: `${number(lot.hectares)} ha · ${lot.irrigation || 'sin riego indicado'}` })
     for (const m of db.movements) {
       if (m.lotId !== id || m.type !== 'egreso' || m.link?.kind === 'crewJob') continue
-      out.push({ id: m.id, date: m.date, icon: <Receipt />, tone: 'negative', title: m.description || idx.byId.category.get(m.categoryId)?.name || 'Gasto', sub: `${idx.byId.category.get(m.categoryId)?.name ?? ''} · ${m.number}`, amount: <span className="text-negative">-{money(m.amount)}</span>, onClick: () => open({ kind: 'view-movement', id: m.id }) })
+      out.push({ id: m.id, date: m.date, icon: <Receipt />, tone: 'negative', title: m.description || idx.byId.category.get(m.categoryId)?.name || 'Gasto', sub: `${idx.byId.category.get(m.categoryId)?.name ?? ''} · ${m.number}`, amount: <span className="text-negative">-{formatMoney(m.amount, m.currency)}</span>, onClick: () => open({ kind: 'view-movement', id: m.id }) })
     }
     for (const j of db.crewJobs) {
       if (j.lotId !== id) continue

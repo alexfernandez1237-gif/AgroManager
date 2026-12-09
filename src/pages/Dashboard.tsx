@@ -14,6 +14,7 @@ import { CountUp } from '@/components/charts/money'
 import { Badge, Button, Card, IconBox, KpiTile, Ring, StackBar, Tabs, Timeline, Tip, type TimelineItem } from '@/components/ui'
 import { AreaTrend, EXPENSE, INCOME, MirrorBars, OTHER, SERIES } from '@/components/charts'
 import { addDays, date, dateShort, dayLabel, diffDays, kg, money, money2, monthLabel, moneyShort, number, parseDate, tons } from '@/lib/format'
+import { formatMoney } from '@/lib/currency'
 import { cn, pctChange } from '@/lib/utils'
 
 function monthEnds(today: string, n: number) {
@@ -87,11 +88,11 @@ export function Dashboard() {
       if (m.transferId) {
         if (seenTransfer.has(m.transferId)) continue
         seenTransfer.add(m.transferId)
-        rows.push({ id: m.id, date: m.date, created: m.createdAt, icon: <ArrowLeftRight />, tone: 'transfer', title: m.description, sub: 'Transferencia entre cuentas', amount: <span className="text-transfer">{money(m.amount)}</span>, onClick: () => open({ kind: 'view-movement', id: m.id }) })
+        rows.push({ id: m.id, date: m.date, created: m.createdAt, icon: <ArrowLeftRight />, tone: 'transfer', title: m.description, sub: 'Transferencia entre cuentas', amount: <span className="text-transfer">{formatMoney(m.amount, m.currency)}</span>, onClick: () => open({ kind: 'view-movement', id: m.id }) })
         continue
       }
       const inc = m.type === 'ingreso'
-      rows.push({ id: m.id, date: m.date, created: m.createdAt, icon: inc ? <ArrowDownLeft /> : <ArrowUpRight />, tone: inc ? 'positive' : 'warning', title: m.description, sub: `${idx.byId.category.get(m.categoryId)?.name ?? ''} · ${idx.byId.account.get(m.accountId)?.name ?? ''}`, amount: <span className={inc ? 'text-positive' : 'text-ink'}>{inc ? '+' : '−'} {money(m.amount)}</span>, onClick: () => open({ kind: 'view-movement', id: m.id }) })
+      rows.push({ id: m.id, date: m.date, created: m.createdAt, icon: inc ? <ArrowDownLeft /> : <ArrowUpRight />, tone: inc ? 'positive' : 'warning', title: m.description, sub: `${idx.byId.category.get(m.categoryId)?.name ?? ''} · ${idx.byId.account.get(m.accountId)?.name ?? ''}`, amount: <span className={inc ? 'text-positive' : 'text-ink'}>{inc ? '+' : '−'} {formatMoney(m.amount, m.currency)}</span>, onClick: () => open({ kind: 'view-movement', id: m.id }) })
     }
     return rows.sort((a, b) => (a.date === b.date ? b.created.localeCompare(a.created) : b.date.localeCompare(a.date))).slice(0, 9)
   }, [db, idx, today, open])
