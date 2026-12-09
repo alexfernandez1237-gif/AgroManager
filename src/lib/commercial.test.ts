@@ -1,0 +1,183 @@
+/** Fase 5: comercial — consignaciones, pagos y cobros a cuenta, cuenta corriente, avisos y migración v9. */
+import { describe, expect, it } from 'vitest'
+import { createSeed } from '../data/seed'
+import { ACCRUED_LINKS, buildIndex, computeAlerts, purchaseBalance, saleBalance, saleTotal, upcomingDues } from '../data/selectors'
+import { migrateTo, type RawData } from '../data/migrations'
+import type { DB, Movement, Purchase, Sale } from '../data/types'
+import { applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, registerOnAccount, settleConsignment } from './commercial'
+
+const TODAY = '2026-12-09'
+const demo = createSeed(TODAY)
+
+function base(): DB {
+  const d = structuredClone(demo)
+  Object.assign(d, { movements: [], purchases: [], sales: [], adjustments: [], cheques: [], invoices: [], crewJobs: [], settlements: [], harvests: [], inputMoves: [], fieldTasks: [], leases: [], canonInstallments: [] })
+  return d
+}
+const sale = (x: Partial<Sale> = {}): Sale => ({
+  id: 's1', number: 'V-0001', date: '2026-11-01', clientId: 'cl-ave', productId: 'p-val', locationId: 'l-emp', kg: 10_000, pricePerKg: 400, expenses: 0,
+  activity: 'Producción propia', status: 'Entregada', dueDate: '2026-11-11', notes: '', createdAt: '', currency: 'ARS', unit: 'kg', unitKg: 1, ...x,
+})
+const purchase = (x: Partial<Purchase> = {}): Purchase => ({
+  id: 'p1', number: 'C-0001', date: '2026-11-20', supplierId: 'pr-fer', productId: 'p-val', locationId: 'l-aco', kg: 20_000, pricePerKg: 300, freight: 0, extraCosts: 0,
+  dueDate: '2026-12-20', notes: '', createdAt: '', currency: 'ARS', unit: 'kg', unitKg: 1, ...x,
+})
+const collect = (d: DB, saleId: string, amount: number, date = '2026-11-25', extra: Partial<Movement> = {}) =>
+  d.movements.push({ id: `m-${d.movements.length}`, number: '', type: 'ingreso', date, amount, currency: 'ARS', categoryId: 'c-vcb', activity: 'Producción propia', accountId: 'a-nac', method: 'Transferencia', description: '', receipt: '', notes: '', link: { kind: 'sale', id: saleId }, partyId: 'cl-ave', createdAt: '', ...extra } as Movement)
+const liq = { date: '2026-11-12', number: 'LP 1', kgSold: 9_800, pricePerKg: 500, commissionPct: 10, charges: 100_000, dueDate: '2026-11-20' }
+
+describe('consignación', () => {
+  it('liquidada vale el neto: bruto − comisión − gastos; la merma queda registrada', () => {
+    const d = base()
+    d.sales.push(sale({ saleType: 'Consignación', consignment: { commissionPct: 10, charges: 0 } }))
+    settleConsignment(d, 's1', liq)
+    const s = d.sales[0]
+    // 9.800 kg × $ 500 = 4.900.000; − 10 % = 4.410.000; − 100.000 de gastos
+    expect(saleTotal(s)).toBe(4_310_000)
+    expect(s.consignment).toMatchObject({ kgSold: 9_800, settledDate: '2026-11-12', number: 'LP 1' })
+    expect(s.dueDate).toBe('2026-11-20')
+  })
+  it('valida lo que dice la liquidación', () => {
+    const d = base()
+    d.sales.push(sale({ saleType: 'Consignación', consignment: { commissionPct: 10, charges: 0 } }), sale({ id: 's2', saleType: 'Cuenta corriente' }))
+    expect(() => settleConsignment(d, 's2', liq)).toThrow('no es en consignación')
+    expect(() => settleConsignment(d, 's1', { ...liq, kgSold: 12_000 })).toThrow(/más kilos/)
+    expect(() => settleConsignment(d, 's1', { ...liq, date: '2026-10-01' })).toThrow(/anterior al envío/)
+    expect(() => settleConsignment(d, 's1', { ...liq, commissionPct: 45 })).toThrow(/entre 0 y 30/)
+    expect(() => settleConsignment(d, 's1', { ...liq, charges: 10_000_000 })).toThrow(CommercialError)
+    collect(d, 's1', 4_500_000)
+    expect(() => settleConsignment(d, 's1', liq)).toThrow(/Ya se cobraron/)
+  })
+  it('sin liquidar: no vence ni aparece como deuda vencida, pero avisa a los 15 días', () => {
+    const d = base()
+    d.sales.push(sale({ saleType: 'Consignación', consignment: { commissionPct: 10, charges: 0 }, dueDate: '2026-11-05' }))
+    const idx = buildIndex(d)
+    expect(computeAlerts(d, TODAY).some((a) => a.id === 'cob-cl-ave')).toBe(false)
+    const due = upcomingDues(d, idx, TODAY).find((x) => x.number.startsWith('V-0001'))
+    expect(due?.overdue).toBe(false)
+    expect(due?.number).toContain('consignación a liquidar')
+    const a = commercialAlerts(d, TODAY).find((x) => x.id === 'consig')!
+    expect(a.title).toBe('1 consignación sin liquidar')
+    expect(a.amount).toBe(4_000_000)
+    expect(commercialAlerts(d, '2026-11-10').some((x) => x.id === 'consig')).toBe(false)
+  })
+})
+
+describe('pagos y cobros a cuenta', () => {
+  it('un anticipo no es gasto hasta la compra (se cuenta por lo devengado)', () => {
+    expect(ACCRUED_LINKS.has('onAccount')).toBe(true)
+  })
+  it('se imputa a una compra; si sobra, se divide y el resto queda a cuenta', () => {
+    const d = base()
+    d.purchases.push(purchase({ kg: 2_000, pricePerKg: 300 })) // 600.000
+    const m = registerOnAccount(d, { kind: 'supplier', partyId: 'pr-fer', date: '2026-11-10', amount: 1_000_000, accountId: 'a-nac', method: 'Transferencia', notes: '' })
+    expect(m.link).toEqual({ kind: 'onAccount', id: 'pr-fer' })
+    const r = applyOnAccount(d, m.id, 'p1')
+    expect(r).toEqual({ applied: 600_000, rest: 400_000 })
+    expect(purchaseBalance(d.purchases[0], buildIndex(d))).toBe(0)
+    expect(onAccountOf(d, 'pr-fer').map((x) => x.amount)).toEqual([400_000])
+    // el total de los movimientos no cambia
+    expect(d.movements.reduce((t, x) => t + x.amount, 0)).toBe(1_000_000)
+    expect(() => applyOnAccount(d, onAccountOf(d, 'pr-fer')[0].id, 'p1')).toThrow(/ya está saldada/)
+  })
+  it('un cobro a cuenta se imputa a una venta del mismo cliente (no de otro)', () => {
+    const d = base()
+    d.sales.push(sale(), sale({ id: 's2', clientId: 'cl-sur' }))
+    const m = registerOnAccount(d, { kind: 'client', partyId: 'cl-ave', date: '2026-11-10', amount: 1_500_000, accountId: 'a-nac', method: 'Transferencia', notes: '' })
+    expect(() => applyOnAccount(d, m.id, 's2')).toThrow(/otro cliente/)
+    applyOnAccount(d, m.id, 's1')
+    expect(saleBalance(d.sales[0], buildIndex(d))).toBe(2_500_000)
+    expect(onAccountOf(d, 'cl-ave')).toHaveLength(0)
+  })
+  it('valida el importe y la cuenta', () => {
+    const d = base()
+    expect(() => registerOnAccount(d, { kind: 'client', partyId: 'cl-ave', date: TODAY, amount: 0, accountId: 'a-nac', method: 'Efectivo', notes: '' })).toThrow(/mayor a cero/)
+    expect(() => registerOnAccount(d, { kind: 'client', partyId: 'nadie', date: TODAY, amount: 10, accountId: 'a-nac', method: 'Efectivo', notes: '' })).toThrow(/Elegí el cliente/)
+  })
+  it('avisa los anticipos viejos sin imputar', () => {
+    const d = base()
+    registerOnAccount(d, { kind: 'supplier', partyId: 'pr-fer', date: '2026-11-01', amount: 2_000_000, accountId: 'a-nac', method: 'Transferencia', notes: '' })
+    registerOnAccount(d, { kind: 'client', partyId: 'cl-sur', date: '2026-12-05', amount: 500_000, accountId: 'a-nac', method: 'Transferencia', notes: '' })
+    const a = commercialAlerts(d, TODAY)
+    expect(a.find((x) => x.id === 'acta-pr-fer')).toMatchObject({ amount: 2_000_000, to: '/proveedores/pr-fer' })
+    expect(a.some((x) => x.id === 'acta-cl-sur')).toBe(false) // tiene 4 días
+  })
+})
+
+describe('cuenta corriente', () => {
+  it('cliente: debe las ventas, haber los cobros (también a cuenta); saldo corrido', () => {
+    const d = base()
+    d.sales.push(sale(), sale({ id: 's2', number: 'V-0002', date: '2026-11-15', kg: 1_000 }), sale({ id: 's3', number: 'V-0003', status: 'Anulada' }))
+    collect(d, 's1', 1_000_000)
+    registerOnAccount(d, { kind: 'client', partyId: 'cl-ave', date: '2026-12-01', amount: 200_000, accountId: 'a-nac', method: 'Efectivo', notes: '' })
+    const l = partyLedger(d, 'cl-ave', 'client')
+    expect(l.lines.map((x) => [x.concept, x.debit, x.credit, x.balance])).toEqual([
+      ['Venta V-0001', 4_000_000, 0, 4_000_000],
+      ['Venta V-0002', 400_000, 0, 4_400_000],
+      ['Cobro venta V-0001', 0, 1_000_000, 3_400_000],
+      ['Cobro a cuenta (sin imputar)', 0, 200_000, 3_200_000],
+    ])
+    expect(l.balance).toBe(3_200_000)
+    expect(l.onAccount).toBe(200_000)
+  })
+  it('una venta en dólares cobrada en pesos se cancela al tipo de cambio del cobro', () => {
+    const d = base()
+    d.sales.push(sale({ currency: 'USD', fxRate: 1_000, pricePerKg: 0.5, saleType: 'Exportación' })) // US$ 5.000 = $ 5.000.000
+    // $ 2.400.000 a $ 1.200 = US$ 2.000, que a la cotización de la venta son $ 2.000.000
+    collect(d, 's1', 2_400_000, '2026-11-25', { fxRate: 1_200 })
+    const l = partyLedger(d, 'cl-ave', 'client')
+    expect(l.lines[1].credit).toBe(2_000_000)
+    expect(l.balance).toBe(3_000_000)
+    expect(l.lines[0].detail).toContain('US$')
+  })
+  it('proveedor: haber las compras, debe los pagos y anticipos', () => {
+    const d = base()
+    d.purchases.push(purchase({ condition: 'A granel en el campo', terms: 'A 30 días' }))
+    registerOnAccount(d, { kind: 'supplier', partyId: 'pr-fer', date: '2026-11-01', amount: 1_000_000, accountId: 'a-nac', method: 'Transferencia', notes: '' })
+    const l = partyLedger(d, 'pr-fer', 'supplier')
+    expect(l.lines.map((x) => [x.concept, x.debit, x.credit, x.balance])).toEqual([
+      ['Anticipo (sin imputar)', 1_000_000, 0, -1_000_000],
+      ['Compra C-0001', 0, 6_000_000, 5_000_000],
+    ])
+    expect(l.lines[1].detail).toContain('a granel en el campo')
+  })
+})
+
+describe('tipos de venta y migración v9', () => {
+  it('tipo habitual según el cliente', () => {
+    expect(defaultSaleType('Mercado concentrador')).toBe('Consignación')
+    expect(defaultSaleType('Comprador del exterior')).toBe('Exportación')
+    expect(defaultSaleType('Verdulería / minorista')).toBe('Contado')
+    expect(defaultSaleType('Cadena minorista')).toBe('Cuenta corriente')
+    expect(defaultSaleType(undefined)).toBe('Cuenta corriente')
+  })
+  it('subir infiere el tipo; bajar conserva el total de la consignación liquidada y quita lo nuevo', () => {
+    const d = base()
+    d.sales.push(sale({ saleType: 'Consignación', consignment: { commissionPct: 10, charges: 0 } }), sale({ id: 's2', currency: 'USD', fxRate: 1_000, pricePerKg: 0.4 }), sale({ id: 's3', dueDate: '2026-11-01' }))
+    settleConsignment(d, 's1', liq)
+    d.purchases.push(purchase({ condition: 'Embolsada en el campo', terms: 'Contado', origin: { renspa: '06.876.0.00001/00' } }))
+    registerOnAccount(d, { kind: 'supplier', partyId: 'pr-fer', date: '2026-11-01', amount: 1, accountId: 'a-nac', method: 'Efectivo', notes: '' })
+    const v8 = migrateTo(d as unknown as RawData, 8).data as unknown as DB
+    expect(v8.sales[0].saleType).toBeUndefined()
+    expect(v8.sales[0].consignment).toBeUndefined()
+    expect(Math.round(v8.sales[0].kg * v8.sales[0].pricePerKg)).toBe(4_310_000)
+    expect(v8.purchases[0]).not.toHaveProperty('condition')
+    expect(v8.movements[0].link).toBeUndefined()
+    const v9 = migrateTo(v8 as unknown as RawData, 9).data as unknown as DB
+    expect(v9.sales.map((s) => s.saleType)).toEqual(['Cuenta corriente', 'Exportación', 'Contado'])
+  })
+  it('la demo trae consignaciones, un comprador de Brasil, compras con RENSPA y anticipos', () => {
+    const cons = demo.sales.filter((s) => s.saleType === 'Consignación')
+    expect(cons.some((s) => s.consignment?.settledDate)).toBe(true)
+    expect(cons.some((s) => !s.consignment?.settledDate)).toBe(true)
+    const idx = buildIndex(demo)
+    // el neto de cada liquidación es el total con que se cobró: nada cobrado de más
+    const settled = cons.filter((x) => x.consignment?.settledDate)
+    for (const s of settled) expect(idx.collected.get(s.id) ?? 0).toBeLessThanOrEqual(saleTotal(s) + 1)
+    expect(settled.filter((s) => saleBalance(s, idx) === 0).length).toBeGreaterThan(0)
+    expect(demo.clients.find((c) => c.id === 'cl-bra')?.type).toBe('Comprador del exterior')
+    expect(demo.purchases.filter((p) => p.origin?.renspa).length).toBeGreaterThan(3)
+    expect(onAccountOf(demo, 'pr-fer')).toHaveLength(1)
+    expect(onAccountOf(demo, 'cl-sur')).toHaveLength(1)
+  })
+})

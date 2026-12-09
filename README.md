@@ -131,11 +131,19 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - Avisos de **sueldos sin liquidar**, liquidaciones sin pagar y anticipos viejos sin descontar.
 - El recibo de la liquidación es un comprobante interno: **no reemplaza el recibo de sueldo legal**.
 
+### Comercial: compras a productores, consignación, exportación y cuenta corriente
+- **Compras a productores**: cómo se compra (a granel o embolsada en el campo, o puesta en galpón), condiciones de pago (anticipo y saldo, a 30 días, cheque o e-cheq) y **origen** (RENSPA y establecimiento o lote) para la trazabilidad.
+- **Anticipos a productores**: un pago "a cuenta" antes de la compra. Al cargar la compra se imputan solos (si sobra, el resto sigue a cuenta) o se imputan después desde la cuenta corriente.
+- **Tipos de venta**: contado (se cobra todo en el momento), cuenta corriente, **consignación** y **exportación en dólares** con destino. El tipo se propone según el cliente (mercado concentrador → consignación; comprador del exterior → exportación; verdulería → contado).
+- **Consignación**: la venta sale con un precio estimado y no vence. Cuando el consignatario vende, se carga su **liquidación**: kilos vendidos (la merma queda registrada), precio obtenido, comisión y gastos. Desde ahí la venta vale el neto y queda para cobrar. Avisa si una consignación lleva más de 15 días sin liquidar.
+- **Cuenta corriente** por cliente y por proveedor: debe, haber y saldo en pesos (las operaciones en dólares al tipo de cambio de cada una), con el medio de cobro o pago, cheques y e-cheq con su vencimiento y estado. Cobros y pagos **a cuenta** con su botón para imputar. El estado de cuenta imprimible usa los mismos números.
+- Tipos de cliente: mercado concentrador, mayorista, supermercado, verdulería, exportador, comprador del exterior e industria.
+
 ### Tests
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.

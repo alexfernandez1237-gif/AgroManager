@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { useStore } from '@/data/store'
-import { productLabel, saleBalance, saleTotal, purchaseBalance, purchaseTotal } from '@/data/selectors'
+import { productLabel, saleBalance, purchaseBalance } from '@/data/selectors'
 import { useMedia } from '@/lib/media'
 import { date, kg, money2, todayISO, diffDays } from '@/lib/format'
 import { toWords } from '@/lib/words'
 import { CBTE, cbteNumber } from '@/lib/fiscal'
+import { partyLedger } from '@/lib/commercial'
 
 /** Encabezado común de los documentos comerciales (no fiscales, letra X). */
 export function Header({ title, number, fecha, note }: { title: string; number: string; fecha: string; note?: string }) {
@@ -97,18 +98,10 @@ export function EstadoCuentaDocument({ partyId, kind }: { partyId: string; kind:
   const isC = kind === 'client'
   const party = (isC ? idx.byId.client : idx.byId.supplier).get(partyId)
   if (!party) return null
-  type Line = { date: string; concept: string; debe: number; haber: number }
-  const lines: Line[] = []
-  if (isC) {
-    for (const s of db.sales.filter((x) => x.clientId === partyId && x.status !== 'Anulada')) lines.push({ date: s.date, concept: `Venta ${s.number} · ${kg(s.kg)} ${productLabel(idx.byId.product.get(s.productId))}`, debe: saleTotal(s), haber: 0 })
-    for (const m of db.movements.filter((x) => x.type === 'ingreso' && x.link?.kind === 'sale' && db.sales.find((s) => s.id === x.link!.id)?.clientId === partyId)) lines.push({ date: m.date, concept: `Cobro · ${m.method}`, debe: 0, haber: m.amount })
-  } else {
-    for (const p of db.purchases.filter((x) => x.supplierId === partyId)) lines.push({ date: p.date, concept: `Compra ${p.number} · ${kg(p.kg)} ${productLabel(idx.byId.product.get(p.productId))}`, debe: 0, haber: purchaseTotal(p) })
-    for (const m of db.movements.filter((x) => x.type === 'egreso' && x.link?.kind === 'purchase' && db.purchases.find((p) => p.id === x.link!.id)?.supplierId === partyId)) lines.push({ date: m.date, concept: `Pago · ${m.method}`, debe: m.amount, haber: 0 })
-  }
-  lines.sort((a, b) => a.date.localeCompare(b.date))
-  let bal = 0
-  const rows = lines.map((l) => { bal += isC ? l.debe - l.haber : l.haber - l.debe; return { ...l, bal } })
+  // Debe y haber en pesos: incluye cobros en dólares (al tipo de cambio de la operación), cheques y lo cobrado o pagado a cuenta.
+  const ledger = partyLedger(db, partyId, kind)
+  const rows = ledger.lines.map((l) => ({ date: l.date, concept: l.detail ? `${l.concept} · ${l.detail}` : l.concept, debe: l.debit, haber: l.credit, bal: l.balance }))
+  const bal = ledger.balance
   const shown = rows.slice(-40)
   const before = rows.length > shown.length ? rows[rows.length - shown.length - 1].bal : 0
   const open = isC
@@ -127,7 +120,7 @@ export function EstadoCuentaDocument({ partyId, kind }: { partyId: string; kind:
           {rows.length > shown.length && <tr className="border-b border-[#ececE6] text-[#5f645d]"><td className="px-4 py-1" colSpan={4}>Saldo anterior</td><td className="text-right px-4 py-1 tabular">{money2(before)}</td></tr>}
           {shown.map((r, i) => (
             <tr key={i} className="border-b border-[#ececE6]">
-              <td className="px-4 py-1">{date(r.date)}</td><td className="px-2 py-1">{r.concept}</td>
+              <td className="px-4 py-1 whitespace-nowrap align-top">{date(r.date)}</td><td className="px-2 py-1">{r.concept}</td>
               <td className="text-right px-2 py-1 tabular">{r.debe ? money2(r.debe) : ''}</td><td className="text-right px-2 py-1 tabular">{r.haber ? money2(r.haber) : ''}</td>
               <td className="text-right px-4 py-1 tabular font-medium">{money2(r.bal)}</td>
             </tr>
@@ -137,6 +130,7 @@ export function EstadoCuentaDocument({ partyId, kind }: { partyId: string; kind:
       <div className="px-4 py-3 border-t border-[#d9d9d3]">
         <div className="font-semibold mb-1">Comprobantes pendientes</div>
         {open.length ? open.map((o) => <div key={o.n} className="flex justify-between"><span>{o.n} · vence {date(o.due)}{o.due < today && <b className="text-[#c8423b]"> · vencido hace {diffDays(today, o.due)} días</b>}</span><span className="tabular">{money2(o.b)}</span></div>) : <div>Sin saldos pendientes.</div>}
+        {ledger.onAccount > 0 && <div className="flex justify-between mt-1"><span>{isC ? 'Cobrado a cuenta, sin imputar' : 'Anticipos sin imputar'}</span><span className="tabular">− {money2(ledger.onAccount)}</span></div>}
       </div>
     </Sheet>
   )

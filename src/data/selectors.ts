@@ -58,8 +58,20 @@ export const purchaseAmount = (p: Purchase) => p.kg * p.pricePerKg + (p.freight 
 /** Total de la compra en pesos. */
 export const purchaseTotal = (p: Purchase) => Math.round(purchaseAmount(p) * opRate(p))
 export const purchaseGoods = (p: Purchase) => Math.round(p.kg * p.pricePerKg * opRate(p))
-/** Total de la venta en su moneda. */
-export const saleAmount = (s: Sale) => s.kg * s.pricePerKg
+/** Consignación liquidada: bruto (kg vendidos × precio), comisión y gastos que descuenta el consignatario, en la moneda de la venta. */
+export function consignmentInfo(s: Sale) {
+  const c = s.consignment
+  const settled = !!c?.settledDate
+  const kgSold = settled ? c!.kgSold ?? s.kg : s.kg
+  const gross = kgSold * s.pricePerKg
+  const commission = settled ? (gross * (c!.commissionPct || 0)) / 100 : 0
+  const charges = settled ? c!.charges || 0 : 0
+  return { settled, kgSold, gross, commission, charges, net: gross - commission - charges }
+}
+/** Venta en consignación todavía sin liquidar (precio estimado). */
+export const pendingConsignment = (s: Sale) => s.saleType === 'Consignación' && !s.consignment?.settledDate && s.status !== 'Anulada'
+/** Total de la venta en su moneda (en consignación liquidada: el neto que paga el consignatario). */
+export const saleAmount = (s: Sale) => (s.consignment?.settledDate ? consignmentInfo(s).net : s.kg * s.pricePerKg)
 /** Total de la venta en pesos. */
 export const saleTotal = (s: Sale) => Math.round(saleAmount(s) * opRate(s))
 /** Total de un trabajo: personas × días × jornal, o cantidad × precio si es a destajo. */
@@ -68,8 +80,8 @@ export const crewJobTotal = (j: CrewJob) => Math.round(j.basis && j.basis !== 'j
 export const settlementGross = (s: Settlement) => Math.round(s.jobs.reduce((t, j) => t + j.amount, 0) + (s.salary || 0) + (s.extras || 0) - (s.deductions || 0))
 /** Parte de la liquidación que no viene de trabajos ya registrados (sueldo, premios, descuentos). */
 export const settlementSalaryPart = (s: Settlement) => (s.salary || 0) + (s.extras || 0) - (s.deductions || 0)
-/** Pagos que no cancelan una deuda nueva: compras, ventas, jornales, liquidaciones y anticipos (su costo se cuenta por lo devengado). */
-export const ACCRUED_LINKS = new Set(['purchase', 'sale', 'crewJob', 'settlement', 'advance'])
+/** Pagos de operaciones cuyo resultado se cuenta por lo devengado (compras, ventas, jornales, liquidaciones) y anticipos a cuenta. */
+export const ACCRUED_LINKS = new Set(['purchase', 'sale', 'crewJob', 'settlement', 'advance', 'onAccount'])
 
 // ───────────────────────── Índices derivados ─────────────────────────
 export interface Index {
@@ -150,7 +162,7 @@ export function buildIndex(db: DB, asOf?: string): Index {
  * cambio de la operación. Para operaciones en dólares, el pago se pasa a dólares
  * con el tipo de cambio del día del pago (así la deuda en dólares baja en dólares).
  */
-export function settledARS(m: Movement, op?: TradeTerms): number {
+export function settledARS(m: Movement, op?: Pick<TradeTerms, 'currency' | 'fxRate'>): number {
   const ars = mvARS(m)
   if (!op || op.currency !== 'USD') return ars
   const usd = m.currency === 'USD' ? m.amount : ars / (m.fxRate || op.fxRate || 1)
@@ -375,7 +387,8 @@ export function computeAlerts(db: DB, today: string): Alert[] {
   const byClient = new Map<ID, { total: number; overdue: number; oldest: string }>()
   for (const s of db.sales) {
     const bal = saleBalance(s, idx)
-    if (bal <= 0) continue
+    // Las consignaciones sin liquidar no tienen saldo cierto: tienen su propio aviso.
+    if (bal <= 0 || pendingConsignment(s)) continue
     const row = byClient.get(s.clientId) ?? { total: 0, overdue: 0, oldest: s.dueDate }
     row.total += bal
     if (s.dueDate < today) row.overdue += bal
@@ -482,7 +495,7 @@ export function upcomingDues(db: DB, idx: Index, today: string): Due[] {
   const out: Due[] = []
   for (const s of db.sales) {
     const b = saleBalance(s, idx)
-    if (b > 0) out.push({ id: `c-${s.id}`, kind: 'cobro', refId: s.id, number: s.number, party: idx.byId.client.get(s.clientId)?.name ?? '—', partyId: s.clientId, dueDate: s.dueDate, balance: b, overdue: s.dueDate < today })
+    if (b > 0) out.push({ id: `c-${s.id}`, kind: 'cobro', refId: s.id, number: pendingConsignment(s) ? `${s.number} (consignación a liquidar)` : s.number, party: idx.byId.client.get(s.clientId)?.name ?? '—', partyId: s.clientId, dueDate: s.dueDate, balance: b, overdue: s.dueDate < today && !pendingConsignment(s) })
   }
   for (const p of db.purchases) {
     const b = purchaseBalance(p, idx)

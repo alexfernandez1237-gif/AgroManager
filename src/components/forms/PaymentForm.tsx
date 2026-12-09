@@ -18,7 +18,10 @@ interface OpenItem { id: string; number: string; label: string; date: string; cu
  * con el tipo de cambio del día del pago (una deuda en dólares baja en dólares).
  * Con cheque o e-cheq se registra en la cartera; para pagar se puede endosar uno de la cartera.
  */
-export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, onClose }: { mode: 'pago' | 'cobro'; partyId?: string; linkId?: string; crewJobId?: string; settlementId?: string; onClose: () => void }) {
+/** Valor de `linkId` para un pago o cobro a cuenta (sin imputar a una operación). */
+const ON_ACCOUNT = '__a-cuenta'
+
+export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, onAccount, onClose }: { mode: 'pago' | 'cobro'; partyId?: string; linkId?: string; crewJobId?: string; settlementId?: string; onAccount?: boolean; onClose: () => void }) {
   const { db, idx, today, transact } = useStore()
   const { open: openO } = useUI()
   const toast = useToast()
@@ -26,7 +29,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
   const cartera = db.accounts.find((a) => a.kind === 'Valores')
   const f = useForm({
     partyId: partyId ?? (linkId ? (mode === 'pago' ? db.purchases.find((p) => p.id === linkId)?.supplierId : db.sales.find((s) => s.id === linkId)?.clientId) ?? '' : ''),
-    linkId: linkId ?? crewJobId ?? settlementId ?? '',
+    linkId: linkId ?? crewJobId ?? settlementId ?? (onAccount ? ON_ACCOUNT : ''),
     amount: '' as number | '',
     date: today,
     accountId: db.accounts.find((a) => a.id === (mode === 'pago' ? 'a-gal' : 'a-nac'))?.id ?? db.accounts.find((a) => a.kind === 'Banco')?.id ?? db.accounts[0]?.id ?? '',
@@ -61,6 +64,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
   }, [db, idx, mode, v.partyId, isCrew, crewJobId, settlementId])
 
   const selected = open.find((o) => o.id === v.linkId)
+  const aCuenta = !isCrew && v.linkId === ON_ACCOUNT
   const account = db.accounts.find((a) => a.id === v.accountId)
   const accCur: Currency = account?.currency ?? 'ARS'
   const opCur: Currency = selected?.currency ?? 'ARS'
@@ -109,37 +113,43 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
     const ok = f.validate({
       partyId: (x) => (isCrew ? undefined : required(mode === 'pago' ? 'El proveedor' : 'El cliente')(x)),
       linkId: required('La operación'),
-      amount: (x) => positive()(x) || (selected && cancels > selected.balance * 1.005 + 1 ? `Supera el saldo (${formatMoney(selected.balance, opCur)})` : undefined),
+      amount: (x) => positive()(x) || (selected && cancels > selected.balance * 1.005 + 1 ? `Supera el saldo (${formatMoney(selected.balance, opCur)}). Si es un adelanto, registralo a cuenta.` : undefined),
       date: required('La fecha'),
       fxRate: (x) => (needsRate ? validateRate(x === '' ? '' : Number(x)) : undefined),
       chequeNumber: (x) => (isCheque && !endorse && !String(x).trim() ? 'Ingresá el número del cheque' : undefined),
       chequeDue: (x) => (isCheque && !endorse && !x ? 'Ingresá la fecha de pago' : undefined),
     })
-    if (!ok || !selected) {
+    if (!ok || (!selected && !aCuenta)) {
       toast({ tone: 'error', title: 'Revisá los datos', description: 'Elegí la operación y un importe válido.' })
       return
     }
     const amount = accCur === 'USD' ? Math.round(num(v.amount) * 100) / 100 : Math.round(num(v.amount))
     const newId = uid('m-')
     const partyName = mode === 'pago' ? idx.byId.supplier.get(v.partyId)?.name : idx.byId.client.get(v.partyId)?.name
+    // En un pago imputado, `sel` es la operación elegida (validado arriba).
+    const sel = selected ?? { balance: 0, label: '', number: '' }
     transact((d) => {
       let m: Partial<Movement>
-      if (settlementId) {
+      if (aCuenta) {
+        m = mode === 'pago'
+          ? { type: 'egreso', categoryId: 'c-mer', activity: 'Reventa de cebolla', description: `Anticipo a ${partyName}`, link: { kind: 'onAccount', id: v.partyId }, partyId: v.partyId }
+          : { type: 'ingreso', categoryId: 'c-vcb', activity: 'Reventa de cebolla', description: `Cobro a cuenta de ${partyName}`, link: { kind: 'onAccount', id: v.partyId }, partyId: v.partyId }
+      } else if (settlementId) {
         const st = d.settlements.find((x) => x.id === v.linkId)!
         const cat = st.employeeId ? (d.categories.find((c) => c.id === 'c-sue') ?? d.categories.find((c) => c.type === 'egreso' && /sueldo/i.test(c.name))) : d.categories.find((c) => c.id === 'c-cua')
-        m = { type: 'egreso', categoryId: cat?.id ?? 'c-cua', activity: st.crewId ? 'Cuadrillas' : st.lotId || st.campaignId ? 'Producción propia' : 'Administración', description: `${cancels >= selected.balance - 0.01 ? 'Pago' : 'Pago a cuenta'} liquidación ${st.number} — ${selected.label.replace('Liquidación · ', '')}`, link: { kind: 'settlement', id: st.id } }
+        m = { type: 'egreso', categoryId: cat?.id ?? 'c-cua', activity: st.crewId ? 'Cuadrillas' : st.lotId || st.campaignId ? 'Producción propia' : 'Administración', description: `${cancels >= sel.balance - 0.01 ? 'Pago' : 'Pago a cuenta'} liquidación ${st.number} — ${sel.label.replace('Liquidación · ', '')}`, link: { kind: 'settlement', id: st.id } }
       } else if (isCrew) {
         const j = d.crewJobs.find((x) => x.id === v.linkId)!
-        m = { type: 'egreso', categoryId: j.employeeId ? (d.categories.find((c) => c.id === 'c-sue')?.id ?? 'c-cua') : 'c-cua', activity: j.lotId ? 'Producción propia' : 'Cuadrillas', description: `Pago ${selected.label.split(' · ')[0]} — ${j.task}`, link: { kind: 'crewJob', id: j.id }, lotId: j.lotId || undefined }
+        m = { type: 'egreso', categoryId: j.employeeId ? (d.categories.find((c) => c.id === 'c-sue')?.id ?? 'c-cua') : 'c-cua', activity: j.lotId ? 'Producción propia' : 'Cuadrillas', description: `Pago ${sel.label.split(' · ')[0]} — ${j.task}`, link: { kind: 'crewJob', id: j.id }, lotId: j.lotId || undefined }
       } else if (mode === 'pago') {
         const p = d.purchases.find((x) => x.id === v.linkId)!
         const prod = d.products.find((x) => x.id === p.productId)
-        m = { type: 'egreso', categoryId: 'c-mer', activity: prod?.line === 'Cebolla' ? 'Reventa de cebolla' : 'Otros productos', description: `${cancels >= selected.balance - 0.01 ? 'Pago' : 'Pago a cuenta'} compra ${p.number} — ${partyName}`, link: { kind: 'purchase', id: p.id }, partyId: p.supplierId }
+        m = { type: 'egreso', categoryId: 'c-mer', activity: prod?.line === 'Cebolla' ? 'Reventa de cebolla' : 'Otros productos', description: `${cancels >= sel.balance - 0.01 ? 'Pago' : 'Pago a cuenta'} compra ${p.number} — ${partyName}`, link: { kind: 'purchase', id: p.id }, partyId: p.supplierId }
       } else {
         const s = d.sales.find((x) => x.id === v.linkId)!
         const prod = d.products.find((x) => x.id === s.productId)
-        m = { type: 'ingreso', categoryId: prod?.line === 'Cebolla' ? 'c-vcb' : 'c-vot', activity: s.activity, description: `${cancels >= selected.balance - 0.01 ? 'Cobro' : 'Cobro parcial'} venta ${s.number} — ${partyName}`, link: { kind: 'sale', id: s.id }, partyId: s.clientId }
-        if (cancels >= selected.balance - 0.01 && s.status === 'Entregada') s.status = 'Cerrada'
+        m = { type: 'ingreso', categoryId: prod?.line === 'Cebolla' ? 'c-vcb' : 'c-vot', activity: s.activity, description: `${cancels >= sel.balance - 0.01 ? 'Cobro' : 'Cobro parcial'} venta ${s.number} — ${partyName}`, link: { kind: 'sale', id: s.id }, partyId: s.clientId }
+        if (cancels >= sel.balance - 0.01 && s.status === 'Entregada') s.status = 'Cerrada'
       }
       d.movements.push({ ...m, id: newId, number: nextNo(d.movements, 'M-', 5), date: v.date, amount, currency: accCur, fxRate: rate || undefined, accountId: v.accountId, method: v.method, receipt: v.receipt || (isCheque && !endorse ? `${v.method === 'Echeq' ? 'E-cheq' : 'Cheque'} N° ${v.chequeNumber}` : ''), notes: '', createdAt: new Date().toISOString() } as Movement)
       if (endorse) {
@@ -156,7 +166,8 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
         d.cheques.push(ch)
       }
     })
-    toast({ tone: 'success', title: mode === 'pago' ? 'Pago registrado' : 'Cobro registrado', description: `${formatMoney(amount, accCur)} imputado a ${selected.number}. Saldo restante: ${formatMoney(Math.max(0, selected.balance - cancels), opCur)}`,
+    toast({ tone: 'success', title: aCuenta ? (mode === 'pago' ? 'Anticipo registrado' : 'Cobro a cuenta registrado') : mode === 'pago' ? 'Pago registrado' : 'Cobro registrado',
+      description: aCuenta || !selected ? `${formatMoney(amount, accCur)} a cuenta de ${partyName} — se imputa a una ${mode === 'pago' ? 'compra' : 'venta'} desde la cuenta corriente` : `${formatMoney(amount, accCur)} imputado a ${selected.number}. Saldo restante: ${formatMoney(Math.max(0, selected.balance - cancels), opCur)}`,
       action: mode === 'cobro' && !isCrew ? { label: 'Ver recibo', run: () => openO({ kind: 'doc', doc: 'recibo', id: newId }) } : undefined })
     onClose()
   }
@@ -184,12 +195,13 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
         {(v.partyId || isCrew) && (
           <div className="sm:col-span-2">
             <div className="text-[12.5px] font-medium text-ink-2 mb-1.5">Operación a imputar <span className="text-negative">*</span></div>
-            {open.length === 0 ? (
+            {open.length === 0 && isCrew ? (
               <div className="rounded-xl border border-dashed border-line py-6">
-                <EmptyState title="No hay saldos pendientes" description={mode === 'pago' ? 'Este proveedor no tiene compras impagas.' : 'Este cliente no tiene ventas pendientes de cobro.'} />
+                <EmptyState title="No hay saldos pendientes" description="No queda nada por pagar." />
               </div>
             ) : (
               <div className={cn('rounded-xl border divide-y divide-line overflow-hidden max-h-56 overflow-y-auto scrollbar-thin', f.errors.linkId ? 'border-negative/60' : 'border-line')}>
+                {open.length === 0 && <div className="px-3.5 py-2.5 text-[12.5px] text-muted">{mode === 'pago' ? 'Este proveedor no tiene compras impagas.' : 'Este cliente no tiene ventas pendientes de cobro.'}</div>}
                 {open.map((o) => (
                   <label key={o.id} className={cn('flex items-center gap-3 px-3.5 py-2.5 cursor-pointer text-[13px]', v.linkId === o.id ? 'bg-brand-50' : 'hover:bg-subtle')}>
                     <input type="radio" name="op" className="accent-brand-600" checked={v.linkId === o.id} onChange={() => pick(o.id)} />
@@ -203,6 +215,15 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
                     </div>
                   </label>
                 ))}
+                {!isCrew && (
+                  <label className={cn('flex items-center gap-3 px-3.5 py-2.5 cursor-pointer text-[13px]', aCuenta ? 'bg-brand-50' : 'hover:bg-subtle')}>
+                    <input type="radio" name="op" className="accent-brand-600" checked={aCuenta} onChange={() => f.set('linkId', ON_ACCOUNT)} />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-ink">A cuenta</div>
+                      <div className="text-[12px] text-muted">{mode === 'pago' ? 'Anticipo a un productor antes de la compra: se imputa después.' : 'Adelanto del cliente: se imputa después a una venta.'}</div>
+                    </div>
+                  </label>
+                )}
               </div>
             )}
             {f.errors.linkId && <p className="text-[12px] text-negative mt-1">{f.errors.linkId}</p>}

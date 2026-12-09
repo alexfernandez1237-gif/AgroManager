@@ -4,16 +4,17 @@ import { IVA_CONDITIONS, type IvaCondition, type Party } from '@/data/types'
 import { Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui'
 import { useForm } from '@/lib/useForm'
 import { uid } from '@/lib/utils'
+import { CLIENT_TYPES, SUPPLIER_TYPES } from '@/lib/commercial'
 
-const CLIENT_TYPES = ['Mayorista', 'Minorista', 'Cadena minorista', 'Exportador', 'Industria', 'Otro']
-const SUPPLIER_TYPES = ['Productor de cebolla', 'Productor de papa', 'Insumos', 'Fletes', 'Envases', 'Servicios', 'Otro']
 
 export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | 'supplier'; id?: string; onClose: () => void; onCreated?: (id: string) => void }) {
   const { db, insert, update } = useStore()
   const toast = useToast()
   const list = kind === 'client' ? db.clients : db.suppliers
   const existing = id ? list.find((x) => x.id === id) : undefined
-  const types = kind === 'client' ? CLIENT_TYPES : SUPPLIER_TYPES
+  const base = kind === 'client' ? CLIENT_TYPES : SUPPLIER_TYPES
+  // Un tipo cargado antes que ya no está en la lista se conserva.
+  const types = existing?.type && !base.includes(existing.type) ? [existing.type, ...base] : base
   const f = useForm({
     name: existing?.name ?? '',
     cuit: existing?.cuit ?? '',

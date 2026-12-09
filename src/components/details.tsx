@@ -1,4 +1,4 @@
-import { FileCheck2, ArrowDownLeft, ArrowRight, ArrowUpRight, Check, FileText, HandCoins, Pencil, Store, Trash2, Truck, Warehouse } from 'lucide-react'
+import { FileCheck2, ArrowDownLeft, ArrowRight, ArrowUpRight, Check, FileText, HandCoins, Pencil, Scale, Store, Trash2, Truck, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { MediaGallery } from '@/components/media'
 import { CBTE, cbteNumber } from '@/lib/fiscal'
@@ -12,6 +12,8 @@ import {
 import type { DB, Movement, Purchase, Sale } from '@/data/types'
 import { date, kg, money, money2 } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
+import { consignmentInfo, pendingConsignment } from '@/data/selectors'
+import { diffDays } from '@/lib/format'
 import { unitInfo } from '@/lib/units'
 import { MovementTypeBadge, PayBadge, SaleStatusBadge } from './StatusBadges'
 import { cn } from '@/lib/utils'
@@ -138,6 +140,9 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
   const qty = op.unit !== 'kg' ? `${(op.kg / (op.unitKg || 1)).toLocaleString('es-AR', { maximumFractionDigits: 1 })} ${unitInfo(op.unit).plural}` : kg(op.kg)
   const ppk = usd ? `US$ ${op.pricePerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(op.pricePerKg)
   const voided = !isP && s.status === 'Anulada'
+  const consig = !isP ? consignmentInfo(s) : { settled: false, kgSold: 0, gross: 0, commission: 0, charges: 0, net: 0 }
+  const pendingC = !isP && pendingConsignment(s)
+  const pendingLate = pendingC && diffDays(today, s.date) > 15
   const saleInvoice = !isP ? db.invoices.find((i) => i.saleId === op.id && CBTE[i.cbteTipo]?.kind === 'Factura') : undefined
   const lifecycle = isP
     ? [
@@ -148,7 +153,8 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
     : [
         { label: 'Registrada', sub: date(op.date), done: true },
         { label: voided ? 'Anulada' : 'Entregada', sub: voided ? 'Stock devuelto' : s.status === 'Pendiente de entrega' ? 'Pendiente' : 'Salió del depósito', done: !voided && s.status !== 'Pendiente de entrega', warn: voided },
-        { label: 'Cobrada', sub: voided ? '—' : balance <= 0 ? 'Completo' : status === 'Vencido' ? 'Vencida' : `Saldo ${fm(balance)}`, done: !voided && balance <= 0, warn: !voided && status === 'Vencido' },
+        ...(s.saleType === 'Consignación' ? [{ label: 'Liquidada', sub: consig.settled ? date(s.consignment!.settledDate!) : voided ? '—' : `Hace ${diffDays(today, s.date)} días`, done: consig.settled, warn: pendingLate }] : []),
+        { label: 'Cobrada', sub: voided ? '—' : balance <= 0 ? 'Completo' : status === 'Vencido' && !pendingC ? 'Vencida' : `Saldo ${fm(balance)}`, done: !voided && balance <= 0, warn: !voided && status === 'Vencido' && !pendingC },
       ]
 
   const del = async () => {
@@ -218,6 +224,31 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
         </ol>
       </Card>
 
+      {/* Consignación: liquidación del consignatario */}
+      {!isP && s.saleType === 'Consignación' && !voided && (
+        <Card padded className="mb-4">
+          <div className="flex items-start gap-3">
+            <IconBox tone={consig.settled ? 'positive' : pendingLate ? 'warning' : 'info'}><Scale /></IconBox>
+            <div className="flex-1 min-w-0">
+              <div className="text-[13.5px] font-semibold text-ink">{consig.settled ? `Liquidación ${s.consignment!.number ?? ''} del ${date(s.consignment!.settledDate!)}` : 'En consignación, a liquidar'}</div>
+              {consig.settled ? (
+                <dl className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-[12px]">
+                  <div><dt className="text-muted">Vendido</dt><dd className="font-medium text-ink tabular">{kg(consig.kgSold)}{s.kg - consig.kgSold > 0.5 && <span className="text-warning"> · merma {kg(s.kg - consig.kgSold)}</span>}</dd></div>
+                  <div><dt className="text-muted">Venta bruta</dt><dd className="font-medium text-ink tabular">{formatMoney(consig.gross, op.currency)}</dd></div>
+                  <div><dt className="text-muted">Comisión {s.consignment!.commissionPct} % y gastos</dt><dd className="font-medium text-ink tabular">− {formatMoney(consig.commission + consig.charges, op.currency)}</dd></div>
+                  <div><dt className="text-muted">Neto</dt><dd className="font-semibold text-ink tabular">{formatMoney(consig.net, op.currency)}</dd></div>
+                </dl>
+              ) : (
+                <p className="text-[12.5px] text-muted mt-0.5">Salió hace {diffDays(today, s.date)} días con un precio estimado de {ppk}/kg. Cuando el consignatario venda, cargá su liquidación: kilos vendidos, precio, comisión y gastos.</p>
+              )}
+            </div>
+          </div>
+          <Button className="mt-3 w-full justify-center" variant={consig.settled ? 'secondary' : 'primary'} icon={<Scale className="size-4" />} onClick={() => open({ kind: 'consignment', id: s.id })}>
+            {consig.settled ? 'Corregir liquidación' : 'Cargar liquidación del consignatario'}
+          </Button>
+        </Card>
+      )}
+
       {/* Cobro / pago */}
       <Card padded className="mb-4">
         <div className="flex items-center gap-5">
@@ -228,7 +259,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
             <div><div className="text-muted">Total</div><div className="text-[15px] font-semibold tabular text-ink">{fm(total)}</div>{usd && <div className="text-[11px] text-muted">{money(total)} a $ {op.fxRate}</div>}</div>
             <div><div className="text-muted">{isP ? 'Pagado' : 'Cobrado'}</div><div className="text-[15px] font-semibold tabular text-positive">{fm(settled)}</div></div>
             <div><div className="text-muted">Saldo</div><div className={cn('text-[15px] font-semibold tabular', balance > 0 ? 'text-warning' : 'text-ink')}>{fm(balance)}</div></div>
-            <div className="col-span-3 flex items-center gap-2"><PayBadge status={status} /><span className="text-muted">Vence {date(op.dueDate)}</span></div>
+            <div className="col-span-3 flex items-center gap-2">{pendingC ? <span className="text-muted">Importe estimado: se confirma con la liquidación</span> : <><PayBadge status={status} /><span className="text-muted">Vence {date(op.dueDate)}</span></>}</div>
           </div>
         </div>
         {balance > 0 && (!('status' in op) || s.status !== 'Anulada') && (
@@ -242,10 +273,14 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
           <DetailRow label={isP ? 'Proveedor' : 'Cliente'}>
             <button className="text-brand-700 hover:underline cursor-pointer" onClick={() => open({ kind: isP ? 'view-supplier' : 'view-client', id: party!.id })}>{party?.name}</button>
           </DetailRow>
+          {!isP && s.saleType && <DetailRow label="Tipo de venta">{s.saleType}{s.destination ? ` · ${s.destination}` : ''}</DetailRow>}
+          {isP && p.condition && <DetailRow label="Cómo se compró">{p.condition}</DetailRow>}
+          {isP && p.terms && <DetailRow label="Condiciones de pago">{p.terms}</DetailRow>}
+          {isP && p.origin && <DetailRow label="Origen">{[p.origin.place, p.origin.renspa ? `RENSPA ${p.origin.renspa}` : ''].filter(Boolean).join(' · ')}</DetailRow>}
           <DetailRow label="Producto">{productLabel(product)}</DetailRow>
           <DetailRow label={isP ? 'Destino' : 'Origen'}>{idx.byId.location.get(op.locationId)?.name}</DetailRow>
           <DetailRow label="Cantidad">{qty}{op.unit !== 'kg' && ` (${kg(op.kg)})`}</DetailRow>
-          <DetailRow label="Precio por kg">{ppk}</DetailRow>
+          <DetailRow label={pendingC ? 'Precio estimado por kg' : 'Precio por kg'}>{ppk}</DetailRow>
           <DetailRow label="Moneda">{usd ? `Dólares · tipo de cambio $ ${op.fxRate?.toLocaleString('es-AR')}` : 'Pesos'}</DetailRow>
           {isP ? (
             <>

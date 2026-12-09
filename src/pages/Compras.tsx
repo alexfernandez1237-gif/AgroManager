@@ -4,7 +4,7 @@ import { Download, HandCoins, Plus, ShoppingCart, Wallet, X } from 'lucide-react
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, payStatus, periodRange, productLabel, purchaseBalance, purchaseTotal, opRate, type PayStatus } from '@/data/selectors'
-import type { Purchase } from '@/data/types'
+import { PURCHASE_CONDITIONS, type Purchase } from '@/data/types'
 import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar } from '@/components/ui'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
@@ -23,6 +23,7 @@ export function Compras() {
   const [q, setQ] = useState('')
   const [sup, setSup] = useState('')
   const [prod, setProd] = useState('')
+  const [cond, setCond] = useState('')
   const [onlyPeriod, setOnlyPeriod] = useState(true)
   const [limit, setLimit] = useState(20)
   const navigate = useNavigate()
@@ -43,7 +44,7 @@ export function Compras() {
   const base = month ? all.filter((r) => r.date.startsWith(month)) : onlyPeriod ? inPeriod : all
   const rows = base.filter((r) =>
     (tab === 'todas' || (tab === 'pendientes' && r.balance > 0) || (tab === 'vencidas' && r.status === 'Vencido') || (tab === 'pagadas' && r.status === 'Pagado')) &&
-    (!sup || r.supplierId === sup) && (!prod || r.productId === prod) && matches(q, r.number, r.supplier, r.product, r.notes))
+    (!sup || r.supplierId === sup) && (!prod || r.productId === prod) && (!cond || r.condition === cond) && matches(q, r.number, r.supplier, r.product, r.notes))
   const sortedRows = useMemo(() => [...rows].sort((a, b) => (a.date === b.date ? b.number.localeCompare(a.number) : b.date.localeCompare(a.date))), [rows])
 
   const totalAmount = inPeriod.reduce((s, r) => s + r.total, 0)
@@ -69,7 +70,7 @@ export function Compras() {
         description="Compras de cebolla y otros productos a terceros. Cada compra suma stock en el depósito de destino."
         actions={
           <>
-            <Button icon={<Download className="size-4" />} onClick={() => downloadFile('compras.csv', toCSV(rows.map((r) => ({ Número: r.number, Fecha: date(r.date), Proveedor: r.supplier, Producto: r.product, Kg: r.kg, 'Precio/kg': r.pricePerKg, Flete: r.freight, Gastos: r.extraCosts, Total: r.total, Pagado: r.paid, Saldo: r.balance, Estado: r.status }))))}>Exportar</Button>
+            <Button icon={<Download className="size-4" />} onClick={() => downloadFile('compras.csv', toCSV(rows.map((r) => ({ Número: r.number, Fecha: date(r.date), Proveedor: r.supplier, Producto: r.product, Condición: r.condition ?? '', 'Cond. de pago': r.terms ?? '', RENSPA: r.origin?.renspa ?? '', Origen: r.origin?.place ?? '', Kg: r.kg, 'Precio/kg': r.pricePerKg, Flete: r.freight, Gastos: r.extraCosts, Total: r.total, Pagado: r.paid, Saldo: r.balance, Estado: r.status }))))}>Exportar</Button>
             <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'pago' })}>Registrar pago</Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'purchase' })}>Nueva compra</Button>
           </>
@@ -130,6 +131,7 @@ export function Compras() {
         <Toolbar className="bg-subtle/60">
           <FilterSelect label="Proveedor" value={sup} onChange={setSup} options={db.suppliers.map((s) => ({ value: s.id, label: s.name }))} />
           <FilterSelect label="Producto" value={prod} onChange={setProd} options={db.products.map((p) => ({ value: p.id, label: productLabel(p) }))} />
+          <FilterSelect label="Cómo" value={cond} onChange={setCond} options={PURCHASE_CONDITIONS.map((c) => ({ value: c, label: c }))} />
           {month ? (
             <Badge tone="brand" className="h-7 gap-2">Mes: {monthLabel(month, true)}<button aria-label="Quitar filtro de mes" onClick={() => setMonth('')} className="cursor-pointer"><X className="size-3.5" /></button></Badge>
           ) : (
@@ -146,7 +148,8 @@ export function Compras() {
             {sortedRows.slice(0, limit).map((r) => (
               <SwipeRow key={r.id} actions={r.balance > 0 ? [{ label: 'Pagar', icon: <Wallet />, tone: 'warning', onClick: () => open({ kind: 'payment', mode: 'pago', partyId: r.supplierId, linkId: r.id }) }] : []}>
                 <OperationRow number={r.number} date={r.date} party={r.supplier} product={r.product} kgs={r.kg} price={r.pricePerKg * opRate(r)} op={r} total={r.total} settled={r.paid} balance={r.balance}
-                  status={r.status} settledLabel="Pagado" icon={<ShoppingCart />} tone="info" onClick={() => open({ kind: 'view-purchase', id: r.id })} />
+                  status={r.status} settledLabel="Pagado" icon={<ShoppingCart />} tone="info" onClick={() => open({ kind: 'view-purchase', id: r.id })}
+                  extra={r.condition ? <Badge tone="neutral">{r.condition === 'A granel en el campo' ? 'Granel' : r.condition === 'Embolsada en el campo' ? 'Embolsada' : 'En galpón'}</Badge> : undefined} />
               </SwipeRow>
             ))}
             {sortedRows.length > limit && <div className="flex justify-center py-3"><Button onClick={() => setLimit((n) => n + 30)}>Mostrar más ({sortedRows.length - limit} restantes)</Button></div>}

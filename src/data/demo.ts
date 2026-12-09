@@ -20,6 +20,7 @@ export function enrichDemo(db: DB, today: string): DB {
   fase2(db, today)
   fase3(db, today)
   fase4(db, today)
+  fase5(db, today)
   numberMovements(db)
   fixNegativeBalances(db)
   return db
@@ -420,4 +421,77 @@ function fase4(db: DB, today: string) {
     settle({ id: 'st-gal', date: today, from: first, to: today, crewId: 'cr-gal', jobs: galJobs.map((j) => ({ jobId: j.id, amount: Math.round(j.workers * j.days * j.rate) })), salary: 0, advanceIds: [advId] })
   }
   db.settlements.sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number))
+}
+
+/**
+ * Fase 5: comercial. El puesto del Mercado Central vende en consignación (con liquidación, comisión y gastos),
+ * un comprador de Brasil, compras a productores con condición y RENSPA, anticipos y un cobro a cuenta.
+ */
+function fase5(db: DB, today: string) {
+  const collectedOf = (id: string) => db.movements.filter((m) => m.link?.kind === 'sale' && m.link.id === id && m.type === 'ingreso').reduce((t, m) => t + m.amount, 0)
+  const setType = (id: string, type: string, notes?: string) => { const c = db.clients.find((x) => x.id === id); if (c) { c.type = type; if (notes) c.notes = notes } }
+  setType('cl-ave', 'Mercado concentrador', 'Puesto en el Mercado Central de Buenos Aires. Vende en consignación: 10 % de comisión más flete y descarga.')
+  setType('cl-tre', 'Supermercado')
+  setType('cl-ald', 'Verdulería / minorista')
+  setType('cl-atl', 'Exportador')
+
+  // Consignaciones: las ya cobradas se liquidan por lo que se cobró (el neto); las dos últimas sin cobrar quedan a liquidar.
+  const ave = db.sales.filter((s) => s.clientId === 'cl-ave' && s.status !== 'Anulada' && s.currency !== 'USD').sort((a, b) => a.date.localeCompare(b.date))
+  const pendingIds = new Set(ave.filter((s) => collectedOf(s.id) === 0).slice(-2).map((s) => s.id))
+  let n = 4100
+  for (const s of ave) {
+    s.saleType = 'Consignación'
+    if (pendingIds.has(s.id)) { s.consignment = { commissionPct: 10, charges: 0 }; s.dueDate = addDays(s.date, 10); continue }
+    const total = Math.round(s.kg * s.pricePerKg)
+    const kgSold = hash01(s.id + 'mz') < 0.4 ? Math.round(s.kg * (0.97 + hash01(s.id + 'k') * 0.02)) : s.kg
+    // Precio obtenido tal que el neto (bruto − 10 % − gastos) sea el total original; los gastos absorben el redondeo.
+    const target = Math.round((s.kg * (6 + hash01(s.id + 'g') * 4)) / 100) * 100
+    s.pricePerKg = Math.round(((total + target) / (kgSold * 0.9)) * 100) / 100
+    const charges = Math.round(kgSold * s.pricePerKg * 0.9 - total)
+    const settled = addDays(s.date, 6 + Math.floor(hash01(s.id + 'd') * 6))
+    s.consignment = { commissionPct: 10, charges, settledDate: settled < today ? settled : today, number: `LP 0003-${String(++n).padStart(8, '0')}`, kgSold }
+  }
+
+  // Comprador de Brasil: la última exportación que no está facturada pasa a él, con destino.
+  db.clients.push({ id: 'cl-bra', name: 'Hortifruti Paulista Ltda. (demo)', cuit: '', city: 'São Paulo, Brasil', phone: '+55 11 3643-0000', email: '', type: 'Comprador del exterior', notes: 'Compra cebolla calibre 3 y 4 por camión completo, en dólares. Recibe en el CEAGESP.', createdAt: `${addDays(today, -200)}T10:00:00.000Z` })
+  const exports = db.sales.filter((s) => s.currency === 'USD' && s.clientId === 'cl-atl').sort((a, b) => a.date.localeCompare(b.date))
+  for (const s of exports) { s.saleType = 'Exportación'; s.destination = hash01(s.id + 'dst') < 0.5 ? 'Brasil — São Paulo (CEAGESP)' : 'Brasil — Porto Alegre (CEASA)' }
+  const toBra = [...exports].reverse().find((s) => !db.invoices.some((i) => i.saleId === s.id))
+  if (toBra) {
+    toBra.clientId = 'cl-bra'
+    toBra.destination = 'Brasil — São Paulo (CEAGESP)'
+    for (const m of db.movements) if (m.link?.id === toBra.id && m.partyId) m.partyId = 'cl-bra'
+  }
+
+  // Compras a productores: cómo se compra, condiciones de pago y origen (RENSPA).
+  const origin: Record<string, { condition: 'A granel en el campo' | 'Embolsada en el campo' | 'Puesta en galpón'; renspa: string; place: string }> = {
+    'pr-fer': { condition: 'A granel en el campo', renspa: '06.876.0.01234/00', place: 'Chacra Los Álamos — Mayor Buratovich' },
+    'pr-sbl': { condition: 'Embolsada en el campo', renspa: '06.876.0.04521/00', place: 'Establecimiento San Blas — Hilario Ascasubi' },
+    'pr-cuy': { condition: 'Puesta en galpón', renspa: '70.084.0.00877/00', place: 'Finca Pocito — San Juan' },
+    'pr-pap': { condition: 'Puesta en galpón', renspa: '06.077.0.00310/00', place: 'Balcarce' },
+  }
+  for (const p of db.purchases) {
+    const o = origin[p.supplierId]
+    if (!o) continue
+    p.condition = o.condition
+    p.origin = { renspa: o.renspa, place: o.place }
+    const days = Math.round((Date.parse(p.dueDate) - Date.parse(p.date)) / 86_400_000)
+    p.terms = days <= 0 ? 'Contado' : days <= 35 ? 'A 30 días' : 'Cheque a 60 días'
+  }
+
+  const at = (d: string) => `${d}T12:00:00.000Z`
+  const mv = (x: Partial<Movement> & Pick<Movement, 'id' | 'type' | 'date' | 'amount' | 'description' | 'link' | 'partyId'>): Movement =>
+    ({ number: '', currency: 'ARS', categoryId: x.type === 'ingreso' ? 'c-vcb' : 'c-mer', activity: 'Reventa de cebolla', accountId: 'a-nac', method: 'Transferencia', receipt: '', notes: '', createdAt: at(x.date), ...x }) as Movement
+  // Anticipo a Ferraro ya imputado a su última compra con saldo, y otro dado hace 20 días, todavía a cuenta.
+  const fer = db.purchases.filter((p) => p.supplierId === 'pr-fer').sort((a, b) => b.date.localeCompare(a.date))
+  const paidOf = (id: string) => db.movements.filter((m) => m.link?.kind === 'purchase' && m.link.id === id).reduce((t, m) => t + m.amount, 0)
+  const target = fer.find((p) => Math.round(p.kg * p.pricePerKg + p.freight + p.extraCosts) - paidOf(p.id) > 3_000_000 && p.currency !== 'USD')
+  if (target) {
+    target.terms = '50 % de anticipo y saldo a 30 días'
+    const amount = Math.floor(Math.min(target.kg * target.pricePerKg * 0.5, Math.round(target.kg * target.pricePerKg + target.freight + target.extraCosts) - paidOf(target.id)) / 10_000) * 10_000
+    db.movements.push(mv({ id: 'm-ant-fer1', type: 'egreso', date: addDays(target.date, -12), amount, description: `Anticipo a Hnos. Ferraro — Productores — imputado a compra ${target.number}`, link: { kind: 'purchase', id: target.id }, partyId: 'pr-fer', receipt: 'Transf. 88412' }))
+  }
+  db.movements.push(mv({ id: 'm-ant-fer2', type: 'egreso', date: addDays(today, -20), amount: 3_500_000, description: 'Anticipo a Hnos. Ferraro — Productores', link: { kind: 'onAccount', id: 'pr-fer' }, partyId: 'pr-fer', receipt: 'Transf. 90127', notes: 'A cuenta de la cebolla del lote 4 (cosecha de marzo).' }))
+  // Cobro a cuenta de Distribuidora Del Sur (adelanto para el próximo camión).
+  db.movements.push(mv({ id: 'm-acta-sur', type: 'ingreso', date: addDays(today, -4), amount: 1_800_000, description: 'Cobro a cuenta de Distribuidora Del Sur S.R.L.', link: { kind: 'onAccount', id: 'cl-sur' }, partyId: 'cl-sur', receipt: 'Transf. 55310' }))
 }

@@ -3,8 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CircleDollarSign, Download, FileCheck2, HandCoins, Plus, Receipt, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
-import { inRange, payStatus, periodRange, productLabel, saleBalance, saleTotal, opRate, type PayStatus } from '@/data/selectors'
-import { SALE_STATUSES, type Sale, type SaleStatus } from '@/data/types'
+import { inRange, payStatus, periodRange, productLabel, saleBalance, saleTotal, opRate, pendingConsignment, type PayStatus } from '@/data/selectors'
+import { SALE_STATUSES, SALE_TYPES, type Sale, type SaleStatus } from '@/data/types'
 import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar, useConfirm, useToast } from '@/components/ui'
 import { CalendarHeatmap } from '@/components/charts/money'
 import { HBarList, SERIES } from '@/components/charts'
@@ -13,7 +13,7 @@ import { InlineSelect, OperationRow } from '@/components/operations'
 import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
 import { downloadFile, matches, toCSV } from '@/lib/utils'
 
-type Row = Sale & { total: number; collected: number; balance: number; pay: PayStatus; client: string; product: string }
+type Row = Sale & { total: number; collected: number; balance: number; consig: boolean; pay: PayStatus; client: string; product: string }
 
 export function Ventas() {
   const { db, idx, today } = useStore()
@@ -21,7 +21,8 @@ export function Ventas() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const { current, label } = periodRange(period, today)
-  const [tab, setTab] = useState<'todas' | 'pendientes' | 'vencidas' | 'cobradas'>('todas')
+  const [tab, setTab] = useState<'todas' | 'pendientes' | 'vencidas' | 'cobradas' | 'liquidar'>('todas')
+  const [stype, setStype] = useState('')
   const [q, setQ] = useState('')
   const [cli, setCli] = useState('')
   const [prod, setProd] = useState('')
@@ -54,20 +55,23 @@ export function Ventas() {
   const all = useMemo<Row[]>(() => db.sales.map((s) => {
     const total = saleTotal(s)
     const collected = idx.collected.get(s.id) ?? 0
-    return { ...s, total, collected, balance: saleBalance(s, idx), pay: s.status === 'Anulada' ? 'Pagado' : payStatus(total, collected, s.dueDate, today), client: idx.byId.client.get(s.clientId)?.name ?? '—', product: productLabel(idx.byId.product.get(s.productId)) }
+    // Las consignaciones sin liquidar no vencen: el importe es estimado hasta la liquidación.
+    return { ...s, total, collected, balance: saleBalance(s, idx), consig: pendingConsignment(s), pay: s.status === 'Anulada' ? 'Pagado' : pendingConsignment(s) ? 'Pendiente' : payStatus(total, collected, s.dueDate, today), client: idx.byId.client.get(s.clientId)?.name ?? '—', product: productLabel(idx.byId.product.get(s.productId)) }
   }), [db.sales, idx, today])
   const valid = all.filter((r) => r.status !== 'Anulada')
   const inPeriod = valid.filter((r) => inRange(r.date, current))
   const base = month ? all.filter((r) => r.date.startsWith(month)) : onlyPeriod ? all.filter((r) => inRange(r.date, current)) : all
   const rows = base.filter((r) =>
-    (tab === 'todas' || (tab === 'pendientes' && r.balance > 0) || (tab === 'vencidas' && r.pay === 'Vencido' && r.status !== 'Anulada') || (tab === 'cobradas' && r.balance === 0 && r.status !== 'Anulada')) &&
-    (!cli || r.clientId === cli) && (!prod || r.productId === prod) && (!status || r.status === status) && matches(q, r.number, r.client, r.product, r.notes))
+    (tab === 'todas' || (tab === 'pendientes' && r.balance > 0) || (tab === 'vencidas' && r.pay === 'Vencido' && r.status !== 'Anulada') || (tab === 'cobradas' && r.balance === 0 && r.status !== 'Anulada') || (tab === 'liquidar' && r.consig)) &&
+    (!stype || (r.saleType ?? 'Cuenta corriente') === stype) && (!cli || r.clientId === cli) && (!prod || r.productId === prod) && (!status || r.status === status) && matches(q, r.number, r.client, r.product, r.notes))
   const sortedRows = useMemo(() => [...rows].sort((a, b) => (a.date === b.date ? b.number.localeCompare(a.number) : b.date.localeCompare(a.date))), [rows])
 
   const totalAmount = inPeriod.reduce((s, r) => s + r.total, 0)
   const totalKg = inPeriod.reduce((s, r) => s + r.kg, 0)
   const collectedPeriod = inPeriod.reduce((s, r) => s + Math.min(r.collected, r.total), 0)
-  const pending = valid.reduce((s, r) => s + r.balance, 0)
+  const pending = valid.filter((r) => !r.consig).reduce((s, r) => s + r.balance, 0)
+  const consigned = valid.filter((r) => r.consig)
+  const consignedAmount = consigned.reduce((s, r) => s + r.total, 0)
   const overdue = valid.filter((r) => r.pay === 'Vencido').reduce((s, r) => s + r.balance, 0)
   const pendingDelivery = valid.filter((r) => r.status === 'Pendiente de entrega').length
 
@@ -93,7 +97,7 @@ export function Ventas() {
         description="Ventas de producción propia, reventa de cebolla y otros productos. Cada venta descuenta stock del depósito de origen."
         actions={
           <>
-            <Button icon={<Download className="size-4" />} onClick={() => downloadFile('ventas.csv', toCSV(rows.map((r) => ({ Número: r.number, Fecha: date(r.date), Cliente: r.client, Producto: r.product, Kg: r.kg, 'Precio/kg': r.pricePerKg, Total: r.total, Gastos: r.expenses, Cobrado: r.collected, Saldo: r.balance, Estado: r.status, Actividad: r.activity }))))}>Exportar</Button>
+            <Button icon={<Download className="size-4" />} onClick={() => downloadFile('ventas.csv', toCSV(rows.map((r) => ({ Número: r.number, Fecha: date(r.date), Tipo: r.saleType ?? 'Cuenta corriente', Cliente: r.client, Producto: r.product, Kg: r.kg, 'Precio/kg': r.pricePerKg, Total: r.total, Gastos: r.expenses, Cobrado: r.collected, Saldo: r.balance, Estado: r.status, Actividad: r.activity }))))}>Exportar</Button>
             <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'cobro' })}>Registrar cobro</Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>
           </>
@@ -123,6 +127,7 @@ export function Ventas() {
                 <div className="flex justify-between"><span className="text-muted">Cobrado del período</span><span className="tabular font-medium text-positive">{moneyShort(collectedPeriod)}</span></div>
                 <div className="flex justify-between"><span className="text-muted">Pendiente total</span><span className="tabular font-medium text-warning">{moneyShort(pending)}</span></div>
                 <div className="flex justify-between"><span className="text-muted">Vencido</span><span className="tabular font-medium text-negative">{moneyShort(overdue)}</span></div>
+                {consigned.length > 0 && <button type="button" className="flex justify-between text-left hover:underline cursor-pointer" onClick={() => { setOnlyPeriod(false); setTab('liquidar') }}><span className="text-muted">En consignación ({consigned.length})</span><span className="tabular font-medium text-ink">{moneyShort(consignedAmount)}</span></button>}
               </div>
             </div>
             <Button className="w-full justify-center mt-4" icon={<HandCoins className="size-4" />} onClick={() => setTab('pendientes')}>Ver ventas por cobrar</Button>
@@ -159,10 +164,12 @@ export function Ventas() {
             { value: 'pendientes', label: 'Por cobrar', count: base.filter((r) => r.balance > 0).length },
             { value: 'vencidas', label: 'Vencidas', count: base.filter((r) => r.pay === 'Vencido' && r.status !== 'Anulada').length },
             { value: 'cobradas', label: 'Cobradas', count: base.filter((r) => r.balance === 0 && r.status !== 'Anulada').length },
+            ...(base.some((r) => r.consig) || tab === 'liquidar' ? [{ value: 'liquidar' as const, label: 'A liquidar', count: base.filter((r) => r.consig).length }] : []),
           ]} />
           <SearchInput value={q} onChange={setQ} placeholder="Buscar N°, cliente, producto…" className="w-full sm:w-64 sm:ml-auto" />
         </Toolbar>
         <Toolbar className="bg-subtle/60">
+          <FilterSelect label="Tipo" value={stype} onChange={setStype} options={SALE_TYPES.map((t) => ({ value: t.value, label: t.value }))} />
           <FilterSelect label="Cliente" value={cli} onChange={setCli} options={db.clients.map((s) => ({ value: s.id, label: s.name }))} />
           <FilterSelect label="Producto" value={prod} onChange={setProd} options={db.products.map((p) => ({ value: p.id, label: productLabel(p) }))} />
           <FilterSelect label="Estado" value={status} onChange={setStatus} options={SALE_STATUSES.map((s) => ({ value: s, label: s }))} />
@@ -188,6 +195,7 @@ export function Ventas() {
               ]}>
               <OperationRow number={r.number} date={r.date} party={r.client} product={r.product} kgs={r.kg} price={r.pricePerKg * opRate(r)} op={r} total={r.total} settled={r.collected} balance={r.balance}
                 status={r.pay} settledLabel="Cobrado" icon={<Receipt />} tone="brand" voided={r.status === 'Anulada'} onClick={() => open({ kind: 'view-sale', id: r.id })}
+                extra={r.consig ? <Badge tone="warning">A liquidar</Badge> : r.saleType === 'Consignación' ? <Badge tone="neutral">Consignación</Badge> : r.saleType === 'Contado' ? <Badge tone="neutral">Contado</Badge> : undefined}
                 inline={r.status !== 'Anulada' ? <InlineSelect label="Estado" value={r.status} options={SALE_STATUSES} onChange={(v) => changeStatus(r, v)} tone={r.status === 'Pendiente de entrega' ? 'warning' : r.status === 'Entregada' ? 'info' : 'positive'} /> : undefined} />
               </SwipeRow>
             ))}

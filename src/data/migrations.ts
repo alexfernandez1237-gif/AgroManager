@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 8
+export const CURRENT_VERSION = 9
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -224,6 +224,38 @@ export const MIGRATIONS: Migration[] = [
       delete out.employees
       delete out.settlements
       return out
+    },
+  },
+  {
+    to: 9,
+    description: 'Comercial: tipos de venta (contado, cuenta corriente, consignación, exportación), liquidación de consignaciones, condiciones y origen de compras, pagos y cobros a cuenta',
+    up: (d) => {
+      type Rec = Record<string, unknown>
+      return {
+        ...d, version: 9,
+        sales: (d.sales as Rec[]).map((s) => (s.saleType ? s : { ...s, saleType: s.currency === 'USD' ? 'Exportación' : String(s.dueDate ?? '') <= String(s.date) ? 'Contado' : 'Cuenta corriente' })),
+      }
+    },
+    down: (d) => {
+      type Rec = Record<string, unknown>
+      const sales = (d.sales as Rec[]).map((s) => {
+        const x: Rec = { ...s }
+        const c = x.consignment as Rec | undefined
+        // Consignación liquidada: el precio pasa a ser el neto por kg enviado, así el total no cambia.
+        if (c?.settledDate) {
+          const kgSold = Number(c.kgSold ?? x.kg)
+          const gross = kgSold * Number(x.pricePerKg)
+          const net = gross - (gross * Number(c.commissionPct || 0)) / 100 - Number(c.charges || 0)
+          x.pricePerKg = Number(x.kg) ? net / Number(x.kg) : 0
+        }
+        for (const k of ['saleType', 'consignment', 'destination']) delete x[k]
+        return x
+      })
+      return {
+        ...d, version: 8, sales,
+        purchases: (d.purchases as Rec[]).map((p) => { const x = { ...p }; for (const k of ['condition', 'terms', 'origin']) delete x[k]; return x }),
+        movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; if ((x.link as Rec | undefined)?.kind === 'onAccount') delete x.link; return x }),
+      }
     },
   },
 ]

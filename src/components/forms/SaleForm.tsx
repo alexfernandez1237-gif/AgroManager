@@ -1,7 +1,7 @@
 import { AlertTriangle, Receipt, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/data/store'
-import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, type Activity, type Currency, type Movement, type PaymentMethod, type Sale, type SaleStatus, type UnitKey } from '@/data/types'
+import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, SALE_TYPES, type Activity, type SaleType, type Currency, type Movement, type PaymentMethod, type Sale, type SaleStatus, type UnitKey } from '@/data/types'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { formatQty } from '@/lib/units'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
@@ -9,8 +9,9 @@ import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/se
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
-import { uid } from '@/lib/utils'
 import { SectionTitle, Steps, SummaryBox } from './shared'
+import { defaultSaleType } from '@/lib/commercial'
+import { cn, uid } from '@/lib/utils'
 
 export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: string; onClose: () => void }) {
   const { db, idx, today, transact, nextNumber } = useStore()
@@ -47,6 +48,9 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     accountId: 'a-nac',
     dueDate: existing?.dueDate ?? addDays(today, 30),
     notes: existing?.notes ?? '',
+    saleType: (existing?.saleType ?? 'Cuenta corriente') as SaleType,
+    commissionPct: (existing?.consignment?.commissionPct ?? 10) as number | '',
+    destination: existing?.destination ?? '',
   })
   const v = f.values
   const w = existing && existing.unit === v.unit ? existing.unitKg || 1 : unitWeight(v.unit, db.settings.units)
@@ -61,6 +65,10 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
   const balance = v.status === 'Anulada' ? 0 : Math.max(0, total - collected)
   const net = total - num(v.expenses)
   const overStock = kgV > available + 0.001 && v.status !== 'Anulada'
+  const consig = v.saleType === 'Consignación'
+  const cash = v.saleType === 'Contado'
+  const settledConsig = consig && !!existing?.consignment?.settledDate
+  const estCommission = consig && !settledConsig ? (total * num(v.commissionPct)) / 100 : 0
 
   // último precio de venta para sugerir
   const lastPrice = useMemo(() => {
@@ -74,6 +82,9 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     f.set('clientId', cid)
     if (existing || !cid) return
     const last = [...db.sales].filter((x) => x.clientId === cid && x.status !== 'Anulada').sort((a, b) => b.date.localeCompare(a.date))[0]
+    onType(last?.saleType ?? defaultSaleType(idx.byId.client.get(cid)?.type))
+    if (last?.consignment) f.set('commissionPct', last.consignment.commissionPct)
+    if (last?.destination) f.set('destination', last.destination)
     if (!last) { setSuggested(null); return }
     const loc = stockAt(levels, last.productId, last.locationId) > 0 ? last.locationId : bestLocation(last.productId)
     f.set('productId', last.productId)
@@ -83,7 +94,12 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     f.set('unit', last.unit); f.set('currency', last.currency)
     if (last.currency === 'USD' && v.fxRate === '') f.set('fxRate', suggestedRate(db.fxRates, v.date) ?? '')
     f.set('dueDate', addDays(v.date, Math.max(0, diffDays(last.dueDate, last.date))))
-    setSuggested(`Completado según la última venta a este cliente (${last.number}, ${date(last.date)}): producto, depósito, precio y plazo de cobro. Podés cambiar cualquier dato.`)
+    setSuggested(`Completado según la última venta a este cliente (${last.number}, ${date(last.date)}): tipo de venta, producto, depósito, precio y plazo de cobro. Podés cambiar cualquier dato.`)
+  }
+  const onType = (t: SaleType) => {
+    f.set('saleType', t)
+    if (t === 'Exportación' && v.currency !== 'USD') { f.set('currency', 'USD'); if (v.fxRate === '') f.set('fxRate', suggestedRate(db.fxRates, v.date) ?? '') }
+    if (t === 'Consignación') f.set('collected', '')
   }
   const onProduct = (pid: string) => {
     const loc = bestLocation(pid)
@@ -94,20 +110,25 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
 
   const STEPS = ['Operación', 'Cantidades', 'Cobro']
   const [step, setStep] = useState(0)
-  const STEP_KEYS: string[][] = [["clientId", "productId", "locationId", "date"], ["kg", "pricePerKg", "fxRate"], ["collected"]]
+  const STEP_KEYS: string[][] = [["clientId", "productId", "locationId", "date"], ["kg", "pricePerKg", "fxRate", "commissionPct"], ["collected"]]
   const allRules = () => ({
       clientId: required('El cliente'),
       productId: required('El producto'),
       locationId: required('El depósito'),
       date: required('La fecha'),
-      kg: (x) => positive('La cantidad')(x) || (overStock ? `Stock insuficiente: hay ${kg(available)} disponibles` : undefined),
+      kg: (x) => positive('La cantidad')(x) || (overStock ? `Stock insuficiente: hay ${kg(available)} disponibles` : settledConsig && kgV < (existing!.consignment!.kgSold ?? 0) - 0.001 ? `El consignatario liquidó ${kg(existing!.consignment!.kgSold!)}: no podés enviar menos` : undefined),
+      commissionPct: (x) => (consig && (num(x) < 0 || num(x) > 30) ? 'La comisión va de 0 a 30 %' : undefined),
       pricePerKg: positive('El precio'),
       fxRate: (x) => (usd ? validateRate(x === '' ? '' : Number(x)) : undefined),
-      collected: (x) => (!existing && num(x) > total ? 'El cobro no puede superar el total' : undefined),
+      collected: (x) => (existing ? undefined : num(x) > total ? 'El cobro no puede superar el total' : cash && num(x) < total - 0.5 ? 'En una venta de contado se cobra el total en el momento' : undefined),
   }) as Parameters<typeof f.validate>[0]
   const pick = (keys: string[]) => Object.fromEntries(Object.entries(allRules()).filter(([k]) => keys.includes(k))) as Parameters<typeof f.validate>[0]
   const next = () => {
-    if (f.validate(pick(STEP_KEYS[step]))) setStep(step + 1)
+    if (f.validate(pick(STEP_KEYS[step]))) {
+      // De contado se cobra todo: se propone el total al llegar al cobro.
+      if (step === 1 && cash && !existing && v.collected === '') f.set('collected', total)
+      setStep(step + 1)
+    }
     else toast({ tone: 'error', title: 'Completá los datos marcados para continuar' })
   }
   const save = () => {
@@ -123,7 +144,10 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     const data = {
       clientId: v.clientId, productId: v.productId, locationId: v.locationId, date: v.date, kg: kgV, pricePerKg: ppk,
       unit: v.unit, unitKg: w, currency: v.currency, fxRate: usd ? rate : suggestedRate(db.fxRates, v.date) ?? undefined,
-      expenses: num(v.expenses), status: v.status, activity: v.activity, dueDate: v.dueDate, notes: v.notes.trim(),
+      expenses: num(v.expenses), status: v.status, activity: v.activity, dueDate: cash ? v.date : v.dueDate, notes: v.notes.trim(),
+      saleType: v.saleType,
+      consignment: consig ? { charges: 0, ...existing?.consignment, commissionPct: settledConsig ? existing!.consignment!.commissionPct : num(v.commissionPct) } : undefined,
+      destination: v.saleType === 'Exportación' ? v.destination.trim() || undefined : undefined,
     }
     const cli = idx.byId.client.get(v.clientId)!
     const product = idx.byId.product.get(v.productId)!
@@ -152,7 +176,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       const sid = uid('sa-')
       transact((d) => {
         d.sales.push({ ...data, id: sid, number, createdAt: now } as Sale)
-        if (num(v.collected) > 0) {
+        if (num(v.collected) > 0 && !consig) {
           const acc = d.accounts.find((a) => a.id === v.accountId)!
           const dayRate = rate || suggestedRate(d.fxRates, v.date) || 0
           const amt = convert(num(v.collected), v.currency, acc.currency, dayRate)
@@ -203,6 +227,21 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
             </Select>
           </Field>
           {suggested && <div className="sm:col-span-2 flex items-start gap-2 rounded-lg bg-brand-50 text-brand-800 px-3 py-2 text-[12.5px]"><Sparkles className="size-4 shrink-0 mt-px" />{suggested}</div>}
+          <Field label="Tipo de venta" className="sm:col-span-2" hint={SALE_TYPES.find((t) => t.value === v.saleType)?.hint}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="radiogroup" aria-label="Tipo de venta">
+              {SALE_TYPES.map((t) => (
+                <button key={t.value} type="button" role="radio" aria-checked={v.saleType === t.value} disabled={settledConsig && t.value !== 'Consignación'} onClick={() => onType(t.value)}
+                  className={cn('h-9 rounded-lg border text-[13px] font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed', v.saleType === t.value ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line bg-surface text-muted hover:text-ink')}>
+                  {t.value}
+                </button>
+              ))}
+            </div>
+          </Field>
+          {v.saleType === 'Exportación' && (
+            <Field label="Destino" className="sm:col-span-2" hint="País y ciudad o mercado de destino del camión.">
+              <Input value={v.destination} onChange={(e) => f.set('destination', e.target.value)} placeholder="Brasil — São Paulo (CEAGESP)" />
+            </Field>
+          )}
           <Field label="Producto" required>
             <Select value={v.productId} onChange={(e) => onProduct(e.target.value)}>
               {db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}
@@ -220,9 +259,19 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <div className={step === 1 ? 'contents' : 'hidden'}>
           <SectionTitle>Cantidades y precio</SectionTitle>
           <QtyField qty={v.kg} unit={v.unit} cfg={db.settings.units} onQty={(x) => f.set('kg', x)} onUnit={(u) => { const nw = unitWeight(u, db.settings.units); if (v.kg !== '') f.set('kg', Math.round((num(v.kg) * w / nw) * 1000) / 1000); if (v.pricePerKg !== '') f.set('pricePerKg', Math.round((num(v.pricePerKg) / w) * nw * 100) / 100); f.set('unit', u) }} error={f.errors.kg} invalid={overStock} />
-          <PriceField value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} unit={v.unit} currency={v.currency} error={f.errors.pricePerKg}
+          <PriceField label={consig && !settledConsig ? 'Precio estimado' : settledConsig ? 'Precio obtenido' : 'Precio'} value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} unit={v.unit} currency={v.currency} error={f.errors.pricePerKg}
             hint={lastPrice && !v.pricePerKg ? <button type="button" className="text-brand-700 hover:underline cursor-pointer text-left" onClick={() => f.set('pricePerKg', Math.round(lastPrice * 100) / 100)}>Usar último precio ({fm(lastPrice)})</button> : v.unit !== 'kg' && ppk > 0 ? `= ${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg` : undefined} />
           <CurrencyFields currency={v.currency} onCurrency={(c) => f.set('currency', c)} fxRate={v.fxRate} onFxRate={(x) => f.set('fxRate', x)} rates={db.fxRates} date={v.date} error={f.errors.fxRate} />
+          {consig && !settledConsig && (
+            <Field label="Comisión del consignatario" error={f.errors.commissionPct} hint="La que cobra el puesto del mercado. Se confirma en la liquidación.">
+              <NumberInput value={v.commissionPct} onChange={(x) => f.set('commissionPct', x)} suffix="%" invalid={!!f.errors.commissionPct} />
+            </Field>
+          )}
+          {v.saleType === 'Exportación' && !usd && (
+            <div className="sm:col-span-2 flex items-center gap-2 rounded-lg bg-warning-soft text-warning px-3 py-2 text-[12.5px]">
+              <AlertTriangle className="size-4 shrink-0" /> Las exportaciones se pactan en dólares: revisá la moneda.
+            </div>
+          )}
           {overStock && (
             <div className="sm:col-span-2 flex items-center gap-2 rounded-lg bg-negative-soft text-negative px-3 py-2 text-[12.5px]">
               <AlertTriangle className="size-4 shrink-0" /> La cantidad supera el stock disponible en este depósito ({kg(available)}).
@@ -239,7 +288,11 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           </div>
           <div className={step === 2 ? 'contents' : 'hidden'}>
           <SectionTitle>Cobro y estado</SectionTitle>
-          {existing ? (
+          {consig && !existing ? (
+            <div className="sm:col-span-2 rounded-lg bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
+              En consignación no se cobra al enviar. Cuando el consignatario venda, cargá su <b className="text-ink">liquidación</b> (kilos vendidos, precio, comisión y gastos) desde el detalle de la venta; ahí queda el importe a cobrar.
+            </div>
+          ) : existing ? (
             <div className="sm:col-span-2 rounded-lg bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
               Cobrado hasta ahora: <b className="text-ink tabular">{fm(collected)}</b>. Para nuevos cobros usá <b>Registrar cobro</b>.
             </div>
@@ -260,9 +313,11 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
               </Field>
             </>
           )}
-          <Field label="Vencimiento de cobro">
-            <Input type="date" value={v.dueDate} onChange={(e) => f.set('dueDate', e.target.value)} />
-          </Field>
+          {!cash && (
+            <Field label={consig && !settledConsig ? 'Liquidación esperada' : 'Vencimiento de cobro'}>
+              <Input type="date" value={v.dueDate} onChange={(e) => f.set('dueDate', e.target.value)} />
+            </Field>
+          )}
           <Field label="Estado de la operación">
             <Select value={v.status} onChange={(e) => f.set('status', e.target.value as SaleStatus)}>
               {SALE_STATUSES.map((s) => <option key={s}>{s}</option>)}
@@ -279,10 +334,13 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
             rows={[
               { label: 'Cantidad', value: v.unit === 'kg' ? kg(kgV) : `${formatQty(kgV, v.unit, { ...db.settings.units, ...(v.unit === 'bolsa20' ? { bolsa20Kg: w } : v.unit === 'bolsa25' ? { bolsa25Kg: w } : v.unit === 'bigbag' ? { bigBagKg: w } : {}) })} · ${kg(kgV)}` },
               { label: 'Precio por kg', value: usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk) },
-              { label: 'Total de la venta', value: fm(total), strong: true },
+              { label: consig && !settledConsig ? 'Total estimado' : 'Total de la venta', value: fm(total), strong: true },
+              ...(consig && !settledConsig ? [{ label: `Comisión estimada (${num(v.commissionPct)} %)`, value: `− ${fm(estCommission)}` }, { label: 'Neto estimado', value: fm(total - estCommission) }] : []),
               ...(usd ? [{ label: 'Equivale a', value: rate ? money(total * rate) : 'falta el tipo de cambio' }] : []),
-              { label: existing ? 'Cobrado' : 'Importe cobrado', value: fm(collected), tone: 'positive' },
-              { label: 'Saldo pendiente', value: fm(balance), tone: balance > 0 ? 'warning' : 'muted' },
+              ...(consig && !existing ? [] : [
+                { label: existing ? 'Cobrado' : 'Importe cobrado', value: fm(collected), tone: 'positive' as const },
+                { label: 'Saldo pendiente', value: fm(balance), tone: balance > 0 ? 'warning' as const : 'muted' as const },
+              ]),
             ]}
           />
           <SummaryBox

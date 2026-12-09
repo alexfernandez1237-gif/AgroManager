@@ -1,11 +1,12 @@
 import { ShoppingCart, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '@/data/store'
-import { PAYMENT_METHODS, type Currency, type Movement, type PaymentMethod, type Purchase, type UnitKey } from '@/data/types'
+import { PAYMENT_METHODS, PAYMENT_TERMS, PURCHASE_CONDITIONS, type Currency, type PurchaseCondition, type Movement, type PaymentMethod, type Purchase, type UnitKey } from '@/data/types'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { formatQty } from '@/lib/units'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
-import { nextNo, productLabel, purchaseTotal } from '@/data/selectors'
+import { nextNo, productLabel, purchaseBalance, purchaseTotal, buildIndex, settledARS } from '@/data/selectors'
+import { applyOnAccount, onAccountOf } from '@/lib/commercial'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
@@ -35,6 +36,11 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     accountId: 'a-gal',
     dueDate: existing?.dueDate ?? addDays(today, 30),
     notes: existing?.notes ?? '',
+    condition: (existing?.condition ?? '') as PurchaseCondition | '',
+    terms: existing?.terms ?? '',
+    renspa: existing?.origin?.renspa ?? '',
+    place: existing?.origin?.place ?? '',
+    useAdvances: true,
   })
   const v = f.values
   const w = existing && existing.unit === v.unit ? existing.unitKg || 1 : unitWeight(v.unit, db.settings.units)
@@ -46,14 +52,18 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
   const subtotal = kgV * ppk
   const rnd = (n: number) => (usd ? Math.round(n * 100) / 100 : Math.round(n))
   const total = rnd(subtotal + num(v.freight) + num(v.extraCosts))
-  const paid = existing ? paidSoFar / (usd ? existing.fxRate || rate || 1 : 1) : num(v.paid)
+  // Anticipos dados a este proveedor que todavía no se imputaron (solo en compras nuevas).
+  const advances = existing || !v.supplierId ? [] : onAccountOf(db, v.supplierId).filter((m) => m.type === 'egreso')
+  const advanceValue = advances.reduce((t, m) => t + settledARS(m, { currency: v.currency, fxRate: rate }), 0) / (usd ? rate || 1 : 1)
+  const advanceApplied = v.useAdvances ? Math.min(rnd(advanceValue), total) : 0
+  const paid = existing ? paidSoFar / (usd ? existing.fxRate || rate || 1 : 1) : num(v.paid) + advanceApplied
   const balance = Math.max(0, total - paid)
   const costPerKg = kgV ? total / kgV : 0
   const merchandise = db.products
 
   const STEPS = ['Operación', 'Cantidades', 'Pago']
   const [step, setStep] = useState(0)
-  const STEP_KEYS: string[][] = [["supplierId", "productId", "locationId", "date"], ["kg", "pricePerKg", "fxRate"], ["paid"]]
+  const STEP_KEYS: string[][] = [["supplierId", "productId", "locationId", "date", "renspa"], ["kg", "pricePerKg", "fxRate"], ["paid"]]
   const allRules = () => ({
       supplierId: required('El proveedor'),
       productId: required('El producto'),
@@ -62,7 +72,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       kg: positive('La cantidad'),
       pricePerKg: positive('El precio'),
       fxRate: (x) => (usd ? validateRate(x === '' ? '' : Number(x)) : undefined),
-      paid: (x) => (!existing && num(x) > total ? 'El pago no puede superar el total' : undefined),
+      paid: (x) => (!existing && num(x) > total - advanceApplied + 0.001 ? (advanceApplied > 0 ? `Con los anticipos imputados, el saldo es ${fm(total - advanceApplied)}` : 'El pago no puede superar el total') : undefined),
+      renspa: (x) => (String(x).trim() && !/^[\d./ -]{8,25}$/.test(String(x).trim()) ? 'El RENSPA tiene números, puntos y barras (ej.: 06.882.0.00123/00)' : undefined),
   }) as Parameters<typeof f.validate>[0]
   const pick = (keys: string[]) => Object.fromEntries(Object.entries(allRules()).filter(([k]) => keys.includes(k))) as Parameters<typeof f.validate>[0]
   const next = () => {
@@ -81,7 +92,10 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     if (!v.pricePerKg && last.currency === v.currency) f.set('pricePerKg', last.pricePerKg * (last.unitKg || 1))
     f.set('unit', last.unit); f.set('currency', last.currency)
     f.set('dueDate', addDays(v.date, Math.max(0, diffDays(last.dueDate, last.date))))
-    setSuggested(`Completado según la última compra a este proveedor (${last.number}, ${date(last.date)}): producto, destino, precio y plazo. Podés cambiar cualquier dato.`)
+    if (last.condition) f.set('condition', last.condition)
+    if (last.terms) f.set('terms', last.terms)
+    if (last.origin?.renspa) f.set('renspa', last.origin.renspa)
+    setSuggested(`Completado según la última compra a este proveedor (${last.number}, ${date(last.date)}): producto, destino, precio, condiciones y plazo. Podés cambiar cualquier dato.`)
   }
 
   const save = () => {
@@ -98,6 +112,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       supplierId: v.supplierId, productId: v.productId, locationId: v.locationId, date: v.date, kg: kgV, pricePerKg: ppk,
       unit: v.unit, unitKg: w, currency: v.currency, fxRate: usd ? rate : suggestedRate(db.fxRates, v.date) ?? undefined,
       freight: num(v.freight), extraCosts: num(v.extraCosts), dueDate: v.dueDate, notes: v.notes.trim(),
+      condition: v.condition || undefined, terms: v.terms.trim() || undefined,
+      origin: v.renspa.trim() || v.place.trim() ? { renspa: v.renspa.trim() || undefined, place: v.place.trim() || undefined } : undefined,
     }
     const sup = idx.byId.supplier.get(v.supplierId)!
     if (existing) {
@@ -116,6 +132,13 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       const product = idx.byId.product.get(v.productId)!
       transact((d) => {
         d.purchases.push({ ...data, id: pid, number, createdAt: new Date().toISOString() } as Purchase)
+        // Primero se imputan los anticipos (los más viejos primero); si sobra, queda a cuenta.
+        if (advanceApplied > 0) {
+          for (const m of onAccountOf(d, v.supplierId).filter((x) => x.type === 'egreso')) {
+            if (purchaseBalance(d.purchases.find((x) => x.id === pid)!, buildIndex(d)) <= 0.5) break
+            applyOnAccount(d, m.id, pid)
+          }
+        }
         if (num(v.paid) > 0) {
           const acc = d.accounts.find((a) => a.id === v.accountId)!
           const dayRate = rate || suggestedRate(d.fxRates, v.date) || 0
@@ -178,6 +201,17 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           <Field label="Vencimiento de pago">
             <Input type="date" value={v.dueDate} onChange={(e) => f.set('dueDate', e.target.value)} />
           </Field>
+          <Field label="Cómo se compra" hint="En el campo el flete y la carga corren por nuestra cuenta.">
+            <Select value={v.condition} onChange={(e) => f.set('condition', e.target.value as PurchaseCondition | '')} placeholder="Sin especificar">
+              {PURCHASE_CONDITIONS.map((c) => <option key={c}>{c}</option>)}
+            </Select>
+          </Field>
+          <Field label="RENSPA del productor" error={f.errors.renspa} hint="Para la trazabilidad y el DTV.">
+            <Input value={v.renspa} onChange={(e) => f.set('renspa', e.target.value)} placeholder="06.882.0.00123/00" invalid={!!f.errors.renspa} />
+          </Field>
+          <Field label="Establecimiento o lote de origen" className="sm:col-span-2">
+            <Input value={v.place} onChange={(e) => f.set('place', e.target.value)} placeholder="La Esperanza — lote 4, Mayor Buratovich" />
+          </Field>
           </div>
           <div className={step === 1 ? 'contents' : 'hidden'}>
           <SectionTitle>Cantidades y costos</SectionTitle>
@@ -193,6 +227,16 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           </div>
           <div className={step === 2 ? 'contents' : 'hidden'}>
           <SectionTitle>Pago</SectionTitle>
+          <Field label="Condiciones de pago" className="sm:col-span-2" hint="Lo pactado con el productor: anticipo, plazo, cheque o e-cheq.">
+            <Input list="purchase-terms" value={v.terms} onChange={(e) => f.set('terms', e.target.value)} placeholder="50 % de anticipo y saldo a 30 días" />
+            <datalist id="purchase-terms">{PAYMENT_TERMS.map((t) => <option key={t} value={t} />)}</datalist>
+          </Field>
+          {advances.length > 0 && (
+            <label className="sm:col-span-2 flex items-start gap-2.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5 text-[12.5px] text-brand-800 cursor-pointer">
+              <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={v.useAdvances} onChange={(e) => f.set('useAdvances', e.target.checked)} />
+              <span>Imputar a esta compra los anticipos dados a este proveedor: <b className="tabular">{fm(advanceValue)}</b> ({advances.length} {advances.length === 1 ? 'pago' : 'pagos'} a cuenta).{advanceValue > total && total > 0 ? ` Se usan ${fm(total)}; el resto sigue a cuenta.` : ''}</span>
+            </label>
+          )}
           {existing ? (
             <div className="sm:col-span-2 rounded-lg bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
               Pagado hasta ahora: <b className="text-ink tabular">{money(paidSoFar)}</b>. Para nuevos pagos usá <b>Registrar pago</b> desde el detalle de la compra.
@@ -228,7 +272,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
               { label: 'Gastos adicionales', value: fm(num(v.extraCosts)) },
               { label: 'Total de la operación', value: fm(total), strong: true },
               ...(usd ? [{ label: 'Equivale a', value: rate ? money(total * rate) : 'falta el tipo de cambio' }] : []),
-              { label: existing ? 'Pagado' : 'Importe pagado', value: fm(paid), tone: 'positive' },
+              ...(advanceApplied > 0 ? [{ label: 'Anticipos imputados', value: fm(advanceApplied), tone: 'positive' as const }] : []),
+              { label: existing ? 'Pagado' : 'Importe pagado', value: fm(existing ? paid : num(v.paid)), tone: 'positive' },
               { label: 'Saldo pendiente', value: fm(balance), tone: balance > 0 ? 'warning' : 'muted' },
             ]}
           />

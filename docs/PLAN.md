@@ -10,8 +10,8 @@ suma tests (`npm test`) y se prueba en el navegador antes de publicar.
 | 2 | Establecimientos (RENSPA), lote físico vs. siembra por campaña, tenencia, arrendamientos, riego (canon, turnos) | 6 | ✅ |
 | 3 | Siembra completa, labores, insumos con stock, cosecha manual/mecánica, stock en campo | 7 | ✅ |
 | 4 | Mano de obra: empleados, pago por jornal/bolsa/big bag/mensual, anticipos, liquidaciones | 8 | ✅ |
-| 5 | Comercial: compras a productores, ventas contado/cta. cte./consignación/exportación | 9 | ⏳ |
-| 6 | Galpón de empaque y trazabilidad | 10 | |
+| 5 | Comercial: compras a productores, ventas contado/cta. cte./consignación/exportación | 9 | ✅ |
+| 6 | Galpón de empaque y trazabilidad | 10 | ⏳ |
 | 7 | Logística y documentación (remito, DTV-e, certificados) | 11 | |
 | 8 | Ganadería básica | 12 | |
 | 9 | Precios de mercado y estacionalidad | 13 | |

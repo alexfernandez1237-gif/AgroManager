@@ -81,8 +81,9 @@ export interface Category {
 /**
  * A qué se imputa un pago o cobro. `settlement` es el pago de una liquidación de personal y
  * `advance` un anticipo a cuenta (su id es el de la cuadrilla o el empleado).
+ * `onAccount` es un pago o cobro a cuenta de un proveedor o cliente, todavía sin imputar a una operación (su id es el del proveedor o cliente).
  */
-export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon' | 'task' | 'input' | 'settlement' | 'advance'
+export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon' | 'task' | 'input' | 'settlement' | 'advance' | 'onAccount'
 
 export interface Movement {
   id: ID
@@ -136,6 +137,35 @@ export interface Purchase extends TradeTerms {
   dueDate: string
   notes: string
   createdAt: string
+  /** Desde la versión 9: cómo se compra la mercadería, condiciones y origen (trazabilidad). */
+  condition?: PurchaseCondition
+  terms?: string
+  origin?: { renspa?: string; place?: string }
+}
+export type PurchaseCondition = 'A granel en el campo' | 'Embolsada en el campo' | 'Puesta en galpón'
+export const PURCHASE_CONDITIONS: PurchaseCondition[] = ['A granel en el campo', 'Embolsada en el campo', 'Puesta en galpón']
+/** Condiciones de pago habituales (texto libre, éstas se proponen). */
+export const PAYMENT_TERMS = ['Contado', 'Contra entrega', '50 % de anticipo y saldo a 30 días', 'A 30 días', 'Cheque a 60 días', 'E-cheq a 30/60/90 días']
+
+/** Tipo de venta (desde la versión 9). */
+export type SaleType = 'Contado' | 'Cuenta corriente' | 'Consignación' | 'Exportación'
+export const SALE_TYPES: { value: SaleType; hint: string }[] = [
+  { value: 'Contado', hint: 'Se cobra todo en el momento' },
+  { value: 'Cuenta corriente', hint: 'Se cobra después, al vencimiento' },
+  { value: 'Consignación', hint: 'El consignatario vende y después liquida, descontando comisión y gastos' },
+  { value: 'Exportación', hint: 'En dólares, por camión' },
+]
+/** Liquidación de una venta en consignación (la hace el consignatario cuando vendió). */
+export interface Consignment {
+  /** Comisión del consignatario, en %. */
+  commissionPct: number
+  /** Gastos que descuenta el consignatario (flete, descarga, changarines), en la moneda de la venta. */
+  charges: number
+  /** Fecha y número de la liquidación. Sin fecha, la venta está "a liquidar" y el precio es estimado. */
+  settledDate?: string
+  number?: string
+  /** Kilos efectivamente vendidos (puede haber merma o descarte en el mercado). */
+  kgSold?: number
 }
 
 export type SaleStatus = 'Pendiente de entrega' | 'Entregada' | 'Cerrada' | 'Anulada'
@@ -156,6 +186,10 @@ export interface Sale extends TradeTerms {
   dueDate: string
   notes: string
   createdAt: string
+  /** Desde la versión 9: tipo de venta, consignación y destino (exportación). */
+  saleType?: SaleType
+  consignment?: Consignment
+  destination?: string
 }
 
 export interface StockAdjustment {

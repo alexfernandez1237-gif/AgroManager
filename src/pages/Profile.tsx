@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   AlertCircle, FileText, ArrowDownLeft, ArrowLeft, ArrowUpRight, CheckCircle2, Clock, HandCoins, Mail, MapPin, MoreHorizontal, Pencil, Phone, Plus, Receipt,
-  ShoppingCart, Trash2, UserX,
+  ShoppingCart, Trash2, UserX, Wallet,
 } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
-import { monthlyBy, payStatus, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
+import { monthlyBy, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
+import { onAccountOf, partyLedger } from '@/lib/commercial'
+import { ApplyOnAccountForm } from '@/components/forms/commercial'
 import { Avatar, Badge, Button, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
 import { BarsChart, Legend, SERIES } from '@/components/charts'
 import { OperationRow } from '@/components/operations'
@@ -16,7 +18,7 @@ import { date, dayLabel, diffDays, kg, money, monthLabel, moneyShort, parseDate,
 import { formatMoney } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
-interface Op { id: string; number: string; date: string; dueDate: string; productId: string; product: string; kg: number; price: number; total: number; settled: number; balance: number; status: PayStatus; voided: boolean; pendingDelivery: boolean }
+interface Op { id: string; number: string; date: string; dueDate: string; productId: string; product: string; kg: number; price: number; total: number; settled: number; balance: number; status: PayStatus; voided: boolean; pendingDelivery: boolean; consignment?: boolean; tag?: string }
 
 function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   const { id = '' } = useParams()
@@ -26,7 +28,9 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   const confirm = useConfirm()
   const undoRemove = useUndoableRemove()
   const toast = useToast()
-  const [tab, setTab] = useState<'ops' | 'movs'>('ops')
+  const [tab, setTab] = useState<'ops' | 'cc' | 'movs'>('ops')
+  const [applying, setApplying] = useState<string | null>(null)
+  const [ccAll, setCcAll] = useState(false)
   const [menu, setMenu] = useState(false)
   const [limit, setLimit] = useState(12)
   const isC = kind === 'client'
@@ -35,10 +39,14 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
 
   const ops = useMemo<Op[]>(() => {
     if (!party) return []
-    if (isC) return db.sales.filter((s) => s.clientId === party.id).map((s) => ({ id: s.id, number: s.number, date: s.date, dueDate: s.dueDate, productId: s.productId, product: productLabel(idx.byId.product.get(s.productId)), kg: s.kg, price: s.pricePerKg, total: saleTotal(s), settled: idx.collected.get(s.id) ?? 0, balance: saleBalance(s, idx), status: payStatus(saleTotal(s), idx.collected.get(s.id) ?? 0, s.dueDate, today), voided: s.status === 'Anulada', pendingDelivery: s.status === 'Pendiente de entrega' }))
-    return db.purchases.filter((p) => p.supplierId === party.id).map((p) => ({ id: p.id, number: p.number, date: p.date, dueDate: p.dueDate, productId: p.productId, product: productLabel(idx.byId.product.get(p.productId)), kg: p.kg, price: p.pricePerKg, total: purchaseTotal(p), settled: idx.paid.get(p.id) ?? 0, balance: purchaseBalance(p, idx), status: payStatus(purchaseTotal(p), idx.paid.get(p.id) ?? 0, p.dueDate, today), voided: false, pendingDelivery: false }))
+    if (isC) return db.sales.filter((s) => s.clientId === party.id).map((s) => ({ id: s.id, number: s.number, date: s.date, dueDate: s.dueDate, productId: s.productId, product: productLabel(idx.byId.product.get(s.productId)), kg: s.kg, price: s.pricePerKg, total: saleTotal(s), settled: idx.collected.get(s.id) ?? 0, balance: saleBalance(s, idx),
+      // Una consignación sin liquidar no vence: su importe es estimado.
+      status: pendingConsignment(s) ? 'Pendiente' : payStatus(saleTotal(s), idx.collected.get(s.id) ?? 0, s.dueDate, today), voided: s.status === 'Anulada', pendingDelivery: s.status === 'Pendiente de entrega', consignment: pendingConsignment(s), tag: s.saleType && s.saleType !== 'Cuenta corriente' ? s.saleType : undefined }))
+    return db.purchases.filter((p) => p.supplierId === party.id).map((p) => ({ id: p.id, number: p.number, date: p.date, dueDate: p.dueDate, productId: p.productId, product: productLabel(idx.byId.product.get(p.productId)), kg: p.kg, price: p.pricePerKg, total: purchaseTotal(p), settled: idx.paid.get(p.id) ?? 0, balance: purchaseBalance(p, idx), status: payStatus(purchaseTotal(p), idx.paid.get(p.id) ?? 0, p.dueDate, today), voided: false, pendingDelivery: false, tag: p.condition }))
   }, [db, idx, party, isC, today])
   const movs = useMemo(() => (party ? db.movements.filter((m) => m.partyId === party.id).sort((a, b) => b.date.localeCompare(a.date)) : []), [db.movements, party])
+  const ledger = useMemo(() => (party ? partyLedger(db, party.id, kind) : { lines: [], balance: 0, onAccount: 0 }), [db, party, kind])
+  const onAcc = useMemo(() => (party ? onAccountOf(db, party.id).filter((m) => (isC ? m.type === 'ingreso' : m.type === 'egreso')) : []), [db, party, isC])
 
   if (!party) {
     return (
@@ -73,7 +81,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   const aging = [0, 0, 0, 0]
   for (const o of valid) {
     if (o.balance <= 0) continue
-    const d = diffDays(today, o.dueDate)
+    const d = o.consignment ? 0 : diffDays(today, o.dueDate)
     aging[d <= 0 ? 0 : d <= 30 ? 1 : d <= 60 ? 2 : 3] += o.balance
   }
 
@@ -123,6 +131,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>
           <Button icon={<FileText className="size-4" />} onClick={() => open({ kind: 'doc', doc: isC ? 'estado-cliente' : 'estado-proveedor', id: party.id })}>Estado de cuenta</Button>
           <Popover open={menu} onClose={() => setMenu(false)} anchor={<Button size="icon" aria-label="Más acciones" onClick={() => setMenu(!menu)}><MoreHorizontal className="size-4" /></Button>}>
+            <MenuItem icon={<Wallet />} onClick={() => { setMenu(false); open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: party.id, onAccount: true }) }}>{isC ? 'Cobro a cuenta' : 'Anticipo a cuenta'}</MenuItem>
             <MenuItem icon={<Pencil />} onClick={() => { setMenu(false); open({ kind, id: party.id }) }}>Editar datos</MenuItem>
             <MenuItem danger icon={<Trash2 />} onClick={() => { setMenu(false); del() }}>Eliminar</MenuItem>
           </Popover>
@@ -133,7 +142,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
         <StatStrip items={[
           { label: isC ? 'Total vendido' : 'Total comprado', value: money(total), sub: `${valid.length} operaciones${otherSpend ? ` · + ${moneyShort(otherSpend)} en otros gastos` : ''}` },
           { label: 'Kilos', value: tons(kgs), sub: valid.length ? `${kg(kgs / valid.length)} por operación` : '—' },
-          { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: balance ? `${valid.filter((o) => o.balance > 0).length} operaciones abiertas` : 'Sin saldo' },
+          { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${valid.filter((o) => o.balance > 0).length} operaciones abiertas` : 'Sin saldo' },
           { label: 'Vencido', value: money(overdue), tone: overdue > 0 ? 'negative' : undefined, sub: overdue ? 'Requiere seguimiento' : 'Nada vencido' },
         ]} />
       </Card>
@@ -155,7 +164,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
 
           <Card className="overflow-hidden">
             <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-2 border-b border-line/70">
-              <Tabs value={tab} onChange={setTab} items={[{ value: 'ops', label: isC ? 'Ventas' : 'Compras', count: ops.length }, { value: 'movs', label: isC ? 'Cobros y movimientos' : 'Pagos y movimientos', count: movs.length }]} />
+              <Tabs value={tab} onChange={setTab} items={[{ value: 'ops', label: isC ? 'Ventas' : 'Compras', count: ops.length }, { value: 'cc', label: 'Cuenta corriente' }, { value: 'movs', label: isC ? 'Cobros y movimientos' : 'Pagos y movimientos', count: movs.length }]} />
             </div>
             {tab === 'ops' ? (
               ops.length ? (
@@ -163,12 +172,15 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
                   {[...ops].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit).map((o) => (
                     <OperationRow key={o.id} number={o.number} date={o.date} party={o.product} product={`vence ${date(o.dueDate)}`} kgs={o.kg} price={o.price} total={o.total} settled={o.settled} balance={o.balance}
                       status={o.status} settledLabel={isC ? 'Cobrado' : 'Pagado'} icon={isC ? <Receipt /> : <ShoppingCart />} tone={isC ? 'brand' : 'info'} voided={o.voided}
-                      extra={o.pendingDelivery ? <Badge tone="info">Sin entregar</Badge> : undefined}
+                      extra={o.pendingDelivery || o.tag ? <>{o.pendingDelivery && <Badge tone="info">Sin entregar</Badge>}{o.consignment ? <Badge tone="warning">A liquidar</Badge> : o.tag && <Badge tone="neutral">{o.tag}</Badge>}</> : undefined}
                       onClick={() => open({ kind: isC ? 'view-sale' : 'view-purchase', id: o.id })} />
                   ))}
                   {ops.length > limit && <div className="flex justify-center py-3"><Button onClick={() => setLimit((n) => n + 20)}>Mostrar más ({ops.length - limit} restantes)</Button></div>}
                 </div>
               ) : <div className="py-12"><EmptyState art="receipt" icon={isC ? <Receipt /> : <ShoppingCart />} title={isC ? 'Todavía no hay ventas' : 'Todavía no hay compras'} description={isC ? 'Registrá la primera venta a este cliente.' : 'Los pagos de insumos y servicios aparecen en la otra pestaña.'} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>} /></div>
+            ) : tab === 'cc' ? (
+              <LedgerTable lines={ccAll ? ledger.lines : ledger.lines.slice(-30)} hidden={ccAll ? 0 : Math.max(0, ledger.lines.length - 30)} onAll={() => setCcAll(true)} isC={isC} balance={ledger.balance}
+                onOpen={(l) => l.opId ? open({ kind: isC ? 'view-sale' : 'view-purchase', id: l.opId }) : l.movementId && open({ kind: 'view-movement', id: l.movementId })} />
             ) : movs.length ? (
               <div className="px-3 sm:px-5 py-4"><Timeline items={timeline} dayLabel={dayLabel(today)} /></div>
             ) : <div className="py-12"><EmptyState title="Sin movimientos registrados" /></div>}
@@ -176,6 +188,23 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
         </div>
 
         <div className="flex flex-col gap-5">
+          {onAcc.length > 0 && (
+            <Card padded>
+              <h3 className="text-[15px] font-semibold text-ink">{isC ? 'Cobrado a cuenta' : 'Anticipos a cuenta'}</h3>
+              <p className="text-[12.5px] text-muted mb-3">{money(ledger.onAccount)} sin imputar a {isC ? 'una venta' : 'una compra'}</p>
+              <ul className="flex flex-col divide-y divide-line/70">
+                {onAcc.map((m) => (
+                  <li key={m.id} className="flex items-center gap-3 py-2 text-[13px]">
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-ink tabular">{formatMoney(m.amount, m.currency)}</div>
+                      <div className="text-[12px] text-muted truncate">{date(m.date)} · {m.method}{m.receipt ? ` · ${m.receipt}` : ''}</div>
+                    </div>
+                    <Button size="sm" onClick={() => setApplying(m.id)}>Imputar</Button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Card padded>
             <h3 className="text-[15px] font-semibold text-ink mb-3">Datos de contacto</h3>
             <dl className="flex flex-col gap-2.5 text-[13px]">
@@ -209,9 +238,54 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           )}
         </div>
       </div>
+      {applying && <ApplyOnAccountForm movementId={applying} onClose={() => setApplying(null)} />}
       <Card padded className="mt-5">
         <MediaGallery kind={isC ? 'client' : 'supplier'} refId={party.id} title="Documentos y adjuntos" hint="Contratos, constancias de CUIT, condiciones comerciales, fotos." accept="image/*,application/pdf" emptyText="Todavía no hay documentos adjuntos." />
       </Card>
+    </div>
+  )
+}
+
+type LedgerLine = ReturnType<typeof partyLedger>['lines'][number]
+/** Cuenta corriente: debe, haber y saldo, en pesos. En el celular, cada renglón en dos líneas. */
+function LedgerTable({ lines, hidden, onAll, isC, balance, onOpen }: { lines: LedgerLine[]; hidden: number; onAll: () => void; isC: boolean; balance: number; onOpen: (l: LedgerLine) => void }) {
+  if (!lines.length) return <div className="py-12"><EmptyState title="Sin movimientos en la cuenta corriente" /></div>
+  return (
+    <div>
+      {hidden > 0 && <div className="flex justify-center py-2 border-b border-line/70"><Button size="sm" variant="ghost" onClick={onAll}>Ver {hidden} renglones anteriores</Button></div>}
+      <div className="hidden sm:grid grid-cols-[88px_1fr_110px_110px_120px] gap-x-3 px-5 py-2 text-[11.5px] font-medium text-muted border-b border-line/70">
+        <span>Fecha</span><span>Concepto</span><span className="text-right">{isC ? 'Debe' : 'Debe (pagos)'}</span><span className="text-right">{isC ? 'Haber (cobros)' : 'Haber'}</span><span className="text-right">Saldo</span>
+      </div>
+      <ul className="divide-y divide-line/70">
+        {lines.map((l, i) => (
+          <li key={i}>
+            <button type="button" onClick={() => onOpen(l)} className="w-full text-left px-4 sm:px-5 py-2.5 text-[13px] hover:bg-subtle cursor-pointer">
+              <span className="hidden sm:grid grid-cols-[88px_1fr_110px_110px_120px] gap-x-3 items-baseline">
+                <span className="text-muted tabular">{date(l.date)}</span>
+                <span className="min-w-0"><span className="font-medium text-ink">{l.concept}</span>{l.detail && <span className="block text-[12px] text-muted truncate">{l.detail}</span>}</span>
+                <span className="text-right tabular">{l.debit ? money(l.debit) : ''}</span>
+                <span className="text-right tabular text-positive">{l.credit ? money(l.credit) : ''}</span>
+                <span className="text-right tabular font-medium">{money(l.balance)}</span>
+              </span>
+              <span className="sm:hidden flex items-start gap-3">
+                <span className="flex-1 min-w-0">
+                  <span className="block font-medium text-ink">{l.concept}</span>
+                  <span className="block text-[12px] text-muted truncate">{date(l.date)}{l.detail ? ` · ${l.detail}` : ''}</span>
+                </span>
+                <span className="text-right shrink-0">
+                  {/* + suma al saldo (venta o compra), − lo baja (cobro o pago) */}
+                  <span className={cn('block tabular font-medium', (isC ? l.credit : l.debit) ? 'text-positive' : 'text-ink')}>{(isC ? l.debit : l.credit) ? `+ ${money(isC ? l.debit : l.credit)}` : `− ${money(isC ? l.credit : l.debit)}`}</span>
+                  <span className="block text-[11.5px] text-muted tabular">saldo {money(l.balance)}</span>
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex justify-between px-4 sm:px-5 py-3 border-t border-line text-[13px]">
+        <span className="text-muted">Saldo {isC ? 'a cobrar' : 'a pagar'} {balance < 0 ? `(a favor ${isC ? 'del cliente' : 'nuestro'})` : ''}</span>
+        <b className="tabular text-ink">{money(Math.abs(balance))}</b>
+      </div>
     </div>
   )
 }
