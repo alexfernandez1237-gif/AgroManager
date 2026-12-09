@@ -1,7 +1,7 @@
 import type { Currency, DB } from '@/data/types'
 import { formatMoney, suggestedRate } from '@/lib/currency'
 import {
-  accountBalance, buildIndex, crewJobTotal, expensesByCategory, flows, inRange, operatingResult, payablesAt, productLabel,
+  accountBalance, buildIndex, crewJobTotal, settlementSalaryPart, expensesByCategory, flows, inRange, operatingResult, payablesAt, productLabel,
   purchaseTotal, receivablesAt, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, upcomingDues, type Range, type Conv } from '@/data/selectors'
 import { addDays, diffDays, parseDate, toISO } from '@/lib/format'
 
@@ -78,7 +78,8 @@ export function buildReport(db: DB, kind: ReportKind, offset: number, today: str
   const purchKg = purchases.reduce((a, p) => a + p.kg, 0)
 
   const harvestKg = db.harvests.filter((h) => inRange(h.date, range)).reduce((a, h) => a + h.kg, 0)
-  const crewCost = db.crewJobs.filter((j) => inRange(j.date, range)).reduce((a, j) => a + conv(crewJobTotal(j), j.date), 0)
+  const crewCost = db.crewJobs.filter((j) => inRange(j.date, range)).reduce((a, j) => a + conv(crewJobTotal(j), j.date), 0) +
+    (db.settlements ?? []).filter((x) => inRange(x.date, range)).reduce((a, x) => a + conv(settlementSalaryPart(x), x.date), 0)
 
   const dues = upcomingDues(db, buildIndex(db), today)
   const overdueIn = at(dues.filter((d) => d.kind === 'cobro' && d.overdue).reduce((a, d) => a + d.balance, 0))
@@ -128,7 +129,7 @@ export function reportText(r: Report, company: string) {
   if (r.sales.top.length) L.push(`   Mejores clientes: ${r.sales.top.slice(0, 3).map((c) => `${c.name} (${$(c.amount)})`).join(', ')}`)
   if (r.purchases.count) L.push(`🛒 *Compras:* ${r.purchases.count} · ${kgs(r.purchases.kg)} · ${$(r.purchases.amount)}`)
   if (r.harvestKg) L.push(`🚜 Cosecha: ${kgs(r.harvestKg)}`)
-  if (r.crewCost) L.push(`👷 Jornales: ${$(r.crewCost)}`)
+  if (r.crewCost) L.push(`👷 Mano de obra: ${$(r.crewCost)}`)
   if (r.expenses.length) L.push(`💸 Principales gastos: ${r.expenses.slice(0, 3).map((e) => `${e.name} ${$(e.value)}`).join(', ')}`)
   L.push('')
   L.push(`📥 Nos deben: ${$(r.receivables)}${r.overdueIn ? ` (${$(r.overdueIn)} vencido)` : ''}`)

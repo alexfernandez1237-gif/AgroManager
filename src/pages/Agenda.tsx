@@ -12,6 +12,7 @@ const kindStyle = {
   cobro: { dot: 'bg-positive', chip: 'bg-positive-soft text-positive', label: 'Cobro' },
   pago: { dot: 'bg-warning', chip: 'bg-warning-soft text-warning', label: 'Pago' },
   jornal: { dot: 'bg-[#6250d6]', chip: 'bg-[#6250d6]/12 text-[#6250d6] dark:text-[#a99cf5]', label: 'Jornales' },
+  liquidacion: { dot: 'bg-[#3b82c4]', chip: 'bg-[#3b82c4]/12 text-[#3b82c4] dark:text-[#8fc0ec]', label: 'Liquidación' },
 }
 
 /** Agenda de vencimientos: qué hay que cobrar y pagar cada día. */
@@ -40,7 +41,7 @@ export function Agenda() {
   const dayItems = byDay.get(selected) ?? []
   const monthName = first.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
 
-  const act = (d: Due) => open(d.kind === 'jornal' ? { kind: 'payment', mode: 'pago', crewJobId: d.refId } : { kind: 'payment', mode: d.kind === 'cobro' ? 'cobro' : 'pago', linkId: d.refId })
+  const act = (d: Due) => open(d.kind === 'jornal' ? { kind: 'payment', mode: 'pago', crewJobId: d.refId } : d.kind === 'liquidacion' ? { kind: 'payment', mode: 'pago', settlementId: d.refId } : { kind: 'payment', mode: d.kind === 'cobro' ? 'cobro' : 'pago', linkId: d.refId })
 
   return (
     <div>
@@ -121,10 +122,10 @@ export function Agenda() {
                   <span className={cn('ml-auto text-[14px] font-semibold tabular', d.kind === 'cobro' ? 'text-positive' : 'text-ink')}>{d.kind === 'cobro' ? '+' : '−'} {money(d.balance)}</span>
                 </div>
                 <div className="mt-2 text-[13px] font-medium text-ink truncate">{d.party}</div>
-                <div className="text-[12px] text-muted truncate">{d.kind === 'jornal' ? `Trabajo: ${d.number}` : `${d.kind === 'cobro' ? 'Venta' : 'Compra'} ${d.number}`} · vence {date(d.dueDate)}</div>
+                <div className="text-[12px] text-muted truncate">{d.kind === 'jornal' ? `Trabajo: ${d.number}` : d.kind === 'liquidacion' ? `Liquidación ${d.number}` : `${d.kind === 'cobro' ? 'Venta' : 'Compra'} ${d.number}`} · vence {date(d.dueDate)}</div>
                 <div className="flex gap-2 mt-3">
                   <Button size="sm" variant="primary" icon={d.kind === 'cobro' ? <HandCoins className="size-3.5" /> : <Wallet className="size-3.5" />} onClick={() => act(d)}>{d.kind === 'cobro' ? 'Registrar cobro' : 'Registrar pago'}</Button>
-                  {d.kind !== 'jornal' && <Button size="sm" variant="ghost" onClick={() => open({ kind: d.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: d.refId })}>Ver operación</Button>}
+                  {(d.kind === 'cobro' || d.kind === 'pago') && <Button size="sm" variant="ghost" onClick={() => open({ kind: d.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: d.refId })}>Ver operación</Button>}
                 </div>
               </div>
             ))}

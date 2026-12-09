@@ -1,12 +1,11 @@
-import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange, Hammer, HandCoins, Trash2 } from 'lucide-react'
+import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { CROP_GROUPS, HARVEST_QUALITIES, LABOR_TYPES, LOT_STATUSES, ZONE_CROPS, type BedType, type Campaign, type CampaignStatus, type HarvestQuality, type LaborType, type LotStatus, type SowingCycle, type UnitKey } from '@/data/types'
-import { crewJobBalance, crewJobTotal, productLabel } from '@/data/selectors'
-import { useUI } from '@/components/layout/ui-state'
-import { useUndoableRemove } from '@/lib/useUndo'
-import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
+import { CROP_GROUPS, HARVEST_QUALITIES, LABOR_TYPES, LOT_STATUSES, PAY_BASES, ZONE_CROPS, type BedType, type PayBasis, type Campaign, type CampaignStatus, type HarvestQuality, type LaborType, type LotStatus, type SowingCycle, type UnitKey } from '@/data/types'
+import { productLabel } from '@/data/selectors'
+import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { kg, money } from '@/lib/format'
+import { harvestJob } from '@/lib/labor'
 import { uid } from '@/lib/utils'
 import { setTenancy, tenancyOf } from '@/lib/land'
 import { SummaryBox } from './shared'
@@ -171,7 +170,8 @@ export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () =>
   const defLoc = db.locations.find((l) => l.kind === 'Galpón')?.id ?? db.locations[0]?.id ?? ''
   const f = useForm({
     lotId: first?.id ?? '', date: today, qty: '' as number | '', unit: defUnit(first?.productId, 'Manual'), method: 'Manual' as 'Manual' | 'Mecánica',
-    quality: 'Primera' as HarvestQuality, crewId: db.crews[0]?.id ?? '', locationId: defLoc, notes: '', markHarvested: false,
+    quality: 'Primera' as HarvestQuality, crewId: (db.crews.find((c) => c.active && c.basis && c.basis !== 'jornal') ?? db.crews.find((c) => c.active))?.id ?? '', locationId: defLoc, notes: '', markHarvested: false,
+    payCrew: true, pieceRate: '' as number | '',
   })
   const v = f.values
   const [newLoc, setNewLoc] = useState(false)
@@ -182,17 +182,25 @@ export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () =>
   const showIn: UnitKey = isOnion(lot?.productId) ? 'bolsa25' : 't'
   const onLot = (id: string) => { f.set('lotId', id); f.set('unit', defUnit(db.lots.find((l) => l.id === id)?.productId, v.method)) }
   const onMethod = (m: 'Manual' | 'Mecánica') => { f.set('method', m); f.set('unit', defUnit(lot?.productId, m)) }
+  // Cuadrilla a destajo: el trabajo (bolsas o big bags × precio) se registra junto con la cosecha.
+  const crew = v.method === 'Manual' ? db.crews.find((c) => c.id === v.crewId) : undefined
+  const piece = crew?.basis === 'bolsa' || crew?.basis === 'bigbag' || crew?.basis === 'kg' ? crew.basis : undefined
+  const pieceQty = !piece ? 0 : piece === 'kg' ? Math.round(kgs) : piece === 'bigbag' ? (v.unit === 'bigbag' ? num(v.qty) : Math.round(kgs / cfg.bigBagKg)) : (v.unit === 'bolsa20' || v.unit === 'bolsa25' ? num(v.qty) : Math.round(kgs / cfg.bolsa25Kg))
+  const rate = v.pieceRate === '' ? crew?.unitRate ?? 0 : num(v.pieceRate)
+  const pieceLabel = piece === 'bolsa' ? 'bolsas' : piece === 'bigbag' ? 'big bags' : 'kg'
   const save = () => {
-    if (!f.validate({ lotId: required('El lote'), qty: positive('La cantidad'), locationId: required('El destino') }) || !lot) return
+    if (!f.validate({ lotId: required('El lote'), qty: positive('La cantidad'), locationId: required('El destino'), pieceRate: () => (piece && v.payCrew && !(rate > 0) ? 'Ingresá el precio' : undefined) }) || !lot) return
+    const hid = uid('h-')
     transact((d) => {
       d.harvests.push({
-        id: uid('h-'), date: v.date, lotId: lot.id, productId: lot.productId, locationId: v.locationId, kg: Math.round(kgs * 100) / 100, notes: v.notes.trim(),
+        id: hid, date: v.date, lotId: lot.id, productId: lot.productId, locationId: v.locationId, kg: Math.round(kgs * 100) / 100, notes: v.notes.trim(),
         method: v.method, unit: v.unit, unitKg: unitWeight(v.unit, cfg), quality: v.quality, crewId: v.method === 'Manual' && v.crewId ? v.crewId : undefined,
       })
+      if (crew && piece && v.payCrew && pieceQty > 0) d.crewJobs.push(harvestJob({ id: hid, date: v.date, lotId: lot.id, kg: kgs }, crew.id, piece, pieceQty, rate, crew.members))
       const l = d.lots.find((x) => x.id === lot.id)!
       l.status = v.markHarvested ? 'Cosechado' : 'En cosecha'
     })
-    toast({ tone: 'success', title: 'Cosecha registrada', description: `${formatQty(kgs, v.unit, cfg)}${v.unit !== 'kg' ? ` (${kg(kgs)})` : ''} a ${idx.byId.location.get(v.locationId)?.name}` })
+    toast({ tone: 'success', title: 'Cosecha registrada', description: `${formatQty(kgs, v.unit, cfg)}${v.unit !== 'kg' ? ` (${kg(kgs)})` : ''} a ${idx.byId.location.get(v.locationId)?.name}${crew && piece && v.payCrew ? ` · ${crew.name}: ${money(pieceQty * rate)} a pagar` : ''}` })
     onClose()
   }
   const field = db.locations.filter((l) => l.kind === 'Campo')
@@ -210,8 +218,14 @@ export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () =>
         <QtyField label="Cantidad cosechada" qty={v.qty} unit={v.unit} cfg={cfg} onQty={(x) => f.set('qty', x)} onUnit={(u) => f.set('unit', u)} error={f.errors.qty} />
         <Field label="Calidad"><Select value={v.quality} onChange={(e) => f.set('quality', e.target.value as HarvestQuality)}>{HARVEST_QUALITIES.map((q) => <option key={q}>{q}</option>)}</Select></Field>
         {v.method === 'Manual' ? (
-          <Field label="Cuadrilla"><Select value={v.crewId} onChange={(e) => f.set('crewId', e.target.value)}><option value="">Personal propio</option>{db.crews.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+          <Field label="Cuadrilla" hint={crew && !piece ? 'Cobra por jornal: cargá sus jornales en Mano de obra.' : undefined}><Select value={v.crewId} onChange={(e) => { f.set('crewId', e.target.value); f.set('pieceRate', '') }}><option value="">Personal propio</option>{db.crews.filter((c) => c.active || c.id === v.crewId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         ) : <div className="hidden sm:block" />}
+        {crew && piece && (
+          <div className="sm:col-span-2 rounded-lg border border-line p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <Checkbox checked={v.payCrew} onChange={(x) => f.set('payCrew', x)} label={`Pagar a ${crew.name} a destajo`} description={pieceQty > 0 ? `${pieceQty.toLocaleString('es-AR')} ${pieceLabel} × ${money(rate)} = ${money(pieceQty * rate)}, queda a pagar` : `Se calcula con la cantidad cosechada`} />
+            {v.payCrew && <Field label={`Precio por ${piece === 'bigbag' ? 'big bag' : piece === 'bolsa' ? 'bolsa' : 'kg'}`} error={f.errors.pieceRate}><NumberInput value={v.pieceRate === '' ? crew.unitRate ?? '' : v.pieceRate} onChange={(x) => f.set('pieceRate', x)} prefix="$" invalid={!!f.errors.pieceRate} /></Field>}
+          </div>
+        )}
         <Field label="Destino" className="sm:col-span-2" error={f.errors.locationId} hint={field.length === 0 ? 'Para dejarla en el campo, creá una pila o big bags.' : undefined}>
           <Select value={v.locationId} onChange={(e) => { if (e.target.value === '__new') { setNewLoc(true); return } f.set('locationId', e.target.value) }}>
             {field.length > 0 && <optgroup label="En el campo">{field.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</optgroup>}
@@ -268,11 +282,12 @@ export function CrewForm({ id, onClose }: { id?: string; onClose: () => void }) 
   const { db, insert, update } = useStore()
   const toast = useToast()
   const ex = db.crews.find((c) => c.id === id)
-  const f = useForm({ name: ex?.name ?? '', leader: ex?.leader ?? '', phone: ex?.phone ?? '', members: (ex?.members ?? '') as number | '', dailyRate: (ex?.dailyRate ?? '') as number | '', specialty: ex?.specialty ?? '', active: ex?.active ?? true, laborType: (ex?.laborType ?? '') as LaborType | '' })
+  const f = useForm({ name: ex?.name ?? '', leader: ex?.leader ?? '', phone: ex?.phone ?? '', members: (ex?.members ?? '') as number | '', dailyRate: (ex?.dailyRate ?? '') as number | '', specialty: ex?.specialty ?? '', active: ex?.active ?? true, laborType: (ex?.laborType ?? '') as LaborType | '', basis: ex?.basis ?? ('jornal' as PayBasis), unitRate: (ex?.unitRate ?? '') as number | '' })
   const v = f.values
+  const unit = PAY_BASES.find((b) => b.value === v.basis)!
   const save = () => {
-    if (!f.validate({ name: required('El nombre'), leader: required('El encargado'), members: positive('La cantidad'), dailyRate: positive('El valor del jornal') })) return
-    const data = { ...v, members: num(v.members), dailyRate: num(v.dailyRate), laborType: v.laborType || undefined }
+    if (!f.validate({ name: required('El nombre'), leader: required('El encargado'), members: positive('La cantidad'), dailyRate: positive('El valor del jornal'), unitRate: (x) => (v.basis !== 'jornal' ? positive(`El precio por ${unit.unit}`)(x) : undefined) })) return
+    const data = { ...v, members: num(v.members), dailyRate: num(v.dailyRate), laborType: v.laborType || undefined, basis: v.basis, unitRate: v.basis !== 'jornal' ? num(v.unitRate) : undefined }
     if (ex) update('crews', ex.id, data)
     else insert('crews', { ...data, id: uid('cr-') })
     toast({ tone: 'success', title: ex ? 'Cuadrilla actualizada' : 'Cuadrilla creada', description: data.name })
@@ -293,6 +308,8 @@ export function CrewForm({ id, onClose }: { id?: string; onClose: () => void }) 
         <Field label="Teléfono"><Input value={v.phone} onChange={(e) => f.set('phone', e.target.value)} /></Field>
         <Field label="Integrantes" required error={f.errors.members}><NumberInput value={v.members} onChange={(x) => f.set('members', x)} suffix="pers." invalid={!!f.errors.members} /></Field>
         <Field label="Valor del jornal" required error={f.errors.dailyRate} hint="Por persona por día"><NumberInput value={v.dailyRate} onChange={(x) => f.set('dailyRate', x)} prefix="$" invalid={!!f.errors.dailyRate} /></Field>
+        <Field label="Cobra habitualmente" hint="Se propone al registrar sus trabajos"><Select value={v.basis} onChange={(e) => f.set('basis', e.target.value as PayBasis)}>{PAY_BASES.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}</Select></Field>
+        {v.basis !== 'jornal' && <Field label={`Precio por ${unit.unit}`} required error={f.errors.unitRate}><NumberInput value={v.unitRate} onChange={(x) => f.set('unitRate', x)} prefix="$" invalid={!!f.errors.unitRate} /></Field>}
         <div className="sm:col-span-2"><Checkbox checked={v.active} onChange={(x) => f.set('active', x)} label="Cuadrilla activa" /></div>
         {ex && <div className="sm:col-span-2"><Field label="Foto"><SinglePhoto kind="crew" refId={ex.id} name={ex.name.replace('Cuadrilla ', '')} /></Field></div>}
       </div>
@@ -300,62 +317,7 @@ export function CrewForm({ id, onClose }: { id?: string; onClose: () => void }) 
   )
 }
 
-export function CrewJobForm({ id, crewId, onClose }: { id?: string; crewId?: string; onClose: () => void }) {
-  const { db, idx, insert, update, today } = useStore()
-  const toast = useToast()
-  const ex = db.crewJobs.find((j) => j.id === id)
-  const { open } = useUI()
-  const confirm = useConfirm()
-  const undoRemove = useUndoableRemove()
-  const balance = ex ? crewJobBalance(ex, idx) : 0
-  const del = async () => {
-    if (!ex) return
-    if (await confirm({ title: 'Eliminar trabajo', description: <>Se eliminará el trabajo y sus pagos vinculados ({money(crewJobTotal(ex) - balance)}).</>, danger: true, confirmLabel: 'Eliminar' })) { undoRemove('crewJobs', ex.id, 'Trabajo eliminado'); onClose() }
-  }
-  const firstCrew = db.crews.find((c) => c.id === crewId) ?? db.crews.find((c) => c.active)
-  const f = useForm({
-    crewId: ex?.crewId ?? firstCrew?.id ?? '', lotId: ex?.lotId ?? '', task: ex?.task ?? '', date: ex?.date ?? today,
-    workers: (ex?.workers ?? firstCrew?.members ?? '') as number | '', days: (ex?.days ?? 1) as number | '', rate: (ex?.rate ?? firstCrew?.dailyRate ?? '') as number | '', notes: ex?.notes ?? '',
-  })
-  const v = f.values
-  const total = crewJobTotal({ workers: num(v.workers), days: num(v.days), rate: num(v.rate) } as never)
-  const onCrew = (cid: string) => {
-    const c = db.crews.find((x) => x.id === cid)
-    f.set('crewId', cid)
-    if (c) { f.set('rate', c.dailyRate); f.set('workers', c.members) }
-  }
-  const save = () => {
-    if (!f.validate({ crewId: required('La cuadrilla'), task: required('La tarea'), workers: positive('La cantidad de personas'), days: positive('Los días'), rate: positive('El jornal') })) return
-    const data = { ...v, task: v.task.trim(), workers: num(v.workers), days: num(v.days), rate: num(v.rate) }
-    if (ex) update('crewJobs', ex.id, data)
-    else insert('crewJobs', { ...data, id: uid('cj-') })
-    toast({ tone: 'success', title: ex ? 'Trabajo actualizado' : 'Trabajo registrado', description: `${money(total)} pendiente de pago` })
-    onClose()
-  }
-  return (
-    <Modal open onClose={onClose} icon={<Hammer className="size-4.5" />} title={ex ? 'Editar trabajo de cuadrilla' : 'Registrar trabajo de cuadrilla'} description="Los jornales quedan pendientes hasta que registres el pago." footer={ex ? (
-      <>
-        <Button variant="ghost" className="mr-auto text-negative" icon={<Trash2 className="size-4" />} onClick={del}>Eliminar</Button>
-        {balance > 0 && <Button icon={<HandCoins className="size-4" />} onClick={() => { onClose(); open({ kind: 'payment', mode: 'pago', crewJobId: ex.id }) }}>Pagar {money(balance)}</Button>}
-        <Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>Guardar</Button>
-      </>
-    ) : footer(onClose, save, 'Registrar trabajo')}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Cuadrilla" required><Select value={v.crewId} onChange={(e) => onCrew(e.target.value)}>{db.crews.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
-        <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} /></Field>
-        <Field label="Tarea" required error={f.errors.task}><Input value={v.task} onChange={(e) => f.set('task', e.target.value)} placeholder="Ej.: Carpida manual" invalid={!!f.errors.task} list="tareas" />
-          <datalist id="tareas">{['Carpida manual', 'Desmalezado', 'Cosecha y carga', 'Arrancado y descolado', 'Embolsado y clasificación en galpón', 'Trasplante'].map((t) => <option key={t} value={t} />)}</datalist>
-        </Field>
-        <Field label="Lote (opcional)" hint="Imputa el costo al lote"><Select value={v.lotId} onChange={(e) => f.set('lotId', e.target.value)} placeholder="Galpón / general">{db.lots.map((l) => <option key={l.id} value={l.id}>{idx.byId.field.get(l.fieldId)?.name} · {l.name} ({idx.byId.campaign.get(l.campaignId)?.name.replace('Campaña ', '')})</option>)}</Select></Field>
-        <Field label="Personas" required error={f.errors.workers}><NumberInput value={v.workers} onChange={(x) => f.set('workers', x)} invalid={!!f.errors.workers} /></Field>
-        <Field label="Días" required error={f.errors.days}><NumberInput value={v.days} onChange={(x) => f.set('days', x)} step="0.5" invalid={!!f.errors.days} /></Field>
-        <Field label="Jornal (persona/día)" required error={f.errors.rate}><NumberInput value={v.rate} onChange={(x) => f.set('rate', x)} prefix="$" invalid={!!f.errors.rate} /></Field>
-        <div className="self-end"><SummaryBox rows={[{ label: `${num(v.workers)} × ${num(v.days)} días`, value: money(total), strong: false }]} /></div>
-        <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} /></Field>
-      </div>
-    </Modal>
-  )
-}
+export { CrewJobForm } from './labor'
 
 /** Lote físico (parcela): superficie, suelo y riego. Se repite en cada campaña. */
 export function PlotForm({ id, fieldId, onClose }: { id?: string; fieldId?: string; onClose: () => void }) {

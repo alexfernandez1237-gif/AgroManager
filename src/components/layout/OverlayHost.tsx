@@ -33,7 +33,7 @@ function render(o: Overlay, close: () => void) {
     case 'movement': return <MovementEntry o={o} close={close} />
     case 'purchase': return <PurchaseForm id={o.id} supplierId={o.supplierId} onClose={close} />
     case 'sale': return <SaleForm id={o.id} clientId={o.clientId} onClose={close} />
-    case 'payment': return <PaymentForm mode={o.mode} partyId={o.partyId} linkId={o.linkId} crewJobId={o.crewJobId} onClose={close} />
+    case 'payment': return <PaymentForm mode={o.mode} partyId={o.partyId} linkId={o.linkId} crewJobId={o.crewJobId} settlementId={o.settlementId} onClose={close} />
     case 'client': return <PartyForm kind="client" id={o.id} onClose={close} />
     case 'supplier': return <PartyForm kind="supplier" id={o.id} onClose={close} />
     case 'view-movement': return <MovementDetail id={o.id} onClose={close} />

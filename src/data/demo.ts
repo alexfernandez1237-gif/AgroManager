@@ -4,7 +4,7 @@
  * Cada fase agrega su propio bloque, sin alterar el stock ni los saldos ya generados
  * salvo donde se indica.
  */
-import type { CanonInstallment, Cheque, DB, FieldTask, InputMove, Lease, Lot, Movement, Sale, UnitKey } from './types.ts'
+import type { CanonInstallment, Cheque, CrewJob, DB, Employee, FieldTask, InputMove, Lease, Lot, Movement, Sale, Settlement, UnitKey } from './types.ts'
 import { rateOn } from '../lib/currency.ts'
 import { addDays } from '../lib/format.ts'
 
@@ -19,6 +19,7 @@ export function enrichDemo(db: DB, today: string): DB {
   fase1(db, today)
   fase2(db, today)
   fase3(db, today)
+  fase4(db, today)
   numberMovements(db)
   fixNegativeBalances(db)
   return db
@@ -323,4 +324,100 @@ function fase3(db: DB, today: string) {
     { id: 'aj-tri-tf-2', date: addDays(today, -1), productId: 'p-tri', locationId: 'l-aco', kg: 30_000, reason: 'Traslado desde Big bags en campo — El Triunfo', kind: 'traslado', transferId: 'tf-tri-1' },
     { id: 'aj-tri-merma', date: addDays(today, -1), productId: 'p-tri', locationId: 'l-cam-tri', kg: -400, reason: 'Merma por big bags rotos', kind: 'merma' },
   )
+}
+
+/**
+ * Fase 4: personal permanente (encargado y tractorista mensuales, regador por jornal) con sus
+ * liquidaciones y anticipos, cuadrilla de cosecha a destajo por bolsa, un anticipo sin descontar
+ * y una liquidación de la cuadrilla del galpón pendiente de pago.
+ * Los sueldos que la demo pagaba en un solo movimiento se reparten en liquidaciones (mismo total).
+ */
+function fase4(db: DB, today: string) {
+  const min = (a: string, b: string) => (a < b ? a : b)
+  const r100 = (n: number, step = 1000) => Math.round(n / step) * step
+  const lastDayOf = (ym: string) => { const [y, m] = ym.split('-').map(Number); return `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}` }
+  const prevYm = (iso: string) => { const d = new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
+  const campaignOn = (iso: string) => db.campaigns.find((c) => c.startDate <= iso && iso <= c.endDate)
+  const onionLots = (cid?: string) => db.lots.filter((l) => l.campaignId === cid && (l.productId === 'p-val' || l.productId === 'p-mor'))
+  const pays = db.movements.filter((m) => m.categoryId === 'c-sue' && /personal permanente/.test(m.description)).sort((a, b) => a.date.localeCompare(b.date))
+  if (!pays.length) return
+  const last = pays.at(-1)!.amount
+  const employees: Employee[] = [
+    { id: 'em-enc', name: 'Ramón Gutiérrez', cuil: '20-23456781-4', phone: '02928 15-41-1100', position: 'Encargado', pay: 'mensual', salary: r100(last * 0.4), startDate: '2018-03-01', active: true, notes: 'Encargado general de La Esperanza.' },
+    { id: 'em-tra', name: 'Héctor Paz', cuil: '20-28765432-9', phone: '02928 15-41-2200', position: 'Tractorista', pay: 'mensual', salary: r100(last * 0.33), startDate: '2021-08-02', active: true, notes: '' },
+    { id: 'em-reg', name: 'Luis Ojeda', cuil: '20-35111222-6', phone: '02928 15-41-3300', position: 'Regador', pay: 'jornal', salary: r100((last * 0.27) / 22, 500), startDate: '2023-10-01', active: true, notes: 'Cobra por día trabajado; se liquida a fin de mes.' },
+  ]
+  db.employees.push(...employees)
+  let sNo = 0
+  const settle = (x: Omit<Settlement, 'number' | 'notes' | 'deductions' | 'extras'> & { notes?: string }) => {
+    const st: Settlement = { extras: 0, deductions: 0, notes: '', ...x, number: `L-${String(++sNo).padStart(4, '0')}` }
+    db.settlements.push(st)
+    return st
+  }
+  const payOf = (st: Settlement, date: string, amount: number, who: string, account = 'a-nac', method: Movement['method'] = 'Transferencia', crew = false) =>
+    db.movements.push({ id: `m-${st.id}`, number: '', type: 'egreso', date, amount, currency: 'ARS', categoryId: crew ? 'c-cua' : 'c-sue', activity: crew ? 'Cuadrillas' : st.lotId || st.campaignId ? 'Producción propia' : 'Administración', accountId: account, method, description: `Liquidación ${st.number} — ${who}`, receipt: '', notes: 'Incluye cargas sociales.', link: { kind: 'settlement', id: st.id }, createdAt: `${date}T10:00:00.000Z` } as Movement)
+  const advance = (id: string, targetId: string, who: string, date: string, amount: number, notes = '', account = 'a-caja', crew = false) => {
+    db.movements.push({ id, number: '', type: 'egreso', date, amount, currency: 'ARS', categoryId: crew ? 'c-cua' : 'c-sue', activity: crew ? 'Cuadrillas' : 'Administración', accountId: account, method: account === 'a-caja' ? 'Efectivo' : 'Transferencia', description: `Anticipo a ${who}`, receipt: '', notes, link: { kind: 'advance', id: targetId }, createdAt: `${date}T09:00:00.000Z` } as Movement)
+    return id
+  }
+
+  for (const m of pays) {
+    const ym = prevYm(m.date)
+    const from = `${ym}-01`, to = lastDayOf(ym)
+    const cp = campaignOn(`${ym}-15`)
+    // Encargado: a veces pide un adelanto a mitad de mes.
+    const enc = Math.round(m.amount * 0.4)
+    const adv = hash01(m.id + 'adv') < 0.5 && `${ym}-20` < today ? [advance(`adv-${m.id}`, 'em-enc', 'Ramón Gutiérrez', `${ym}-20`, r100(enc * 0.15, 10_000), 'Adelanto de quincena')] : []
+    const advAmt = adv.length ? r100(enc * 0.15, 10_000) : 0
+    payOf(settle({ id: `st-enc-${ym}`, date: m.date, from, to, employeeId: 'em-enc', jobs: [], salary: enc, advanceIds: adv }), m.date, enc - advAmt, 'Ramón Gutiérrez')
+    // Tractorista: su sueldo se prorratea entre los lotes de la campaña.
+    const tra = Math.round(m.amount * 0.33)
+    payOf(settle({ id: `st-tra-${ym}`, date: m.date, from, to, employeeId: 'em-tra', jobs: [], salary: tra, advanceIds: [], campaignId: cp?.id }), m.date, tra, 'Héctor Paz')
+    // Regador: días trabajados del mes, imputados a un lote de cebolla de la campaña.
+    const lots = onionLots(cp?.id)
+    const rate = r100((m.amount * 0.27) / 22, 500)
+    const job: CrewJob = { id: `cj-reg-${ym}`, date: to, crewId: '', employeeId: 'em-reg', lotId: lots.length ? lots[Number(ym.slice(5)) % lots.length].id : '', task: 'Riego — turnos del mes', workers: 1, days: 22, rate, basis: 'jornal', notes: '' }
+    db.crewJobs.push(job)
+    payOf(settle({ id: `st-reg-${ym}`, date: m.date, from, to, employeeId: 'em-reg', jobs: [{ jobId: job.id, amount: 22 * rate }], salary: 0, advanceIds: [] }), m.date, 22 * rate, 'Luis Ojeda')
+  }
+  db.movements = db.movements.filter((m) => !pays.includes(m))
+
+  // Días del regador en el mes en curso: todavía sin liquidar.
+  const day = Number(today.slice(8))
+  if (day >= 3) {
+    const cp = campaignOn(today)
+    const lots = onionLots(cp?.id)
+    db.crewJobs.push({ id: 'cj-reg-cur', date: today, crewId: '', employeeId: 'em-reg', lotId: lots[0]?.id ?? '', task: 'Riego — turnos del mes', workers: 1, days: Math.max(1, Math.round((day * 5) / 7)), rate: employees[2].salary, basis: 'jornal', notes: '' })
+  }
+
+  // Cuadrilla Benítez cobra la cosecha por bolsa: los trabajos de cosecha pasan a destajo (mismo total).
+  const ben = db.crews.find((c) => c.id === 'cr-ben')
+  if (ben) {
+    ben.basis = 'bolsa'
+    ben.unitRate = 700
+    for (const j of db.crewJobs.filter((x) => x.crewId === 'cr-ben' && /Cosecha/.test(x.task))) {
+      const total = j.workers * j.days * j.rate
+      const qty = Math.max(1, Math.round(total / 700))
+      const paid = db.movements.filter((m) => m.link?.kind === 'crewJob' && m.link.id === j.id)
+      j.basis = 'bolsa'; j.qty = qty; j.rate = 700; j.days = 1
+      if (paid.length === 1) paid[0].amount = qty * 700
+      paid.forEach((m) => { m.notes = `${qty.toLocaleString('es-AR')} bolsas × $ 700` })
+    }
+  }
+  // Anticipo a la cuadrilla de carpida, todavía sin descontar.
+  if (db.crews.some((c) => c.id === 'cr-tol')) advance('adv-tol', 'cr-tol', 'Cuadrilla Los Toldos', addDays(today, -6), 350_000, 'Adelanto de la semana', 'a-caja', true)
+  // Cuadrilla del galpón: anticipo + liquidación de sus trabajos pendientes, sin pagar todavía.
+  const paidJobs = new Set(db.movements.filter((m) => m.link?.kind === 'crewJob').map((m) => m.link!.id))
+  const gal = db.crews.find((c) => c.id === 'cr-gal')
+  if (gal && !db.crewJobs.some((j) => j.crewId === 'cr-gal' && !paidJobs.has(j.id))) {
+    db.crewJobs.push({ id: 'cj-gal-demo', date: addDays(today, -3), crewId: 'cr-gal', lotId: '', task: 'Embolsado y clasificación en galpón', workers: 7, days: 3, rate: gal.dailyRate, notes: '' })
+  }
+  const galJobs = db.crewJobs.filter((j) => j.crewId === 'cr-gal' && !paidJobs.has(j.id))
+  if (galJobs.length) {
+    const total = galJobs.reduce((s, j) => s + Math.round(j.workers * j.days * j.rate), 0)
+    const first = galJobs.reduce((m, j) => (j.date < m ? j.date : m), today)
+    const advId = advance('adv-gal', 'cr-gal', 'Cuadrilla Galpón', min(addDays(first, 1), today), r100(total * 0.3, 10_000), 'Adelanto a cuenta', 'a-caja', true)
+    settle({ id: 'st-gal', date: today, from: first, to: today, crewId: 'cr-gal', jobs: galJobs.map((j) => ({ jobId: j.id, amount: Math.round(j.workers * j.days * j.rate) })), salary: 0, advanceIds: [advId] })
+  }
+  db.settlements.sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number))
 }

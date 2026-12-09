@@ -1,6 +1,7 @@
 import type { DB, ID, Lot } from './types'
 import { crewJobTotal, mvARS, saleTotal, type Index } from './selectors'
 import { fieldworkCostsByLot } from '@/lib/fieldwork'
+import { laborCostsByLot } from '@/lib/labor'
 
 export interface LotStats {
   lot: Lot
@@ -41,12 +42,14 @@ export function lotStats(db: DB, idx: Index): LotStats[] {
   }
   // Gastos imputados al lote (excluye pagos de jornales: se toman devengados abajo)
   for (const mv of db.movements) {
-    if (!mv.lotId || mv.type !== 'egreso' || mv.link?.kind === 'crewJob') continue
+    if (!mv.lotId || mv.type !== 'egreso' || mv.link?.kind === 'crewJob' || mv.link?.kind === 'settlement' || mv.link?.kind === 'advance') continue
     add(mv.lotId, idx.byId.category.get(mv.categoryId)?.name ?? 'Otros', mvARS(mv))
   }
   for (const j of db.crewJobs) if (j.lotId) add(j.lotId, 'Mano de obra y cuadrillas', crewJobTotal(j))
   // Labores de contratistas e insumos usados (desde la versión 7)
   for (const [lotId, cats] of fieldworkCostsByLot(db)) for (const [cat, v] of cats) add(lotId, cat, v)
+  // Sueldos liquidados imputados a un lote o prorrateados en la campaña (desde la versión 8)
+  for (const [lotId, cats] of laborCostsByLot(db)) for (const [cat, v] of cats) add(lotId, cat, v)
   const harvested = new Map<ID, number>()
   for (const h of db.harvests) harvested.set(h.lotId, (harvested.get(h.lotId) ?? 0) + h.kg)
 

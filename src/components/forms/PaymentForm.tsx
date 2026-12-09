@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { PAYMENT_METHODS, type Cheque, type Currency, type Movement, type PaymentMethod } from '@/data/types'
-import { balanceInOpCurrency, crewJobBalance, crewJobTotal, nextNo, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
+import { balanceInOpCurrency, crewJobBalance, crewJobTotal, nextNo, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, settlementBalance, workerName } from '@/data/selectors'
 import { Button, EmptyState, Field, Input, Modal, NumberInput, Select, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, kg, money } from '@/lib/format'
@@ -18,15 +18,15 @@ interface OpenItem { id: string; number: string; label: string; date: string; cu
  * con el tipo de cambio del día del pago (una deuda en dólares baja en dólares).
  * Con cheque o e-cheq se registra en la cartera; para pagar se puede endosar uno de la cartera.
  */
-export function PaymentForm({ mode, partyId, linkId, crewJobId, onClose }: { mode: 'pago' | 'cobro'; partyId?: string; linkId?: string; crewJobId?: string; onClose: () => void }) {
+export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, onClose }: { mode: 'pago' | 'cobro'; partyId?: string; linkId?: string; crewJobId?: string; settlementId?: string; onClose: () => void }) {
   const { db, idx, today, transact } = useStore()
   const { open: openO } = useUI()
   const toast = useToast()
-  const isCrew = !!crewJobId
+  const isCrew = !!crewJobId || !!settlementId
   const cartera = db.accounts.find((a) => a.kind === 'Valores')
   const f = useForm({
     partyId: partyId ?? (linkId ? (mode === 'pago' ? db.purchases.find((p) => p.id === linkId)?.supplierId : db.sales.find((s) => s.id === linkId)?.clientId) ?? '' : ''),
-    linkId: linkId ?? crewJobId ?? '',
+    linkId: linkId ?? crewJobId ?? settlementId ?? '',
     amount: '' as number | '',
     date: today,
     accountId: db.accounts.find((a) => a.id === (mode === 'pago' ? 'a-gal' : 'a-nac'))?.id ?? db.accounts.find((a) => a.kind === 'Banco')?.id ?? db.accounts[0]?.id ?? '',
@@ -42,9 +42,13 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, onClose }: { mod
   const v = f.values
 
   const open = useMemo<OpenItem[]>(() => {
+    if (settlementId) {
+      const st = db.settlements.find((x) => x.id === settlementId)
+      return st ? [{ id: st.id, number: st.number, label: `Liquidación · ${workerName(st, idx)}`, date: st.date, currency: 'ARS', fxRate: 1, total: idx.settlementNet.get(st.id) ?? 0, balance: settlementBalance(st, idx) }] : []
+    }
     if (isCrew) {
       const j = db.crewJobs.find((x) => x.id === crewJobId)
-      return j ? [{ id: j.id, number: 'Jornales', label: `${idx.byId.crew.get(j.crewId)?.name} · ${j.task}`, date: j.date, currency: 'ARS', fxRate: 1, total: crewJobTotal(j), balance: crewJobBalance(j, idx) }] : []
+      return j ? [{ id: j.id, number: 'Jornales', label: `${workerName(j, idx)} · ${j.task}`, date: j.date, currency: 'ARS', fxRate: 1, total: crewJobTotal(j), balance: crewJobBalance(j, idx) }] : []
     }
     if (mode === 'pago') {
       return db.purchases
@@ -54,7 +58,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, onClose }: { mod
     return db.sales
       .filter((s) => s.clientId === v.partyId && saleBalance(s, idx) > 0)
       .map((s) => ({ id: s.id, number: s.number, label: `${kg(s.kg)} ${productLabel(idx.byId.product.get(s.productId))}`, date: s.date, currency: s.currency, fxRate: s.fxRate || 1, total: balanceInOpCurrency(saleTotal(s), s), balance: balanceInOpCurrency(saleBalance(s, idx), s) }))
-  }, [db, idx, mode, v.partyId, isCrew, crewJobId])
+  }, [db, idx, mode, v.partyId, isCrew, crewJobId, settlementId])
 
   const selected = open.find((o) => o.id === v.linkId)
   const account = db.accounts.find((a) => a.id === v.accountId)
@@ -120,10 +124,13 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, onClose }: { mod
     const partyName = mode === 'pago' ? idx.byId.supplier.get(v.partyId)?.name : idx.byId.client.get(v.partyId)?.name
     transact((d) => {
       let m: Partial<Movement>
-      if (isCrew) {
+      if (settlementId) {
+        const st = d.settlements.find((x) => x.id === v.linkId)!
+        const cat = st.employeeId ? (d.categories.find((c) => c.id === 'c-sue') ?? d.categories.find((c) => c.type === 'egreso' && /sueldo/i.test(c.name))) : d.categories.find((c) => c.id === 'c-cua')
+        m = { type: 'egreso', categoryId: cat?.id ?? 'c-cua', activity: st.crewId ? 'Cuadrillas' : st.lotId || st.campaignId ? 'Producción propia' : 'Administración', description: `${cancels >= selected.balance - 0.01 ? 'Pago' : 'Pago a cuenta'} liquidación ${st.number} — ${selected.label.replace('Liquidación · ', '')}`, link: { kind: 'settlement', id: st.id } }
+      } else if (isCrew) {
         const j = d.crewJobs.find((x) => x.id === v.linkId)!
-        const crew = d.crews.find((c) => c.id === j.crewId)
-        m = { type: 'egreso', categoryId: 'c-cua', activity: j.lotId ? 'Producción propia' : 'Cuadrillas', description: `Pago ${crew?.name} — ${j.task}`, link: { kind: 'crewJob', id: j.id }, lotId: j.lotId || undefined }
+        m = { type: 'egreso', categoryId: j.employeeId ? (d.categories.find((c) => c.id === 'c-sue')?.id ?? 'c-cua') : 'c-cua', activity: j.lotId ? 'Producción propia' : 'Cuadrillas', description: `Pago ${selected.label.split(' · ')[0]} — ${j.task}`, link: { kind: 'crewJob', id: j.id }, lotId: j.lotId || undefined }
       } else if (mode === 'pago') {
         const p = d.purchases.find((x) => x.id === v.linkId)!
         const prod = d.products.find((x) => x.id === p.productId)
@@ -159,7 +166,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, onClose }: { mod
       open
       onClose={onClose}
       icon={<HandCoins className="size-4.5" />}
-      title={isCrew ? 'Pagar jornales' : mode === 'pago' ? 'Registrar pago' : 'Registrar cobro'}
+      title={settlementId ? 'Pagar liquidación' : isCrew ? 'Pagar jornales' : mode === 'pago' ? 'Registrar pago' : 'Registrar cobro'}
       description={mode === 'pago' ? 'El pago se imputa a una operación y descuenta el saldo pendiente.' : 'El cobro se imputa a una venta y descuenta el saldo del cliente.'}
       footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{mode === 'pago' ? 'Registrar pago' : 'Registrar cobro'}</Button></>}
     >

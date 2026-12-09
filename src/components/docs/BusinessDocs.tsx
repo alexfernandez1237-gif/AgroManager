@@ -7,7 +7,7 @@ import { toWords } from '@/lib/words'
 import { CBTE, cbteNumber } from '@/lib/fiscal'
 
 /** Encabezado común de los documentos comerciales (no fiscales, letra X). */
-function Header({ title, number, fecha, note }: { title: string; number: string; fecha: string; note?: string }) {
+export function Header({ title, number, fecha, note }: { title: string; number: string; fecha: string; note?: string }) {
   const { db } = useStore()
   const s = db.settings
   const logo = useMedia('logo', 'company')[0]
@@ -32,8 +32,8 @@ function Header({ title, number, fecha, note }: { title: string; number: string;
     </div>
   )
 }
-const Sheet = ({ children }: { children: ReactNode }) => <div className="doc-sheet mx-auto w-full max-w-[794px] text-[12px] leading-snug border border-[#d9d9d3] rounded-md overflow-hidden">{children}</div>
-const Sign = ({ label }: { label: string }) => <div className="text-center pt-10"><div className="border-t border-[#151714] mx-6 pt-1 text-[11px]">{label}</div></div>
+export const Sheet = ({ children }: { children: ReactNode }) => <div className="doc-sheet mx-auto w-full max-w-[794px] text-[12px] leading-snug border border-[#d9d9d3] rounded-md overflow-hidden">{children}</div>
+export const Sign = ({ label }: { label: string }) => <div className="text-center pt-10"><div className="border-t border-[#151714] mx-6 pt-1 text-[11px]">{label}</div></div>
 
 export function RemitoDocument({ saleId }: { saleId: string }) {
   const { db, idx } = useStore()

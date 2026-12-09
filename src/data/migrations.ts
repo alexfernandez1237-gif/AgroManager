@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 7
+export const CURRENT_VERSION = 8
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -177,6 +177,52 @@ export const MIGRATIONS: Migration[] = [
         movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; const k = (x.link as Rec | undefined)?.kind; if (k === 'task' || k === 'input') delete x.link; return x }),
       }
       for (const k of ['inputs', 'inputMoves', 'fieldTasks']) delete out[k]
+      return out
+    },
+  },
+  {
+    to: 8,
+    description: 'Mano de obra: empleados, pago por jornal o a destajo (bolsa, big bag), anticipos y liquidaciones',
+    up: (d) => ({
+      ...d, version: 8,
+      employees: Array.isArray(d.employees) ? d.employees : [],
+      settlements: Array.isArray(d.settlements) ? d.settlements : [],
+    }),
+    down: (d) => {
+      type Rec = Record<string, unknown>
+      const employees = (d.employees as Rec[] | undefined) ?? []
+      const crews = [...(d.crews as Rec[])]
+      // Los trabajos de empleados pasan a una cuadrilla de una persona con su nombre (no se pierde el costo).
+      const crewOf = new Map<string, string>()
+      const jobs = (d.crewJobs as Rec[]).map((j) => {
+        const x: Rec = { ...j }
+        if (x.employeeId && !x.crewId) {
+          const eid = String(x.employeeId)
+          if (!crewOf.has(eid)) {
+            const e = employees.find((y) => y.id === eid)
+            const id = `cr-${eid}`
+            crews.push({ id, name: String(e?.name ?? 'Empleado'), leader: String(e?.name ?? ''), phone: String(e?.phone ?? ''), members: 1, dailyRate: Number(e?.salary) || 0, specialty: String(e?.position ?? ''), active: e?.active !== false })
+            crewOf.set(eid, id)
+          }
+          x.crewId = crewOf.get(eid)
+        }
+        // A destajo: se pasa a un jornal equivalente para que el total no cambie.
+        if (x.basis && x.basis !== 'jornal') {
+          const total = Number(x.qty) * Number(x.rate)
+          const n = Math.max(1, Number(x.workers) || 1) * Math.max(0.5, Number(x.days) || 1)
+          x.workers = Math.max(1, Number(x.workers) || 1); x.days = Math.max(0.5, Number(x.days) || 1); x.rate = total / n
+        }
+        for (const k of ['employeeId', 'basis', 'qty', 'harvestId']) delete x[k]
+        return x
+      })
+      const out: RawData = {
+        ...d, version: 7,
+        crews: crews.map((c) => { const y = { ...c }; delete y.basis; delete y.unitRate; return y }),
+        crewJobs: jobs,
+        movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; const k = (x.link as Rec | undefined)?.kind; if (k === 'settlement' || k === 'advance') delete x.link; return x }),
+      }
+      delete out.employees
+      delete out.settlements
       return out
     },
   },

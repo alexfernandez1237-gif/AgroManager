@@ -31,7 +31,7 @@ export const NAV: { section: string; items: NavItem[] }[] = [
       { to: '/produccion/insumos', label: 'Insumos', icon: FlaskConical, roles: ['productor'] },
       { to: '/produccion/cosecha', label: 'Cosecha', icon: Tractor, roles: ['productor'] },
       { to: '/produccion/campanas', label: 'Campañas', icon: CalendarRange, roles: ['productor'] },
-      { to: '/produccion/cuadrillas', label: 'Cuadrillas', icon: UserCog },
+      { to: '/produccion/cuadrillas', label: 'Mano de obra', icon: UserCog },
     ],
   },
   {

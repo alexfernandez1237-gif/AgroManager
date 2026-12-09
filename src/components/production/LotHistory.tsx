@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { Camera, ClipboardList, Pencil, Receipt, Sprout, Tractor, Users } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { crewJobTotal } from '@/data/selectors'
+import { crewJobTotal, settlementSalaryPart, workerName } from '@/data/selectors'
+import { jobDetail } from '@/components/forms/labor'
 import { lotStats } from '@/data/production'
 import { useUI } from '@/components/layout/ui-state'
 import { Badge, Button, Drawer, EmptyState, Ring, StackBar, StatStrip, Timeline, type TimelineItem } from '@/components/ui'
@@ -40,12 +41,16 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
       out.push({ id: t.id, date: t.date, icon: <ClipboardList />, tone: 'info', title: `${t.kind} · ${who}`, sub: [uses.join(', '), t.notes].filter(Boolean).join(' · ') || `${number(t.hectares)} ha`, amount: c.total ? <span className="text-negative">-{money(c.total)}</span> : undefined })
     }
     for (const m of db.movements) {
-      if (m.lotId !== id || m.type !== 'egreso' || m.link?.kind === 'crewJob') continue
+      if (m.lotId !== id || m.type !== 'egreso' || m.link?.kind === 'crewJob' || m.link?.kind === 'settlement' || m.link?.kind === 'advance') continue
       out.push({ id: m.id, date: m.date, icon: <Receipt />, tone: 'negative', title: m.description || idx.byId.category.get(m.categoryId)?.name || 'Gasto', sub: `${idx.byId.category.get(m.categoryId)?.name ?? ''} · ${m.number}`, amount: <span className="text-negative">-{formatMoney(m.amount, m.currency)}</span>, onClick: () => open({ kind: 'view-movement', id: m.id }) })
     }
     for (const j of db.crewJobs) {
       if (j.lotId !== id) continue
-      out.push({ id: j.id, date: j.date, icon: <Users />, tone: 'warning', title: `${j.task} · ${idx.byId.crew.get(j.crewId)?.name ?? 'Cuadrilla'}`, sub: `${j.workers} personas × ${j.days} días`, amount: <span className="text-negative">-{money(crewJobTotal(j))}</span> })
+      out.push({ id: j.id, date: j.date, icon: <Users />, tone: 'warning', title: `${j.task} · ${workerName(j, idx)}`, sub: jobDetail(j), amount: <span className="text-negative">-{money(crewJobTotal(j))}</span> })
+    }
+    for (const s of db.settlements) {
+      if (s.lotId !== id) continue
+      out.push({ id: s.id, date: s.date, icon: <Users />, tone: 'warning', title: `Sueldo · ${workerName(s, idx)}`, sub: `Liquidación ${s.number}`, amount: <span className="text-negative">-{money(settlementSalaryPart(s))}</span> })
     }
     for (const h of db.harvests) {
       if (h.lotId !== id) continue

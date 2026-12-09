@@ -121,11 +121,21 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - **Cosecha**: manual (con cuadrilla) o mecánica, en kg, bolsas, big bags o toneladas, con **calidad**. **Rinde por lote** contra lo esperado. **Stock en campo** (pilas, big bags) con mermas, descartes y **traslados** al galpón.
 - El costo de cada lote suma ahora gastos imputados, jornales, labores de contratistas e insumos usados.
 
+### Mano de obra: cuadrillas, empleados, anticipos y liquidaciones
+- **Cuadrillas** (cosecha, carpida, galpón) que cobran **por jornal** (personas × días) o **a destajo**: por bolsa, big bag, kg o hectárea. El precio habitual queda en la cuadrilla y se propone solo.
+- **Empleados** permanentes con **sueldo mensual** (encargado, tractorista) o **por jornal** (regador), con CUIL, puesto, antigüedad y documentos adjuntos.
+- **Anticipos**: adelantos a cuenta que salen de la caja y se descuentan en la próxima liquidación.
+- **Liquidaciones**: juntan los trabajos pendientes del período, el sueldo, premios y descuentos, restan los anticipos y dan el **neto a pagar**. Se pagan en el momento o quedan en la Agenda. Cada una tiene su **recibo imprimible** para firmar y se puede mandar por WhatsApp.
+- **Cosecha a destajo**: al registrar una cosecha manual, la cuadrilla que cobra por bolsa o big bag queda con su trabajo a pagar (bolsas × precio).
+- **Imputación al lote**: los trabajos van al lote donde se hicieron; el sueldo de una liquidación se puede imputar a un lote, prorratear por hectárea entre los lotes de una campaña o dejar como gasto general.
+- Avisos de **sueldos sin liquidar**, liquidaciones sin pagar y anticipos viejos sin descontar.
+- El recibo de la liquidación es un comprobante interno: **no reemplaza el recibo de sueldo legal**.
+
 ### Tests
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.

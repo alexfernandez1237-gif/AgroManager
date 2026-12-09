@@ -19,7 +19,7 @@ const M = { currency: 'ARS' as const }
 /** Base vacía con los maestros de la demo, para armar casos chicos con números exactos. */
 function empty(): DB {
   const d = structuredClone(demo)
-  Object.assign(d, { movements: [], purchases: [], sales: [], adjustments: [], harvests: [], crewJobs: [], invoices: [] })
+  Object.assign(d, { movements: [], purchases: [], sales: [], adjustments: [], harvests: [], crewJobs: [], invoices: [], settlements: [] })
   return d
 }
 

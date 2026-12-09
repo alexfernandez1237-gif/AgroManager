@@ -6,7 +6,7 @@ export type Overlay =
   | { kind: 'movement'; id?: ID; type?: MovementType | 'transferencia' }
   | { kind: 'purchase'; id?: ID; supplierId?: ID }
   | { kind: 'sale'; id?: ID; clientId?: ID }
-  | { kind: 'payment'; mode: 'pago' | 'cobro'; partyId?: ID; linkId?: ID; crewJobId?: ID }
+  | { kind: 'payment'; mode: 'pago' | 'cobro'; partyId?: ID; linkId?: ID; crewJobId?: ID; settlementId?: ID }
   | { kind: 'client'; id?: ID }
   | { kind: 'supplier'; id?: ID }
   | { kind: 'view-movement'; id: ID }

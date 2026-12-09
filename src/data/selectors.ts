@@ -1,4 +1,4 @@
-import type { Activity, Currency, CrewJob, DB, ID, Movement, Product, Purchase, Sale, TradeTerms } from './types.ts'
+import type { Activity, Currency, CrewJob, DB, ID, Movement, Product, Purchase, Sale, Settlement, TradeTerms } from './types.ts'
 import { addDays, diffDays, parseDate, toISO } from '../lib/format.ts'
 
 // ───────────────────────── Períodos ─────────────────────────
@@ -62,7 +62,14 @@ export const purchaseGoods = (p: Purchase) => Math.round(p.kg * p.pricePerKg * o
 export const saleAmount = (s: Sale) => s.kg * s.pricePerKg
 /** Total de la venta en pesos. */
 export const saleTotal = (s: Sale) => Math.round(saleAmount(s) * opRate(s))
-export const crewJobTotal = (j: CrewJob) => Math.round(j.workers * j.days * j.rate)
+/** Total de un trabajo: personas × días × jornal, o cantidad × precio si es a destajo. */
+export const crewJobTotal = (j: CrewJob) => Math.round(j.basis && j.basis !== 'jornal' ? (j.qty || 0) * j.rate : j.workers * j.days * j.rate)
+/** Bruto de una liquidación: trabajos + sueldo + premios − descuentos. */
+export const settlementGross = (s: Settlement) => Math.round(s.jobs.reduce((t, j) => t + j.amount, 0) + (s.salary || 0) + (s.extras || 0) - (s.deductions || 0))
+/** Parte de la liquidación que no viene de trabajos ya registrados (sueldo, premios, descuentos). */
+export const settlementSalaryPart = (s: Settlement) => (s.salary || 0) + (s.extras || 0) - (s.deductions || 0)
+/** Pagos que no cancelan una deuda nueva: compras, ventas, jornales, liquidaciones y anticipos (su costo se cuenta por lo devengado). */
+export const ACCRUED_LINKS = new Set(['purchase', 'sale', 'crewJob', 'settlement', 'advance'])
 
 // ───────────────────────── Índices derivados ─────────────────────────
 export interface Index {
@@ -70,6 +77,13 @@ export interface Index {
   collected: Map<ID, number> // ventas: ingresos vinculados
   saleExpensesPaid: Map<ID, number>
   crewPaid: Map<ID, number>
+  /** Trabajos incluidos en una liquidación: importe liquidado de cada uno. */
+  jobSettled: Map<ID, number>
+  /** Liquidaciones: neto a pagar (bruto − anticipos) y lo pagado. */
+  settlementNet: Map<ID, number>
+  settlementPaid: Map<ID, number>
+  /** Anticipos ya descontados en alguna liquidación (id del movimiento → liquidación). */
+  advanceApplied: Map<ID, ID>
   byId: {
     client: Map<ID, DB['clients'][number]>
     supplier: Map<ID, DB['suppliers'][number]>
@@ -81,6 +95,7 @@ export interface Index {
     field: Map<ID, DB['fields'][number]>
     crew: Map<ID, DB['crews'][number]>
     campaign: Map<ID, DB['campaigns'][number]>
+    employee: Map<ID, DB['employees'][number]>
   }
 }
 
@@ -89,6 +104,7 @@ export function buildIndex(db: DB, asOf?: string): Index {
   const collected = new Map<ID, number>()
   const saleExpensesPaid = new Map<ID, number>()
   const crewPaid = new Map<ID, number>()
+  const settlementPaid = new Map<ID, number>()
   const map = <T extends { id: ID }>(xs: T[]) => new Map(xs.map((x) => [x.id, x]))
   const sales = map(db.sales)
   const purchases = map(db.purchases)
@@ -101,13 +117,30 @@ export function buildIndex(db: DB, asOf?: string): Index {
     else if (m.link.kind === 'sale' && (m.type === 'ingreso' || m.reversal)) add(collected)
     else if (m.link.kind === 'sale' && m.type === 'egreso') add(saleExpensesPaid)
     else if (m.link.kind === 'crewJob' && m.type === 'egreso') add(crewPaid)
+    else if (m.link.kind === 'settlement' && m.type === 'egreso') add(settlementPaid)
+  }
+  const jobSettled = new Map<ID, number>()
+  const settlementNet = new Map<ID, number>()
+  const advanceApplied = new Map<ID, ID>()
+  const movById = new Map(db.movements.map((m) => [m.id, m]))
+  for (const st of db.settlements ?? []) {
+    if (asOf && st.date > asOf) continue
+    for (const j of st.jobs) jobSettled.set(j.jobId, (jobSettled.get(j.jobId) ?? 0) + j.amount)
+    let adv = 0
+    for (const id of st.advanceIds) {
+      const m = movById.get(id)
+      if (!m || (asOf && m.date > asOf)) continue
+      adv += mvARS(m)
+      advanceApplied.set(id, st.id)
+    }
+    settlementNet.set(st.id, Math.max(0, settlementGross(st) - Math.round(adv)))
   }
   return {
-    paid, collected, saleExpensesPaid, crewPaid,
+    paid, collected, saleExpensesPaid, crewPaid, jobSettled, settlementNet, settlementPaid, advanceApplied,
     byId: {
       client: map(db.clients), supplier: map(db.suppliers), product: map(db.products), location: map(db.locations),
       account: map(db.accounts), category: map(db.categories), lot: map(db.lots), field: map(db.fields), crew: map(db.crews),
-      campaign: map(db.campaigns),
+      campaign: map(db.campaigns), employee: map(db.employees ?? []),
     },
   }
 }
@@ -128,7 +161,11 @@ export const balanceInOpCurrency = (balanceARS: number, op: Pick<TradeTerms, 'cu
 
 export const purchaseBalance = (p: Purchase, idx: Index) => Math.max(0, purchaseTotal(p) - (idx.paid.get(p.id) ?? 0))
 export const saleBalance = (s: Sale, idx: Index) => (s.status === 'Anulada' ? 0 : Math.max(0, saleTotal(s) - (idx.collected.get(s.id) ?? 0)))
-export const crewJobBalance = (j: CrewJob, idx: Index) => Math.max(0, crewJobTotal(j) - (idx.crewPaid.get(j.id) ?? 0))
+export const crewJobBalance = (j: CrewJob, idx: Index) => Math.max(0, crewJobTotal(j) - (idx.crewPaid.get(j.id) ?? 0) - (idx.jobSettled.get(j.id) ?? 0))
+export const settlementBalance = (s: Settlement, idx: Index) => Math.max(0, (idx.settlementNet.get(s.id) ?? 0) - Math.round(idx.settlementPaid.get(s.id) ?? 0))
+/** Quién hizo un trabajo o a quién se liquida: cuadrilla o empleado. */
+export const workerName = (x: { crewId?: ID; employeeId?: ID }, idx: Index) =>
+  (x.employeeId ? idx.byId.employee.get(x.employeeId)?.name : x.crewId ? idx.byId.crew.get(x.crewId)?.name : undefined) ?? '—'
 
 export type PayStatus = 'Pagado' | 'Parcial' | 'Pendiente' | 'Vencido'
 export function payStatus(total: number, paid: number, dueDate: string, today: string): PayStatus {
@@ -217,7 +254,8 @@ export function payablesAt(db: DB, asOf: string) {
   const idx = buildIndex(db, asOf)
   return (
     db.purchases.filter((p) => p.date <= asOf).reduce((t, p) => t + purchaseBalance(p, idx), 0) +
-    db.crewJobs.filter((j) => j.date <= asOf).reduce((t, j) => t + crewJobBalance(j, idx), 0)
+    db.crewJobs.filter((j) => j.date <= asOf).reduce((t, j) => t + crewJobBalance(j, idx), 0) +
+    (db.settlements ?? []).filter((x) => x.date <= asOf).reduce((t, x) => t + settlementBalance(x, idx), 0)
   )
 }
 
@@ -242,8 +280,9 @@ export function operatingResult(db: DB, r: Range, conv: Conv = ID_CONV) {
   for (const s of db.sales) if (s.status !== 'Anulada' && inRange(s.date, r)) res += conv(saleTotal(s) - (s.expenses || 0), s.date)
   for (const p of db.purchases) if (inRange(p.date, r)) res -= conv(purchaseTotal(p), p.date)
   for (const j of db.crewJobs) if (inRange(j.date, r)) res -= conv(crewJobTotal(j), j.date)
+  for (const st of db.settlements ?? []) if (inRange(st.date, r)) res -= conv(settlementSalaryPart(st), st.date)
   for (const m of db.movements) {
-    if (!inRange(m.date, r) || m.link || isInternal(m)) continue
+    if (!inRange(m.date, r) || (m.link && ACCRUED_LINKS.has(m.link.kind)) || isInternal(m)) continue
     res += (m.type === 'ingreso' ? 1 : -1) * conv(mvARS(m), m.date)
   }
   return res
@@ -369,7 +408,7 @@ export function computeAlerts(db: DB, today: string): Alert[] {
   // Jornales pendientes
   const pendingCrew = db.crewJobs.filter((j) => crewJobBalance(j, idx) > 0)
   if (pendingCrew.length) {
-    out.push({ id: 'crew', severity: 'warning', kind: 'cuadrilla', title: `${pendingCrew.length} trabajo${pendingCrew.length > 1 ? 's' : ''} de cuadrilla sin pagar`, detail: 'Jornales pendientes de liquidación', amount: pendingCrew.reduce((s, j) => s + crewJobBalance(j, idx), 0), to: '/cuadrillas' })
+    out.push({ id: 'crew', severity: 'warning', kind: 'cuadrilla', title: `${pendingCrew.length} trabajo${pendingCrew.length > 1 ? 's' : ''} de personal sin pagar`, detail: 'Jornales pendientes de liquidación', amount: pendingCrew.reduce((s, j) => s + crewJobBalance(j, idx), 0), to: '/produccion/cuadrillas' })
   }
   // Stock bajo
   if (db.settings.lowStockAlerts) {
@@ -429,7 +468,7 @@ export function cashSeries(db: DB, days: number, today: string, accountId?: stri
 
 export interface Due {
   id: string
-  kind: 'cobro' | 'pago' | 'jornal'
+  kind: 'cobro' | 'pago' | 'jornal' | 'liquidacion'
   refId: ID
   number: string
   party: string
@@ -438,7 +477,7 @@ export interface Due {
   balance: number
   overdue: boolean
 }
-/** Saldos pendientes ordenados por vencimiento (cobros, pagos y jornales). */
+/** Saldos pendientes ordenados por vencimiento (cobros, pagos, jornales y liquidaciones). */
 export function upcomingDues(db: DB, idx: Index, today: string): Due[] {
   const out: Due[] = []
   for (const s of db.sales) {
@@ -451,7 +490,11 @@ export function upcomingDues(db: DB, idx: Index, today: string): Due[] {
   }
   for (const j of db.crewJobs) {
     const b = crewJobBalance(j, idx)
-    if (b > 0) out.push({ id: `j-${j.id}`, kind: 'jornal', refId: j.id, number: j.task, party: idx.byId.crew.get(j.crewId)?.name ?? '—', dueDate: j.date, balance: b, overdue: diffDays(today, j.date) > 15 })
+    if (b > 0) out.push({ id: `j-${j.id}`, kind: 'jornal', refId: j.id, number: j.task, party: workerName(j, idx), dueDate: j.date, balance: b, overdue: diffDays(today, j.date) > 15 })
+  }
+  for (const st of db.settlements ?? []) {
+    const b = settlementBalance(st, idx)
+    if (b > 0) out.push({ id: `l-${st.id}`, kind: 'liquidacion', refId: st.id, number: st.number, party: workerName(st, idx), dueDate: st.date, balance: b, overdue: diffDays(today, st.date) > 7 })
   }
   return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 }

@@ -13,7 +13,7 @@ export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: 
   { key: 'cb', label: 'Cobro', hint: 'De un cliente', icon: <CircleDollarSign />, tone: 'positive', o: { kind: 'payment', mode: 'cobro' } },
   { key: 'pg', label: 'Pago', hint: 'A un proveedor', icon: <Wallet />, tone: 'warning', o: { kind: 'payment', mode: 'pago' } },
   { key: 'co', label: 'Cosecha', hint: 'Kilos al depósito', icon: <Tractor />, tone: 'brand', o: { kind: 'harvest' } },
-  { key: 'j', label: 'Jornales', hint: 'Trabajo de cuadrilla', icon: <Hammer />, tone: 'info', o: { kind: 'crewJob' } },
+  { key: 'j', label: 'Jornales', hint: 'Trabajo de cuadrilla o empleado', icon: <Hammer />, tone: 'info', o: { kind: 'crewJob' } },
   { key: 'cl', label: 'Cliente', hint: 'Nuevo registro', icon: <UserPlus />, tone: 'neutral', o: { kind: 'client' } },
 ]
 

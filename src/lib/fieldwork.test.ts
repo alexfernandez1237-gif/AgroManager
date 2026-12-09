@@ -12,7 +12,7 @@ const demo = createSeed(TODAY)
 
 function base(): DB {
   const d = structuredClone(demo)
-  Object.assign(d, { inputs: [], inputMoves: [], fieldTasks: [], movements: [], crewJobs: [], harvests: [], adjustments: [], purchases: [], sales: [] })
+  Object.assign(d, { inputs: [], inputMoves: [], fieldTasks: [], movements: [], crewJobs: [], harvests: [], adjustments: [], purchases: [], sales: [], settlements: [] })
   d.inputs.push({ id: 'urea', name: 'Urea', kind: 'Fertilizante', unit: 'kg', minStock: 500, notes: '' })
   d.inputMoves.push(
     { id: 'e1', inputId: 'urea', date: '2026-09-01', qty: 1000, unitCost: 1000, currency: 'ARS', notes: '' },

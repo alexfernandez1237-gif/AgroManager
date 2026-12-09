@@ -127,7 +127,7 @@ function ReportDocument({ r }: { r: Report }) {
           <Row l="Kilos comprados" r={kg(r.purchases.kg)} />
           {r.purchases.kg > 0 && <Row l="Costo promedio (con flete)" r={`${r.currency === 'USD' ? `US$ ${r.purchases.avg.toFixed(3)}` : fm(r.purchases.avg)}/kg`} />}
           <Row l="Cosechado" r={kg(r.harvestKg)} />
-          <Row l="Jornales de cuadrillas" r={fm(r.crewCost)} />
+          <Row l="Mano de obra (jornales y sueldos)" r={fm(r.crewCost)} />
           {r.expenses.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Principales gastos</div>}
           {r.expenses.map((e) => <Row key={e.id} l={e.name} r={fm(e.value)} />)}
         </Section>

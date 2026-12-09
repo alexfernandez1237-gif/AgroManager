@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useStore } from '@/data/store'
-import { crewJobBalance, purchaseBalance, saleBalance, stockByProduct, stockLevels, upcomingDues } from '@/data/selectors'
+import { crewJobBalance, settlementBalance, purchaseBalance, saleBalance, stockByProduct, stockLevels, upcomingDues } from '@/data/selectors'
 import { diffDays } from '@/lib/format'
 
 export interface NavBadge { count: number; tone: 'negative' | 'warning' | 'neutral'; title: string }
@@ -14,7 +14,7 @@ export function useNavBadges(): Record<string, NavBadge | undefined> {
     const pendingDelivery = db.sales.filter((s) => s.status === 'Pendiente de entrega').length
     const byProd = stockByProduct(stockLevels(db))
     const low = db.products.filter((p) => (byProd.get(p.id) ?? 0) < p.minStockKg).length
-    const crew = db.crewJobs.filter((j) => crewJobBalance(j, idx) > 0).length
+    const crew = db.crewJobs.filter((j) => crewJobBalance(j, idx) > 0).length + db.settlements.filter((x) => settlementBalance(x, idx) > 0).length
     const week = upcomingDues(db, idx, today).filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7).length
     const mk = (count: number, tone: NavBadge['tone'], title: string) => (count ? { count, tone, title } : undefined)
     return {

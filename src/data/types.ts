@@ -78,7 +78,11 @@ export interface Category {
   type: MovementType
 }
 
-export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon' | 'task' | 'input'
+/**
+ * A qué se imputa un pago o cobro. `settlement` es el pago de una liquidación de personal y
+ * `advance` un anticipo a cuenta (su id es el de la cuadrilla o el empleado).
+ */
+export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon' | 'task' | 'input' | 'settlement' | 'advance'
 
 export interface Movement {
   id: ID
@@ -355,17 +359,82 @@ export interface Crew {
   dailyRate: number // por jornal (persona/día)
   specialty: string
   active: boolean
+  /** Forma de pago habitual (desde la versión 8): por jornal o a destajo (bolsa, big bag…). */
+  basis?: PayBasis
+  /** Precio por unidad cuando cobran a destajo (por bolsa, big bag, kg o hectárea). */
+  unitRate?: number
 }
+
+/** Cómo se paga un trabajo: por jornal (personas × días) o a destajo por unidad. */
+export type PayBasis = 'jornal' | 'bolsa' | 'bigbag' | 'kg' | 'ha'
+export const PAY_BASES: { value: PayBasis; label: string; unit: string; units: string }[] = [
+  { value: 'jornal', label: 'Por jornal', unit: 'jornal', units: 'jornales' },
+  { value: 'bolsa', label: 'Por bolsa', unit: 'bolsa', units: 'bolsas' },
+  { value: 'bigbag', label: 'Por big bag', unit: 'big bag', units: 'big bags' },
+  { value: 'kg', label: 'Por kg', unit: 'kg', units: 'kg' },
+  { value: 'ha', label: 'Por hectárea', unit: 'ha', units: 'ha' },
+]
 
 export interface CrewJob {
   id: ID
   date: string
+  /** Cuadrilla que hizo el trabajo. Vacío si lo hizo un empleado (employeeId). */
   crewId: ID
   lotId: ID
   task: string
   workers: number
   days: number
+  /** Jornal por persona y día, o precio por unidad si es a destajo. */
   rate: number
+  notes: string
+  /** Desde la versión 8: empleado (en lugar de cuadrilla), forma de pago, cantidad a destajo y cosecha de origen. */
+  employeeId?: ID
+  basis?: PayBasis
+  qty?: number
+  harvestId?: ID
+}
+
+/** Personal permanente o por jornal (desde la versión 8). */
+export interface Employee {
+  id: ID
+  name: string
+  cuil: string
+  phone: string
+  /** Puesto: encargado, tractorista, regador… */
+  position: string
+  pay: 'mensual' | 'jornal'
+  /** Sueldo mensual o valor del jornal, según `pay`. */
+  salary: number
+  startDate: string
+  active: boolean
+  notes: string
+}
+
+/**
+ * Liquidación de personal (desde la versión 8): reúne los trabajos de un período, el sueldo,
+ * premios y descuentos, y descuenta los anticipos ya pagados. Lo que queda es el neto a pagar.
+ */
+export interface Settlement {
+  id: ID
+  number: string
+  date: string
+  from: string
+  to: string
+  crewId?: ID
+  employeeId?: ID
+  /** Trabajos incluidos y el importe que se liquida de cada uno (su saldo al liquidar). */
+  jobs: { jobId: ID; amount: number }[]
+  /** Sueldo del período (personal mensual). */
+  salary: number
+  /** Premios, horas extra, bonificaciones. */
+  extras: number
+  /** Otros descuentos. */
+  deductions: number
+  /** Anticipos (movimientos) que se descuentan. */
+  advanceIds: ID[]
+  /** Imputación del sueldo: a un lote, prorrateado entre los lotes de una campaña, o a gastos generales. */
+  lotId?: ID
+  campaignId?: ID
   notes: string
 }
 
@@ -528,6 +597,9 @@ export interface DB {
   inputs: Input[]
   inputMoves: InputMove[]
   fieldTasks: FieldTask[]
+  /** Personal y liquidaciones (desde la versión 8). */
+  employees: Employee[]
+  settlements: Settlement[]
 }
 
 export type CollectionKey = {
