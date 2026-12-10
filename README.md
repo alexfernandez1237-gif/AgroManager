@@ -170,11 +170,23 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - **Ventas contra la referencia**: cada venta se compara con el precio del mismo día (o el último de la semana anterior) del calibre vendido si se sabe por la partida de empaque. Las ventas en zona se comparan con el precio en zona, las consignaciones con el Mercado Central y las exportaciones con el FOB (se puede cambiar en *Referencias*). Se ve en la venta, al cargarla y en el resumen de los últimos 90 días.
 - El Dashboard avisa si hace más de 10 días que no se cargan precios y si el precio en zona está 15 % o más arriba del promedio del año con mercadería en stock.
 
+### Finanzas y análisis
+- **Gestión → Análisis → Costos y márgenes**: costo por hectárea, por kilo y por bolsa (o la unidad que se elija) de cada lote, cultivo o campo, en pesos o en dólares, y el margen bruto. Se arma con cuatro partes:
+  - **Directos**: gastos imputados al lote, insumos usados (a costo promedio), labores contratadas, cuadrillas y sueldos de la campaña.
+  - **Arrendamiento**: lo pactado en cada contrato tomado, repartido por hectárea entre los lotes sembrados en esa tierra. Si es en especie o a porcentaje se valúa al precio esperado.
+  - **Canon de riego**: las cuotas que vencen en la campaña, repartidas entre los lotes del campo.
+  - **Indirectos**: gastos de producción sin lote y la parte de la administración que se elija (50 % de entrada), por hectárea.
+- El ingreso usa lo vendido de esa cosecha (neto de comisiones y fletes); si todavía no se vendió, el promedio del mercado de los últimos 12 meses. Los lotes sin cosechar van con el rinde esperado (marcados con *). Al final, una comparación campaña contra campaña en pesos y en dólares.
+- **Punto de equilibrio**: para un cultivo o un lote, el rinde necesario a un precio dado y el precio necesario a un rinde dado, con gastos de venta por kilo, y una grilla de margen por hectárea con precios y rindes ±15 %.
+- **Simulador**: "si vendo X bolsas a $ Y" (bruto, comisión, flete, neto, costo de producción y margen, contra la referencia del día) y "si guardo y vendo más adelante" (precio esperado de cada uno de los próximos 11 meses según la estacionalidad en dólares, menos merma, costo de guardado y lo que rendiría la plata; dice qué mes conviene o si no conviene guardar).
+- **Flujo de caja**: 3, 6 o 12 meses con lo que ya está cargado: saldos de ventas, compras y hacienda, cheques en cartera y emitidos por fecha de vencimiento, canon, cuotas de arrendamiento, sueldos (el 5 del mes siguiente), jornales, fletes y, si se quiere, los gastos generales promedio. Lo vencido se cuenta hoy. Avisa en qué mes la caja quedaría en rojo.
+- **Establecimiento**: ingresos, egresos y resultado de caja de cada actividad (producción propia, reventa, ganadería, cuadrillas, administración) en pesos o dólares.
+
 ### Tests
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), hacienda (existencias por campo y categoría, bajas sin stock, comisiones y saldos), precios de mercado (carga, conversión de unidades y monedas, estacionalidad en dólares y ventas contra la referencia), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), hacienda (existencias por campo y categoría, bajas sin stock, comisiones y saldos), precios de mercado (carga, conversión de unidades y monedas, estacionalidad en dólares y ventas contra la referencia), costos por hectárea y por kilo (directos, arrendamiento, canon e indirectos), márgenes en pesos y dólares, punto de equilibrio, simuladores de venta y de guardado, flujo de caja proyectado, y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.

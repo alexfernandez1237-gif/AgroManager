@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 13
+export const CURRENT_VERSION = 14
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -310,6 +310,20 @@ export const MIGRATIONS: Migration[] = [
       const { marketPrices: _p, ...rest } = d
       const { priceRefs: _r, ...settings } = (d.settings ?? {}) as Rec
       return { ...rest, version: 12, settings }
+    },
+  },
+  {
+    to: 14,
+    description: 'Finanzas y análisis: costo por hectárea y por kilo con arrendamiento, canon e indirectos prorrateados, márgenes en pesos y dólares, punto de equilibrio y flujo de caja proyectado',
+    up: (d) => {
+      type Rec = Record<string, unknown>
+      const settings = (d.settings ?? {}) as Rec
+      return { ...d, version: 14, settings: { ...settings, costing: settings.costing ?? { adminShare: 50 } } }
+    },
+    down: (d) => {
+      type Rec = Record<string, unknown>
+      const { costing: _c, ...settings } = (d.settings ?? {}) as Rec
+      return { ...d, version: 13, settings }
     },
   },
 ]

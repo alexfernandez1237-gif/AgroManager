@@ -767,5 +767,11 @@ function fase9(db: DB, today: string) {
     const m = Number(date.slice(5, 7))
     if (back % 14 === 1 && m >= 3 && m <= 8) add(date, 'Exportación (FOB)', 'p-val', 't', 1000, round(usd * 1000 * 1.22, 5), 'USD', { caliber: 'Calibre 4', source: 'Cámara de exportadores (dato de ejemplo)' })
     if (back % 14 === 8 && back <= 365) add(date, 'Mercado de Bahía Blanca', 'p-val', 'bolsa20', 20, round(usd * rate * 1.1 * 20, 100), 'ARS', { caliber: 'Calibre 3', source: 'Llamado al puestero' })
+    // Granos: precio disponible en la Bolsa de Cereales de Bahía Blanca, en dólares por tonelada, cada dos semanas.
+    if (back % 14 === 1) {
+      const wave = Math.sin((Number(date.slice(5, 7)) / 12) * 2 * Math.PI)
+      add(date, 'Bolsa de Cereales de Bahía Blanca', 'p-tri', 't', 1000, round(205 * (1 + 0.06 * wave) * (1 + (hash01(date + 'tr') - 0.5) * 0.04), 1), 'USD', { source: 'Pizarra de la Bolsa (dato de ejemplo)' })
+      add(date, 'Bolsa de Cereales de Bahía Blanca', 'p-gis', 't', 1000, round(330 * (1 - 0.05 * wave) * (1 + (hash01(date + 'gi') - 0.5) * 0.04), 1), 'USD', { source: 'Pizarra de la Bolsa (dato de ejemplo)' })
+    }
   }
 }

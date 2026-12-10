@@ -247,7 +247,7 @@ export interface HerdMove {
 
 // ───────────────────────── Precios de mercado (desde la versión 13) ─────────────────────────
 /** Mercados que se proponen al cargar precios (se puede escribir otro). */
-export const PRICE_MARKETS = ['Mercado Central de Buenos Aires', 'Mercado de Bahía Blanca', 'Precio en zona', 'Exportación (FOB)']
+export const PRICE_MARKETS = ['Mercado Central de Buenos Aires', 'Mercado de Bahía Blanca', 'Precio en zona', 'Exportación (FOB)', 'Bolsa de Cereales de Bahía Blanca']
 /** Un precio publicado o relevado: fecha, mercado, producto, calibre y unidad. Se carga a mano. */
 export interface MarketPrice {
   id: ID
@@ -743,6 +743,8 @@ export interface Settings {
   businessRoles: BusinessRole[]
   /** Mercado de referencia para comparar las ventas (desde la versión 13). */
   priceRefs?: PriceRefs
+  /** Cómo se arman los costos por lote (desde la versión 14): qué parte de la administración se carga a la producción (%). */
+  costing?: { adminShare: number }
 }
 
 export type IvaCondition = 'Responsable Inscripto' | 'Monotributo' | 'Exento' | 'Consumidor Final'
