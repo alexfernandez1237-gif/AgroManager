@@ -5,7 +5,7 @@ import { printDocument, shareWhatsApp } from '@/lib/print'
 
 /** Vista previa de un documento imprimible con acciones de imprimir/PDF y compartir por WhatsApp. */
 export function DocModal({ title, description, fileName, whatsapp, phone, icon, extra, onClose, children }: {
-  title: ReactNode; description?: ReactNode; fileName: string; whatsapp: string; phone?: string; icon?: ReactNode; extra?: ReactNode; onClose: () => void; children: ReactNode
+  title: ReactNode; description?: ReactNode; fileName: string; whatsapp?: string; phone?: string; icon?: ReactNode; extra?: ReactNode; onClose: () => void; children: ReactNode
 }) {
   return (
     <Modal
@@ -19,7 +19,7 @@ export function DocModal({ title, description, fileName, whatsapp, phone, icon, 
         <>
           {extra}
           <span className="flex-1" />
-          <Button icon={<MessageCircle className="size-4" />} onClick={() => shareWhatsApp(whatsapp, phone)}>Enviar por WhatsApp</Button>
+          {whatsapp && <Button icon={<MessageCircle className="size-4" />} onClick={() => shareWhatsApp(whatsapp, phone)}>Enviar por WhatsApp</Button>}
           <Button variant="primary" icon={<Printer className="size-4" />} onClick={() => printDocument(fileName)}>Imprimir o guardar PDF</Button>
         </>
       }

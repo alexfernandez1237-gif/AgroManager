@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, FileText, MessageCircle, Printer, Table2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileSpreadsheet, FileText, MessageCircle, Printer, Table2 } from 'lucide-react'
+import { ExportCenter } from '@/components/ExportCenter'
 import { useStore } from '@/data/store'
+import { useSearchParams } from 'react-router-dom'
 import { Button, Card, Field, Input, PageHeader, Tabs } from '@/components/ui'
 import { ReportTables } from '@/components/ReportTables'
 import { buildReport, pctDelta, REPORT_KINDS, reportText, type Report, type ReportKind } from '@/lib/report'
@@ -17,7 +19,8 @@ export function Reportes() {
   const { db, today, updateSettings } = useStore()
   const [kind, setKind] = useState<ReportKind>(() => { try { return (localStorage.getItem('agromanager:report-kind') as ReportKind) || 'semana' } catch { return 'semana' } })
   const [offset, setOffset] = useState(0)
-  const [view, setView] = useState<'reporte' | 'tablas'>('reporte')
+  const [params] = useSearchParams()
+  const [view, setView] = useState<'reporte' | 'tablas' | 'planillas'>(() => (params.get('vista') === 'planillas' ? 'planillas' : 'reporte'))
   const [currency, setCurrency] = useState<Currency>('ARS')
   const report = useMemo(() => buildReport(db, kind, offset, today, currency), [db, kind, offset, today, currency])
   const noRates = currency === 'USD' && !db.fxRates.length
@@ -27,7 +30,7 @@ export function Reportes() {
   return (
     <div>
       <PageHeader eyebrow={<><FileText className="size-3.5" /> Reportes</>} title="Reportes de la empresa"
-        description="Elegí el período y mandá el reporte por WhatsApp o guardalo como PDF." />
+        description="Elegí el período y mandá el reporte por WhatsApp o guardalo como PDF. En «Excel y PDF» están las planillas de campaña, cuentas corrientes, stock, ventas y trazabilidad." />
 
       <Card className="mb-5 p-4 flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -52,10 +55,13 @@ export function Reportes() {
 
       <Tabs className="mb-4" value={view} onChange={setView} items={[
         { value: 'reporte', label: <span className="flex items-center gap-1.5"><FileText className="size-3.5" />Reporte</span> },
-        { value: 'tablas', label: <span className="flex items-center gap-1.5"><Table2 className="size-3.5" />Tablas para exportar</span> },
+        { value: 'tablas', label: <span className="flex items-center gap-1.5"><Table2 className="size-3.5" />Tablas</span> },
+        { value: 'planillas', label: <span className="flex items-center gap-1.5"><FileSpreadsheet className="size-3.5" />Excel y PDF</span> },
       ]} />
       {view === 'reporte' ? (
         <div className="print-target"><ReportDocument r={report} /></div>
+      ) : view === 'planillas' ? (
+        <ExportCenter />
       ) : (
         <ReportTables current={report.range} label={report.range.label} />
       )}

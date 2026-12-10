@@ -6,15 +6,18 @@ import { packAlerts } from '@/lib/packing'
 import { logisticsAlerts } from '@/lib/logistics'
 import { herdAlerts } from '@/lib/herd'
 import { priceAlerts } from '@/lib/prices'
+import { groupResults, lotResults } from '@/lib/analysis'
+import { herdTotals } from '@/lib/herd'
+import type { BusinessRole } from '@/data/types'
 import { useMemo, useState } from 'react'
 import { OnboardingWizard, useIsEmptyCompany } from '@/components/Onboarding'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Boxes, CalendarRange, CheckCircle2, HandCoins, Info, Receipt, Scale, Rocket, ShoppingCart, Sprout, Wallet } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Beef, Boxes, CalendarDays, CalendarRange, CheckCircle2, HandCoins, Info, Receipt, Scale, Rocket, ScrollText, ShoppingCart, Sprout, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
   cashSeries, computeAlerts, expensesByCategory, inRange, kpis, monthlySeries, payStatus, payablesAt, periodRange,
-  productLabel, purchaseTotal, receivablesAt, saleTotal, stockByProduct, stockLevels, type Alert,
+  latestRate, productLabel, purchaseTotal, receivablesAt, saleTotal, stockAt, stockByProduct, stockLevels, type Alert,
 } from '@/data/selectors'
 import { lotStats } from '@/data/production'
 import { WeatherCard } from '@/components/Weather'
@@ -35,6 +38,22 @@ function monthEnds(today: string, n: number) {
   out.push(today)
   return out
 }
+
+/** Vistas del inicio según el rol del negocio: qué bloques y qué avisos se muestran. */
+type View = 'general' | BusinessRole
+type Block = 'kpis' | 'commercial' | 'month' | 'stock' | 'campaign' | 'cheques' | 'herd' | 'weather' | 'expenses'
+type AlertSource = 'base' | 'land' | 'field' | 'labor' | 'com' | 'pack' | 'log' | 'herd' | 'price'
+const VIEWS: Record<View, { label: string; blocks: Block[]; alerts: AlertSource[] | 'all' }> = {
+  general: { label: 'General', blocks: ['kpis', 'commercial', 'month', 'stock', 'campaign', 'cheques', 'herd', 'weather', 'expenses'], alerts: 'all' },
+  propietario: { label: 'Propietario', blocks: ['kpis', 'campaign', 'cheques', 'weather', 'expenses'], alerts: ['base', 'land', 'price'] },
+  productor: { label: 'Producción', blocks: ['kpis', 'campaign', 'stock', 'month', 'cheques', 'weather'], alerts: ['base', 'land', 'field', 'labor', 'pack', 'price'] },
+  acopiador: { label: 'Acopio', blocks: ['kpis', 'commercial', 'month', 'stock', 'cheques'], alerts: ['base', 'com', 'log', 'price'] },
+  empacador: { label: 'Empaque', blocks: ['commercial', 'stock', 'month', 'cheques'], alerts: ['base', 'pack', 'labor', 'log'] },
+  exportador: { label: 'Ventas y exportación', blocks: ['kpis', 'commercial', 'month', 'cheques', 'stock'], alerts: ['base', 'com', 'log', 'price'] },
+  ganadero: { label: 'Ganadería', blocks: ['kpis', 'herd', 'cheques', 'weather', 'expenses'], alerts: ['base', 'herd'] },
+}
+const FULL: Block[] = ['kpis', 'commercial']
+const VIEW_KEY = 'agromanager:dash-view'
 
 export function Dashboard() {
   const empty = useIsEmptyCompany()
@@ -60,10 +79,23 @@ export function Dashboard() {
   const cashNow = k.cash.value
   const accountSegs = db.accounts.map((a, i) => ({ label: a.name, value: Math.max(0, cashSeries(db, 1, today, a.id)[0].saldo), color: SERIES[i] ?? OTHER, onClick: () => navigate('/config/cuentas') }))
 
+  // Vista según el rol: con un solo rol activo se usa ese; con varios se elige arriba.
+  const roles = db.settings.businessRoles ?? []
+  const views: View[] = roles.length > 1 ? ['general', ...roles] : []
+  const [pickedView, setPickedView] = useState<View>(() => { try { return (localStorage.getItem(VIEW_KEY) as View) || 'general' } catch { return 'general' } })
+  const view: View = roles.length === 1 ? roles[0] : views.includes(pickedView) ? pickedView : 'general'
+  const pickView = (v: View) => { setPickedView(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* sin almacenamiento */ } }
+  const cfg = VIEWS[view]
+
   const alerts = useMemo(() => {
     const order = { critical: 0, warning: 1, info: 2 }
-    return [...computeAlerts(db, today), ...landAlerts(db, today), ...fieldworkAlerts(db, today), ...laborAlerts(db, today), ...commercialAlerts(db, today), ...packAlerts(db, today), ...logisticsAlerts(db, today), ...herdAlerts(db, today), ...priceAlerts(db, today)].sort((a, b) => order[a.severity] - order[b.severity] || (b.amount ?? 0) - (a.amount ?? 0))
-  }, [db, today])
+    const src: Record<AlertSource, () => Alert[]> = {
+      base: () => computeAlerts(db, today), land: () => landAlerts(db, today), field: () => fieldworkAlerts(db, today), labor: () => laborAlerts(db, today),
+      com: () => commercialAlerts(db, today), pack: () => packAlerts(db, today), log: () => logisticsAlerts(db, today), herd: () => herdAlerts(db, today), price: () => priceAlerts(db, today),
+    }
+    const pick = cfg.alerts === 'all' ? (Object.keys(src) as AlertSource[]) : cfg.alerts
+    return pick.flatMap((k) => src[k]()).sort((a, b) => order[a.severity] - order[b.severity] || (b.amount ?? 0) - (a.amount ?? 0))
+  }, [db, today, cfg])
   const urgent = alerts.filter((a) => a.severity !== 'info')
   const [allAlerts, setAllAlerts] = useState(false)
   const overdueRec = useMemo(() => db.sales.filter((s) => s.dueDate < today).reduce((t, s) => t + Math.max(0, saleTotal(s) - (idx.collected.get(s.id) ?? 0)) * (s.status === 'Anulada' ? 0 : 1), 0), [db.sales, idx, today])
@@ -111,10 +143,37 @@ export function Dashboard() {
 
   // Stock
   const byProd = useMemo(() => stockByProduct(stockLevels(db)), [db])
-  const stockMax = Math.max(1, ...db.products.map((p) => byProd.get(p.id) ?? 0))
+
+  // Este mes: ventas y compras contra el mes pasado
+  const b25 = db.settings.units.bolsa25Kg || 25
+  const monthKey = today.slice(0, 7)
+  const prevKey = (() => { const [y, m] = monthKey.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}` })()
+  const sumOps = <T extends { date: string; kg: number }>(xs: T[], key: string, amt: (x: T) => number) => { const f = xs.filter((x) => x.date.startsWith(key)); return { n: f.length, kg: f.reduce((t, x) => t + x.kg, 0), amount: f.reduce((t, x) => t + amt(x), 0) } }
+  const liveSales = db.sales.filter((s) => s.status !== 'Anulada')
+  const mSales = sumOps(liveSales, monthKey, saleTotal), pSales = sumOps(liveSales, prevKey, saleTotal)
+  const mBuys = sumOps(db.purchases, monthKey, purchaseTotal), pBuys = sumOps(db.purchases, prevKey, purchaseTotal)
+
+  // Cheques de los próximos 30 días
+  const rateNow = latestRate(db, today) || 1
+  const chequeArs = (c: { amount: number; currency: string }) => (c.currency === 'USD' ? c.amount * rateNow : c.amount)
+  const horizon = addDays(today, 30)
+  const chIn = db.cheques.filter((c) => c.direction === 'recibido' && (c.status === 'En cartera' || c.status === 'Depositado') && c.dueDate <= horizon)
+  const chOut = db.cheques.filter((c) => c.direction === 'emitido' && c.status === 'Emitido' && c.dueDate <= horizon)
+  const chNext = [...chIn, ...chOut].sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 6)
+
+  // Stock por ubicación
+  const levels = useMemo(() => stockLevels(db), [db])
+  const byLoc = db.locations.map((l) => {
+    const items = db.products.map((p) => ({ p, kg: stockAt(levels, p.id, l.id) })).filter((x) => Math.abs(x.kg) >= 1).sort((a, b) => b.kg - a.kg)
+    return { l, items, kg: items.reduce((t, x) => t + x.kg, 0) }
+  }).filter((x) => x.items.length).sort((a, b) => b.kg - a.kg)
+
+  // Hacienda
+  const herd = useMemo(() => herdTotals(db, today), [db, today])
 
   // Campaña en curso
   const camp = db.campaigns.find((c) => c.status === 'En curso')
+  const campRes = useMemo(() => (camp ? groupResults(lotResults(db, today, camp.id), () => ({ key: 't', label: 't' }))[0] : undefined), [db, today, camp])
   const lstats = useMemo(() => lotStats(db, idx).filter((s) => s.lot.campaignId === camp?.id), [db, idx, camp?.id])
   const campHa = lstats.reduce((s, l) => s + l.lot.hectares, 0)
   const campCost = lstats.reduce((s, l) => s + l.cost, 0)
@@ -261,35 +320,88 @@ export function Dashboard() {
     weather: <WeatherCard />,
     stock: (
         <Card padded>
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2.5"><IconBox tone="brand" size="sm"><Boxes /></IconBox><h3 className="text-[15px] font-semibold text-ink">Stock disponible</h3></div>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2.5"><IconBox tone="brand" size="sm"><Boxes /></IconBox><h3 className="text-[15px] font-semibold text-ink">Stock por ubicación</h3></div>
             <Link to="/stock" className="text-[12.5px] text-brand-700 hover:underline">Ver stock</Link>
           </div>
-          <ul className="flex flex-col gap-3">
-            {db.products.map((p) => {
-              const v = byProd.get(p.id) ?? 0
-              const low = v < p.minStockKg
-              return (
-                <li key={p.id}>
-                  <Tip className="w-full block" content={<>{productLabel(p)}: <b>{kg(v)}</b> · mínimo {kg(p.minStockKg)}</>}>
-                    <div className="w-full">
-                      <div className="flex items-baseline justify-between text-[12.5px] mb-1">
-                        <span className="text-ink-2 truncate">{productLabel(p)}</span>
-                        <span className={cn('tabular font-medium', low ? 'text-warning' : 'text-ink')}>{tons(v)}</span>
-                      </div>
-                      <div className="relative h-1.5 rounded-full bg-ink/[0.05]">
-                        <div className={cn('absolute inset-y-0 left-0 rounded-full transition-[width] duration-700', low ? 'bg-warning' : 'bg-brand-500')} style={{ width: `${(v / stockMax) * 100}%` }} />
-                        <div className="absolute -top-0.5 -bottom-0.5 w-px bg-ink/30" style={{ left: `${Math.min(100, (p.minStockKg / stockMax) * 100)}%` }} />
-                      </div>
-                    </div>
-                  </Tip>
+          {byLoc.length === 0 ? <p className="text-[13px] text-muted py-8 text-center">Sin mercadería en stock.</p> : (
+            <ul className="flex flex-col divide-y divide-line/70">
+              {byLoc.map(({ l, items, kg: total }) => (
+                <li key={l.id} className="py-2.5 first:pt-0">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-[13px] font-medium text-ink truncate">{l.name} <span className="text-[11.5px] text-faint font-normal">· {l.kind}</span></span>
+                    <span className="text-[13px] font-semibold tabular text-ink whitespace-nowrap">{tons(total)} <span className="text-[11.5px] text-muted font-normal">· {number(Math.round(total / b25))} bolsas</span></span>
+                  </div>
+                  <div className="text-[11.5px] text-muted mt-0.5">{items.map((x) => `${productLabel(x.p)} ${tons(x.kg)}`).join(' · ')}</div>
                 </li>
-              )
-            })}
-          </ul>
-          <p className="text-[11.5px] text-faint mt-3">La línea vertical marca el stock mínimo configurado.</p>
+              ))}
+            </ul>
+          )}
+          {(() => {
+            const low = db.products.filter((p) => p.minStockKg > 0 && (byProd.get(p.id) ?? 0) < p.minStockKg)
+            return low.length ? <p className="text-[12px] text-warning mt-3 flex items-center gap-1.5"><AlertTriangle className="size-3.5 shrink-0" />Bajo el mínimo: {low.map((p) => `${productLabel(p)} (${tons(byProd.get(p.id) ?? 0)} de ${tons(p.minStockKg)})`).join(', ')}</p>
+              : <p className="text-[11.5px] text-faint mt-3">Bolsas de {b25} kg equivalentes. Todos los productos por encima del mínimo.</p>
+          })()}
         </Card>
     ),
+    month: (
+        <Card padded>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2.5"><IconBox tone="info" size="sm"><CalendarDays /></IconBox><h3 className="text-[15px] font-semibold text-ink capitalize">{monthLabel(monthKey, true)}</h3></div>
+            <span className="text-[12px] text-muted">contra {monthLabel(prevKey)}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[{ l: 'Ventas', m: mSales, p: pSales, to: '/ventas', inv: false }, { l: 'Compras', m: mBuys, p: pBuys, to: '/compras', inv: true }].map((x) => {
+              const d = x.p.amount ? pctChange(x.m.amount, x.p.amount) : null
+              return (
+                <Link key={x.l} to={x.to} className="rounded-xl border border-line px-3.5 py-3 hover:bg-subtle transition-colors">
+                  <div className="text-[12px] text-muted">{x.l} · {x.m.n}</div>
+                  <div className="text-[18px] font-semibold tabular text-ink mt-0.5">{moneyShort(x.m.amount)}</div>
+                  <div className="text-[12px] text-ink-2 tabular">{tons(x.m.kg)} · {number(Math.round(x.m.kg / b25))} bolsas</div>
+                  <div className="text-[11.5px] text-faint mt-1">{d === null ? `mes pasado: ${moneyShort(x.p.amount)}` : <span className={cn((d >= 0) !== x.inv ? 'text-positive' : 'text-negative')}>{d >= 0 ? '▲' : '▼'} {Math.abs(Math.round(d))}% · {moneyShort(x.p.amount)}</span>}</div>
+                </Link>
+              )
+            })}
+          </div>
+          <p className="text-[11.5px] text-faint mt-3">Mes calendario en curso, hasta hoy. El mes pasado, completo.</p>
+        </Card>
+    ),
+    cheques: (
+        <Card padded>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ScrollText /></IconBox><h3 className="text-[15px] font-semibold text-ink">Cheques próximos</h3></div>
+            <Link to="/cheques" className="text-[12.5px] text-brand-700 hover:underline">Ver cheques</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="rounded-xl bg-positive-soft px-3.5 py-2.5"><div className="text-[12px] text-positive">A cobrar · {chIn.length}</div><div className="text-[17px] font-semibold tabular text-ink">{moneyShort(chIn.reduce((t, c) => t + chequeArs(c), 0))}</div></div>
+            <div className="rounded-xl bg-negative-soft px-3.5 py-2.5"><div className="text-[12px] text-negative">A pagar · {chOut.length}</div><div className="text-[17px] font-semibold tabular text-ink">{moneyShort(chOut.reduce((t, c) => t + chequeArs(c), 0))}</div></div>
+          </div>
+          {chNext.length === 0 ? <p className="text-[13px] text-muted py-4 text-center">No vence ningún cheque en los próximos 30 días.</p> : (
+            <ul className="flex flex-col gap-1.5">
+              {chNext.map((c) => (
+                <li key={c.id} className="flex items-center gap-3 text-[12.5px]">
+                  <span className="w-[42px] shrink-0 tabular text-muted">{c.dueDate.slice(8, 10)}/{c.dueDate.slice(5, 7)}</span>
+                  <span className="flex-1 min-w-0 truncate text-ink-2">{c.direction === 'recibido' ? c.drawer : (idx.byId.supplier.get(c.partyId ?? '')?.name ?? c.drawer)} <span className="text-faint">· {c.bank}</span>{c.dueDate < today && c.status === 'En cartera' && <Badge tone="warning" className="ml-1.5">depositar</Badge>}</span>
+                  <span className={cn('tabular whitespace-nowrap', c.direction === 'recibido' ? 'text-positive' : 'text-negative')}>{c.direction === 'recibido' ? '+' : '−'} {formatMoney(c.amount, c.currency)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+    ),
+    herd: herd.total > 0 ? (
+        <Card padded>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><Beef /></IconBox><h3 className="text-[15px] font-semibold text-ink">Hacienda</h3></div>
+            <Link to="/produccion/ganaderia" className="text-[12.5px] text-brand-700 hover:underline">Ver rodeo</Link>
+          </div>
+          <div className="text-[28px] font-semibold tabular text-ink leading-none">{number(herd.total)} <span className="text-[14px] text-muted font-normal">cabezas</span></div>
+          <div className="grid grid-cols-2 gap-x-5 gap-y-1 mt-3 text-[12.5px]">
+            {[...herd.byCategory].sort((a, b) => b[1] - a[1]).map(([c, n]) => <div key={c} className="flex justify-between"><span className="text-muted">{c}</span><span className="tabular text-ink">{number(n)}</span></div>)}
+          </div>
+          <p className="text-[11.5px] text-faint mt-3">{[...herd.byField].map(([f, n]) => `${db.fields.find((x) => x.id === f)?.name ?? f}: ${number(n)}`).join(' · ')}</p>
+        </Card>
+    ) : null,
     campaign: (
         <Card padded>
           <div className="flex items-center justify-between mb-4">
@@ -304,9 +416,9 @@ export function Dashboard() {
                 </Ring>
                 <div className="grid grid-cols-2 gap-x-5 gap-y-2.5 text-[12px] flex-1">
                   <div><div className="text-muted">Superficie</div><div className="text-[15px] font-semibold tabular text-ink">{number(campHa)} ha</div></div>
-                  <div><div className="text-muted">Lotes</div><div className="text-[15px] font-semibold tabular text-ink">{lstats.length}</div></div>
-                  <div><div className="text-muted">Producción esperada</div><div className="text-[15px] font-semibold tabular text-ink">{tons(campExp)}</div></div>
-                  <div><div className="text-muted">Costo acumulado</div><div className="text-[15px] font-semibold tabular text-ink">{moneyShort(campCost)}</div></div>
+                  <div><div className="text-muted">Producción esperada</div><div className="text-[15px] font-semibold tabular text-ink">{tons(campRes?.kg ?? campExp)}</div></div>
+                  <div><div className="text-muted">Costo a la fecha</div><div className="text-[15px] font-semibold tabular text-ink">{moneyShort(campRes?.cost.ars ?? campCost)}</div>{campRes && campRes.ha > 0 && <div className="text-[11px] text-faint tabular">{moneyShort(campRes.cost.ars / campRes.ha)}/ha</div>}</div>
+                  <Link to="/analisis" className="hover:opacity-80"><div className="text-muted">Margen esperado</div><div className={cn('text-[15px] font-semibold tabular', !campRes?.margin ? 'text-muted' : campRes.margin.ars >= 0 ? 'text-positive' : 'text-negative')}>{campRes?.margin ? moneyShort(campRes.margin.ars) : '—'}</div>{campRes?.margin && <div className="text-[11px] text-faint tabular">US$ {Math.round(campRes.margin.usd).toLocaleString('es-AR')}</div>}</Link>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5 mt-4">
@@ -336,13 +448,12 @@ export function Dashboard() {
         </Card>
     ),
   }
-  // Orden fijo del inicio: los bloques chicos van de a dos por fila.
+  // Bloques de la vista: primero los anchos y después los chicos, de a dos por fila.
   const blocks = (
     <>
       {W.hero}
-      {W.kpis}
-      {W.commercial}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">{W.weather}{W.stock}{W.campaign}{W.expenses}</div>
+      {cfg.blocks.filter((b) => FULL.includes(b)).map((b) => <div key={b}>{W[b]}</div>)}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">{cfg.blocks.filter((b) => !FULL.includes(b) && W[b]).map((b) => <div key={b} className="min-w-0 [&>*]:h-full">{W[b]}</div>)}</div>
     </>
   )
 
@@ -361,6 +472,12 @@ export function Dashboard() {
         </div>
       </div>
 
+      {views.length > 0 && (
+        <div className="-mt-3 flex items-center gap-3 overflow-x-auto scrollbar-thin">
+          <span className="text-[12px] text-muted shrink-0">Ver como</span>
+          <Tabs value={view} onChange={pickView} items={views.map((v) => ({ value: v, label: VIEWS[v].label }))} />
+        </div>
+      )}
       {empty && (
         <Card className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 border-brand-200 bg-gradient-to-br from-brand-50/80 to-surface">
           <IconBox tone="brand" size="lg"><Rocket /></IconBox>

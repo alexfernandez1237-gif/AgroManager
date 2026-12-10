@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { ExportButtons } from '@/components/ExportButtons'
+import { loadTraceDoc } from '@/lib/exports'
 import { AlertTriangle, ArrowRight, Check, FileText, HandCoins, Paperclip, Pencil, RotateCcw, Store, Trash2, Truck, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { productLabel } from '@/data/selectors'
@@ -356,7 +358,7 @@ export function LoadDetail({ id, onClose }: { id: string; onClose: () => void })
       </Card>
 
       <Card className="mb-4 overflow-hidden">
-        <div className="px-5 pt-4 pb-2"><h4 className="text-[13.5px] font-semibold text-ink">Mercadería</h4></div>
+        <div className="px-5 pt-4 pb-2 flex flex-wrap items-center gap-2"><h4 className="flex-1 text-[13.5px] font-semibold text-ink">Mercadería</h4>{sales.length > 0 && <ExportButtons build={() => loadTraceDoc(db, l.id, today)} excel="Excel" pdf="Trazabilidad" />}</div>
         {sales.length === 0 ? <p className="px-5 pb-4 text-[12.5px] text-muted">Carga sin venta vinculada (traslado, compra o venta a confirmar).</p> : (
           <ul className="divide-y divide-line/70">
             {sales.map((s) => (

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { ExportButtons } from '@/components/ExportButtons'
+import { campaignResultDoc } from '@/lib/exports'
 import { useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Calculator } from 'lucide-react'
 import { useStore } from '@/data/store'
@@ -100,6 +102,7 @@ function Costs() {
         <CurrencySelect value={cur} onChange={setCur} />
         <UnitSelect value={unit} onChange={setUnit} />
         <Tabs value={by} onChange={setBy} items={[{ value: 'lote', label: 'Lotes' }, { value: 'cultivo', label: 'Cultivos' }, { value: 'campo', label: 'Campos' }]} />
+        <div className="col-span-2 lg:ml-auto flex gap-2"><ExportButtons size="md" build={() => campaignResultDoc(db, today, cid)} /></div>
       </div>
       {running && <p className="mb-3 text-[12.5px] text-muted">Campaña en curso: los costos son los cargados hasta hoy y los lotes sin cosechar van con el rinde esperado. El margen va a bajar a medida que se carguen los gastos que faltan.</p>}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">

@@ -1,7 +1,9 @@
 import { POSITIVE, WARNING } from '@/lib/palette'
+import { ExportButtons } from '@/components/ExportButtons'
+import { stockDoc } from '@/lib/exports'
 import { StockSimulator } from '@/components/production/StockSimulator'
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, Download, PackageCheck, ShoppingCart, SlidersHorizontal, Receipt, Tractor, Warehouse } from 'lucide-react'
+import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, PackageCheck, ShoppingCart, SlidersHorizontal, Receipt, Tractor, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, periodRange, productLabel, stockAt, stockByProduct, stockLevels, stockMoves, stockSeries, type StockMove } from '@/data/selectors'
@@ -11,7 +13,7 @@ import {
 } from '@/components/ui'
 import { AreaTrend, SERIES } from '@/components/charts'
 import { date, dateShort, dayLabel, kg, number, tons } from '@/lib/format'
-import { cn, downloadFile, matches, toCSV, uid } from '@/lib/utils'
+import { cn, matches, uid } from '@/lib/utils'
 import { useForm, num, required } from '@/lib/useForm'
 
 function AdjustmentForm({ onClose }: { onClose: () => void }) {
@@ -101,7 +103,7 @@ export function Stock() {
         description="Existencias calculadas automáticamente: cosechas + compras − ventas ± ajustes. Tocá un producto para ver sus movimientos."
         actions={
           <>
-            <Button icon={<Download className="size-4" />} onClick={() => downloadFile('stock.csv', toCSV(db.products.flatMap((p) => db.locations.map((l) => ({ Producto: p.name, Variedad: p.variety, Ubicación: l.name, Kg: Math.round(stockAt(levels, p.id, l.id)) }))).filter((r) => r.Kg !== 0)))}>Exportar</Button>
+            <ExportButtons size="md" build={() => stockDoc(db, today)} />
             <Button variant="primary" icon={<SlidersHorizontal className="size-4" />} onClick={() => setAdjust(true)}>Ajuste de stock</Button>
           </>
         }

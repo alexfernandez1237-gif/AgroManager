@@ -1,0 +1,138 @@
+/** Fase 11: planillas de Excel y documentos de exportación (resultado por campaña, cuenta corriente, stock, ventas y trazabilidad). */
+import { describe, expect, it } from 'vitest'
+import { createSeed } from '../data/seed'
+import { buildIndex, saleBalance, saleTotal, stockByProduct, stockLevels } from '../data/selectors'
+import { partyLedger } from './commercial'
+import { buildXlsx, crc32, excelDate, sheetNames, sheetXml } from './xlsx'
+import { campaignResultDoc, ledgerDoc, loadTraceDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
+
+const TODAY = '2026-12-10'
+const demo = createSeed(TODAY)
+
+/** Lee un ZIP sin comprimir: nombre → contenido, verificando el CRC de cada archivo. */
+function unzip(buf: Uint8Array) {
+  const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
+  const end = buf.length - 22
+  expect(v.getUint32(end, true)).toBe(0x06054b50)
+  const count = v.getUint16(end + 10, true)
+  let p = v.getUint32(end + 16, true)
+  const out = new Map<string, string>()
+  const dec = new TextDecoder()
+  for (let i = 0; i < count; i++) {
+    expect(v.getUint32(p, true)).toBe(0x02014b50)
+    const crc = v.getUint32(p + 16, true), size = v.getUint32(p + 20, true), nameLen = v.getUint16(p + 28, true), off = v.getUint32(p + 42, true)
+    const name = dec.decode(buf.subarray(p + 46, p + 46 + nameLen))
+    expect(v.getUint32(off, true)).toBe(0x04034b50)
+    const start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true)
+    const data = buf.subarray(start, start + size)
+    expect(crc32(data)).toBe(crc)
+    out.set(name, dec.decode(data))
+    p += 46 + nameLen + v.getUint16(p + 30, true) + v.getUint16(p + 32, true)
+  }
+  return out
+}
+
+describe('planillas de Excel', () => {
+  it('CRC-32 y fechas de Excel', () => {
+    expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926)
+    expect(excelDate('2026-12-10')).toBe(46366)
+    expect(excelDate('1900-03-01')).toBe(61)
+  })
+
+  it('nombres de hoja válidos y sin repetir', () => {
+    expect(sheetNames(['Ventas', 'ventas', 'A/B: [x]', 'Un nombre larguísimo que pasa los treinta y un caracteres'])).toEqual(['Ventas', 'ventas (2)', 'A B   x', 'Un nombre larguísimo que pasa l'])
+  })
+
+  it('arma un .xlsx con una hoja por tabla, números, fechas, textos escapados y totales', () => {
+    const files = unzip(buildXlsx([
+      { name: 'Ventas', head: ['Empresa — Ventas'], columns: [{ label: 'Fecha', type: 'date' }, { label: 'Cliente' }, { label: 'Kg', type: 'int' }, { label: 'Precio', type: 'dec' }, { label: 'Margen', type: 'pct' }], rows: [['2026-12-10', 'Díaz & Hijos <SRL>', 1234, 412.5, 0.25], [null, '', undefined, NaN, null]], total: ['Total', '', 1234, null, null] },
+      { name: 'Otra', columns: [{ label: 'A' }], rows: [] },
+    ]))
+    expect([...files.keys()]).toEqual(['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml'])
+    expect(files.get('xl/workbook.xml')).toContain('<sheet name="Ventas" sheetId="1" r:id="rId1"/>')
+    const s = files.get('xl/worksheets/sheet1.xml')!
+    expect(s).toContain('Díaz &amp; Hijos &lt;SRL&gt;')
+    expect(s).toContain('<c r="A4" s="5"><v>46366</v></c>')
+    expect(s).toContain('<c r="C4" s="2"><v>1234</v></c>')
+    expect(s).toContain('<c r="D4" s="3"><v>412.5</v></c>')
+    expect(s).toContain('<c r="E4" s="4"><v>0.25</v></c>')
+    expect(s).toContain('<c r="C6" s="7"><v>1234</v></c>') // total en negrita
+    expect(s).toContain('<pane ySplit="3" topLeftCell="A4"') // encabezado fijo
+    expect(s).not.toContain('NaN')
+  })
+
+  it('columnas más allá de la Z', () => {
+    const xml = sheetXml({ name: 'x', columns: Array.from({ length: 28 }, (_, i) => ({ label: `c${i}` })), rows: [] })
+    expect(xml).toContain('r="Z1"'); expect(xml).toContain('r="AA1"'); expect(xml).toContain('r="AB1"')
+  })
+})
+
+describe('documentos de exportación', () => {
+  it('resultado por campaña: los totales cierran con los lotes', () => {
+    const camp = demo.campaigns.find((c) => c.status === 'En curso')!
+    const doc = campaignResultDoc(demo, TODAY, camp.id)
+    const lots = doc.sheets[0]
+    expect(lots.rows.length).toBe(demo.lots.filter((l) => l.campaignId === camp.id).length)
+    const col = (label: string) => lots.columns.findIndex((c) => c.label === label)
+    const s = (label: string) => lots.rows.reduce((t, r) => t + ((r[col(label)] as number) ?? 0), 0)
+    for (const label of ['Costo total $', 'Directos $', 'Margen $']) expect(Math.abs(s(label) - (lots.total![col(label)] as number))).toBeLessThanOrEqual(lots.rows.length)
+    const parts = ['Directos $', 'Arrendamiento $', 'Canon $', 'Indirectos $'].reduce((t, l) => t + (lots.total![col(l)] as number), 0)
+    expect(Math.abs(parts - (lots.total![col('Costo total $')] as number))).toBeLessThanOrEqual(4)
+    expect(lots.total![col('Costo/ha $')]).toBe(Math.round((lots.total![col('Costo total $')] as number) / (lots.total![col('Sup. (ha)')] as number)))
+    // Rubros: los grupos suman el 100 %.
+    const groups = doc.sheets[2].rows.filter((r) => r[1] === 'Grupo')
+    expect(groups.reduce((t, r) => t + (r[4] as number), 0)).toBeCloseTo(1, 6)
+    expect(doc.fileName).toBe(`resultado_${slug(camp.name)}_${TODAY}`)
+    // Se convierte a planilla con el encabezado de la empresa.
+    const xs = toXSheets(demo, doc)
+    expect(xs[0].head![0]).toBe(`${demo.settings.companyName} — Resultado de la ${camp.name}`)
+    expect(() => buildXlsx(xs)).not.toThrow()
+  })
+
+  it('cuenta corriente: el saldo final es el de la cuenta y los pendientes suman el saldo', () => {
+    const idx = buildIndex(demo)
+    const c = demo.clients.find((x) => demo.sales.some((s) => s.clientId === x.id && saleBalance(s, idx) > 0))!
+    const doc = ledgerDoc(demo, c.id, 'client', TODAY)
+    const l = partyLedger(demo, c.id, 'client')
+    expect(doc.sheets[0].rows.at(-1)![5]).toBe(l.balance)
+    expect(doc.sheets[0].total![5]).toBe(l.balance)
+    const pend = doc.sheets[1].total![5] as number
+    const expected = demo.sales.filter((s) => s.clientId === c.id).reduce((t, s) => t + saleBalance(s, idx), 0)
+    expect(Math.abs(pend - expected)).toBeLessThan(1)
+  })
+
+  it('stock: por ubicación cierra con el total por producto', () => {
+    const doc = stockDoc(demo, TODAY)
+    const byProd = stockByProduct(stockLevels(demo, { asOf: TODAY }))
+    const total = [...byProd.values()].reduce((a, b) => a + b, 0)
+    expect(Math.abs((doc.sheets[0].total![3] as number) - total)).toBeLessThan(doc.sheets[0].rows.length)
+    const bolsas = doc.sheets[0].rows[0][4] as number
+    expect(bolsas).toBeCloseTo((doc.sheets[0].rows[0][3] as number) / demo.settings.units.bolsa25Kg, 1)
+    expect(doc.sheets.map((s) => s.name)).toEqual(['Por ubicación', 'Por producto', 'Insumos', 'Hacienda'])
+  })
+
+  it('ventas: el total en pesos no cuenta las anuladas', () => {
+    const list = demo.sales.slice(-40)
+    const doc = salesDoc(demo, TODAY, list, 'Ventas de prueba')
+    const expected = list.filter((s) => s.status !== 'Anulada').reduce((t, s) => t + saleTotal(s), 0)
+    expect(doc.sheets[0].total![12]).toBe(expected)
+    expect(doc.sheets[0].rows.length).toBe(40)
+    // Ordenadas por fecha.
+    const dates = doc.sheets[0].rows.map((r) => r[0] as string)
+    expect([...dates].sort()).toEqual(dates)
+  })
+
+  it('trazabilidad de una carga: los kilos de las partidas cubren las ventas empacadas', () => {
+    const load = demo.loads.find((l) => l.status !== 'Anulada' && l.saleIds.some((id) => demo.sales.find((s) => s.id === id)?.packLines?.length))!
+    expect(load).toBeTruthy()
+    const doc = loadTraceDoc(demo, load.id, TODAY)!
+    expect(doc.sheets.map((s) => s.name)).toEqual(['Carga', 'Papeles', 'Ventas', 'Trazabilidad'])
+    const packed = load.saleIds.map((id) => demo.sales.find((s) => s.id === id)!).filter((s) => s.packLines?.length)
+    for (const s of packed) {
+      const kg = doc.sheets[3].rows.filter((r) => r[0] === s.number).reduce((t, r) => t + (r[5] as number), 0)
+      expect(Math.abs(kg - s.packLines!.reduce((t, a) => t + a.kg, 0))).toBeLessThanOrEqual(s.packLines!.length)
+    }
+    expect(doc.sheets[3].rows.every((r) => r[7])).toBe(true) // siempre hay productor u origen
+    expect(loadTraceDoc(demo, 'no-existe', TODAY)).toBeNull()
+  })
+})

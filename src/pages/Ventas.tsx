@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ExportButtons } from '@/components/ExportButtons'
+import { salesDoc } from '@/lib/exports'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { CircleDollarSign, Download, FileCheck2, HandCoins, Plus, Receipt, X } from 'lucide-react'
+import { CircleDollarSign, FileCheck2, HandCoins, Plus, Receipt, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, payStatus, periodRange, productLabel, saleBalance, saleTotal, opRate, pendingConsignment, type PayStatus } from '@/data/selectors'
@@ -10,8 +12,8 @@ import { CalendarHeatmap } from '@/components/charts/money'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { InlineSelect, OperationRow } from '@/components/operations'
-import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
-import { downloadFile, matches, toCSV } from '@/lib/utils'
+import { diffDays, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
+import { matches } from '@/lib/utils'
 
 type Row = Sale & { total: number; collected: number; balance: number; consig: boolean; pay: PayStatus; client: string; product: string }
 
@@ -97,7 +99,7 @@ export function Ventas() {
         description="Ventas de producción propia, reventa de cebolla y otros productos. Cada venta descuenta stock del depósito de origen."
         actions={
           <>
-            <Button icon={<Download className="size-4" />} onClick={() => downloadFile('ventas.csv', toCSV(rows.map((r) => ({ Número: r.number, Fecha: date(r.date), Tipo: r.saleType ?? 'Cuenta corriente', Cliente: r.client, Producto: r.product, Kg: r.kg, 'Precio/kg': r.pricePerKg, Total: r.total, Gastos: r.expenses, Cobrado: r.collected, Saldo: r.balance, Estado: r.status, Actividad: r.activity }))))}>Exportar</Button>
+            <ExportButtons size="md" build={() => salesDoc(db, today, sortedRows, 'Ventas')} />
             <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'cobro' })}>Registrar cobro</Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'sale' })}>Nueva venta</Button>
           </>
