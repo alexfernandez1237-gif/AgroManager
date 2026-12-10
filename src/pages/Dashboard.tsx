@@ -2,6 +2,7 @@ import { landAlerts } from '@/lib/land'
 import { fieldworkAlerts } from '@/lib/fieldwork'
 import { laborAlerts } from '@/lib/labor'
 import { commercialAlerts } from '@/lib/commercial'
+import { packAlerts } from '@/lib/packing'
 import { useMemo, useState } from 'react'
 import { OnboardingWizard, useIsEmptyCompany } from '@/components/Onboarding'
 import { Link, useNavigate } from 'react-router-dom'
@@ -58,7 +59,7 @@ export function Dashboard() {
 
   const alerts = useMemo(() => {
     const order = { critical: 0, warning: 1, info: 2 }
-    return [...computeAlerts(db, today), ...landAlerts(db, today), ...fieldworkAlerts(db, today), ...laborAlerts(db, today), ...commercialAlerts(db, today)].sort((a, b) => order[a.severity] - order[b.severity] || (b.amount ?? 0) - (a.amount ?? 0))
+    return [...computeAlerts(db, today), ...landAlerts(db, today), ...fieldworkAlerts(db, today), ...laborAlerts(db, today), ...commercialAlerts(db, today), ...packAlerts(db, today)].sort((a, b) => order[a.severity] - order[b.severity] || (b.amount ?? 0) - (a.amount ?? 0))
   }, [db, today])
   const urgent = alerts.filter((a) => a.severity !== 'info')
   const [allAlerts, setAllAlerts] = useState(false)

@@ -1,7 +1,7 @@
 import { AlertTriangle, Receipt, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/data/store'
-import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, SALE_TYPES, type Activity, type SaleType, type Currency, type Movement, type PaymentMethod, type Sale, type SaleStatus, type UnitKey } from '@/data/types'
+import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, SALE_TYPES, type Activity, type PackMarket, type SaleType, type Currency, type Movement, type PaymentMethod, type Sale, type SaleStatus, type UnitKey } from '@/data/types'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { formatQty } from '@/lib/units'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
@@ -11,6 +11,7 @@ import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { SectionTitle, Steps, SummaryBox } from './shared'
 import { defaultSaleType } from '@/lib/commercial'
+import { allocate, lineLabel, openLines, suggestLines } from '@/lib/packing'
 import { cn, uid } from '@/lib/utils'
 
 export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: string; onClose: () => void }) {
@@ -69,6 +70,17 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
   const cash = v.saleType === 'Contado'
   const settledConsig = consig && !!existing?.consignment?.settledDate
   const estCommission = consig && !settledConsig ? (total * num(v.commissionPct)) / 100 : 0
+
+  // Trazabilidad: partidas empacadas en este depósito que salen en la carga. Sin tocar nada se propone
+  // lo más viejo del mismo destino (interno o exportación); al editar se respetan las elegidas.
+  const packIds = useMemo(() => new Set(existing?.packLines?.map((a) => a.lineId) ?? []), [existing])
+  const packAvail = useMemo(() => openLines(db, { productId: v.productId, locationId: v.locationId, excludeSaleId: existing?.id, includeIds: packIds }), [db, v.productId, v.locationId, existing?.id, packIds])
+  const [picked, setPicked] = useState<string[] | null>(existing ? [...packIds] : null)
+  const market: PackMarket = v.saleType === 'Exportación' ? 'Exportación' : 'Mercado interno'
+  const chosen = picked === null ? suggestLines(packAvail, kgV, market) : packAvail.filter((l) => picked.includes(l.line.id))
+  const packLines = allocate(chosen, kgV)
+  const tracedKg = packLines.reduce((t, a) => t + a.kg, 0)
+  const togglePack = (lid: string) => setPicked((p) => { const cur = p ?? chosen.map((l) => l.line.id); return cur.includes(lid) ? cur.filter((x) => x !== lid) : [...cur, lid] })
 
   // último precio de venta para sugerir
   const lastPrice = useMemo(() => {
@@ -148,6 +160,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       saleType: v.saleType,
       consignment: consig ? { charges: 0, ...existing?.consignment, commissionPct: settledConsig ? existing!.consignment!.commissionPct : num(v.commissionPct) } : undefined,
       destination: v.saleType === 'Exportación' ? v.destination.trim() || undefined : undefined,
+      packLines: v.status !== 'Anulada' && packLines.length ? packLines : undefined,
     }
     const cli = idx.byId.client.get(v.clientId)!
     const product = idx.byId.product.get(v.productId)!
@@ -275,6 +288,32 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           {overStock && (
             <div className="sm:col-span-2 flex items-center gap-2 rounded-lg bg-negative-soft text-negative px-3 py-2 text-[12.5px]">
               <AlertTriangle className="size-4 shrink-0" /> La cantidad supera el stock disponible en este depósito ({kg(available)}).
+            </div>
+          )}
+          {packAvail.length > 0 && (
+            <div className="sm:col-span-2 rounded-xl border border-line overflow-hidden">
+              <div className="px-3.5 pt-3 pb-1.5 flex items-center justify-between gap-2">
+                <div className="text-[13px] font-medium text-ink">Partidas empacadas <span className="text-muted font-normal">· trazabilidad</span></div>
+                {picked !== null && !existing && <button type="button" className="text-[12px] text-brand-700 hover:underline cursor-pointer" onClick={() => setPicked(null)}>Proponer</button>}
+              </div>
+              <ul className="max-h-56 overflow-y-auto">
+                {packAvail.map((l) => {
+                  const a = packLines.find((x) => x.lineId === l.line.id)
+                  const on = chosen.some((c) => c.line.id === l.line.id)
+                  return (
+                    <li key={l.line.id}>
+                      <label className="flex items-center gap-3 px-3.5 py-2 cursor-pointer hover:bg-subtle">
+                        <input type="checkbox" checked={on} onChange={() => togglePack(l.line.id)} className="size-4 shrink-0 accent-[var(--color-brand-600)]" />
+                        <span className="flex-1 min-w-0 text-[12.5px]"><span className="text-ink font-medium">{l.run.number} · {lineLabel(l.line)}</span> <span className="text-muted">· {l.line.market}</span><span className="block text-[11.5px] text-muted">{date(l.run.date)} · quedan {kg(l.remaining)}</span></span>
+                        <span className="text-[12.5px] tabular text-ink">{a ? kg(a.kg) : ''}</span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+              <div className={cn('px-3.5 py-2 border-t border-line text-[12px]', kgV > 0 && tracedKg < kgV - 0.5 ? 'text-warning' : 'text-muted')}>
+                {kgV <= 0 ? 'Cargá la cantidad para repartirla entre las partidas.' : tracedKg >= kgV - 0.5 ? 'Toda la carga queda con su partida de origen.' : `${kg(kgV - tracedKg)} quedan sin partida${tracedKg ? ` (con partida: ${kg(tracedKg)})` : ''}.`}
+              </div>
             </div>
           )}
           <Field label="Gastos asociados" hint="Flete, comisiones, descarga a nuestro cargo.">

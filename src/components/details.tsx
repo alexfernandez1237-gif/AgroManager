@@ -18,6 +18,7 @@ import { unitInfo } from '@/lib/units'
 import { MovementTypeBadge, PayBadge, SaleStatusBadge } from './StatusBadges'
 import { cn } from '@/lib/utils'
 import { NEGATIVE, POSITIVE } from '@/lib/palette'
+import { PurchasePackRuns, SaleTrace } from '@/components/forms/packing'
 
 function linkedMovements(db: DB, id: string) {
   return db.movements.filter((m) => m.link?.id === id).sort((a, b) => b.date.localeCompare(a.date))
@@ -248,6 +249,10 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
           </Button>
         </Card>
       )}
+
+      {/* Trazabilidad del galpón: de qué partidas salió la carga, o adónde fue lo comprado */}
+      {!isP && !voided && <SaleTrace sale={s} />}
+      {isP && <PurchasePackRuns purchaseId={p.id} />}
 
       {/* Cobro / pago */}
       <Card padded className="mb-4">

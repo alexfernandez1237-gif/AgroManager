@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { ArrowLeftRight, LayoutDashboard, Menu, Plus, Receipt } from 'lucide-react'
 import { useUI } from './ui-state'
-import { ITEMS } from './NewMenu'
+import { useNewItems } from './NewMenu'
 import { IconBox } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
@@ -17,6 +17,7 @@ const TABS = [
 export function BottomNav() {
   const { open, setMobileNav } = useUI()
   const [sheet, setSheet] = useState(false)
+  const items = useNewItems()
   const tab = 'flex-1 flex flex-col items-center justify-center gap-0.5 h-full text-[10.5px] font-medium cursor-pointer'
   return (
     <>
@@ -44,7 +45,7 @@ export function BottomNav() {
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-ink/15" />
             <div className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Registrar</div>
             <div className="grid grid-cols-2 gap-1">
-              {ITEMS.map((it) => (
+              {items.map((it) => (
                 <button key={it.key} type="button" onClick={() => { setSheet(false); open(it.o) }} className="flex items-center gap-2.5 rounded-xl px-2 py-2.5 text-left active:bg-ink/[0.05] cursor-pointer">
                   <IconBox tone={it.tone} size="sm">{it.icon}</IconBox>
                   <span className="min-w-0"><span className="block text-[13.5px] font-medium text-ink leading-tight">{it.label}</span><span className="block text-[11.5px] text-muted truncate">{it.hint}</span></span>

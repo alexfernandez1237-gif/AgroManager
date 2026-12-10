@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useStore } from '@/data/store'
+import { lineLabel, packUnitLabel, traceSale } from '@/lib/packing'
 import { productLabel, saleBalance, purchaseBalance } from '@/data/selectors'
 import { useMedia } from '@/lib/media'
 import { date, kg, money2, todayISO, diffDays } from '@/lib/format'
@@ -42,6 +43,9 @@ export function RemitoDocument({ saleId }: { saleId: string }) {
   if (!s) return null
   const c = idx.byId.client.get(s.clientId)
   const p = idx.byId.product.get(s.productId)
+  // Si la carga tiene partidas del galpón, el remito detalla calibre, envase y origen de cada una.
+  const trace = traceSale(db, s)
+  const untraced = trace.length ? s.kg - trace.reduce((t, x) => t + x.kg, 0) : 0
   return (
     <Sheet>
       <Header title="REMITO" number={s.number.replace('V-', 'R-')} fecha={s.date} note={`Referencia: venta ${s.number}`} />
@@ -53,8 +57,11 @@ export function RemitoDocument({ saleId }: { saleId: string }) {
       <table className="w-full border-collapse">
         <thead><tr className="bg-[#efefea] text-[11px]"><th className="text-left px-4 py-1.5">Descripción</th><th className="text-right px-4 py-1.5">Cantidad</th><th className="text-left px-4 py-1.5">Bultos</th></tr></thead>
         <tbody>
-          <tr className="border-b border-[#ececE6]"><td className="px-4 py-2">{productLabel(p)}</td><td className="text-right px-4 py-2 tabular">{kg(s.kg)}</td><td className="px-4 py-2">________</td></tr>
-          {Array.from({ length: 6 }).map((_, i) => <tr key={i}><td colSpan={3} className="py-2.5" /></tr>)}
+          {trace.length ? trace.map((x, i) => (
+            <tr key={i} className="border-b border-[#ececE6]"><td className="px-4 py-2">{productLabel(p)} · {lineLabel(x.line)}<div className="text-[10.5px] text-[#5f645d]">Partida {x.run.number} · {x.origin.producer}{x.origin.renspa ? ` · RENSPA ${x.origin.renspa}` : ''}</div></td><td className="text-right px-4 py-2 tabular">{kg(x.kg)}</td><td className="px-4 py-2">{x.line.unit === 'kg' ? 'A granel' : `${Math.round(x.kg / x.line.unitKg)} ${packUnitLabel(x.line.unit)}`}</td></tr>
+          )) : <tr className="border-b border-[#ececE6]"><td className="px-4 py-2">{productLabel(p)}</td><td className="text-right px-4 py-2 tabular">{kg(s.kg)}</td><td className="px-4 py-2">________</td></tr>}
+          {untraced > 0.5 && <tr className="border-b border-[#ececE6]"><td className="px-4 py-2">{productLabel(p)} · sin partida</td><td className="text-right px-4 py-2 tabular">{kg(untraced)}</td><td className="px-4 py-2">________</td></tr>}
+          {Array.from({ length: Math.max(2, 6 - trace.length) }).map((_, i) => <tr key={i}><td colSpan={3} className="py-2.5" /></tr>)}
         </tbody>
       </table>
       {s.notes && <div className="px-4 py-2 border-t border-[#d9d9d3]"><b>Observaciones:</b> {s.notes}</div>}

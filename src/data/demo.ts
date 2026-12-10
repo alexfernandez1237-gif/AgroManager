@@ -7,6 +7,7 @@
 import type { CanonInstallment, Cheque, CrewJob, DB, Employee, FieldTask, InputMove, Lease, Lot, Movement, Sale, Settlement, UnitKey } from './types.ts'
 import { rateOn } from '../lib/currency.ts'
 import { addDays } from '../lib/format.ts'
+import { allocate, openLines, savePackRun, suggestLines, type PackLineInput } from '../lib/packing.ts'
 
 /** Número pseudoaleatorio estable a partir de un texto (para que la demo sea siempre igual). */
 export function hash01(s: string) {
@@ -21,6 +22,7 @@ export function enrichDemo(db: DB, today: string): DB {
   fase3(db, today)
   fase4(db, today)
   fase5(db, today)
+  fase6(db, today)
   numberMovements(db)
   fixNegativeBalances(db)
   return db
@@ -494,4 +496,86 @@ function fase5(db: DB, today: string) {
   db.movements.push(mv({ id: 'm-ant-fer2', type: 'egreso', date: addDays(today, -20), amount: 3_500_000, description: 'Anticipo a Hnos. Ferraro — Productores', link: { kind: 'onAccount', id: 'pr-fer' }, partyId: 'pr-fer', receipt: 'Transf. 90127', notes: 'A cuenta de la cebolla del lote 4 (cosecha de marzo).' }))
   // Cobro a cuenta de Distribuidora Del Sur (adelanto para el próximo camión).
   db.movements.push(mv({ id: 'm-acta-sur', type: 'ingreso', date: addDays(today, -4), amount: 1_800_000, description: 'Cobro a cuenta de Distribuidora Del Sur S.R.L.', link: { kind: 'onAccount', id: 'cl-sur' }, partyId: 'cl-sur', receipt: 'Transf. 55310' }))
+}
+
+/**
+ * Fase 6: galpón de empaque. Antes de cada venta desde el galpón se empaca lo necesario: lo del mercado interno
+ * sale de los lotes propios guardados en el galpón; lo de exportación, de compras a productores (con RENSPA).
+ * Cada venta queda vinculada a sus partidas (trazabilidad). La última partida queda con mercadería sin vender.
+ */
+function fase6(db: DB, today: string) {
+  if (!db.packRuns) db.packRuns = []
+  const P = 'p-val', GALPON = 'l-emp'
+  const from0 = addDays(today, -70)
+  // Stock más bajo que tendrá una ubicación desde una fecha en adelante (para no dejar stock negativo en ningún momento).
+  const minFrom = (loc: string, day: string) => {
+    const ev: [string, number][] = []
+    for (const h of db.harvests) if (h.productId === P && h.locationId === loc) ev.push([h.date, h.kg])
+    for (const x of db.purchases) if (x.productId === P && x.locationId === loc) ev.push([x.date, x.kg])
+    for (const x of db.sales) if (x.productId === P && x.locationId === loc && x.status !== 'Anulada') ev.push([x.date, -x.kg])
+    for (const a of db.adjustments) if (a.productId === P && a.locationId === loc) ev.push([a.date, a.kg])
+    ev.sort((a, b) => a[0].localeCompare(b[0]))
+    let lvl = 0, min = Infinity
+    for (let i = 0; i < ev.length; i++) {
+      lvl += ev[i][1]
+      const endOfDay = i === ev.length - 1 || ev[i + 1][0] !== ev[i][0]
+      if (endOfDay && ev[i][0] >= day) min = Math.min(min, lvl)
+    }
+    return min === Infinity ? lvl : min
+  }
+  const lots = db.lots.filter((l) => l.productId === P && db.harvests.some((h) => h.lotId === l.id && h.locationId === GALPON))
+  const bags = (kg: number, size: number) => Math.max(1, Math.floor(kg / size))
+  const domestic = (kgIn: number, seed: string): PackLineInput[] => {
+    const j = (k: string) => 1 + (hash01(seed + k) - 0.5) * 0.12
+    return [
+      { caliber: 'Calibre 3', quality: 'Primera', market: 'Mercado interno', unit: 'bolsa20', unitKg: 20, units: bags(kgIn * 0.38 * j('3'), 20) },
+      { caliber: 'Calibre 4', quality: 'Primera', market: 'Mercado interno', unit: 'bolsa20', unitKg: 20, units: bags(kgIn * 0.22 * j('4'), 20) },
+      { caliber: 'Calibre 2', quality: 'Primera', market: 'Mercado interno', unit: 'bolsa20', unitKg: 20, units: bags(kgIn * 0.15 * j('2'), 20) },
+      { caliber: 'Mixta', quality: 'Segunda', market: 'Mercado interno', unit: 'bolsa20', unitKg: 20, units: bags(kgIn * 0.07 * j('m'), 20) },
+    ]
+  }
+  const exportLines = (kgIn: number, seed: string): PackLineInput[] => {
+    const j = (k: string) => 1 + (hash01(seed + k) - 0.5) * 0.1
+    return [
+      { caliber: 'Calibre 3', quality: 'Primera', market: 'Exportación', unit: 'bolsa25', unitKg: 25, units: bags(kgIn * 0.5 * j('3'), 25) },
+      { caliber: 'Calibre 4', quality: 'Primera', market: 'Exportación', unit: 'bolsa25', unitKg: 25, units: bags(kgIn * 0.3 * j('4'), 25) },
+      { caliber: 'Calibre 2', quality: 'Primera', market: 'Mercado interno', unit: 'bolsa20', unitKg: 20, units: bags(kgIn * 0.05 * j('2'), 20) },
+    ]
+  }
+  const pack = (day: string, kgIn: number, market: 'Mercado interno' | 'Exportación', n: number) => {
+    const seed = `pk${n}${day}`
+    const lines = market === 'Exportación' ? exportLines(kgIn, seed) : domestic(kgIn, seed)
+    const packed = lines.reduce((t, l) => t + l.units * l.unitKg, 0)
+    const discardKg = Math.round((kgIn - packed) * (0.55 + hash01(seed + 'd') * 0.15) / 10) * 10
+    // Exportación: de la última compra a un productor (con RENSPA) que alcance; si no, de un lote propio.
+    if (market === 'Exportación') {
+      const pu = db.purchases.filter((x) => x.productId === P && x.date <= day && x.origin?.renspa && minFrom(x.locationId, day) >= kgIn).sort((a, b) => b.date.localeCompare(a.date))[0]
+      if (pu) {
+        try { return savePackRun(db, { date: day, productId: P, fromLocationId: pu.locationId, locationId: GALPON, kgIn, origin: { kind: 'purchase', purchaseId: pu.id }, lines, discardKg, notes: `Exportación a Brasil · ${pu.condition?.toLowerCase() ?? ''}`.trim() }) } catch { /* sigue con un lote propio */ }
+      }
+    }
+    if (!lots.length || minFrom(GALPON, day) < kgIn - packed + 1) return undefined
+    const lot = lots[n % lots.length]
+    try {
+      return savePackRun(db, { date: day, productId: P, fromLocationId: GALPON, locationId: GALPON, kgIn, origin: { kind: 'lot', lotId: lot.id }, lines, discardKg, notes: hash01(seed + 'n') < 0.3 ? 'Algo de brotado en la punta de la pila.' : '' })
+    } catch { return undefined }
+  }
+
+  const sales = db.sales.filter((x) => x.productId === P && x.locationId === GALPON && x.status !== 'Anulada' && x.date >= from0).sort((a, b) => a.date.localeCompare(b.date))
+  let n = 0
+  for (const sale of sales) {
+    const market = sale.saleType === 'Exportación' ? 'Exportación' : 'Mercado interno'
+    const open = openLines(db, { productId: P, locationId: GALPON }).filter((l) => l.run.date <= sale.date && l.line.market === market)
+    const have = open.reduce((t, l) => t + l.remaining, 0)
+    if (have < sale.kg) {
+      const need = sale.kg - have
+      const kgIn = Math.ceil(need / (market === 'Exportación' ? 0.78 : 0.8) / 500) * 500 + (market === 'Exportación' ? 0 : 1500)
+      pack(addDays(sale.date, -(1 + Math.floor(hash01(sale.id + 'pk') * 3))), kgIn, market, n++)
+    }
+    const lines = openLines(db, { productId: P, locationId: GALPON }).filter((l) => l.run.date <= sale.date)
+    const alloc = allocate(suggestLines(lines, sale.kg, market), sale.kg)
+    if (alloc.length) sale.packLines = alloc
+  }
+  // Una partida de exportación recién empacada, todavía sin vender (para ver el stock empacado).
+  pack(addDays(today, -2), 6000, 'Exportación', n++)
 }

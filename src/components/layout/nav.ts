@@ -1,4 +1,4 @@
-import { Boxes, ClipboardList, Droplets, FileSignature, FileText, FlaskConical, LandPlot, Tractor, ScrollText, CalendarDays, FileCheck2, CalendarRange, Coins, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCog, Users, Wallet } from 'lucide-react'
+import { Boxes, Package, ClipboardList, Droplets, FileSignature, FileText, FlaskConical, LandPlot, Tractor, ScrollText, CalendarDays, FileCheck2, CalendarRange, Coins, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCog, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { BusinessRole } from '@/data/types'
 
@@ -30,6 +30,7 @@ export const NAV: { section: string; items: NavItem[] }[] = [
       { to: '/produccion/labores', label: 'Labores', icon: ClipboardList, roles: ['productor'] },
       { to: '/produccion/insumos', label: 'Insumos', icon: FlaskConical, roles: ['productor'] },
       { to: '/produccion/cosecha', label: 'Cosecha', icon: Tractor, roles: ['productor'] },
+      { to: '/produccion/empaque', label: 'Empaque', icon: Package, roles: ['empacador'] },
       { to: '/produccion/campanas', label: 'Campañas', icon: CalendarRange, roles: ['productor'] },
       { to: '/produccion/cuadrillas', label: 'Mano de obra', icon: UserCog },
     ],

@@ -11,6 +11,7 @@ import { SaleForm } from '@/components/forms/SaleForm'
 import { PaymentForm } from '@/components/forms/PaymentForm'
 import { PartyForm } from '@/components/forms/PartyForm'
 import { ConsignmentForm } from '@/components/forms/commercial'
+import { PackRunDetail, PackRunForm } from '@/components/forms/packing'
 import { MovementDetail, PurchaseDetail, SaleDetail } from '@/components/details'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -47,6 +48,8 @@ function render(o: Overlay, close: () => void) {
     case 'view-invoice': return <InvoiceView id={o.id} onClose={close} />
     case 'harvest': return <HarvestForm lotId={o.lotId} onClose={close} />
     case 'crewJob': return <CrewJobForm onClose={close} />
+    case 'packRun': return <PackRunForm id={o.id} onClose={close} />
+    case 'view-packRun': return <PackRunDetail id={o.id} onClose={close} />
     case 'doc': return <DocView doc={o.doc} id={o.id} onClose={close} />
   }
 }

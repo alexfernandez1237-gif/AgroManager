@@ -139,11 +139,20 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - **Cuenta corriente** por cliente y por proveedor: debe, haber y saldo en pesos (las operaciones en dólares al tipo de cambio de cada una), con el medio de cobro o pago, cheques y e-cheq con su vencimiento y estado. Cobros y pagos **a cuenta** con su botón para imputar. El estado de cuenta imprimible usa los mismos números.
 - Tipos de cliente: mercado concentrador, mayorista, supermercado, verdulería, exportador, comprador del exterior e industria.
 
+### Galpón de empaque y trazabilidad
+- Aparece en **Producción → Empaque** si el negocio tiene el rol *Empacador* (Configuración → General).
+- **Partida de empaque** (E-0001, E-0002…): cuándo entró, cuántos kilos y de dónde vino. Puede venir de un **lote propio**, con su RENSPA, campaña y fechas de cosecha, de una **compra a un productor**, con el RENSPA y el lugar cargados en la compra, o de **otro productor**, cargado a mano.
+- **Clasificación**: cada renglón lleva calibre (1 a 5 o mixta), calidad (primera o segunda), destino (mercado interno o exportación) y envase (bolsa de 20 o 25 kg, big bag o a granel). Se carga también el **descarte**. La **merma** (tierra, catáfilas, deshidratación) y el **rendimiento** (% aprovechable) se calculan solos.
+- **Stock**: lo empacado pasa al galpón; el descarte y la merma se descuentan de donde salió la mercadería. Al editar o borrar una partida, el stock se recalcula. No deja empacar más de lo que hay, ni borrar o achicar renglones que ya se vendieron.
+- **Trazabilidad**: al cargar una venta desde el galpón se proponen las partidas más viejas del mismo destino, y se pueden elegir a mano. La venta muestra de qué partidas, calibres, productores y RENSPA salió, y la partida muestra a quién se vendió.
+- **Documentos**: ficha de trazabilidad de la carga y ficha de la partida, para imprimir o mandar por WhatsApp. El remito detalla calibre, envase, partida y RENSPA de cada renglón.
+- La pantalla muestra rendimiento, descarte y merma del período, calibres, rendimiento por origen y lo empacado que falta vender. La historia del lote incluye sus partidas. Avisa si una partida lleva más de 20 días con mercadería sin vender.
+
 ### Tests
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.

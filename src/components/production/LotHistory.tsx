@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Camera, ClipboardList, Pencil, Receipt, Sprout, Tractor, Users } from 'lucide-react'
+import { Camera, ClipboardList, Package, Pencil, Receipt, Sprout, Tractor, Users } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { crewJobTotal, settlementSalaryPart, workerName } from '@/data/selectors'
 import { jobDetail } from '@/components/forms/labor'
@@ -16,6 +16,7 @@ import { INPUT_UNIT_SHORT, taskCost } from '@/lib/fieldwork'
 import { plotRotation } from '@/lib/land'
 import { productLabel } from '@/data/selectors'
 import { POSITIVE, WARNING } from '@/lib/palette'
+import { packedKg, packYield } from '@/lib/packing'
 
 /**
  * Historia completa de un lote: siembra, gastos imputados, jornales, fotos y cosechas
@@ -55,6 +56,10 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
     for (const h of db.harvests) {
       if (h.lotId !== id) continue
       out.push({ id: h.id, date: h.date, icon: <Tractor />, tone: 'positive', title: `Cosecha${h.method ? ` ${h.method.toLowerCase()}` : ''}: ${kg(h.kg)}`, sub: `A ${idx.byId.location.get(h.locationId)?.name ?? 'depósito'}${h.quality ? ` · ${h.quality}` : ''}${h.notes ? ` · ${h.notes}` : ''}`, amount: <span className="text-positive">+{kg(h.kg)}</span> })
+    }
+    for (const r of db.packRuns) {
+      if (r.origin.kind !== 'lot' || r.origin.lotId !== id) continue
+      out.push({ id: r.id, date: r.date, icon: <Package />, tone: 'info', title: `Empaque · partida ${r.number}`, sub: `Entraron ${kg(r.kgIn)}, se empacaron ${kg(packedKg(r))} (${Math.round(packYield(r) * 100)} %)`, onClick: () => open({ kind: 'view-packRun', id: r.id }) })
     }
     for (const p of photos) out.push({ id: p.id, date: p.date.slice(0, 10), icon: <Camera />, tone: 'info', title: p.caption || 'Foto del lote', sub: p.name })
     return out.sort((a, b) => b.date.localeCompare(a.date))

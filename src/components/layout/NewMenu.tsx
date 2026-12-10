@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleDollarSign, Hammer, Plus, Receipt, ShoppingCart, Tractor, UserPlus, Wallet } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleDollarSign, Hammer, Package, Plus, Receipt, ShoppingCart, Tractor, UserPlus, Wallet } from 'lucide-react'
 import { useUI, type Overlay } from './ui-state'
+import { useStore } from '@/data/store'
+import type { BusinessRole } from '@/data/types'
 import { IconBox, Popover, type IconTone } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
-export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: IconTone; o: Overlay; key: string }[] = [
+export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: IconTone; o: Overlay; key: string; roles?: BusinessRole[] }[] = [
   { key: 'v', label: 'Venta', hint: 'Descuenta stock', icon: <Receipt />, tone: 'brand', o: { kind: 'sale' } },
   { key: 'c', label: 'Compra', hint: 'Suma stock', icon: <ShoppingCart />, tone: 'info', o: { kind: 'purchase' } },
   { key: 'i', label: 'Ingreso', hint: 'Entrada de dinero', icon: <ArrowDownLeft />, tone: 'positive', o: { kind: 'movement', type: 'ingreso' } },
@@ -12,15 +14,23 @@ export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: 
   { key: 't', label: 'Transferencia', hint: 'Entre cuentas propias', icon: <ArrowLeftRight />, tone: 'transfer', o: { kind: 'movement', type: 'transferencia' } },
   { key: 'cb', label: 'Cobro', hint: 'De un cliente', icon: <CircleDollarSign />, tone: 'positive', o: { kind: 'payment', mode: 'cobro' } },
   { key: 'pg', label: 'Pago', hint: 'A un proveedor', icon: <Wallet />, tone: 'warning', o: { kind: 'payment', mode: 'pago' } },
-  { key: 'co', label: 'Cosecha', hint: 'Kilos al depósito', icon: <Tractor />, tone: 'brand', o: { kind: 'harvest' } },
+  { key: 'co', label: 'Cosecha', hint: 'Kilos al depósito', icon: <Tractor />, tone: 'brand', o: { kind: 'harvest' }, roles: ['productor'] },
+  { key: 'em', label: 'Empaque', hint: 'Partida del galpón', icon: <Package />, tone: 'info', o: { kind: 'packRun' }, roles: ['empacador'] },
   { key: 'j', label: 'Jornales', hint: 'Trabajo de cuadrilla o empleado', icon: <Hammer />, tone: 'info', o: { kind: 'crewJob' } },
   { key: 'cl', label: 'Cliente', hint: 'Nuevo registro', icon: <UserPlus />, tone: 'neutral', o: { kind: 'client' } },
 ]
+/** Accesos de "Nuevo registro" según los roles del negocio (como el menú). */
+export function useNewItems() {
+  const { db } = useStore()
+  const roles = db.settings.businessRoles
+  return ITEMS.filter((i) => !i.roles || !roles?.length || i.roles.some((r) => roles.includes(r)))
+}
 
 /** Botón "Nuevo" con las operaciones frecuentes, accesible desde cualquier pantalla. */
 export function NewMenu({ collapsed, align = 'left' }: { collapsed?: boolean; align?: 'left' | 'right' }) {
   const { open } = useUI()
   const [show, setShow] = useState(false)
+  const items = useNewItems()
   return (
     <Popover
       open={show}
@@ -44,7 +54,7 @@ export function NewMenu({ collapsed, align = 'left' }: { collapsed?: boolean; al
     >
       <div className="px-2 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Registrar</div>
       <div className="grid grid-cols-2 gap-1">
-        {ITEMS.map((it) => (
+        {items.map((it) => (
           <button
             key={it.key}
             onClick={() => { setShow(false); open(it.o) }}

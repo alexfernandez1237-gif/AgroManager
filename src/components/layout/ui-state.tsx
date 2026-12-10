@@ -19,7 +19,9 @@ export type Overlay =
   | { kind: 'view-invoice'; id: ID }
   | { kind: 'harvest'; lotId?: ID }
   | { kind: 'crewJob' }
-  | { kind: 'doc'; doc: 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor'; id: ID }
+  | { kind: 'packRun'; id?: ID }
+  | { kind: 'view-packRun'; id: ID }
+  | { kind: 'doc'; doc: 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor' | 'trazabilidad' | 'partida'; id: ID }
 
 interface UIState {
   period: PeriodKey

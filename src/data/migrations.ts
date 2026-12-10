@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 9
+export const CURRENT_VERSION = 10
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -255,6 +255,21 @@ export const MIGRATIONS: Migration[] = [
         ...d, version: 8, sales,
         purchases: (d.purchases as Rec[]).map((p) => { const x = { ...p }; for (const k of ['condition', 'terms', 'origin']) delete x[k]; return x }),
         movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; if ((x.link as Rec | undefined)?.kind === 'onAccount') delete x.link; return x }),
+      }
+    },
+  },
+  {
+    to: 10,
+    description: 'Galpón de empaque: partidas con origen (lote propio o productor y RENSPA), calibres, envases, descarte, merma y trazabilidad hasta la venta',
+    up: (d) => ({ ...d, version: 10, packRuns: Array.isArray(d.packRuns) ? d.packRuns : [] }),
+    down: (d) => {
+      type Rec = Record<string, unknown>
+      const { packRuns: _p, ...rest } = d
+      return {
+        ...rest, version: 9,
+        // Los ajustes de stock del empaque (descarte, merma, traslado al galpón) se conservan: el stock no cambia.
+        adjustments: (d.adjustments as Rec[]).map((a) => { const x = { ...a }; if ((x.ref as Rec | undefined)?.kind === 'pack') delete x.ref; return x }),
+        sales: (d.sales as Rec[]).map((s) => { const x = { ...s }; delete x.packLines; return x }),
       }
     },
   },

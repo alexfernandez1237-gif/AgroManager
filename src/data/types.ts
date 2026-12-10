@@ -190,7 +190,60 @@ export interface Sale extends TradeTerms {
   saleType?: SaleType
   consignment?: Consignment
   destination?: string
+  /** Desde la versión 10: de qué partidas empacadas salió la mercadería (trazabilidad). */
+  packLines?: PackAlloc[]
 }
+
+// ───────────────────────── Galpón de empaque (desde la versión 10) ─────────────────────────
+/** De dónde viene la mercadería que entra al galpón. */
+export type PackOrigin =
+  | { kind: 'lot'; lotId: ID }
+  | { kind: 'purchase'; purchaseId: ID }
+  | { kind: 'other'; producer: string; renspa?: string; place?: string }
+export type PackMarket = 'Mercado interno' | 'Exportación'
+export const PACK_MARKETS: PackMarket[] = ['Mercado interno', 'Exportación']
+export type PackQuality = 'Primera' | 'Segunda'
+/** Calibres de cebolla (diámetro aproximado). */
+export const CALIBERS: { value: string; hint: string }[] = [
+  { value: 'Calibre 1', hint: '35 a 50 mm' },
+  { value: 'Calibre 2', hint: '50 a 60 mm' },
+  { value: 'Calibre 3', hint: '60 a 70 mm' },
+  { value: 'Calibre 4', hint: '70 a 80 mm' },
+  { value: 'Calibre 5', hint: 'más de 80 mm' },
+  { value: 'Mixta', hint: 'calibres mezclados' },
+]
+/** Un tipo de producto empacado dentro de la partida: calibre, calidad, destino y envase. */
+export interface PackLine {
+  id: ID
+  caliber: string
+  quality: PackQuality
+  market: PackMarket
+  /** Envase: bolsa de 20 o 25 kg, big bag o granel (kg). */
+  unit: UnitKey
+  unitKg: number
+  units: number
+  kg: number
+}
+/** Partida empacada: ingreso al galpón, clasificación, descarte y merma. Su número es el lote de empaque. */
+export interface PackRun {
+  id: ID
+  number: string
+  date: string
+  productId: ID
+  /** De dónde sale la mercadería (pila en el campo, acopio o el mismo galpón). */
+  fromLocationId: ID
+  /** Galpón donde queda lo empacado. */
+  locationId: ID
+  kgIn: number
+  origin: PackOrigin
+  lines: PackLine[]
+  /** Descarte (podrida, brotada, deforme). La merma es lo que falta: ingreso − empacado − descarte. */
+  discardKg: number
+  notes: string
+  createdAt: string
+}
+/** Kilos de una venta que salieron de un renglón de una partida empacada. */
+export interface PackAlloc { lineId: ID; kg: number }
 
 export interface StockAdjustment {
   id: ID
@@ -199,8 +252,8 @@ export interface StockAdjustment {
   locationId: ID
   kg: number // positivo entra, negativo sale (merma, descarte)
   reason: string
-  /** Origen del ajuste, p. ej. pago de un arrendamiento en especie. */
-  ref?: { kind: 'lease'; id: ID }
+  /** Origen del ajuste: pago de un arrendamiento en especie o un empaque (descarte, merma y traslado al galpón). */
+  ref?: { kind: 'lease' | 'pack'; id: ID }
   /** Tipo de ajuste (desde la versión 7). Un traslado son dos ajustes con el mismo transferId. */
   kind?: AdjustmentKind
   transferId?: ID
@@ -618,6 +671,8 @@ export interface DB {
   invoices: Invoice[]
   /** Tipos de cambio ARS/USD por fecha (desde la versión 4). */
   fxRates: FxRate[]
+  /** Partidas del galpón de empaque (desde la versión 10). */
+  packRuns: PackRun[]
   /** Cartera de cheques y e-cheq (desde la versión 5). */
   cheques: Cheque[]
   /** Tierras, tenencia, arrendamientos y riego (desde la versión 6). */

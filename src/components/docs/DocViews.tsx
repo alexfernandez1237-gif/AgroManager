@@ -1,12 +1,13 @@
-import { FileText, Truck, Wallet } from 'lucide-react'
+import { FileText, Package, Route, Truck, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { DocModal } from './DocModal'
 import { EstadoCuentaDocument, ReciboDocument, RemitoDocument } from './BusinessDocs'
 import { date, kg, money } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { productLabel, purchaseBalance, saleBalance } from '@/data/selectors'
+import { PackRunDocument, TraceDocument } from '@/components/forms/packing'
 
-export type DocKind = 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor'
+export type DocKind = 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor' | 'trazabilidad' | 'partida'
 
 export function DocView({ doc, id, onClose }: { doc: DocKind; id: string; onClose: () => void }) {
   const { db, idx } = useStore()
@@ -19,6 +20,27 @@ export function DocView({ doc, id, onClose }: { doc: DocKind; id: string; onClos
       <DocModal onClose={onClose} icon={<Truck className="size-4.5" />} title={`Remito de la venta ${s.number}`} description={`${c?.name} · ${date(s.date)}`} fileName={`Remito_${s.number}`} phone={c?.phone}
         whatsapp={`Hola ${c?.name ?? ''}. Te enviamos el remito de ${company} por ${kg(s.kg)} de ${productLabel(idx.byId.product.get(s.productId))} (venta ${s.number}, ${date(s.date)}).`}>
         <RemitoDocument saleId={id} />
+      </DocModal>
+    )
+  }
+  if (doc === 'trazabilidad') {
+    const s = db.sales.find((x) => x.id === id)
+    if (!s) return null
+    const c = idx.byId.client.get(s.clientId)
+    return (
+      <DocModal onClose={onClose} icon={<Route className="size-4.5" />} title={`Trazabilidad de la venta ${s.number}`} description={`${c?.name} · ${date(s.date)} · ${kg(s.kg)}`} fileName={`Trazabilidad_${s.number}`} phone={c?.phone}
+        whatsapp={`Hola ${c?.name ?? ''}. Te enviamos la ficha de trazabilidad de la carga ${s.number} (${kg(s.kg)}, ${date(s.date)}): partidas de empaque, productor y RENSPA de origen. ${company}`}>
+        <TraceDocument saleId={id} />
+      </DocModal>
+    )
+  }
+  if (doc === 'partida') {
+    const r = db.packRuns.find((x) => x.id === id)
+    if (!r) return null
+    return (
+      <DocModal onClose={onClose} icon={<Package className="size-4.5" />} title={`Partida ${r.number}`} description={`${date(r.date)} · ${kg(r.kgIn)} ingresados`} fileName={`Partida_${r.number}`}
+        whatsapp={`Partida ${r.number} del ${date(r.date)}: entraron ${kg(r.kgIn)} al galpón. ${company}`}>
+        <PackRunDocument runId={id} />
       </DocModal>
     )
   }
