@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { PeriodKey } from '@/data/selectors'
 import type { HerdMoveKind, ID, MovementType } from '@/data/types'
 import type { PriceGroupKey } from '@/lib/prices'
+import { useStore } from '@/data/store'
 
 export type Overlay =
   | { kind: 'movement'; id?: ID; type?: MovementType | 'transferencia' }
@@ -41,6 +42,9 @@ interface UIState {
   closeAll: () => void
   searchOpen: boolean
   setSearchOpen: (v: boolean) => void
+  /** Vista simple (para el dueño): por defecto para usuarios de solo lectura; se puede cambiar en cada dispositivo. */
+  simple: boolean
+  setSimple: (v: boolean) => void
 }
 
 const Ctx = createContext<UIState | null>(null)
@@ -67,6 +71,10 @@ export function UIProvider({ children }: { children: ReactNode }) {
   const [mobileNav, setMobileNav] = useState(false)
   const [overlays, setOverlays] = useState<Overlay[]>([])
   const [searchOpen, setSearchOpen] = useState(false)
+  const { canWrite } = useStore()
+  const [view, setView] = usePersisted<'simple' | 'completa' | null>('agromanager:vista', null)
+  const simple = view ? view === 'simple' : !canWrite
+  const setSimple = useCallback((v: boolean) => setView(v ? 'simple' : 'completa'), [setView])
 
   const open = useCallback((o: Overlay) => setOverlays((xs) => [...xs, o]), [])
   const close = useCallback(() => setOverlays((xs) => xs.slice(0, -1)), [])
@@ -84,9 +92,9 @@ export function UIProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ period, setPeriod, collapsed, setCollapsed, mobileNav, setMobileNav, overlays, open, close, closeAll, searchOpen, setSearchOpen }),
+    () => ({ period, setPeriod, collapsed, setCollapsed, mobileNav, setMobileNav, overlays, open, close, closeAll, searchOpen, setSearchOpen, simple, setSimple }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [period, collapsed, mobileNav, overlays, open, close, closeAll, searchOpen],
+    [period, collapsed, mobileNav, overlays, open, close, closeAll, searchOpen, simple],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

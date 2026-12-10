@@ -88,7 +88,7 @@ export function buildReport(db: DB, kind: ReportKind, offset: number, today: str
   const isCurrent = offset === 0
 
   const levels = stockByProduct(stockLevels(db, { asOf: range.to }))
-  const stock = db.products.map((p) => ({ name: productLabel(p), kg: levels.get(p.id) ?? 0, low: p.minStockKg > 0 && (levels.get(p.id) ?? 0) < p.minStockKg })).filter((x) => x.kg > 0 || x.low)
+  const stock = db.products.map((p) => ({ id: p.id, name: productLabel(p), kg: levels.get(p.id) ?? 0, low: p.minStockKg > 0 && (levels.get(p.id) ?? 0) < p.minStockKg })).filter((x) => x.kg > 0 || x.low)
 
   return {
     kind, range, prev, title: REPORT_KINDS.find((k) => k.value === kind)!.title, prevLabel: REPORT_KINDS.find((k) => k.value === kind)!.prev,

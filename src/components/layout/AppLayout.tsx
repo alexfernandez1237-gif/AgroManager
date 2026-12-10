@@ -5,10 +5,14 @@ import { Topbar } from './Topbar'
 import { GlobalSearch } from './GlobalSearch'
 import { OverlayHost } from './OverlayHost'
 import { BottomNav } from './BottomNav'
+import { SimpleShell } from './SimpleShell'
+import { useUI } from './ui-state'
 
 export function AppLayout() {
   const { pathname } = useLocation()
+  const { simple } = useUI()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  if (simple) return <SimpleShell />
   return (
     <div className="flex min-h-dvh">
       <Sidebar />

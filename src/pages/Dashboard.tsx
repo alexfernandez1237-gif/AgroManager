@@ -12,7 +12,7 @@ import type { BusinessRole } from '@/data/types'
 import { useMemo, useState } from 'react'
 import { OnboardingWizard, useIsEmptyCompany } from '@/components/Onboarding'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Beef, Boxes, CalendarDays, CalendarRange, CheckCircle2, HandCoins, Info, Receipt, Scale, Rocket, ScrollText, ShoppingCart, Sprout, Wallet } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Beef, Boxes, CalendarDays, CalendarRange, CheckCircle2, Eye, HandCoins, Info, Receipt, Scale, Rocket, ScrollText, ShoppingCart, Sprout, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
@@ -59,7 +59,7 @@ export function Dashboard() {
   const empty = useIsEmptyCompany()
   const [wizard, setWizard] = useState(false)
   const { db, idx, today, user: active } = useStore()
-  const { period, open } = useUI()
+  const { period, open, setSimple } = useUI()
   const navigate = useNavigate()
   const { current, label } = periodRange(period, today)
   const k = useMemo(() => kpis(db, period, today), [db, period, today])
@@ -463,7 +463,9 @@ export function Dashboard() {
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 animate-slide-up">
         <div className="max-w-3xl">
           <div className="text-[12.5px] font-medium text-brand-700 mb-1.5 first-letter:uppercase">{parseDate(today).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] text-ink">{greeting}{user && `, ${user}`}</h1>
+          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] text-ink">{greeting}{user && `, ${user}`}
+            <button type="button" onClick={() => setSimple(true)} className="ml-3 align-middle inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-line text-[12px] font-medium text-muted hover:text-ink hover:border-line-strong cursor-pointer tracking-normal" title="Lo principal en una pantalla, con palabras: la que ve el dueño"><Eye className="size-3.5" />Vista simple</button>
+          </h1>
           <p className="text-[14px] text-muted mt-2 leading-relaxed">
             Tenés <Link to="/clientes" className="text-ink font-medium hover:underline">{money(k.receivables.value)} por cobrar</Link>
             {overdueRec > 0 && <> (<span className="text-negative font-medium">{money(overdueRec)} vencido</span>)</>}, <Link to="/proveedores" className="text-ink font-medium hover:underline">{money(k.payables.value)} por pagar</Link> y{' '}

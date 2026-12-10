@@ -9,6 +9,7 @@ import { Badge, Button, Card, CardHeader, Checkbox, Field, Input, Modal, PageHea
 import { MediaAvatar } from '@/components/media'
 import { useForm } from '@/lib/useForm'
 import { uid } from '@/lib/utils'
+import { useUI } from '@/components/layout/ui-state'
 
 const ROLE_TONE: Record<Role, 'brand' | 'info' | 'warning' | 'neutral'> = { Administrador: 'brand', Administrativo: 'info', Encargado: 'warning', 'Solo lectura': 'neutral' }
 const SERVER_KEY = 'agromanager:sync-url'
@@ -215,6 +216,7 @@ function SyncCard() {
 // ───────────────────────── Página ─────────────────────────
 export function Usuarios() {
   const { db, user, can, sync, setDeviceUser, syncCredentialed } = useStore()
+  const { simple, setSimple } = useUI()
   const [form, setForm] = useState<{ id?: string } | null>(null)
   const [pass, setPass] = useState<{ user: User; own: boolean } | null>(null)
   const [creds, setCreds] = useState<Set<string> | null>(null)
@@ -239,6 +241,10 @@ export function Usuarios() {
               <div className="flex flex-wrap items-center gap-2 mt-0.5"><span className="text-[16px] font-semibold text-ink">{user?.name ?? 'Sin usuario'}</span>{user && <Badge tone={ROLE_TONE[user.role]}>{user.role}</Badge>}</div>
               {user && <p className="text-[13px] text-muted mt-1">{ROLE_INFO[user.role]}</p>}
             </div>
+          </div>
+          <div className="mt-4 pt-4 border-t border-line">
+            <Checkbox checked={simple} onChange={setSimple} label="Vista simple en este dispositivo"
+              description="Una sola pantalla con lo principal explicado con palabras (cómo venimos, la plata, ventas, deudas, galpón y campo). Es la que ven por defecto los usuarios de solo lectura." />
           </div>
           {!sync.on && db.users.filter((u) => u.active).length > 1 && (
             <div className="mt-4 pt-4 border-t border-line grid sm:grid-cols-[1fr_1.4fr] gap-3 items-center">

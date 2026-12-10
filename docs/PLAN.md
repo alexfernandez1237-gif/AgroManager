@@ -18,6 +18,7 @@ suma tests (`npm test`) y se prueba en el navegador antes de publicar.
 | 10 | Costos completos, márgenes ARS/USD, punto de equilibrio, simulador, flujo proyectado | 14 | ✅ |
 | 11 | Dashboard por rol y exportación | — | ✅ |
 | 12 | Multiusuario con permisos y sincronización | 15 | ✅ |
+| — | Vista simple para el dueño: resumen en frases, semáforo y números redondeados (inicio de *Solo lectura*) | — | ✅ |
 
 Pendiente después de la fase 12: sincronizar fotos y adjuntos (hoy quedan en cada dispositivo) y facturar desde la versión
 de GitHub Pages a través del servidor de la sincronización (la facturación ya usa su inicio de sesión cuando está activada).

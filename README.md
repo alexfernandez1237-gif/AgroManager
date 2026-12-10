@@ -51,6 +51,15 @@ src/pages/         Pantallas por módulo
 
 ## Reportes para el dueño
 
+### Vista simple
+
+Una sola pantalla pensada para quien no quiere ver tablas: frases cortas y números redondeados (*"quedaron $ 14,4 millones a favor"*), un semáforo de **¿Cómo venimos?** y tarjetas con preguntas (*¿Cuánta plata hay?, ¿Cuánto vendimos?, ¿Quién nos debe y a quién le debemos?, En los próximos días, ¿Qué hay en el galpón?, ¿Cómo viene el campo?, Lo último que se cargó*). Cada tarjeta tiene un **Ver detalle** para abrir el desglose, botones grandes de *Hoy, Semana, Mes y Año* (con flechas para ir atrás) y un botón para **mandar el resumen por WhatsApp**.
+
+- Es la pantalla de inicio de los usuarios **Solo lectura** (por ejemplo, el dueño en el celular).
+- Se activa o desactiva por dispositivo: botón **Vista simple** en Inicio, o *Configuración → Usuarios → Vista simple en este dispositivo*. Desde la vista simple, **Ver la app completa** vuelve a la normal.
+
+### Reporte completo
+
 Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a períodos anteriores) y:
 
 - **Enviar por WhatsApp:** arma un mensaje con plata en caja y bancos, lo que entró y salió, la ganancia o pérdida, ventas, compras, gastos principales, lo que nos deben y debemos, vencimientos de la semana y stock. Cargá una vez el número de WhatsApp de quien lo recibe.
@@ -217,7 +226,7 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), hacienda (existencias por campo y categoría, bajas sin stock, comisiones y saldos), precios de mercado (carga, conversión de unidades y monedas, estacionalidad en dólares y ventas contra la referencia), costos por hectárea y por kilo (directos, arrendamiento, canon e indirectos), márgenes en pesos y dólares, punto de equilibrio, simuladores de venta y de guardado, flujo de caja proyectado, planillas de Excel (formato del archivo, fechas, totales) y exportaciones (resultado por campaña, cuenta corriente, stock, ventas y trazabilidad de una carga), permisos por rol, sincronización (qué cambió, cómo se juntan los cambios de dos dispositivos sin perder lo que se tocó mientras tanto, registro de actividad) y el servidor de sincronización (contraseñas, sesiones, permisos de cada rol, bajas de usuarios, versión de los datos), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), hacienda (existencias por campo y categoría, bajas sin stock, comisiones y saldos), precios de mercado (carga, conversión de unidades y monedas, estacionalidad en dólares y ventas contra la referencia), costos por hectárea y por kilo (directos, arrendamiento, canon e indirectos), márgenes en pesos y dólares, punto de equilibrio, simuladores de venta y de guardado, flujo de caja proyectado, planillas de Excel (formato del archivo, fechas, totales) y exportaciones (resultado por campaña, cuenta corriente, stock, ventas y trazabilidad de una carga), permisos por rol, sincronización (qué cambió, cómo se juntan los cambios de dos dispositivos sin perder lo que se tocó mientras tanto, registro de actividad) y el servidor de sincronización (contraseñas, sesiones, permisos de cada rol, bajas de usuarios, versión de los datos), la vista simple (números en palabras, frases del resumen y el mensaje de WhatsApp) y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.
