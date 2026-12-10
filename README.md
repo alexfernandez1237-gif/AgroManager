@@ -156,11 +156,18 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - La venta muestra en qué camión va (o el botón para armar la carga). El remito sale con el transportista, el chofer y las patentes. La **hoja de ruta** junta transporte, papeles, ventas y la trazabilidad de las partidas de empaque.
 - Avisos en el Dashboard: carga que salió sin papeles, carga de hoy o de mañana con papeles faltantes, cargas atrasadas y fletes a pagar.
 
+### Ganadería
+- Aparece en **Producción → Ganadería** si el negocio tiene el rol *Ganadero* (Configuración → General).
+- **Rodeo** por campo y categoría (vacas, vaquillonas, terneros, terneras, novillitos, novillos, toros, vacas de descarte). Las existencias se calculan con los movimientos: no se cargan a mano.
+- **Movimientos** (H-0001…): existencia inicial, nacimiento, compra, venta, muerte (con causa), traslado entre campos y cambio de categoría (destete, recría). No deja dar de baja más cabezas que las que hay a esa fecha, ni borrar o editar un movimiento si después faltarían animales.
+- **Compras y ventas** con cabezas, kilos (peso promedio o total), precio por kilo en pesos o dólares, comisión del consignatario o rematador, canal (remate feria, consignataria, directo a frigorífico o particular) y DT-e cargado a mano. Lo cobrado o pagado en el momento queda en Finanzas; el saldo se cobra o se paga después desde la pantalla.
+- La pantalla muestra cabezas, nacimientos, mortandad y lo vendido en 12 meses, la composición del rodeo, la evolución mes a mes y lo que falta cobrar o pagar. El Dashboard avisa si una venta o compra de hacienda está vencida.
+
 ### Tests
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), hacienda (existencias por campo y categoría, bajas sin stock, comisiones y saldos), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.

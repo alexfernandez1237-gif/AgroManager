@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleDollarSign, Container, Hammer, Package, Plus, Receipt, ShoppingCart, Tractor, UserPlus, Wallet } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Beef, CircleDollarSign, Container, Hammer, Package, Plus, Receipt, ShoppingCart, Tractor, UserPlus, Wallet } from 'lucide-react'
 import { useUI, type Overlay } from './ui-state'
 import { useStore } from '@/data/store'
 import type { BusinessRole } from '@/data/types'
@@ -16,6 +16,7 @@ export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: 
   { key: 'pg', label: 'Pago', hint: 'A un proveedor', icon: <Wallet />, tone: 'warning', o: { kind: 'payment', mode: 'pago' } },
   { key: 'co', label: 'Cosecha', hint: 'Kilos al depósito', icon: <Tractor />, tone: 'brand', o: { kind: 'harvest' }, roles: ['productor'] },
   { key: 'em', label: 'Empaque', hint: 'Partida del galpón', icon: <Package />, tone: 'info', o: { kind: 'packRun' }, roles: ['empacador'] },
+  { key: 'hc', label: 'Hacienda', hint: 'Nacimientos, ventas, muertes', icon: <Beef />, tone: 'warning', o: { kind: 'herd' }, roles: ['ganadero'] },
   { key: 'cg', label: 'Carga', hint: 'Camión, flete y papeles', icon: <Container />, tone: 'neutral', o: { kind: 'load' } },
   { key: 'j', label: 'Jornales', hint: 'Trabajo de cuadrilla o empleado', icon: <Hammer />, tone: 'info', o: { kind: 'crewJob' } },
   { key: 'cl', label: 'Cliente', hint: 'Nuevo registro', icon: <UserPlus />, tone: 'neutral', o: { kind: 'client' } },

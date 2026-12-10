@@ -102,6 +102,11 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
           {!m.transferId && <DetailRow label="Comprobante">
             {m.receipt ? <span className="inline-flex items-center gap-1.5"><FileText className="size-3.5 text-muted" />{m.receipt}</span> : <Badge tone="warning">Sin comprobante</Badge>}
           </DetailRow>}
+          {link?.kind === 'herd' && db.herdMoves.some((h) => h.id === link.id) && (
+            <DetailRow label="Vinculado a">
+              <button className="text-brand-700 hover:underline cursor-pointer" onClick={() => open({ kind: 'herd', id: link.id })}>{(() => { const h = db.herdMoves.find((x) => x.id === link.id)!; return `${h.kind} de hacienda ${h.number}` })()}</button>
+            </DetailRow>
+          )}
           {link?.kind === 'load' && db.loads.some((l) => l.id === link.id) && (
             <DetailRow label="Vinculado a">
               <button className="text-brand-700 hover:underline cursor-pointer" onClick={() => open({ kind: 'view-load', id: link.id })}>Flete de la carga {db.loads.find((l) => l.id === link.id)!.number}</button>

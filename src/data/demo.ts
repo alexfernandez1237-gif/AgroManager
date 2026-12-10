@@ -9,6 +9,7 @@ import { rateOn } from '../lib/currency.ts'
 import { addDays } from '../lib/format.ts'
 import { allocate, openLines, savePackRun, suggestLines, type PackLineInput } from '../lib/packing.ts'
 import { deliverLoad, dispatchLoad, saveLoad, suggestRemito, type LoadInput } from '../lib/logistics.ts'
+import { herdTotal, saveHerdMove, type HerdInput } from '../lib/herd.ts'
 
 /** Número pseudoaleatorio estable a partir de un texto (para que la demo sea siempre igual). */
 export function hash01(s: string) {
@@ -25,6 +26,7 @@ export function enrichDemo(db: DB, today: string): DB {
   fase5(db, today)
   fase6(db, today)
   fase7(db, today)
+  fase8(db, today)
   numberMovements(db)
   fixNegativeBalances(db)
   return db
@@ -655,4 +657,60 @@ function fase7(db: DB, today: string) {
     freight: { amount: 2_100, currency: 'USD', fxRate: rateOn(db.fxRates, today)?.rate ?? 1000, payer: 'Cliente' },
     docs: { remito: { number: 'R-0302', date: addDays(today, 2) } }, notes: 'Partida E-0012, calibres 3 y 4 en bolsa de 25 kg. Falta confirmar la venta con el cliente.',
   })
+}
+
+/**
+ * Fase 8: un rodeo de cría y recría en La Esperanza y El Triunfo, desde hace 13 meses: existencia
+ * inicial, destete y recría, traslado, compra de toros, nacimientos de primavera, muertes con causa y
+ * tres ventas (frigorífico, remate feria y consignataria). La última venta todavía no se cobró.
+ */
+function fase8(db: DB, today: string) {
+  if (!db.herdMoves) db.herdMoves = []
+  if (!db.settings.businessRoles.includes('ganadero')) db.settings.businessRoles.push('ganadero')
+  const created = `${addDays(today, -400)}T10:00:00.000Z`
+  if (!db.clients.some((c) => c.id === 'cl-fri')) db.clients.push({ id: 'cl-fri', name: 'Frigorífico Río Colorado S.A.', cuit: '30-71000021-2', city: 'Río Colorado, Río Negro', phone: '02931 43-2100', email: 'compras-frc-demo@mail.com', type: 'Frigorífico', notes: 'Compra novillos al gancho y en pie. Paga a 30 días.', createdAt: created })
+  if (!db.clients.some((c) => c.id === 'cl-cgm')) db.clients.push({ id: 'cl-cgm', name: 'Consignataria Ganadera Médanos', cuit: '30-71000034-4', city: 'Médanos, Villarino', phone: '0291 492-1180', email: 'remates-cgm-demo@mail.com', type: 'Consignataria de hacienda', notes: 'Remate feria mensual en Médanos. Comisión 4 %.', createdAt: created })
+  if (!db.suppliers.some((s) => s.id === 'pr-cab')) db.suppliers.push({ id: 'pr-cab', name: 'Cabaña Los Médanos', cuit: '20-22000045-6', city: 'Médanos, Villarino', phone: '0291 492-0455', email: 'cabana-lm-demo@mail.com', type: 'Hacienda', notes: 'Toros Angus con servicio evaluado.', createdAt: created })
+  const day = (n: number) => addDays(today, -n)
+  const add = (x: Partial<HerdInput> & Pick<HerdInput, 'date' | 'kind' | 'fieldId' | 'category' | 'heads'>) => saveHerdMove(db, { notes: '', ...x })
+  const E = 'f-esp', T = 'f-tri'
+  // Existencia inicial (hace 13 meses).
+  const d0 = day(395)
+  for (const [f, c, n] of [[E, 'Vacas', 118], [E, 'Vaquillonas', 24], [E, 'Toros', 5], [E, 'Terneros', 50], [E, 'Terneras', 47], [T, 'Novillos', 40], [T, 'Novillitos', 12]] as const) add({ date: d0, kind: 'Existencia inicial', fieldId: f, category: c, heads: n })
+  add({ date: day(360), kind: 'Muerte', fieldId: E, category: 'Terneros', heads: 1, cause: 'Enfermedad', notes: 'Diarrea neonatal tardía.' })
+  // Destete de otoño y traslado de los machos a recría en El Triunfo.
+  add({ date: day(270), kind: 'Cambio de categoría', fieldId: E, category: 'Terneros', toCategory: 'Novillitos', heads: 49, notes: 'Destete.' })
+  add({ date: day(270), kind: 'Cambio de categoría', fieldId: E, category: 'Terneras', toCategory: 'Vaquillonas', heads: 47, notes: 'Destete. Quedan para reposición.' })
+  add({ date: day(262), kind: 'Traslado', fieldId: E, category: 'Novillitos', toFieldId: T, heads: 49, dte: 'DT-e 06-4471201', notes: 'A recría en el verdeo de avena.' })
+  // Venta de novillos al frigorífico (cobrada).
+  const v1 = add({ date: day(205), kind: 'Venta', fieldId: T, category: 'Novillos', heads: 38, kg: 38 * 432, pricePerKg: 2_850, currency: 'ARS', partyId: 'cl-fri', channel: 'Directo a frigorífico', dueDate: day(175), dte: 'DT-e 06-4498310' })
+  add({ date: day(200), kind: 'Muerte', fieldId: T, category: 'Novillos', heads: 1, cause: 'Accidente' })
+  add({ date: day(185), kind: 'Compra', fieldId: E, category: 'Toros', heads: 2, kg: 2 * 760, pricePerKg: 3_900, currency: 'ARS', partyId: 'pr-cab', commissionPct: 0, dueDate: day(185), dte: 'DT-e 06-4510022', notes: 'Toros Angus de 2 años.' })
+  add({ date: day(155), kind: 'Muerte', fieldId: E, category: 'Vacas', heads: 1, cause: 'Parto' })
+  add({ date: day(115), kind: 'Cambio de categoría', fieldId: E, category: 'Vacas', toCategory: 'Vacas de descarte', heads: 16, notes: 'Vacías al tacto.' })
+  add({ date: day(115), kind: 'Cambio de categoría', fieldId: T, category: 'Novillitos', toCategory: 'Novillos', heads: 30 })
+  // Nacimientos de primavera.
+  for (const [n, mm, ff] of [[100, 31, 29], [85, 22, 20], [70, 9, 10]] as const) {
+    add({ date: day(n), kind: 'Nacimiento', fieldId: E, category: 'Terneros', heads: mm })
+    add({ date: day(n), kind: 'Nacimiento', fieldId: E, category: 'Terneras', heads: ff })
+  }
+  const v2 = add({ date: day(96), kind: 'Venta', fieldId: E, category: 'Vacas de descarte', heads: 16, kg: 16 * 468, pricePerKg: 2_050, currency: 'ARS', partyId: 'cl-cgm', channel: 'Remate feria', commissionPct: 4, dueDate: day(66), dte: 'DT-e 06-4589114' })
+  add({ date: day(80), kind: 'Muerte', fieldId: E, category: 'Terneros', heads: 2, cause: 'Enfermedad', notes: 'Neumonía después de la helada.' })
+  add({ date: day(64), kind: 'Muerte', fieldId: E, category: 'Terneras', heads: 1, cause: 'Predador' })
+  add({ date: day(35), kind: 'Traslado', fieldId: E, category: 'Vaquillonas', toFieldId: T, heads: 30, dte: 'DT-e 06-4620345' })
+  // Venta de novillos por consignataria, a cobrar a 30 días (todavía no vence).
+  add({ date: day(12), kind: 'Venta', fieldId: T, category: 'Novillos', heads: 28, kg: 28 * 418, pricePerKg: 3_100, currency: 'ARS', partyId: 'cl-cgm', channel: 'Consignataria', commissionPct: 3, dueDate: addDays(today, 18), dte: 'DT-e 06-4651870' })
+  // Cobros y pagos.
+  const pay = (m: { id: string; date: string }, type: 'ingreso' | 'egreso', when: string, amount: number, desc: string, partyId: string, cat: string) => db.movements.push({
+    id: `m-herd-${m.id}`, number: '', type, date: when, amount, currency: 'ARS', categoryId: cat, activity: 'Ganadería', accountId: 'a-nac', method: 'Transferencia',
+    description: desc, receipt: '', notes: '', link: { kind: 'herd', id: m.id }, partyId, createdAt: `${when}T12:00:00.000Z`,
+  } as Movement)
+  let cv = db.categories.find((c) => /hacienda/i.test(c.name) && c.type === 'ingreso')
+  if (!cv) { cv = { id: 'c-hac', name: 'Venta de hacienda', type: 'ingreso' }; db.categories.push(cv) }
+  let cc = db.categories.find((c) => /hacienda/i.test(c.name) && c.type === 'egreso')
+  if (!cc) { cc = { id: 'c-hacc', name: 'Compra de hacienda', type: 'egreso' }; db.categories.push(cc) }
+  pay(v1, 'ingreso', day(174), herdTotal(v1), `Cobro venta de hacienda ${v1.number} — Frigorífico Río Colorado`, 'cl-fri', cv.id)
+  pay(v2, 'ingreso', day(68), herdTotal(v2), `Liquidación remate ${v2.number} — Consignataria Ganadera Médanos`, 'cl-cgm', cv.id)
+  const toros = db.herdMoves.find((m) => m.kind === 'Compra')!
+  pay(toros, 'egreso', toros.date, herdTotal(toros), `Compra de toros ${toros.number} — Cabaña Los Médanos`, 'pr-cab', cc.id)
 }

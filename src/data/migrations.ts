@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 11
+export const CURRENT_VERSION = 12
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -284,6 +284,20 @@ export const MIGRATIONS: Migration[] = [
         ...rest, version: 10,
         // Los pagos de flete se conservan como egresos sueltos (sin el vínculo a la carga).
         movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; if ((x.link as Rec | undefined)?.kind === 'load') delete x.link; return x }),
+      }
+    },
+  },
+  {
+    to: 12,
+    description: 'Ganadería: rodeo por campo y categoría, nacimientos, compras, ventas con kilos y precio, muertes, traslados y cambios de categoría',
+    up: (d) => ({ ...d, version: 12, herdMoves: Array.isArray(d.herdMoves) ? d.herdMoves : [] }),
+    down: (d) => {
+      type Rec = Record<string, unknown>
+      const { herdMoves: _h, ...rest } = d
+      return {
+        ...rest, version: 11,
+        // Los cobros y pagos de hacienda quedan como movimientos sueltos; la actividad "Ganadería" pasa a "Otros productos".
+        movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; if ((x.link as Rec | undefined)?.kind === 'herd') delete x.link; if (x.activity === 'Ganadería') x.activity = 'Otros productos'; return x }),
       }
     },
   },

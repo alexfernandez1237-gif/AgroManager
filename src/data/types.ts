@@ -4,8 +4,8 @@ export type MovementType = 'ingreso' | 'egreso'
 export type PaymentMethod = 'Efectivo' | 'Transferencia' | 'Cheque' | 'Echeq' | 'Tarjeta' | 'Mercado Pago'
 export const PAYMENT_METHODS: PaymentMethod[] = ['Efectivo', 'Transferencia', 'Cheque', 'Echeq', 'Tarjeta', 'Mercado Pago']
 
-export type Activity = 'Producción propia' | 'Reventa de cebolla' | 'Otros productos' | 'Cuadrillas' | 'Administración'
-export const ACTIVITIES: Activity[] = ['Producción propia', 'Reventa de cebolla', 'Otros productos', 'Cuadrillas', 'Administración']
+export type Activity = 'Producción propia' | 'Reventa de cebolla' | 'Otros productos' | 'Cuadrillas' | 'Ganadería' | 'Administración'
+export const ACTIVITIES: Activity[] = ['Producción propia', 'Reventa de cebolla', 'Otros productos', 'Cuadrillas', 'Ganadería', 'Administración']
 
 export interface Party {
   id: ID
@@ -83,7 +83,7 @@ export interface Category {
  * `advance` un anticipo a cuenta (su id es el de la cuadrilla o el empleado).
  * `onAccount` es un pago o cobro a cuenta de un proveedor o cliente, todavía sin imputar a una operación (su id es el del proveedor o cliente).
  */
-export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon' | 'task' | 'input' | 'settlement' | 'advance' | 'onAccount' | 'load'
+export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon' | 'task' | 'input' | 'settlement' | 'advance' | 'onAccount' | 'load' | 'herd'
 
 export interface Movement {
   id: ID
@@ -192,6 +192,57 @@ export interface Sale extends TradeTerms {
   destination?: string
   /** Desde la versión 10: de qué partidas empacadas salió la mercadería (trazabilidad). */
   packLines?: PackAlloc[]
+}
+
+// ───────────────────────── Ganadería (desde la versión 12) ─────────────────────────
+export const CATTLE_CATEGORIES: { value: string; hint: string }[] = [
+  { value: 'Vacas', hint: 'Hembras adultas en servicio' },
+  { value: 'Vaquillonas', hint: 'Hembras de reposición' },
+  { value: 'Terneros', hint: 'Machos hasta el destete' },
+  { value: 'Terneras', hint: 'Hembras hasta el destete' },
+  { value: 'Novillitos', hint: 'Machos en recría' },
+  { value: 'Novillos', hint: 'Machos para faena' },
+  { value: 'Toros', hint: 'Reproductores' },
+  { value: 'Vacas de descarte', hint: 'Para vender' },
+]
+export type HerdMoveKind = 'Existencia inicial' | 'Nacimiento' | 'Compra' | 'Venta' | 'Muerte' | 'Traslado' | 'Cambio de categoría'
+export const HERD_KINDS: { value: HerdMoveKind; label: string; hint: string; sign: 1 | -1 | 0 }[] = [
+  { value: 'Nacimiento', label: 'Nacimiento', hint: 'Terneros y terneras nacidos', sign: 1 },
+  { value: 'Compra', label: 'Compra', hint: 'Entra hacienda comprada', sign: 1 },
+  { value: 'Venta', label: 'Venta', hint: 'Con kilos y precio', sign: -1 },
+  { value: 'Muerte', label: 'Muerte', hint: 'Con la causa', sign: -1 },
+  { value: 'Traslado', label: 'Traslado', hint: 'De un campo a otro', sign: 0 },
+  { value: 'Cambio de categoría', label: 'Cambio de categoría', hint: 'Destete, recría, descarte', sign: 0 },
+  { value: 'Existencia inicial', label: 'Existencia inicial', hint: 'Para empezar a llevar el rodeo', sign: 1 },
+]
+export const HERD_CHANNELS = ['Remate feria', 'Consignataria', 'Directo a frigorífico', 'Particular']
+export const DEATH_CAUSES = ['Parto', 'Enfermedad', 'Accidente', 'Predador', 'Sequía o frío', 'Desconocida']
+/** Movimiento de hacienda. Las existencias del rodeo se calculan sumando los movimientos. */
+export interface HerdMove {
+  id: ID
+  number: string
+  date: string
+  kind: HerdMoveKind
+  /** Campo (establecimiento) y categoría. En un traslado, el campo de origen. */
+  fieldId: ID
+  category: string
+  heads: number
+  toFieldId?: ID
+  toCategory?: string
+  /** Compra y venta: cliente o proveedor, kilos totales (peso vivo), precio por kg y comisión. */
+  partyId?: ID
+  kg?: number
+  pricePerKg?: number
+  currency?: Currency
+  fxRate?: number
+  commissionPct?: number
+  channel?: string
+  dueDate?: string
+  /** DT-e (documento de tránsito de SENASA), cargado a mano. */
+  dte?: string
+  cause?: string
+  notes: string
+  createdAt: string
 }
 
 // ───────────────────────── Logística (desde la versión 11) ─────────────────────────
@@ -728,6 +779,8 @@ export interface DB {
   packRuns: PackRun[]
   /** Cargas y viajes con su documentación (desde la versión 11). */
   loads: Load[]
+  /** Movimientos de hacienda (desde la versión 12). */
+  herdMoves: HerdMove[]
   /** Cartera de cheques y e-cheq (desde la versión 5). */
   cheques: Cheque[]
   /** Tierras, tenencia, arrendamientos y riego (desde la versión 6). */

@@ -18,8 +18,8 @@ import { uid } from '@/lib/utils'
 export class CommercialError extends Error {}
 
 /** Tipos de cliente y de proveedor (los que ya estaban cargados se respetan aunque no figuren). */
-export const CLIENT_TYPES = ['Mercado concentrador', 'Mayorista', 'Supermercado', 'Verdulería / minorista', 'Exportador', 'Comprador del exterior', 'Industria', 'Otro']
-export const SUPPLIER_TYPES = ['Productor de cebolla', 'Productor de papa', 'Productor (otros cultivos)', 'Contratista', 'Insumos', 'Fletes', 'Envases', 'Servicios', 'Otro']
+export const CLIENT_TYPES = ['Mercado concentrador', 'Mayorista', 'Supermercado', 'Verdulería / minorista', 'Exportador', 'Comprador del exterior', 'Industria', 'Frigorífico', 'Consignataria de hacienda', 'Otro']
+export const SUPPLIER_TYPES = ['Productor de cebolla', 'Productor de papa', 'Productor (otros cultivos)', 'Contratista', 'Insumos', 'Fletes', 'Envases', 'Servicios', 'Hacienda', 'Otro']
 
 /** Tipo de venta habitual según el tipo de cliente. */
 export function defaultSaleType(clientType?: string): SaleType {
