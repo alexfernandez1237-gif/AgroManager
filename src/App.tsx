@@ -37,6 +37,7 @@ const P = {
   Categorias: lz(() => import('./pages/config/Categorias'), 'Categorias'),
   Cuentas: lz(() => import('./pages/config/Cuentas'), 'Cuentas'),
   General: lz(() => import('./pages/config/General'), 'General'),
+  Usuarios: lz(() => import('./pages/config/Usuarios'), 'Usuarios'),
   NotFound: lz(() => import('./pages/NotFound'), 'NotFound'),
 }
 
@@ -47,7 +48,7 @@ const routes: [string | undefined, keyof typeof P][] = [
   ['produccion/tierras', 'Tierras'], ['produccion/arrendamientos', 'Arrendamientos'], ['produccion/riego', 'Riego'],
   ['produccion/labores', 'Labores'], ['produccion/insumos', 'Insumos'], ['produccion/cosecha', 'Cosecha'], ['produccion/empaque', 'Empaque'], ['produccion/ganaderia', 'Ganaderia'],
   ['reportes', 'Reportes'], ['config/categorias', 'Categorias'],
-  ['config/cuentas', 'Cuentas'], ['config/general', 'General'], ['*', 'NotFound'],
+  ['config/cuentas', 'Cuentas'], ['config/general', 'General'], ['config/usuarios', 'Usuarios'], ['*', 'NotFound'],
 ]
 
 export function App() {
@@ -64,7 +65,6 @@ export function App() {
         <Route path="produccion/costos" element={<Navigate to="/produccion/campanas" replace />} />
         <Route path="informes" element={<Navigate to="/reportes" replace />} />
         <Route path="estadisticas" element={<Navigate to="/reportes" replace />} />
-        <Route path="config/usuarios" element={<Navigate to="/config/general" replace />} />
       </Route>
     </Routes>
   )

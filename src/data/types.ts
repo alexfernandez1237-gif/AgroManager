@@ -667,6 +667,18 @@ export interface User {
   lastAccess: string
 }
 
+/** Registro de actividad: quién cambió qué y cuándo (desde la versión 15). */
+export interface ChangeLogItem { coll: string; added: number; changed: number; removed: number; /** Número o nombre del primer registro tocado. */ ref?: string; /** Id del registro, si fue uno solo. */ id?: string }
+export interface ChangeLog {
+  id: ID
+  /** Fecha y hora (ISO). */
+  at: string
+  userId: ID
+  userName: string
+  summary: string
+  items: ChangeLogItem[]
+}
+
 /** Monedas: el peso es la moneda base; el dólar se convierte con el tipo de cambio de cada fecha. */
 export type Currency = 'ARS' | 'USD'
 export const CURRENCIES: Currency[] = ['ARS', 'USD']
@@ -831,6 +843,8 @@ export interface DB {
   /** Personal y liquidaciones (desde la versión 8). */
   employees: Employee[]
   settlements: Settlement[]
+  /** Quién cambió qué (desde la versión 15). Se guardan los últimos 400. */
+  changeLog: ChangeLog[]
 }
 
 export type CollectionKey = {

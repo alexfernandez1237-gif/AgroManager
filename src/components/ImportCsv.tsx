@@ -144,9 +144,9 @@ export function ImportSection() {
     const snapshot = db
     let seq = Number(nextNumber('movements').replace(/\D/g, ''))
     const num = () => `M-${String(seq++).padStart(5, '0')}`
-    transact((d) => { for (const r of okRows) r.build!(d, num) })
+    const changes = transact((d) => { for (const r of okRows) r.build!(d, num) })
     const what = target === 'clients' ? 'clientes' : target === 'suppliers' ? 'proveedores' : 'movimientos'
-    toast({ tone: 'success', title: `${okRows.length} ${what} importados`, description: rows.length > okRows.length ? `${rows.length - okRows.length} filas se omitieron (errores o duplicados).` : undefined, action: { label: 'Deshacer', run: () => restore(snapshot) } })
+    toast({ tone: 'success', title: `${okRows.length} ${what} importados`, description: rows.length > okRows.length ? `${rows.length - okRows.length} filas se omitieron (errores o duplicados).` : undefined, action: { label: 'Deshacer', run: () => restore(snapshot, changes) } })
     setText(''); setFileName('')
   }
 

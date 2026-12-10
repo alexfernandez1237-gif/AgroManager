@@ -4,7 +4,7 @@ ERP agropecuario para la gestión integral de una empresa productora y comercial
 
 Pensado para que una persona cargue los datos (la parte administrativa) y le mande al dueño un reporte claro de cómo va la empresa.
 
-> **Estado: preview funcional.** Todos los datos son **ficticios y de demostración**. En esta etapa los datos se guardan en el almacenamiento local del navegador (`localStorage`) para que los cambios persistan al recargar. **No es una base de datos de producción.**
+> **Estado: preview funcional.** Los datos de ejemplo son **ficticios**. Los datos se guardan en el navegador (IndexedDB) y, si activás la **sincronización**, también en el servidor de AgroManager para compartirlos entre la computadora y los celulares (ver [Usuarios, permisos y sincronización](#usuarios-permisos-y-sincronización)).
 
 ## Requisitos
 
@@ -28,7 +28,7 @@ npm start          # sirve la app compilada y la API en http://localhost:3000
 
 Cada vez que se suben cambios, GitHub publica la app en **https://alexfernandez1237-gif.github.io/AgroManager/** (proceso en `.github/workflows/pages.yml`). Desde el celular se abre con ese link y se instala con *Agregar a pantalla de inicio*; después abre sin señal.
 
-- Es una versión sin servidor: **los datos se guardan en cada celular o navegador** (no se comparten entre equipos).
+- Es una versión sin servidor: **los datos se guardan en cada celular o navegador**. Para compartirlos entre equipos hace falta el servidor de AgroManager (ver [sincronización](#usuarios-permisos-y-sincronización)).
 - La **facturación ARCA no está disponible** online: necesita el servidor con tu certificado (`npm start` en la computadora).
 - Para activarla la primera vez: en GitHub, *Settings → Pages → Source: GitHub Actions*.
 
@@ -38,7 +38,7 @@ Cada vez que se suben cambios, GitHub publica la app en **https://alexfernandez1
 | --- | --- |
 | Frontend | React 19 + TypeScript + Vite, Tailwind CSS 4, Recharts, lucide-react, React Router |
 | Backend | Express 5 sobre Node 22 |
-| Base de datos | SQLite (`node:sqlite`), esquema inicial en `server/schema.sql` |
+| Base de datos | En el navegador, IndexedDB. En el servidor, SQLite (`node:sqlite`): sincronización (`server/sync.ts`) y facturación |
 
 ## Estructura
 
@@ -56,6 +56,31 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - **Enviar por WhatsApp:** arma un mensaje con plata en caja y bancos, lo que entró y salió, la ganancia o pérdida, ventas, compras, gastos principales, lo que nos deben y debemos, vencimientos de la semana y stock. Cargá una vez el número de WhatsApp de quien lo recibe.
 - **PDF / Imprimir:** el mismo reporte como documento (en el diálogo de impresión elegí *Guardar como PDF*).
 - **Tablas para exportar:** estado de resultados, flujo de caja, cuentas corrientes y compras/ventas por producto, en CSV para Excel o el contador.
+
+## Usuarios, permisos y sincronización
+
+*Configuración → Usuarios*. Cada persona tiene su usuario con un rol:
+
+| Rol | Puede cargar o modificar |
+| --- | --- |
+| **Administrador** | Todo, incluidos usuarios, cuentas, categorías, productos y datos de la empresa. |
+| **Administrativo** | Finanzas, compras y ventas, producción y personal. No toca usuarios ni la configuración. |
+| **Encargado** | Campo, galpón y personal: labores, insumos, cosecha, stock, empaque, cargas, hacienda y jornales. No toca plata ni ventas. |
+| **Solo lectura** | Nada: ve todo (inicio, reportes, análisis, Excel y PDF). Ideal para el dueño o el contador. |
+
+- Todos ven todo; los permisos controlan qué se puede **cargar o modificar**. Un intento sin permiso se corta con un aviso y no se guarda nada. Quien es de solo lectura ve *Modo consulta* arriba y, en el celular, *Reportes* en lugar del botón de registrar.
+- **Registro de actividad:** quién cargó o cambió qué, y cuándo (las últimas 400 acciones, filtrables por usuario).
+- **Sincronización:** el administrador la activa desde su dispositivo (sube los datos y pone su contraseña), después pone la contraseña de cada usuario, y cada uno entra desde su celular o computadora con su email. Cada 30 segundos (y enseguida después de cada cambio) se sube lo nuevo y se baja lo que cargaron los demás. **Sin señal todo sigue funcionando**: los cambios quedan pendientes (se ve arriba, en el punto de color junto al usuario) y se suben cuando vuelve la conexión.
+- Si dos personas cambian el mismo registro, queda el último que llega al servidor. El servidor **vuelve a controlar cada cambio con el rol del usuario**: un usuario de solo lectura no puede modificar nada aunque arme el pedido a mano. Siempre queda al menos un administrador activo.
+- Contraseñas guardadas con *scrypt* y sal; sesiones por token (se guarda sólo su hash) que vencen a los 120 días sin uso; hasta 10 intentos de entrada cada 15 minutos. Dar de baja a un usuario corta su acceso en el momento.
+- Al entrar desde un dispositivo nuevo, sus datos se reemplazan por los del servidor (antes se guarda una copia de seguridad). Con la sincronización activa no se puede *Restablecer demo* ni *Empezar en blanco* (cambiaría los datos de todos).
+- **Las fotos y adjuntos no se sincronizan:** quedan en el dispositivo donde se cargaron.
+
+**Poner el servidor en internet** (hace falta para usarla desde el celular fuera de la casa):
+
+1. En una computadora o servidor que quede prendido (un VPS chico alcanza), con Node 22.18 o superior: `npm install`, `npm run build` y `npm start`. Los datos quedan en `data/agromanager.db` (cambiable con `AGRO_DB`): **hacé copia de ese archivo**.
+2. Ponelo detrás de **HTTPS** con un dominio (por ejemplo con Caddy: `caddy reverse-proxy --from agro.tuempresa.com.ar --to localhost:3000`).
+3. Abrí la app desde esa dirección: la sincronización encuentra sola el servidor. Si preferís usar la versión de GitHub Pages, agregá en el `.env` del servidor `SYNC_ORIGINS=https://alexfernandez1237-gif.github.io` y escribí la dirección del servidor en *Configuración → Usuarios*.
 
 ## Experiencia de uso
 
@@ -192,7 +217,7 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), hacienda (existencias por campo y categoría, bajas sin stock, comisiones y saldos), precios de mercado (carga, conversión de unidades y monedas, estacionalidad en dólares y ventas contra la referencia), costos por hectárea y por kilo (directos, arrendamiento, canon e indirectos), márgenes en pesos y dólares, punto de equilibrio, simuladores de venta y de guardado, flujo de caja proyectado, planillas de Excel (formato del archivo, fechas, totales) y exportaciones (resultado por campaña, cuenta corriente, stock, ventas y trazabilidad de una carga), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), hacienda (existencias por campo y categoría, bajas sin stock, comisiones y saldos), precios de mercado (carga, conversión de unidades y monedas, estacionalidad en dólares y ventas contra la referencia), costos por hectárea y por kilo (directos, arrendamiento, canon e indirectos), márgenes en pesos y dólares, punto de equilibrio, simuladores de venta y de guardado, flujo de caja proyectado, planillas de Excel (formato del archivo, fechas, totales) y exportaciones (resultado por campaña, cuenta corriente, stock, ventas y trazabilidad de una carga), permisos por rol, sincronización (qué cambió, cómo se juntan los cambios de dos dispositivos sin perder lo que se tocó mientras tanto, registro de actividad) y el servidor de sincronización (contraseñas, sesiones, permisos de cada rol, bajas de usuarios, versión de los datos), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.
@@ -218,7 +243,7 @@ La conexión con ARCA la hace **el servidor** (WSAA para el acceso y WSFEv1 para
 4. En *Administrador de relaciones de clave fiscal*, autorizá ese certificado para el servicio **Facturación electrónica (wsfe)**. Creá el punto de venta del tipo *Web Services*.
 5. Reiniciá el servidor y tocá **Probar conexión**.
 
-`data/arca/` y `.env` están en `.gitignore`: no se suben al repositorio. Por seguridad, mientras la app no tenga inicio de sesión la facturación sólo responde a pedidos desde la misma computadora donde corre el servidor (`ARCA_ALLOW_REMOTE=1` lo habilita en la red).
+`data/arca/` y `.env` están en `.gitignore`: no se suben al repositorio. Por seguridad, sin la sincronización activada la facturación sólo responde a pedidos desde la misma computadora donde corre el servidor (`ARCA_ALLOW_REMOTE=1` lo habilita en la red; un pedido que llega por un proxy HTTPS no cuenta como local). Con la sincronización activada pide la sesión de un usuario que pueda facturar (administrador o administrativo).
 
 > La simulación y la firma de los pedidos se verificaron localmente. La conexión real con los servidores de ARCA (homologación/producción) hay que probarla con tu certificado: desde el entorno donde se armó esta preview no se puede llegar a ARCA.
 
@@ -246,7 +271,6 @@ Remito (desde una venta), recibo (desde un cobro, con el importe en letras) y es
 
 ## Próximos pasos hacia producción
 
-1. Reemplazar las acciones del store (`src/data/store.tsx`) por llamadas a la API.
-2. Implementar endpoints CRUD en Express sobre el esquema SQLite existente.
-3. Autenticación y permisos por rol.
-4. Probar la facturación con el certificado de homologación de ARCA antes de pasar a producción.
+1. Sincronizar fotos y adjuntos (hoy quedan en el dispositivo donde se cargaron).
+2. Facturar desde la versión de GitHub Pages usando el servidor de la sincronización (hoy la facturación se usa abriendo la app desde el propio servidor).
+3. Probar la facturación con el certificado de homologación de ARCA antes de pasar a producción.

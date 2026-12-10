@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, ChevronDown, Menu, Search, Settings, Check } from 'lucide-react'
+import { CalendarDays, ChevronDown, CloudOff, Eye, Menu, Search, Settings, Check } from 'lucide-react'
 import { MediaAvatar } from '@/components/media'
 import { findNav, findSection } from './nav'
 import { useUI } from './ui-state'
@@ -8,6 +8,7 @@ import { useStore } from '@/data/store'
 import { PERIODS } from '@/data/selectors'
 import { MenuItem, Popover } from '@/components/ui'
 import { longToday } from '@/lib/format'
+import { syncLabel } from '@/lib/sync-status'
 
 function PeriodPicker() {
   const { period, setPeriod } = useUI()
@@ -38,17 +39,31 @@ function PeriodPicker() {
 
 
 
-/** Acceso a la configuración, con el nombre de quien carga los datos. */
+/** Usuario activo (lleva a Usuarios y sincronización), con un punto de color que muestra el estado de la sincronización. */
 function Profile() {
-  const { db } = useStore()
+  const { user, sync, canWrite } = useStore()
   const navigate = useNavigate()
-  const user = db.users[0]
+  const st = syncLabel(sync)
+  const dot = { positive: 'bg-positive', warning: 'bg-warning', negative: 'bg-negative', info: 'bg-info animate-pulse', neutral: 'bg-faint' }[st.tone]
   return (
-    <button onClick={() => navigate('/config/general')} title="Configuración" className="flex items-center gap-2 rounded-lg pl-1 pr-1.5 sm:pr-2 h-9 hover:bg-ink/[0.04] cursor-pointer" aria-label="Configuración">
-      <MediaAvatar kind="user" refId={user?.id ?? ''} name={user?.name ?? 'Usuario'} className="size-7 text-[11px]" />
-      <span className="hidden xl:block text-[12.5px] font-medium text-ink">{user?.name}</span>
-      <Settings className="hidden sm:block size-3.5 text-faint" />
-    </button>
+    <div className="flex items-center gap-1.5">
+      {!canWrite && (
+        <span className="inline-flex items-center gap-1 h-7 rounded-full bg-info-soft text-info px-2 text-[12px] font-medium" title="Tu usuario es de solo lectura: podés ver todo pero no cargar ni modificar.">
+          <Eye className="size-3.5" /><span className="hidden sm:inline">Modo consulta</span>
+        </span>
+      )}
+      <button onClick={() => navigate('/config/usuarios')} title={`${user?.name ?? 'Usuario'}${user ? ` · ${user.role}` : ''} — ${st.text}`} className="flex items-center gap-2 rounded-lg pl-1 pr-1.5 sm:pr-2 h-9 hover:bg-ink/[0.04] cursor-pointer" aria-label={`Usuario y sincronización: ${st.text}`}>
+        <span className="relative">
+          <MediaAvatar kind="user" refId={user?.id ?? ''} name={user?.name ?? 'Usuario'} className="size-7 text-[11px]" />
+          {sync.on && <span className={`absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-canvas ${dot}`} />}
+        </span>
+        <span className="hidden xl:flex flex-col items-start leading-tight">
+          <span className="text-[12.5px] font-medium text-ink">{user?.name}</span>
+          {sync.on && <span className="text-[11px] text-muted">{st.text}</span>}
+        </span>
+        {sync.on && (sync.phase === 'offline' || sync.phase === 'error' || sync.phase === 'expired') ? <CloudOff className="hidden sm:block xl:hidden size-3.5 text-warning" /> : <Settings className="hidden sm:block size-3.5 text-faint" />}
+      </button>
+    </div>
   )
 }
 

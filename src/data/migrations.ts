@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 14
+export const CURRENT_VERSION = 15
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -324,6 +324,15 @@ export const MIGRATIONS: Migration[] = [
       type Rec = Record<string, unknown>
       const { costing: _c, ...settings } = (d.settings ?? {}) as Rec
       return { ...d, version: 13, settings }
+    },
+  },
+  {
+    to: 15,
+    description: 'Multiusuario: registro de actividad (quién cambió qué y cuándo)',
+    up: (d) => ({ ...d, version: 15, changeLog: (d.changeLog as unknown[]) ?? [] }),
+    down: (d) => {
+      const { changeLog: _l, ...rest } = d
+      return { ...rest, version: 14 }
     },
   },
 ]

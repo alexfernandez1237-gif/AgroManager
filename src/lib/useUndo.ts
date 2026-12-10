@@ -8,7 +8,7 @@ export function useUndoableRemove() {
   const toast = useToast()
   return (key: CollectionKey, id: ID, title: string, description?: string) => {
     const snapshot = db
-    remove(key, id)
-    toast({ tone: 'success', title, description, action: { label: 'Deshacer', run: () => { restore(snapshot); toast({ tone: 'info', title: 'Se restauró el registro' }) } } })
+    const changes = remove(key, id)
+    toast({ tone: 'success', title, description, action: { label: 'Deshacer', run: () => { restore(snapshot, changes); toast({ tone: 'info', title: 'Se restauró el registro' }) } } })
   }
 }

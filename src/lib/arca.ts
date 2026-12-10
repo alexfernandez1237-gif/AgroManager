@@ -1,4 +1,5 @@
 /** Cliente de la API de facturación del servidor (/api/arca). */
+import { sessionFor } from '@/data/sync-client'
 export interface ArcaStatus {
   env: 'simulacion' | 'homologacion' | 'produccion'
   cuit: string | null
@@ -26,7 +27,9 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   if (import.meta.env.VITE_STATIC === '1') throw new Error('En la versión online la facturación electrónica no está disponible: necesita el servidor de AgroManager con tu certificado. Usala desde la computadora con "npm start".')
   let r: Response
   try {
-    r = await fetch(`/api/arca${path}`, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const auth = sessionFor(window.location.origin)
+    const headers: Record<string, string> = { ...(auth ? { Authorization: `Bearer ${auth}` } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }
+    r = await fetch(`/api/arca${path}`, body === undefined ? { headers } : { method: 'POST', headers, body: JSON.stringify(body) })
   } catch {
     throw new Error('No hay conexión con el servidor de AgroManager. Iniciá la app con "npm run dev" o "npm start".')
   }

@@ -58,7 +58,7 @@ const VIEW_KEY = 'agromanager:dash-view'
 export function Dashboard() {
   const empty = useIsEmptyCompany()
   const [wizard, setWizard] = useState(false)
-  const { db, idx, today } = useStore()
+  const { db, idx, today, user: active } = useStore()
   const { period, open } = useUI()
   const navigate = useNavigate()
   const { current, label } = periodRange(period, today)
@@ -184,7 +184,7 @@ export function Dashboard() {
   const catSegs = [...cats.slice(0, 5).map((c, i) => ({ label: c.name, value: c.value, color: SERIES[i] })), ...(cats.length > 5 ? [{ label: 'Otros', value: cats.slice(5).reduce((s, c) => s + c.value, 0), color: OTHER }] : [])]
     .map((s) => ({ ...s, onClick: () => navigate('/finanzas?tipo=egreso') }))
 
-  const user = db.users[0]?.name.split(' ')[0] ?? ''
+  const user = active?.name.split(' ')[0] ?? ''
   const hour = new Date().getHours()
   const greeting = hour < 13 ? 'Buen día' : hour < 20 ? 'Buenas tardes' : 'Buenas noches'
 

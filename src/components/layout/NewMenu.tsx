@@ -2,31 +2,31 @@ import { useState } from 'react'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Beef, CircleDollarSign, Container, Hammer, LineChart, Package, Plus, Receipt, ShoppingCart, Tractor, UserPlus, Wallet } from 'lucide-react'
 import { useUI, type Overlay } from './ui-state'
 import { useStore } from '@/data/store'
-import type { BusinessRole } from '@/data/types'
+import type { BusinessRole, CollectionKey } from '@/data/types'
 import { IconBox, Popover, type IconTone } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
-export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: IconTone; o: Overlay; key: string; roles?: BusinessRole[] }[] = [
-  { key: 'v', label: 'Venta', hint: 'Descuenta stock', icon: <Receipt />, tone: 'brand', o: { kind: 'sale' } },
-  { key: 'c', label: 'Compra', hint: 'Suma stock', icon: <ShoppingCart />, tone: 'info', o: { kind: 'purchase' } },
-  { key: 'i', label: 'Ingreso', hint: 'Entrada de dinero', icon: <ArrowDownLeft />, tone: 'positive', o: { kind: 'movement', type: 'ingreso' } },
-  { key: 'e', label: 'Egreso', hint: 'Salida de dinero', icon: <ArrowUpRight />, tone: 'warning', o: { kind: 'movement', type: 'egreso' } },
-  { key: 't', label: 'Transferencia', hint: 'Entre cuentas propias', icon: <ArrowLeftRight />, tone: 'transfer', o: { kind: 'movement', type: 'transferencia' } },
-  { key: 'cb', label: 'Cobro', hint: 'De un cliente', icon: <CircleDollarSign />, tone: 'positive', o: { kind: 'payment', mode: 'cobro' } },
-  { key: 'pg', label: 'Pago', hint: 'A un proveedor', icon: <Wallet />, tone: 'warning', o: { kind: 'payment', mode: 'pago' } },
-  { key: 'co', label: 'Cosecha', hint: 'Kilos al depósito', icon: <Tractor />, tone: 'brand', o: { kind: 'harvest' }, roles: ['productor'] },
-  { key: 'em', label: 'Empaque', hint: 'Partida del galpón', icon: <Package />, tone: 'info', o: { kind: 'packRun' }, roles: ['empacador'] },
-  { key: 'hc', label: 'Hacienda', hint: 'Nacimientos, ventas, muertes', icon: <Beef />, tone: 'warning', o: { kind: 'herd' }, roles: ['ganadero'] },
-  { key: 'cg', label: 'Carga', hint: 'Camión, flete y papeles', icon: <Container />, tone: 'neutral', o: { kind: 'load' } },
-  { key: 'pm', label: 'Precios', hint: 'Precio del día por calibre', icon: <LineChart />, tone: 'info', o: { kind: 'price' } },
-  { key: 'j', label: 'Jornales', hint: 'Trabajo de cuadrilla o empleado', icon: <Hammer />, tone: 'info', o: { kind: 'crewJob' } },
-  { key: 'cl', label: 'Cliente', hint: 'Nuevo registro', icon: <UserPlus />, tone: 'neutral', o: { kind: 'client' } },
+export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: IconTone; o: Overlay; key: string; coll: CollectionKey; roles?: BusinessRole[] }[] = [
+  { key: 'v', coll: 'sales', label: 'Venta', hint: 'Descuenta stock', icon: <Receipt />, tone: 'brand', o: { kind: 'sale' } },
+  { key: 'c', coll: 'purchases', label: 'Compra', hint: 'Suma stock', icon: <ShoppingCart />, tone: 'info', o: { kind: 'purchase' } },
+  { key: 'i', coll: 'movements', label: 'Ingreso', hint: 'Entrada de dinero', icon: <ArrowDownLeft />, tone: 'positive', o: { kind: 'movement', type: 'ingreso' } },
+  { key: 'e', coll: 'movements', label: 'Egreso', hint: 'Salida de dinero', icon: <ArrowUpRight />, tone: 'warning', o: { kind: 'movement', type: 'egreso' } },
+  { key: 't', coll: 'movements', label: 'Transferencia', hint: 'Entre cuentas propias', icon: <ArrowLeftRight />, tone: 'transfer', o: { kind: 'movement', type: 'transferencia' } },
+  { key: 'cb', coll: 'movements', label: 'Cobro', hint: 'De un cliente', icon: <CircleDollarSign />, tone: 'positive', o: { kind: 'payment', mode: 'cobro' } },
+  { key: 'pg', coll: 'movements', label: 'Pago', hint: 'A un proveedor', icon: <Wallet />, tone: 'warning', o: { kind: 'payment', mode: 'pago' } },
+  { key: 'co', coll: 'harvests', label: 'Cosecha', hint: 'Kilos al depósito', icon: <Tractor />, tone: 'brand', o: { kind: 'harvest' }, roles: ['productor'] },
+  { key: 'em', coll: 'packRuns', label: 'Empaque', hint: 'Partida del galpón', icon: <Package />, tone: 'info', o: { kind: 'packRun' }, roles: ['empacador'] },
+  { key: 'hc', coll: 'herdMoves', label: 'Hacienda', hint: 'Nacimientos, ventas, muertes', icon: <Beef />, tone: 'warning', o: { kind: 'herd' }, roles: ['ganadero'] },
+  { key: 'cg', coll: 'loads', label: 'Carga', hint: 'Camión, flete y papeles', icon: <Container />, tone: 'neutral', o: { kind: 'load' } },
+  { key: 'pm', coll: 'marketPrices', label: 'Precios', hint: 'Precio del día por calibre', icon: <LineChart />, tone: 'info', o: { kind: 'price' } },
+  { key: 'j', coll: 'crewJobs', label: 'Jornales', hint: 'Trabajo de cuadrilla o empleado', icon: <Hammer />, tone: 'info', o: { kind: 'crewJob' } },
+  { key: 'cl', coll: 'clients', label: 'Cliente', hint: 'Nuevo registro', icon: <UserPlus />, tone: 'neutral', o: { kind: 'client' } },
 ]
-/** Accesos de "Nuevo registro" según los roles del negocio (como el menú). */
+/** Accesos de "Nuevo registro" según los roles del negocio (como el menú) y lo que el usuario puede cargar. */
 export function useNewItems() {
-  const { db } = useStore()
+  const { db, can } = useStore()
   const roles = db.settings.businessRoles
-  return ITEMS.filter((i) => !i.roles || !roles?.length || i.roles.some((r) => roles.includes(r)))
+  return ITEMS.filter((i) => can(i.coll) && (!i.roles || !roles?.length || i.roles.some((r) => roles.includes(r))))
 }
 
 /** Botón "Nuevo" con las operaciones frecuentes, accesible desde cualquier pantalla. */
@@ -34,6 +34,7 @@ export function NewMenu({ collapsed, align = 'left' }: { collapsed?: boolean; al
   const { open } = useUI()
   const [show, setShow] = useState(false)
   const items = useNewItems()
+  if (!items.length) return null
   return (
     <Popover
       open={show}

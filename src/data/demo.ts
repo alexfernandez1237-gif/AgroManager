@@ -30,7 +30,26 @@ export function enrichDemo(db: DB, today: string): DB {
   fase9(db, today)
   numberMovements(db)
   fixNegativeBalances(db)
+  fase12(db, today)
   return db
+}
+
+/** Fase 12: el dueño como usuario de consulta y algo de actividad reciente de cada uno. */
+function fase12(db: DB, today: string) {
+  db.users.push({ id: 'u-5', name: 'Ricardo Ferreyra (dueño)', email: 'ricardo@agro-demo.com.ar', role: 'Solo lectura', active: true, lastAccess: today })
+  const by = (id: string) => db.users.find((u) => u.id === id)!
+  // Sólo días anteriores: la hora de hoy depende de cuándo se abra la demo.
+  const recent = <T extends { date: string }>(xs: T[]) => xs.filter((x) => x.date < today).sort((a, b) => b.date.localeCompare(a.date))
+  const log: DB['changeLog'] = []
+  const add = (date: string, time: string, userId: string, coll: string, kind: 'added' | 'changed', ref: string | undefined, summary: string, id?: string) =>
+    log.push({ id: `log-demo-${log.length + 1}`, at: new Date(`${date}T${time}:00-03:00`).toISOString(), userId, userName: by(userId).name, summary, items: [{ coll, id, added: kind === 'added' ? 1 : 0, changed: kind === 'changed' ? 1 : 0, removed: 0, ref }] })
+  for (const [i, s] of recent(db.sales).slice(0, 4).entries()) add(s.date, ['17:40', '12:15', '10:05', '16:30'][i], 'u-2', 'sales', 'added', s.number, `Venta ${s.number} nueva y movimiento nuevo`, s.id)
+  for (const [i, h] of recent(db.harvests).slice(0, 3).entries()) add(h.date, ['18:20', '19:05', '18:45'][i], 'u-3', 'harvests', 'added', undefined, 'Cosecha nueva', h.id)
+  for (const [i, m] of recent(db.movements.filter((x) => x.type === 'egreso' && !x.link)).slice(0, 3).entries()) add(m.date, ['09:10', '11:30', '15:50'][i], 'u-2', 'movements', 'added', m.number, `Movimiento ${m.number} nuevo`, m.id)
+  for (const l of recent(db.loads).slice(0, 2)) add(l.date, '07:30', 'u-3', 'loads', 'changed', l.number, `Carga ${l.number} modificada`, l.id)
+  const price = recent(db.marketPrices)[0]
+  if (price) add(price.date, '08:15', 'u-1', 'marketPrices', 'added', undefined, '3 precios de mercado nuevos')
+  db.changeLog = log.sort((a, b) => a.at.localeCompare(b.at))
 }
 
 /** Numera los movimientos agregados por las fases de la demo. */
@@ -749,7 +768,7 @@ function fase9(db: DB, today: string) {
   const round = (n: number, to: number) => Math.round(n / to) * to
   const add = (date: string, market: string, productId: string, unit: UnitKey, unitKg: number, price: number, currency: 'ARS' | 'USD', o: { caliber?: string; spread?: boolean; source: string }) =>
     db.marketPrices.push({
-      id: `mp-${date}-${market.slice(0, 3)}-${productId}-${o.caliber ?? 'x'}`.replace(/\s+/g, ''), date, market, productId, caliber: o.caliber, unit, unitKg, price,
+      id: `mp-${date}-${market.split(/\s+/).map((w) => w[0]).join('').replace(/[^A-Za-z]/g, '')}-${productId}-${o.caliber ?? 'x'}`.replace(/\s+/g, ''), date, market, productId, caliber: o.caliber, unit, unitKg, price,
       min: o.spread ? round(price * 0.85, currency === 'USD' ? 5 : 100) : undefined, max: o.spread ? round(price * 1.12, currency === 'USD' ? 5 : 100) : undefined,
       currency, fxRate: currency === 'USD' ? fx(date) : undefined, source: o.source, createdAt: `${date}T12:00:00.000Z`,
     })

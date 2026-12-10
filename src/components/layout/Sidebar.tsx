@@ -84,6 +84,9 @@ function NavContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
 }
 
 function DemoNote({ collapsed }: { collapsed: boolean }) {
+  const { sync } = useStore()
+  // Con la sincronización activa los datos ya no son sólo de este navegador: el estado se ve en la barra superior.
+  if (sync.on) return null
   if (collapsed) return (
     <div className="mx-auto mb-2 size-9 grid place-items-center rounded-lg bg-warning-soft text-warning" title="Modo demostración: datos ficticios guardados en este navegador">
       <FlaskConical className="size-4" />

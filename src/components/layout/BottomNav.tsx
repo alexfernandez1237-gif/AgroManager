@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { ArrowLeftRight, LayoutDashboard, Menu, Plus, Receipt } from 'lucide-react'
+import { ArrowLeftRight, FileText, LayoutDashboard, Menu, Plus, Receipt } from 'lucide-react'
 import { useUI } from './ui-state'
 import { useNewItems } from './NewMenu'
 import { IconBox } from '@/components/ui'
@@ -12,6 +12,8 @@ const TABS = [
   null,
   { to: '/ventas', label: 'Ventas', icon: Receipt },
 ] as const
+/** Para quien sólo consulta, en lugar del botón de registrar va Reportes. */
+const REPORTS = { to: '/reportes', label: 'Reportes', icon: FileText } as const
 
 /** Barra de pestañas inferior para celulares, con botón central para registrar. */
 export function BottomNav() {
@@ -23,7 +25,7 @@ export function BottomNav() {
     <>
       <nav aria-label="Navegación principal" className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/92 backdrop-blur-md border-t border-line pb-[env(safe-area-inset-bottom)] print:hidden">
         <div className="flex items-stretch h-[58px] max-w-lg mx-auto px-1">
-          {TABS.map((t) => t === null ? (
+          {TABS.map((t0) => (t0 === null && !items.length ? REPORTS : t0)).map((t) => t === null ? (
             <div key="new" className="flex-1 grid place-items-center">
               <button type="button" onClick={() => setSheet(true)} aria-label="Nuevo registro"
                 className="size-12 -mt-5 rounded-2xl bg-brand-600 text-on-brand grid place-items-center shadow-[0_6px_16px_rgb(31_138_91/0.35)] active:scale-95 transition-transform cursor-pointer">

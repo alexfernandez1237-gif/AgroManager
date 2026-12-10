@@ -127,7 +127,7 @@ export const backupsAvailable = () => !useFallback
  * localStorage), migra si hace falta guardando antes una copia, y deja todo en
  * IndexedDB. Nunca sobrescribe datos que no pudo interpretar sin copiarlos antes.
  */
-export async function loadDatabase(today: string): Promise<Prepared & { migratedFromLegacy: boolean }> {
+export async function loadDatabase(today: string): Promise<Prepared & { migratedFromLegacy: boolean; sync: SyncSaved | null }> {
   let raw = await readState()
   let fromLegacy = false
   if (raw === null && !useFallback) {
@@ -145,5 +145,26 @@ export async function loadDatabase(today: string): Promise<Prepared & { migrated
   } else if (prep.backup && !prep.readOnly) {
     await writeState(prep.db)
   }
-  return { ...prep, migratedFromLegacy: fromLegacy }
+  return { ...prep, migratedFromLegacy: fromLegacy, sync: prep.readOnly ? null : await readSync() }
+}
+
+// ───────────────────────── Estado de la sincronización ─────────────────────────
+/**
+ * Datos de la conexión con el servidor de sincronización de este dispositivo. `base` es cómo estaban los datos
+ * en el servidor la última vez: lo que cambió desde ahí es lo que falta subir.
+ */
+export interface SyncSaved { url: string; token: string; userId: string; userName: string; rev: number; base: DB; lastSync: string | null }
+const SYNC_KEY = 'sync'
+const SYNC_LEGACY = 'agromanager:sync'
+
+export async function readSync(): Promise<SyncSaved | null> {
+  try {
+    if (useFallback) { const t = localStorage.getItem(SYNC_LEGACY); return t ? JSON.parse(t) as SyncSaved : null }
+    return ((await run(STATE, 'readonly', (s) => s.get(SYNC_KEY))) as SyncSaved | undefined) ?? null
+  } catch { return null }
+}
+export async function writeSync(s: SyncSaved | null): Promise<void> {
+  if (useFallback) { if (s) localStorage.setItem(SYNC_LEGACY, JSON.stringify(s)); else localStorage.removeItem(SYNC_LEGACY); return }
+  if (s) await run(STATE, 'readwrite', (st) => st.put(s, SYNC_KEY))
+  else await run(STATE, 'readwrite', (st) => st.delete(SYNC_KEY))
 }

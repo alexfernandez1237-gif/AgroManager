@@ -1,7 +1,7 @@
 import { OnboardingWizard } from '@/components/Onboarding'
 import { ImportSection } from '@/components/ImportCsv'
 import { useEffect, useState } from 'react'
-import { Building2, Database, Download, FlaskConical, RotateCcw, Server, Trash2, Upload } from 'lucide-react'
+import { Building2, Database, Download, FlaskConical, RefreshCw, RotateCcw, Server, Trash2, Upload } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { Badge, Button, Card, CardHeader, Checkbox, Field, Input, NumberInput, Select, useConfirm, useToast } from '@/components/ui'
 import { useForm, num } from '@/lib/useForm'
@@ -15,7 +15,7 @@ import { useLocation } from 'react-router-dom'
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 export function General() {
-  const { db, updateSettings, update, resetDemo, clearAll, importData, today } = useStore()
+  const { db, updateSettings, update, resetDemo, clearAll, importData, today, user, can, sync } = useStore()
   const [wizard, setWizard] = useState(false)
   useEffect(() => {
     const id = window.location.hash.slice(1)
@@ -62,7 +62,7 @@ export function General() {
         <Card>
           <CardHeader title={<span className="flex items-center gap-2"><Building2 className="size-4 text-muted" />Empresa</span>} />
           <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Tu nombre" hint="Aparece en el saludo del inicio." className="sm:col-span-2"><Input value={db.users[0]?.name ?? ''} onChange={(e) => db.users[0] && update('users', db.users[0].id, { name: e.target.value })} placeholder="Tu nombre" /></Field>
+            <Field label="Tu nombre" hint={can('users') ? 'Aparece en el saludo del inicio y en el registro de actividad.' : 'Sólo el administrador puede cambiar los nombres (Configuración → Usuarios).'} className="sm:col-span-2"><Input value={user?.name ?? ''} disabled={!can('users')} onChange={(e) => user && update('users', user.id, { name: e.target.value })} placeholder="Tu nombre" /></Field>
             <Field label="Razón social" required error={f.errors.companyName}><Input value={v.companyName} onChange={(e) => f.set('companyName', e.target.value)} invalid={!!f.errors.companyName} /></Field>
             <Field label="CUIT" error={f.errors.cuit}><Input value={v.cuit} onChange={(e) => f.set('cuit', e.target.value)} invalid={!!f.errors.cuit} /></Field>
             <Field label="Domicilio" className="sm:col-span-2"><Input value={v.address} onChange={(e) => f.set('address', e.target.value)} /></Field>
@@ -77,7 +77,7 @@ export function General() {
             <Checkbox checked={v.lowStockAlerts} onChange={(x) => f.set('lowStockAlerts', x)} label="Alertas de stock bajo" description="Avisar cuando un producto baja del mínimo." />
             <Field label="Plazo de cobro por defecto" hint="Días para el vencimiento de ventas a cuenta corriente."><NumberInput value={v.overdueDays} onChange={(x) => f.set('overdueDays', x)} suffix="días" /></Field>
           </div>
-          <div className="px-5 py-3 border-t border-line bg-subtle flex justify-end rounded-b-xl"><Button variant="primary" onClick={save}>Guardar cambios</Button></div>
+          <div className="px-5 py-3 border-t border-line bg-subtle flex justify-end rounded-b-xl"><Button variant="primary" onClick={save} disabled={!can('settings')} title={can('settings') ? undefined : 'Sólo el administrador puede cambiar la configuración'}>Guardar cambios</Button></div>
         </Card>
         <ImportSection />
         <FiscalSection />
@@ -89,16 +89,17 @@ export function General() {
           <CardHeader title={<span className="flex items-center gap-2"><Database className="size-4 text-muted" />Datos de la preview</span>} subtitle="Los datos se guardan en este navegador (IndexedDB). Descargá una copia cada tanto para tenerla también fuera del navegador." />
           <div className="px-5 pb-5 flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
-              <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Modo</div><div className="font-medium flex items-center gap-1.5 mt-0.5"><FlaskConical className="size-3.5 text-warning" />Demostración</div></div>
+              <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Modo</div><div className="font-medium flex items-center gap-1.5 mt-0.5">{sync.on ? <><RefreshCw className="size-3.5 text-positive" />Sincronizados</> : <><FlaskConical className="size-3.5 text-warning" />En este dispositivo</>}</div></div>
               <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Registros guardados</div><div className="font-medium mt-0.5 tabular">{(db.movements.length + db.sales.length + db.purchases.length).toLocaleString('es-AR')} · {(size / 1024).toFixed(0)} KB</div></div>
               <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px] flex items-center gap-1"><Server className="size-3" />Servidor (facturación ARCA)</div><div className="mt-0.5">{api === null ? 'Verificando…' : api.ok ? <Badge tone="positive" dot>Conectado</Badge> : <Badge tone="neutral" dot>No disponible</Badge>}</div></div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button icon={<Download className="size-4" />} onClick={() => { downloadFile(`agromanager_backup_${today}.json`, JSON.stringify(db, null, 2), 'application/json'); toast({ tone: 'success', title: 'Copia descargada' }) }}>Descargar copia (JSON)</Button>
               <label className="inline-flex"><input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} /><span className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-line bg-surface text-[13.5px] font-medium text-ink-2 hover:bg-subtle shadow-xs cursor-pointer"><Upload className="size-4" />Restaurar copia</span></label>
-              <Button icon={<RotateCcw className="size-4" />} onClick={async () => { if (await confirm({ title: 'Restablecer datos de demostración', description: 'Se reemplazarán todos los datos actuales por el conjunto de demostración original. Antes se guarda una copia de seguridad automática de los datos actuales.', confirmLabel: 'Restablecer', danger: true })) { await resetDemo(); toast({ tone: 'success', title: 'Datos de demostración restablecidos' }) } }}>Restablecer demo</Button>
-              <Button variant="ghost" className="text-negative" icon={<Trash2 className="size-4" />} onClick={async () => { if (await confirm({ title: 'Vaciar datos', description: 'Se eliminarán clientes, proveedores, operaciones, movimientos y lotes. Se conservan la configuración, cuentas, categorías y productos. Después te guiamos para configurar tu empresa. Podés restablecer la demo cuando quieras.', confirmLabel: 'Vaciar todo', danger: true })) { await clearAll(); setWizard(true) } }}>Empezar en blanco</Button>
+              <Button icon={<RotateCcw className="size-4" />} disabled={sync.on || !can('users')} onClick={async () => { if (await confirm({ title: 'Restablecer datos de demostración', description: 'Se reemplazarán todos los datos actuales por el conjunto de demostración original. Antes se guarda una copia de seguridad automática de los datos actuales.', confirmLabel: 'Restablecer', danger: true })) { await resetDemo(); toast({ tone: 'success', title: 'Datos de demostración restablecidos' }) } }}>Restablecer demo</Button>
+              <Button variant="ghost" className="text-negative" icon={<Trash2 className="size-4" />} disabled={sync.on || !can('sales')} onClick={async () => { if (await confirm({ title: 'Vaciar datos', description: 'Se eliminarán clientes, proveedores, operaciones, movimientos y lotes. Se conservan la configuración, cuentas, categorías y productos. Después te guiamos para configurar tu empresa. Podés restablecer la demo cuando quieras.', confirmLabel: 'Vaciar todo', danger: true })) { await clearAll(); setWizard(true) } }}>Empezar en blanco</Button>
             </div>
+            {sync.on && <p className="text-[12.5px] text-muted">Con la sincronización activa no se puede restablecer la demo ni vaciar los datos desde acá: cambiaría los datos de todos los dispositivos.</p>}
           </div>
         </Card>
         <BackupsSection />

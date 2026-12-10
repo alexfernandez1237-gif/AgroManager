@@ -70,7 +70,31 @@ export function normalize(db: DB): DB {
     for (let i = 0; i < lots.length; i++) if (!lots[i].coords && geo.has(lots[i].id)) lots[i] = { ...lots[i], coords: geo.get(lots[i].id) }
   }
   next.lots = lots
+  uniqueIds(next)
   return next
+}
+
+/**
+ * Cada registro tiene que tener un id propio (la sincronización y el registro de actividad trabajan por id).
+ * Versiones anteriores de la demo repetían algunos ids de precios de mercado: a la segunda aparición se le pone otro.
+ */
+export function uniqueIds(db: DB): DB {
+  const rec = db as unknown as Record<string, unknown>
+  for (const [k, v] of Object.entries(rec)) {
+    if (!Array.isArray(v) || !v.length || typeof (v[0] as { id?: unknown })?.id !== 'string') continue
+    const seen = new Set<string>()
+    let fixed: { id: string }[] | null = null
+    v.forEach((r: { id: string }, i) => {
+      if (!seen.has(r.id)) { seen.add(r.id); return }
+      let n = 2
+      while (seen.has(`${r.id}-${n}`)) n++
+      seen.add(`${r.id}-${n}`)
+      fixed ??= [...v]
+      fixed[i] = { ...r, id: `${r.id}-${n}` }
+    })
+    if (fixed) rec[k] = fixed
+  }
+  return db
 }
 
 /**

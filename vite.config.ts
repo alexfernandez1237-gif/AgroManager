@@ -28,7 +28,7 @@ export default defineConfig({
     proxy: { '/api': 'http://localhost:3000' },
   },
   // Tests (npm test): cálculos puros, sin navegador.
-  test: { include: ['src/**/*.test.ts'], environment: 'node' },
+  test: { include: ['src/**/*.test.ts', 'server/**/*.test.ts'], environment: 'node' },
   build: {
     chunkSizeWarningLimit: 1200,
   },
