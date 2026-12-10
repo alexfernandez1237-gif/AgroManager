@@ -29,6 +29,7 @@ const P = {
   Insumos: lz(() => import('./pages/produccion/Insumos'), 'Insumos'),
   Cosecha: lz(() => import('./pages/produccion/Cosecha'), 'Cosecha'),
   Empaque: lz(() => import('./pages/produccion/Empaque'), 'Empaque'),
+  Logistica: lz(() => import('./pages/Logistica'), 'Logistica'),
   Reportes: lz(() => import('./pages/Reportes'), 'Reportes'),
   Categorias: lz(() => import('./pages/config/Categorias'), 'Categorias'),
   Cuentas: lz(() => import('./pages/config/Cuentas'), 'Cuentas'),
@@ -37,7 +38,7 @@ const P = {
 }
 
 const routes: [string | undefined, keyof typeof P][] = [
-  [undefined, 'Dashboard'], ['finanzas', 'Finanzas'], ['agenda', 'Agenda'], ['cheques', 'Cheques'], ['facturacion', 'Facturacion'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['stock', 'Stock'],
+  [undefined, 'Dashboard'], ['finanzas', 'Finanzas'], ['agenda', 'Agenda'], ['cheques', 'Cheques'], ['facturacion', 'Facturacion'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['stock', 'Stock'], ['logistica', 'Logistica'],
   ['clientes', 'Clientes'], ['clientes/:id', 'ClientProfile'], ['proveedores', 'Proveedores'], ['proveedores/:id', 'SupplierProfile'],
   ['produccion/campos', 'Campos'], ['produccion/campanas', 'Campanas'], ['produccion/cuadrillas', 'Cuadrillas'],
   ['produccion/tierras', 'Tierras'], ['produccion/arrendamientos', 'Arrendamientos'], ['produccion/riego', 'Riego'],

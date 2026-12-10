@@ -6,8 +6,9 @@ import { date, kg, money } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { productLabel, purchaseBalance, saleBalance } from '@/data/selectors'
 import { PackRunDocument, TraceDocument } from '@/components/forms/packing'
+import { LoadDocument } from '@/components/forms/logistics'
 
-export type DocKind = 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor' | 'trazabilidad' | 'partida'
+export type DocKind = 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor' | 'trazabilidad' | 'partida' | 'carga'
 
 export function DocView({ doc, id, onClose }: { doc: DocKind; id: string; onClose: () => void }) {
   const { db, idx } = useStore()
@@ -41,6 +42,16 @@ export function DocView({ doc, id, onClose }: { doc: DocKind; id: string; onClos
       <DocModal onClose={onClose} icon={<Package className="size-4.5" />} title={`Partida ${r.number}`} description={`${date(r.date)} · ${kg(r.kgIn)} ingresados`} fileName={`Partida_${r.number}`}
         whatsapp={`Partida ${r.number} del ${date(r.date)}: entraron ${kg(r.kgIn)} al galpón. ${company}`}>
         <PackRunDocument runId={id} />
+      </DocModal>
+    )
+  }
+  if (doc === 'carga') {
+    const l = db.loads.find((x) => x.id === id)
+    if (!l) return null
+    return (
+      <DocModal onClose={onClose} icon={<Truck className="size-4.5" />} title={`Hoja de ruta ${l.number}`} description={`${date(l.date)} · ${l.origin} → ${l.destination} · ${kg(l.kg)}`} fileName={`Hoja_de_ruta_${l.number}`}
+        whatsapp={`Carga ${l.number} del ${date(l.date)}: ${kg(l.kg)} de ${l.origin} a ${l.destination}. Camión ${l.truck || '—'}${l.trailer ? ` / ${l.trailer}` : ''}, chofer ${l.driver || '—'}. ${company}`}>
+        <LoadDocument loadId={id} />
       </DocModal>
     )
   }

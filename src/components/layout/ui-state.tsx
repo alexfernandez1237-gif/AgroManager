@@ -21,7 +21,9 @@ export type Overlay =
   | { kind: 'crewJob' }
   | { kind: 'packRun'; id?: ID }
   | { kind: 'view-packRun'; id: ID }
-  | { kind: 'doc'; doc: 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor' | 'trazabilidad' | 'partida'; id: ID }
+  | { kind: 'load'; id?: ID; saleIds?: ID[] }
+  | { kind: 'view-load'; id: ID }
+  | { kind: 'doc'; doc: 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor' | 'trazabilidad' | 'partida' | 'carga'; id: ID }
 
 interface UIState {
   period: PeriodKey

@@ -19,6 +19,7 @@ import { MovementTypeBadge, PayBadge, SaleStatusBadge } from './StatusBadges'
 import { cn } from '@/lib/utils'
 import { NEGATIVE, POSITIVE } from '@/lib/palette'
 import { PurchasePackRuns, SaleTrace } from '@/components/forms/packing'
+import { SaleLoadCard } from '@/components/forms/logistics'
 
 function linkedMovements(db: DB, id: string) {
   return db.movements.filter((m) => m.link?.id === id).sort((a, b) => b.date.localeCompare(a.date))
@@ -101,6 +102,11 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
           {!m.transferId && <DetailRow label="Comprobante">
             {m.receipt ? <span className="inline-flex items-center gap-1.5"><FileText className="size-3.5 text-muted" />{m.receipt}</span> : <Badge tone="warning">Sin comprobante</Badge>}
           </DetailRow>}
+          {link?.kind === 'load' && db.loads.some((l) => l.id === link.id) && (
+            <DetailRow label="Vinculado a">
+              <button className="text-brand-700 hover:underline cursor-pointer" onClick={() => open({ kind: 'view-load', id: link.id })}>Flete de la carga {db.loads.find((l) => l.id === link.id)!.number}</button>
+            </DetailRow>
+          )}
           {linkTarget && (
             <DetailRow label="Vinculado a">
               <button className="text-brand-700 hover:underline cursor-pointer" onClick={() => open({ kind: link!.kind === 'purchase' ? 'view-purchase' : 'view-sale', id: linkTarget.id })}>
@@ -251,6 +257,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
       )}
 
       {/* Trazabilidad del galpón: de qué partidas salió la carga, o adónde fue lo comprado */}
+      {!isP && !voided && <SaleLoadCard sale={s} />}
       {!isP && !voided && <SaleTrace sale={s} />}
       {isP && <PurchasePackRuns purchaseId={p.id} />}
 

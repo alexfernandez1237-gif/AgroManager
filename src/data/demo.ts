@@ -8,6 +8,7 @@ import type { CanonInstallment, Cheque, CrewJob, DB, Employee, FieldTask, InputM
 import { rateOn } from '../lib/currency.ts'
 import { addDays } from '../lib/format.ts'
 import { allocate, openLines, savePackRun, suggestLines, type PackLineInput } from '../lib/packing.ts'
+import { deliverLoad, dispatchLoad, saveLoad, suggestRemito, type LoadInput } from '../lib/logistics.ts'
 
 /** Número pseudoaleatorio estable a partir de un texto (para que la demo sea siempre igual). */
 export function hash01(s: string) {
@@ -23,6 +24,7 @@ export function enrichDemo(db: DB, today: string): DB {
   fase4(db, today)
   fase5(db, today)
   fase6(db, today)
+  fase7(db, today)
   numberMovements(db)
   fixNegativeBalances(db)
   return db
@@ -578,4 +580,79 @@ function fase6(db: DB, today: string) {
   }
   // Una partida de exportación recién empacada, todavía sin vender (para ver el stock empacado).
   pack(addDays(today, -2), 6000, 'Exportación', n++)
+}
+
+/**
+ * Fase 7: cargas de los últimos 45 días con camión, chofer, flete y papeles. Casi todas completas; una
+ * salió sin DTV-e, la de hoy no tiene el DTV-e, y una de exportación programada todavía no tiene los
+ * certificados. Fletes a nuestro cargo pagados, salvo los dos últimos.
+ */
+function fase7(db: DB, today: string) {
+  if (!db.loads) db.loads = []
+  if (!db.suppliers.some((s) => s.id === 'pr-tra2')) {
+    db.suppliers.push({ id: 'pr-tra2', name: 'Logística Patagones S.R.L.', cuit: '30-71000012-3', city: 'Carmen de Patagones, Bs. As.', phone: '02920 46-2280', email: 'logpatagones-demo@mail.com', type: 'Fletes', notes: 'Semis con lona para bolsas. Viajes a Neuquén, Mendoza y Buenos Aires.', createdAt: `${addDays(today, -200)}T10:00:00.000Z` })
+  }
+  const crews = [
+    { carrierId: 'pr-tra', driver: 'Héctor Ramírez', driverDni: '23456789', truck: 'AE 482 KT', trailer: 'AD 913 PL' },
+    { carrierId: 'pr-tra2', driver: 'Carlos Benítez', driverDni: '30111222', truck: 'AF 077 BN', trailer: 'AC 560 RT' },
+    { carrierId: 'pr-tra', driver: 'Julio Sosa', driverDni: '27890123', truck: 'AB 205 QX', trailer: 'MZR 418' },
+    { carrierId: 'pr-tra2', driver: 'Raúl Medina', driverDni: '25333444', truck: 'KLM 734', trailer: 'AA 318 FG' },
+  ]
+  const locName = (id: string) => db.locations.find((l) => l.id === id)?.name ?? ''
+  const perKg = (dest: string) => (/Neuquén/.test(dest) ? 26 : /Mendoza/.test(dest) ? 34 : /Viedma/.test(dest) ? 12 : /Avellaneda|La Plata|Buenos Aires/.test(dest) ? 30 : 15)
+  const groups = new Map<string, Sale[]>()
+  for (const s of db.sales.filter((x) => x.status !== 'Anulada' && x.date >= addDays(today, -45)).sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number))) {
+    const k = `${s.date}|${s.clientId}|${s.locationId}`
+    groups.set(k, [...(groups.get(k) ?? []), s])
+  }
+  let i = 0
+  for (const sales of groups.values()) {
+    const s0 = sales[0]
+    const cli = db.clients.find((c) => c.id === s0.clientId)
+    const exp = s0.saleType === 'Exportación'
+    const kgT = sales.reduce((t, s) => t + s.kg, 0)
+    const expenses = sales.reduce((t, s) => t + s.expenses, 0)
+    const dest = s0.destination ?? cli?.city ?? ''
+    const pickup = s0.clientId === 'cl-sur' // el cliente de Bahía Blanca retira con su camión
+    const c = crews[i % crews.length]
+    const freight: LoadInput['freight'] = exp ? { amount: Math.round(kgT * 0.45), currency: 'USD', fxRate: s0.fxRate ?? rateOn(db.fxRates, s0.date)?.rate ?? 1000, payer: 'Cliente' }
+      : pickup ? { amount: 0, currency: 'ARS', payer: 'Cliente' }
+        : expenses > 0 ? { amount: expenses, currency: 'ARS', payer: 'Nosotros', inSale: true }
+          : { amount: Math.round((kgT * perKg(dest)) / 1000) * 1000, currency: 'ARS', payer: 'Nosotros' }
+    const isToday = s0.date >= addDays(today, -1) && s0.status === 'Pendiente de entrega'
+    const date = isToday ? (s0.date === today ? addDays(today, 1) : today) : s0.date
+    const docs: LoadInput['docs'] = {
+      remito: { number: suggestRemito(db, sales.map((s) => s.id)), date },
+      dtve: { number: `26-${4810230 + i * 137}`, date },
+      ...(exp ? { origen: { number: `COD 2026-${1500 + i}`, date }, fito: { number: `CFE ${73000 + i}/2026`, date } } : {}),
+    }
+    // La carga de hoy sin DTV-e todavía; una que ya salió sin DTV-e.
+    if (date === today || s0.date === addDays(today, -5)) delete docs.dtve
+    const l = saveLoad(db, {
+      date, ...(pickup ? { carrier: 'Retira el cliente', driver: 'Mario Quiroga', driverDni: '28456123', truck: 'AD 744 TS' } : c),
+      originLocationId: s0.locationId, origin: locName(s0.locationId), destination: dest,
+      saleIds: sales.map((s) => s.id), kg: kgT, units: s0.unit !== 'kg' ? Math.round(kgT / (s0.unitKg || 1)) : undefined, unit: s0.unit !== 'kg' ? s0.unit : undefined,
+      freight, docs, notes: exp ? 'Cruce por Paso de los Libres. Precinto aduanero en el galpón.' : '',
+    })
+    i++
+    if (l.date < today) {
+      dispatchLoad(db, l.id, l.date, true)
+      if (l.date <= addDays(today, -4)) deliverLoad(db, l.id, addDays(l.date, exp ? 4 : /Neuquén|Mendoza|Avellaneda|La Plata/.test(dest) ? 2 : 1))
+    }
+    // Fletes a nuestro cargo: pagados al transportista a la semana, salvo los más recientes.
+    if (freight.payer === 'Nosotros' && !freight.inSale && freight.amount > 0 && l.date <= addDays(today, -8)) {
+      db.movements.push({
+        id: `m-flete-${l.id}`, number: '', type: 'egreso', date: addDays(l.date, 7), amount: freight.amount, currency: 'ARS', categoryId: 'c-fle', activity: s0.activity,
+        accountId: 'a-gal', method: 'Transferencia', description: `Flete carga ${l.number} — ${db.suppliers.find((x) => x.id === l.carrierId)?.name ?? ''}`, receipt: '', notes: '',
+        link: { kind: 'load', id: l.id }, partyId: l.carrierId, createdAt: `${addDays(l.date, 7)}T12:00:00.000Z`,
+      } as Movement)
+    }
+  }
+  // Exportación programada para pasado mañana: falta el certificado de origen y el fitosanitario.
+  saveLoad(db, {
+    date: addDays(today, 2), ...crews[1], originLocationId: 'l-emp', origin: locName('l-emp'), destination: 'Brasil — São Paulo (CEAGESP)',
+    saleIds: [], kg: 4_650, units: 186, unit: 'bolsa25', export: true,
+    freight: { amount: 2_100, currency: 'USD', fxRate: rateOn(db.fxRates, today)?.rate ?? 1000, payer: 'Cliente' },
+    docs: { remito: { number: 'R-0302', date: addDays(today, 2) } }, notes: 'Partida E-0012, calibres 3 y 4 en bolsa de 25 kg. Falta confirmar la venta con el cliente.',
+  })
 }

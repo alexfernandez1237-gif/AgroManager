@@ -83,7 +83,7 @@ export interface Category {
  * `advance` un anticipo a cuenta (su id es el de la cuadrilla o el empleado).
  * `onAccount` es un pago o cobro a cuenta de un proveedor o cliente, todavía sin imputar a una operación (su id es el del proveedor o cliente).
  */
-export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon' | 'task' | 'input' | 'settlement' | 'advance' | 'onAccount'
+export type LinkKind = 'purchase' | 'sale' | 'crewJob' | 'lease' | 'canon' | 'task' | 'input' | 'settlement' | 'advance' | 'onAccount' | 'load'
 
 export interface Movement {
   id: ID
@@ -192,6 +192,59 @@ export interface Sale extends TradeTerms {
   destination?: string
   /** Desde la versión 10: de qué partidas empacadas salió la mercadería (trazabilidad). */
   packLines?: PackAlloc[]
+}
+
+// ───────────────────────── Logística (desde la versión 11) ─────────────────────────
+export type LoadStatus = 'Programada' | 'Despachada' | 'Entregada' | 'Anulada'
+export const LOAD_STATUSES: LoadStatus[] = ['Programada', 'Despachada', 'Entregada', 'Anulada']
+/** Quién paga el flete. */
+export type FreightPayer = 'Nosotros' | 'Cliente' | 'Proveedor'
+export const FREIGHT_PAYERS: { value: FreightPayer; label: string }[] = [
+  { value: 'Nosotros', label: 'Lo pagamos nosotros' },
+  { value: 'Cliente', label: 'Lo paga el cliente' },
+  { value: 'Proveedor', label: 'Lo paga el productor' },
+]
+export type LoadDocKey = 'remito' | 'dtve' | 'origen' | 'fito'
+/** Documentación de una carga. Se carga a mano (número, fecha y adjunto): no se conecta con SENASA. */
+export const LOAD_DOCS: { key: LoadDocKey; label: string; hint: string; exportOnly?: boolean }[] = [
+  { key: 'remito', label: 'Remito', hint: 'Acompaña la mercadería' },
+  { key: 'dtve', label: 'DTV-e', hint: 'Documento de Tránsito Vegetal electrónico (SENASA)' },
+  { key: 'origen', label: 'Certificado de origen', hint: 'Exportación', exportOnly: true },
+  { key: 'fito', label: 'Certificado fitosanitario', hint: 'Exportación (SENASA)', exportOnly: true },
+]
+export interface LoadDoc { number: string; date?: string }
+/** Carga o viaje: camión, chofer, ruta, mercadería, flete y papeles. */
+export interface Load {
+  id: ID
+  number: string
+  /** Fecha de carga (o programada). */
+  date: string
+  status: LoadStatus
+  /** Transportista cargado como proveedor, o el nombre suelto. */
+  carrierId?: ID
+  carrier?: string
+  driver: string
+  driverDni?: string
+  /** Patentes del camión y del acoplado o semi. */
+  truck: string
+  trailer?: string
+  /** Depósito de donde sale (si es propio) y texto del origen y destino. */
+  originLocationId?: ID
+  origin: string
+  destination: string
+  /** Ventas que viajan en esta carga (cada venta va en una sola carga). */
+  saleIds: ID[]
+  kg: number
+  units?: number
+  unit?: UnitKey
+  freight: { amount: number; currency: Currency; fxRate?: number; payer: FreightPayer; /** Ya está cargado como gasto de la venta. */ inSale?: boolean }
+  docs: Partial<Record<LoadDocKey, LoadDoc>>
+  /** Exportación: pide certificado de origen y fitosanitario (se marca solo si alguna venta es de exportación). */
+  export?: boolean
+  dispatchedAt?: string
+  deliveredAt?: string
+  notes: string
+  createdAt: string
 }
 
 // ───────────────────────── Galpón de empaque (desde la versión 10) ─────────────────────────
@@ -673,6 +726,8 @@ export interface DB {
   fxRates: FxRate[]
   /** Partidas del galpón de empaque (desde la versión 10). */
   packRuns: PackRun[]
+  /** Cargas y viajes con su documentación (desde la versión 11). */
+  loads: Load[]
   /** Cartera de cheques y e-cheq (desde la versión 5). */
   cheques: Cheque[]
   /** Tierras, tenencia, arrendamientos y riego (desde la versión 6). */

@@ -148,11 +148,19 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - **Documentos**: ficha de trazabilidad de la carga y ficha de la partida, para imprimir o mandar por WhatsApp. El remito detalla calibre, envase, partida y RENSPA de cada renglón.
 - La pantalla muestra rendimiento, descarte y merma del período, calibres, rendimiento por origen y lo empacado que falta vender. La historia del lote incluye sus partidas. Avisa si una partida lleva más de 20 días con mercadería sin vender.
 
+### Logística: cargas, fletes y papeles
+- **Gestión → Logística**: cada carga o viaje (CG-0001…) con fecha, de dónde sale y adónde va, las ventas que viajan (o kilos sueltos para un traslado), bultos, transportista, chofer con DNI y patentes del camión y del acoplado. Las patentes se validan (AB 123 CD o ABC 123).
+- **Flete** en pesos o dólares, con quién lo paga (nosotros, el cliente o el productor). Si ya está en los gastos de la venta se marca para no contarlo dos veces. Lo que debemos al transportista se paga desde la carga y queda en Fletes a pagar.
+- **Papeles**: remito y DTV-e siempre; certificado de origen y fitosanitario si es exportación. Cada uno lleva número, fecha y archivo adjunto (PDF o foto). Se cargan a mano: no hay conexión con SENASA.
+- **Antes de despachar** avisa qué papel falta y pide confirmar. Sin chofer o patente no deja despachar. Al marcar la carga como entregada, las ventas pendientes pasan a entregadas.
+- La venta muestra en qué camión va (o el botón para armar la carga). El remito sale con el transportista, el chofer y las patentes. La **hoja de ruta** junta transporte, papeles, ventas y la trazabilidad de las partidas de empaque.
+- Avisos en el Dashboard: carga que salió sin papeles, carga de hoy o de mañana con papeles faltantes, cargas atrasadas y fletes a pagar.
+
 ### Tests
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.

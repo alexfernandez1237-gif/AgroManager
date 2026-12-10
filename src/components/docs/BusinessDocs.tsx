@@ -45,6 +45,8 @@ export function RemitoDocument({ saleId }: { saleId: string }) {
   const p = idx.byId.product.get(s.productId)
   // Si la carga tiene partidas del galpón, el remito detalla calibre, envase y origen de cada una.
   const trace = traceSale(db, s)
+  // Si la venta ya tiene carga, el remito lleva el transportista, el chofer y las patentes.
+  const load = db.loads.find((l) => l.status !== 'Anulada' && l.saleIds.includes(s.id))
   const untraced = trace.length ? s.kg - trace.reduce((t, x) => t + x.kg, 0) : 0
   return (
     <Sheet>
@@ -52,7 +54,7 @@ export function RemitoDocument({ saleId }: { saleId: string }) {
       <div className="grid grid-cols-2 gap-x-6 gap-y-0.5 px-4 py-3 border-b border-[#d9d9d3]">
         <div><b>Destinatario:</b> {c?.name}</div><div><b>CUIT:</b> {c?.cuit || '—'}</div>
         <div><b>Domicilio de entrega:</b> {c?.city || '—'}</div><div><b>Depósito de origen:</b> {idx.byId.location.get(s.locationId)?.name}</div>
-        <div><b>Transportista:</b> ______________________</div><div><b>Patente:</b> ____________</div>
+        <div><b>Transportista:</b> {load ? (load.carrierId ? idx.byId.supplier.get(load.carrierId)?.name : load.carrier) ?? '—' : '______________________'}{load?.driver ? ` · ${load.driver}` : ''}</div><div><b>Patente:</b> {load?.truck ? `${load.truck}${load.trailer ? ` / ${load.trailer}` : ''}` : '____________'}</div>
       </div>
       <table className="w-full border-collapse">
         <thead><tr className="bg-[#efefea] text-[11px]"><th className="text-left px-4 py-1.5">Descripción</th><th className="text-right px-4 py-1.5">Cantidad</th><th className="text-left px-4 py-1.5">Bultos</th></tr></thead>
