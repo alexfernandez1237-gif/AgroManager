@@ -1,0 +1,151 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+function useLockAndEsc(open: boolean, onClose: () => void) {
+  const cb = useRef(onClose)
+  cb.current = onClose
+  const layer = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const layers = document.querySelectorAll('[data-layer]')
+      if (layers[layers.length - 1] === layer.current) cb.current()
+    }
+    document.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
+  }, [open])
+  return layer
+}
+
+export function Modal({ open, onClose, title, description, children, footer, size = 'md', icon }: {
+  open: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl'; icon?: ReactNode
+}) {
+  const layer = useLockAndEsc(open, onClose)
+  if (!open) return null
+  const w = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' }[size]
+  return createPortal(
+    <div data-layer ref={layer} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6">
+      <div className="absolute inset-0 bg-[#0f1411]/40 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
+      <div role="dialog" aria-modal="true" className={cn('relative w-full bg-surface rounded-t-2xl sm:rounded-2xl shadow-modal border border-line animate-pop-in flex flex-col max-h-[94dvh] sm:max-h-[90dvh]', w)}>
+        <div className="flex items-start gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-line">
+          {icon && <div className="size-9 rounded-lg bg-brand-50 text-brand-700 grid place-items-center shrink-0">{icon}</div>}
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[15.5px] font-semibold text-ink leading-tight">{title}</h2>
+            {description && <p className="text-[13px] text-muted mt-1">{description}</p>}
+          </div>
+          <button onClick={onClose} aria-label="Cerrar" className="p-1.5 -m-1 rounded-md text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
+            <X className="size-4.5" />
+          </button>
+        </div>
+        <div className="overflow-y-auto scrollbar-thin px-5 sm:px-6 py-5 flex-1">{children}</div>
+        {footer && <div className="px-5 sm:px-6 py-3.5 border-t border-line bg-subtle rounded-b-2xl flex items-center justify-end gap-2 flex-wrap">{footer}</div>}
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+export function Drawer({ open, onClose, title, subtitle, children, actions, width = 'max-w-2xl' }: {
+  open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; actions?: ReactNode; width?: string
+}) {
+  const layer = useLockAndEsc(open, onClose)
+  if (!open) return null
+  return createPortal(
+    <div data-layer ref={layer} className="fixed inset-0 z-40 flex justify-end">
+      <div className="absolute inset-0 bg-[#0f1411]/30 animate-fade-in" onClick={onClose} />
+      <div role="dialog" aria-modal="true" className={cn('relative h-full w-full bg-canvas shadow-modal border-l border-line animate-slide-in flex flex-col', width)}>
+        <div className="flex items-start gap-3 px-5 sm:px-6 py-4 bg-surface border-b border-line">
+          <div className="min-w-0 flex-1">
+            <div className="text-[16px] font-semibold text-ink leading-tight truncate">{title}</div>
+            {subtitle && <div className="text-[13px] text-muted mt-1">{subtitle}</div>}
+          </div>
+          <div className="flex items-center gap-2">
+            {actions}
+            <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-md text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
+              <X className="size-4.5" />
+            </button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto scrollbar-thin px-5 sm:px-6 py-5">{children}</div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/** Menú desplegable anclado (se renderiza en un portal para no quedar recortado por tablas con scroll). */
+export function Popover({ open, onClose, anchor, children, align = 'right', className }: {
+  open: boolean; onClose: () => void; anchor: ReactNode; children: ReactNode; align?: 'left' | 'right'; className?: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const pop = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; left?: number; right?: number; up: boolean } | null>(null)
+  useLayoutEffect(() => {
+    if (!open || !ref.current) return
+    const r = ref.current.getBoundingClientRect()
+    const up = r.bottom + 320 > window.innerHeight && r.top > 340
+    setPos({
+      top: up ? r.top - 6 : r.bottom + 6,
+      ...(align === 'right' ? { right: Math.max(8, window.innerWidth - r.right) } : { left: Math.max(8, r.left) }),
+      up,
+    })
+  }, [open, align])
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (e: MouseEvent) => {
+      const t = e.target as Node
+      if (ref.current?.contains(t) || pop.current?.contains(t)) return
+      onClose()
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const openedAt = Date.now()
+    // Ignora el desplazamiento residual justo al abrir (p. ej. al tocar un botón cerca del borde)
+    const onScroll = (e: Event) => { if (Date.now() - openedAt > 250 && !pop.current?.contains(e.target as Node)) onClose() }
+    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onClose)
+    return () => {
+      document.removeEventListener('mousedown', onDoc)
+      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onClose)
+    }
+  }, [open, onClose])
+  return (
+    <div ref={ref} className="relative">
+      {anchor}
+      {open && pos && createPortal(
+        <div
+          ref={pop}
+          style={{ position: 'fixed', top: pos.top, left: pos.left, right: pos.right, transform: pos.up ? 'translateY(-100%)' : undefined }}
+          className={cn('z-[45] min-w-[180px] rounded-xl border border-line bg-surface shadow-pop p-1 animate-fade-in', className)}
+        >
+          {children}
+        </div>,
+        document.body,
+      )}
+    </div>
+  )
+}
+
+export function MenuItem({ icon, children, onClick, danger }: { icon?: ReactNode; children: ReactNode; onClick: () => void; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn('w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-left cursor-pointer', danger ? 'text-negative hover:bg-negative-soft' : 'text-ink-2 hover:bg-ink/[0.04]')}
+    >
+      {icon && <span className="[&>svg]:size-4 opacity-80">{icon}</span>}
+      {children}
+    </button>
+  )
+}

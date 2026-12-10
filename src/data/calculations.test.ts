@@ -1,0 +1,109 @@
+/**
+ * Tests de los cálculos que ya existían (stock, saldos, costos por lote, períodos de reportes),
+ * para que las próximas fases no los rompan.
+ */
+import { describe, expect, it } from 'vitest'
+import { createSeed } from './seed'
+import { buildIndex, crewJobTotal, latestRate, purchaseBalance, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash } from './selectors'
+import { lotStats } from './production'
+import { reportRange } from '../lib/report'
+import { parseDateAR, parseNumber } from '../lib/csv'
+import type { DB } from './types'
+
+const TODAY = '2026-12-09'
+const demo = createSeed(TODAY)
+
+const T = { currency: 'ARS' as const, unit: 'kg' as const, unitKg: 1 }
+const M = { currency: 'ARS' as const }
+
+/** Base vacía con los maestros de la demo, para armar casos chicos con números exactos. */
+function empty(): DB {
+  const d = structuredClone(demo)
+  Object.assign(d, { movements: [], purchases: [], sales: [], adjustments: [], harvests: [], crewJobs: [], invoices: [], settlements: [] })
+  return d
+}
+
+describe('stock', () => {
+  it('cosecha + compras − ventas ± ajustes, por producto y ubicación', () => {
+    const d = empty()
+    d.harvests.push({ id: 'h1', date: '2026-03-01', lotId: d.lots[0].id, productId: 'p-val', locationId: 'l-emp', kg: 50_000, notes: '' })
+    d.purchases.push({ ...T, id: 'c1', number: 'C-1', date: '2026-03-02', supplierId: 'pr-fer', productId: 'p-val', locationId: 'l-emp', kg: 10_000, pricePerKg: 300, freight: 0, extraCosts: 0, dueDate: '2026-04-01', notes: '', createdAt: '' })
+    d.sales.push({ ...T, id: 'v1', number: 'V-1', date: '2026-03-03', clientId: 'cl-sur', productId: 'p-val', locationId: 'l-emp', kg: 24_000, pricePerKg: 450, expenses: 0, activity: 'Producción propia', status: 'Entregada', dueDate: '2026-04-01', notes: '', createdAt: '' })
+    d.sales.push({ ...T, id: 'v2', number: 'V-2', date: '2026-03-03', clientId: 'cl-sur', productId: 'p-val', locationId: 'l-emp', kg: 5_000, pricePerKg: 450, expenses: 0, activity: 'Producción propia', status: 'Anulada', dueDate: '2026-04-01', notes: '', createdAt: '' })
+    d.adjustments.push({ id: 'a1', date: '2026-03-04', productId: 'p-val', locationId: 'l-emp', kg: -1_000, reason: 'merma' })
+    expect(stockLevels(d).get('p-val|l-emp')).toBe(35_000) // la venta anulada no descuenta
+    expect(stockLevels(d, { asOf: '2026-03-02' }).get('p-val|l-emp')).toBe(60_000)
+    expect(stockByProduct(stockLevels(d)).get('p-val')).toBe(35_000)
+  })
+
+  it('la demo nunca queda con stock negativo', () => {
+    for (const v of stockLevels(demo).values()) expect(v).toBeGreaterThanOrEqual(-0.001)
+  })
+})
+
+describe('cuentas corrientes', () => {
+  it('saldo de una venta = total − cobros vinculados', () => {
+    const d = empty()
+    d.sales.push({ ...T, id: 'v1', number: 'V-1', date: '2026-03-03', clientId: 'cl-sur', productId: 'p-val', locationId: 'l-emp', kg: 10_000, pricePerKg: 450, expenses: 0, activity: 'Producción propia', status: 'Entregada', dueDate: '2026-04-01', notes: '', createdAt: '' })
+    d.movements.push({ ...M, id: 'm1', number: 'M-1', type: 'ingreso', date: '2026-03-10', amount: 1_000_000, categoryId: 'c-vcb', activity: 'Producción propia', accountId: 'a-nac', method: 'Transferencia', description: '', receipt: '', notes: '', link: { kind: 'sale', id: 'v1' }, createdAt: '' })
+    expect(saleTotal(d.sales[0])).toBe(4_500_000)
+    expect(saleBalance(d.sales[0], buildIndex(d))).toBe(3_500_000)
+    expect(saleBalance(d.sales[0], buildIndex(d, '2026-03-05'))).toBe(4_500_000) // antes del cobro
+  })
+
+  it('el saldo de una compra incluye flete y gastos', () => {
+    const d = empty()
+    d.purchases.push({ ...T, id: 'c1', number: 'C-1', date: '2026-03-02', supplierId: 'pr-fer', productId: 'p-val', locationId: 'l-emp', kg: 10_000, pricePerKg: 300, freight: 200_000, extraCosts: 50_000, dueDate: '2026-04-01', notes: '', createdAt: '' })
+    expect(purchaseBalance(d.purchases[0], buildIndex(d))).toBe(3_250_000)
+  })
+
+  it('caja = saldo inicial + ingresos − egresos', () => {
+    const d = empty()
+    // Las cuentas en dólares se valúan al último tipo de cambio cargado.
+    const opening = d.accounts.reduce((s, a) => s + a.openingBalance * (a.currency === 'USD' ? latestRate(d) : 1), 0)
+    expect(d.accounts.some((a) => a.currency === 'USD')).toBe(true)
+    d.movements.push({ ...M, id: 'm1', number: 'M-1', type: 'egreso', date: '2026-03-10', amount: 250_000, categoryId: 'c-com', activity: 'Producción propia', accountId: 'a-caja', method: 'Efectivo', description: '', receipt: '', notes: '', createdAt: '' })
+    expect(totalCash(d)).toBe(opening - 250_000)
+  })
+})
+
+describe('costo por lote', () => {
+  it('suma gastos imputados y jornales devengados (sin contar el pago del jornal dos veces)', () => {
+    const d = empty()
+    const lot = d.lots[0]
+    d.movements.push({ ...M, id: 'm1', number: 'M-1', type: 'egreso', date: '2026-03-10', amount: 800_000, categoryId: 'c-sem', activity: 'Producción propia', accountId: 'a-nac', method: 'Transferencia', description: '', receipt: '', notes: '', lotId: lot.id, createdAt: '' })
+    d.crewJobs.push({ id: 'j1', date: '2026-03-11', crewId: d.crews[0].id, lotId: lot.id, task: 'Carpida', workers: 10, days: 2, rate: 30_000, notes: '' })
+    d.movements.push({ ...M, id: 'm2', number: 'M-2', type: 'egreso', date: '2026-03-12', amount: 600_000, categoryId: 'c-cua', activity: 'Cuadrillas', accountId: 'a-caja', method: 'Efectivo', description: '', receipt: '', notes: '', lotId: lot.id, link: { kind: 'crewJob', id: 'j1' }, createdAt: '' })
+    const s = lotStats(d, buildIndex(d)).find((x) => x.lot.id === lot.id)!
+    expect(crewJobTotal(d.crewJobs[0])).toBe(600_000)
+    expect(s.cost).toBe(1_400_000)
+    expect(s.costPerHa).toBeCloseTo(1_400_000 / lot.hectares, 6)
+  })
+})
+
+describe('períodos de los reportes', () => {
+  it('semana de lunes a domingo, cortada en hoy', () => {
+    const r = reportRange('semana', 0, TODAY) // miércoles 9/12/2026
+    expect(r).toMatchObject({ from: '2026-12-07', to: '2026-12-09', partial: true })
+    expect(reportRange('semana', 1, TODAY)).toMatchObject({ from: '2026-11-30', to: '2026-12-06', partial: false })
+  })
+  it('mes y año', () => {
+    expect(reportRange('mes', 1, TODAY)).toMatchObject({ from: '2026-11-01', to: '2026-11-30', label: 'Noviembre 2026' })
+    expect(reportRange('anio', 0, TODAY)).toMatchObject({ from: '2026-01-01', to: TODAY })
+  })
+})
+
+describe('lectura de planillas', () => {
+  it('números en formato argentino e internacional', () => {
+    expect(parseNumber('1.234.567,89')).toBe(1234567.89)
+    expect(parseNumber('$ -185.500,50')).toBe(-185500.5)
+    expect(parseNumber('1234567.89')).toBe(1234567.89)
+    expect(parseNumber('1.250.000')).toBe(1250000)
+    expect(parseNumber('(1.500)')).toBe(-1500)
+  })
+  it('fechas', () => {
+    expect(parseDateAR('05/11/2026')).toBe('2026-11-05')
+    expect(parseDateAR('5-11-26')).toBe('2026-11-05')
+    expect(parseDateAR('31/02/2026')).toBeNull()
+  })
+})

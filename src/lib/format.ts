@@ -1,0 +1,71 @@
+const ars = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
+const ars2 = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const num = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
+const num1 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
+
+export const money = (n: number) => ars.format(Math.round(n || 0)).replace(/ /g, ' ')
+export const money2 = (n: number) => ars2.format(n || 0).replace(/ /g, ' ')
+export const number = (n: number) => num.format(n || 0)
+export const kg = (n: number) => `${num.format(Math.round(n || 0))} kg`
+export const tons = (n: number) => `${num1.format((n || 0) / 1000)} t`
+export const pct = (n: number, digits = 1) =>
+  `${n > 0 ? '+' : ''}${n.toLocaleString('es-AR', { maximumFractionDigits: digits, minimumFractionDigits: 0 })}%`
+
+/** Importe compacto para ejes: $ 12,5 M */
+export function moneyShort(n: number) {
+  const a = Math.abs(n)
+  const sign = n < 0 ? '-' : ''
+  if (a >= 1e9) return `${sign}$ ${num1.format(a / 1e9)} mil M`
+  if (a >= 1e8) return `${sign}$ ${num.format(a / 1e6)} M`
+  if (a >= 1e6) return `${sign}$ ${num1.format(a / 1e6)} M`
+  if (a >= 1e3) return `${sign}$ ${num.format(a / 1e3)} k`
+  return `${sign}$ ${num.format(a)}`
+}
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+export function parseDate(s: string) {
+  const [y, m, d] = s.split('-').map(Number)
+  return new Date(y, (m || 1) - 1, d || 1)
+}
+export function toISO(d: Date) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+export const todayISO = () => toISO(new Date())
+export function addDays(iso: string, days: number) {
+  const d = parseDate(iso)
+  d.setDate(d.getDate() + days)
+  return toISO(d)
+}
+export function diffDays(a: string, b: string) {
+  return Math.round((parseDate(a).getTime() - parseDate(b).getTime()) / 86400000)
+}
+export function date(iso: string) {
+  if (!iso) return '—'
+  const d = parseDate(iso)
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+}
+export function dateShort(iso: string) {
+  const d = parseDate(iso)
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
+export function monthLabel(key: string, long = false) {
+  const [y, m] = key.split('-').map(Number)
+  return long ? `${MONTHS_LONG[m - 1]} ${y}` : `${MONTHS[m - 1]} ${String(y).slice(2)}`
+}
+export function longToday() {
+  return new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+/** Etiqueta de día para líneas de tiempo: "Hoy", "Ayer" o "lunes 3 de noviembre". */
+export function dayLabel(today: string) {
+  return (iso: string) => {
+    if (iso === today) return 'Hoy'
+    if (iso === addDays(today, -1)) return 'Ayer'
+    return parseDate(iso).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
+  }
+}

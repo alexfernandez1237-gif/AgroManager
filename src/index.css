@@ -1,0 +1,193 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f6f6f2;
+  --color-sidebar: #f1f1ec;
+  --color-surface: #ffffff;
+  --color-subtle: #fafaf7;
+  --color-line: #ebebe6;
+  --color-line-strong: #dadad3;
+
+  --color-ink: #151714;
+  --color-ink-2: #3c403b;
+  --color-muted: #6a6f68;
+  --color-faint: #9ca19a;
+
+  --color-brand-50: #eef6f1;
+  --color-brand-100: #d7ebdf;
+  --color-brand-200: #b0d6c0;
+  --color-brand-300: #7fbb98;
+  --color-brand-400: #4b9a6e;
+  --color-brand-500: #2a7d52;
+  --color-brand-600: #1f6b47;
+  --color-brand-700: #19573a;
+  --color-brand-800: #15452f;
+  --color-brand-900: #0f3322;
+  /* Texto sobre fondos de marca (botones principales) */
+  --color-on-brand: #ffffff;
+
+  --color-positive: #1f8a5b;
+  --color-positive-soft: #e9f5ee;
+  --color-negative: #c8423b;
+  --color-negative-soft: #fbeceb;
+  --color-warning: #b86e14;
+  --color-warning-soft: #fdf3e5;
+  --color-info: #2a6fc2;
+  --color-info-soft: #ebf2fb;
+  --color-transfer: #4f63c9;
+  --color-transfer-soft: #eef0fb;
+
+  /* Series de gráficos (paleta validada para daltonismo) */
+  --color-s1: #1f8a5b;
+  --color-s2: #2a78d6;
+  --color-s3: #eb6834;
+  --color-s4: #6250d6;
+  --color-s5: #eda100;
+  --color-s6: #e87ba4;
+
+  --shadow-xs: 0 1px 2px rgb(16 24 20 / 0.04);
+  --shadow-card: 0 1px 2px rgb(20 30 22 / 0.04), 0 0 0 1px rgb(20 30 22 / 0.02);
+  --shadow-lift: 0 8px 24px -12px rgb(20 30 22 / 0.18), 0 1px 3px rgb(20 30 22 / 0.06);
+  --shadow-pop: 0 10px 30px -10px rgb(16 24 20 / 0.18), 0 2px 6px rgb(16 24 20 / 0.06);
+  --shadow-modal: 0 24px 60px -12px rgb(16 24 20 / 0.28);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-slide-left: slide-left 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(0.98) } to { opacity: 1; transform: none } }
+  @keyframes slide-in { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+  @keyframes slide-left { from { transform: translateX(-100%) } to { transform: none } }
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-check: check-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+  @keyframes check-pop { 0% { transform: scale(0.4); opacity: 0 } 60% { transform: scale(1.12); opacity: 1 } 100% { transform: scale(1) } }
+  @keyframes slide-up { from { transform: translateY(10px); opacity: 0 } to { transform: none; opacity: 1 } }
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'tnum' 0;
+    font-size: 14px;
+  }
+  ::selection { background: var(--color-brand-100); }
+  *:focus-visible { outline: 2px solid var(--color-brand-400); outline-offset: 2px; }
+  input, select, textarea, button { font: inherit; }
+}
+
+@layer utilities {
+  .skeleton { background: linear-gradient(90deg, var(--color-line) 25%, var(--color-subtle) 37%, var(--color-line) 63%); background-size: 400% 100%; animation: var(--animate-shimmer); border-radius: 8px; }
+  .stagger > * { animation: var(--animate-slide-up) both; }
+  .stagger > *:nth-child(2) { animation-delay: 40ms } .stagger > *:nth-child(3) { animation-delay: 80ms }
+  .stagger > *:nth-child(4) { animation-delay: 120ms } .stagger > *:nth-child(5) { animation-delay: 160ms }
+  .stagger > *:nth-child(6) { animation-delay: 200ms } .stagger > *:nth-child(n+7) { animation-delay: 240ms }
+  .lift { transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease; }
+  .lift:hover { transform: translateY(-1px); box-shadow: var(--shadow-lift); }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* Recharts: ejes y grilla recesivos */
+.recharts-cartesian-axis-tick-value { fill: var(--color-faint); font-size: 11px; }
+.recharts-cartesian-grid line { stroke: var(--color-line); }
+.recharts-surface:focus, .recharts-wrapper:focus, .recharts-sector:focus { outline: none; }
+
+
+/* ───────────── Modo oscuro ─────────────
+   Se activa con data-theme="dark" en <html> (ver src/lib/theme.ts).
+   Los componentes usan tokens, por eso basta con redefinirlos acá. */
+:root[data-theme='dark'] {
+  /* Estilo "oscuro premium": casi negro con acento verde lima. */
+  color-scheme: dark;
+  --color-canvas: #0d110e;
+  --color-sidebar: #0a0d0b;
+  --color-surface: #151a16;
+  --color-subtle: #1a201b;
+  --color-line: #242b25;
+  --color-line-strong: #323b33;
+  --color-ink: #eef2ec;
+  --color-ink-2: #c9d1c8;
+  --color-muted: #a3ada4;
+  --color-faint: #838d85;
+  --color-brand-50: #1a2112;
+  --color-brand-100: #232e15;
+  --color-brand-200: #3a4d20;
+  --color-brand-300: #5b7a30;
+  --color-brand-400: #86ad45;
+  --color-brand-500: #a3cf58;
+  --color-brand-600: #b8e06a;
+  --color-brand-700: #c6e889;
+  --color-brand-800: #d4f29a;
+  --color-brand-900: #e4f7c2;
+  --color-on-brand: #0d110e;
+  --color-positive: #8fd47a;
+  --color-positive-soft: #18240f;
+  --color-negative: #ff8a7a;
+  --color-negative-soft: #2d1714;
+  --color-warning: #f2c14e;
+  --color-warning-soft: #2b2311;
+  --color-info: #7cb6f2;
+  --color-info-soft: #132130;
+  --color-transfer: #a99cff;
+  --color-transfer-soft: #1d1b36;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.045);
+  --shadow-lift: 0 12px 30px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-pop: 0 14px 36px -10px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-modal: 0 24px 60px -12px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+/* Botón principal en oscuro: el lima pide texto oscuro y un brillo suave. */
+:root[data-theme='dark'] .bg-brand-600 { box-shadow: 0 0 0 1px rgb(184 224 106 / 0.25), 0 6px 18px -8px rgb(184 224 106 / 0.45); }
+:root[data-theme='dark'] [stroke='#fff'] { stroke: var(--color-surface); }
+:root[data-theme='dark'] .leaflet-container { background: #0d110e; }
+
+/* Títulos y cifras grandes en Space Grotesk */
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.015em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
+
+@media print {
+  aside, header, .no-print { display: none !important; }
+  main { padding: 0 !important; }
+  body { background: white; }
+}
+
+/* Mapa (Leaflet) */
+.leaflet-container { font-family: var(--font-sans); }
+.leaflet-tooltip.agm-tip { background: #1b211c; color: rgb(255 255 255 / 0.92); border: 0; border-radius: 8px; box-shadow: var(--shadow-pop); font-size: 12px; padding: 6px 9px; }
+.leaflet-tooltip.agm-tip::before { display: none; }
+.leaflet-tooltip.agm-field-label { background: rgb(15 20 17 / 0.72); color: #fff; border: 0; border-radius: 6px; box-shadow: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; }
+.leaflet-tooltip.agm-field-label::before { display: none; }
+.leaflet-control-zoom a { color: var(--color-ink) !important; background: var(--color-surface) !important; border-color: var(--color-line) !important; }
+.leaflet-control-attribution { font-size: 10px; }
+
+/* Impresión de documentos (factura, remito, recibo, estado de cuenta):
+   al imprimir sólo se muestra el elemento .print-target */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body.printing { background: #fff !important; }
+  body.printing * { visibility: hidden !important; }
+  body.printing .print-target, body.printing .print-target * { visibility: visible !important; }
+  body.printing .print-target { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; box-shadow: none !important; border: 0 !important; margin: 0 !important; transform: none !important; }
+  body.printing [data-layer] { position: static !important; overflow: visible !important; }
+}
+.doc-sheet { color-scheme: light; --color-ink: #151714; --color-muted: #5f645d; background: #fff; color: #151714; }
+
+/* Transición suave entre pantallas (View Transitions API, navegadores compatibles) */
+::view-transition-old(root) { animation: 140ms ease-out both vt-out; }
+::view-transition-new(root) { animation: 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both vt-in; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }

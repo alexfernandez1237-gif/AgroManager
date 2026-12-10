@@ -1,0 +1,52 @@
+# Publica AgroManager en GitHub Pages cada vez que se suben cambios.
+# Link: https://<usuario>.github.io/AgroManager/
+# Versión sin servidor: los datos se guardan en cada navegador y la facturación ARCA no está disponible.
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main, claude/zealous-ramanujan-1kq5o3]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Si algún test falla, no se publica.
+      - run: npm test
+      - name: Compilar para /AgroManager/
+        run: npm run build
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_STATIC: '1'
+      # GitHub Pages no conoce las rutas de la app: con 404.html los enlaces directos también abren.
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

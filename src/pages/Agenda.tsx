@@ -1,0 +1,138 @@
+import { useMemo, useState } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, HandCoins, Wallet } from 'lucide-react'
+import { useStore } from '@/data/store'
+import { useUI } from '@/components/layout/ui-state'
+import { upcomingDues, type Due } from '@/data/selectors'
+import { Badge, Button, Card, EmptyState, PageHeader, StatStrip, Tabs } from '@/components/ui'
+import { addDays, date, diffDays, money, moneyShort, parseDate, toISO } from '@/lib/format'
+import { cn } from '@/lib/utils'
+
+const WEEK = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+const kindStyle = {
+  cobro: { dot: 'bg-positive', chip: 'bg-positive-soft text-positive', label: 'Cobro' },
+  pago: { dot: 'bg-warning', chip: 'bg-warning-soft text-warning', label: 'Pago' },
+  jornal: { dot: 'bg-[#6250d6]', chip: 'bg-[#6250d6]/12 text-[#6250d6] dark:text-[#a99cf5]', label: 'Jornales' },
+  liquidacion: { dot: 'bg-[#3b82c4]', chip: 'bg-[#3b82c4]/12 text-[#3b82c4] dark:text-[#8fc0ec]', label: 'Liquidación' },
+}
+
+/** Agenda de vencimientos: qué hay que cobrar y pagar cada día. */
+export function Agenda() {
+  const { db, idx, today } = useStore()
+  const { open } = useUI()
+  const [cursor, setCursor] = useState(() => today.slice(0, 7))
+  const [selected, setSelected] = useState(today)
+  const [filter, setFilter] = useState<'todo' | 'cobro' | 'pago'>('todo')
+  const dues = useMemo(() => upcomingDues(db, idx, today).filter((d) => filter === 'todo' || (filter === 'cobro' ? d.kind === 'cobro' : d.kind !== 'cobro')), [db, idx, today, filter])
+  const byDay = useMemo(() => {
+    const m = new Map<string, Due[]>()
+    for (const d of dues) m.set(d.dueDate, [...(m.get(d.dueDate) ?? []), d])
+    return m
+  }, [dues])
+
+  const first = parseDate(cursor + '-01')
+  const startOffset = (first.getDay() + 6) % 7
+  const gridStart = addDays(toISO(first), -startOffset)
+  const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i))
+  const monthDues = dues.filter((d) => d.dueDate.startsWith(cursor))
+  const inMonth = (k: Due['kind'] | 'out') => monthDues.filter((d) => (k === 'out' ? d.kind !== 'cobro' : d.kind === k)).reduce((s, d) => s + d.balance, 0)
+  const overdue = dues.filter((d) => d.overdue)
+  const next7 = dues.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7)
+  const shift = (n: number) => { const d = new Date(first.getFullYear(), first.getMonth() + n, 1); setCursor(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
+  const dayItems = byDay.get(selected) ?? []
+  const monthName = first.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
+
+  const act = (d: Due) => open(d.kind === 'jornal' ? { kind: 'payment', mode: 'pago', crewJobId: d.refId } : d.kind === 'liquidacion' ? { kind: 'payment', mode: 'pago', settlementId: d.refId } : { kind: 'payment', mode: d.kind === 'cobro' ? 'cobro' : 'pago', linkId: d.refId })
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow={<><CalendarDays className="size-3.5" /> Gestión</>}
+        title="Agenda de vencimientos"
+        description="Qué tenés que cobrar y pagar cada día. Tocá un día para ver el detalle y registrar el cobro o el pago."
+        actions={<Tabs value={filter} onChange={setFilter} items={[{ value: 'todo', label: 'Todo' }, { value: 'cobro', label: 'Cobros' }, { value: 'pago', label: 'Pagos' }]} />}
+      />
+      <Card padded className="mb-5">
+        <StatStrip items={[
+          { label: `A cobrar en ${monthName.split(' ')[0]}`, value: money(inMonth('cobro')), tone: 'positive', sub: `${monthDues.filter((d) => d.kind === 'cobro').length} vencimientos` },
+          { label: `A pagar en ${monthName.split(' ')[0]}`, value: money(inMonth('out')), sub: `${monthDues.filter((d) => d.kind !== 'cobro').length} vencimientos` },
+          { label: 'Próximos 7 días', value: next7.length, sub: next7.length ? `${moneyShort(next7.filter((d) => d.kind === 'cobro').reduce((s, d) => s + d.balance, 0))} a cobrar` : 'Sin vencimientos' },
+          { label: 'Vencidos', value: overdue.length, tone: overdue.length ? 'negative' : undefined, sub: overdue.length ? moneyShort(overdue.reduce((s, d) => s + d.balance, 0)) + ' pendientes' : 'Nada vencido' },
+        ]} />
+      </Card>
+
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-5">
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-line/70">
+            <h2 className="text-[16px] font-semibold text-ink first-letter:uppercase">{monthName}</h2>
+            <div className="flex items-center gap-1">
+              <Button size="sm" variant="ghost" onClick={() => { setCursor(today.slice(0, 7)); setSelected(today) }}>Hoy</Button>
+              <Button size="icon-sm" aria-label="Mes anterior" onClick={() => shift(-1)}><ChevronLeft className="size-4" /></Button>
+              <Button size="icon-sm" aria-label="Mes siguiente" onClick={() => shift(1)}><ChevronRight className="size-4" /></Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-7 text-[11px] font-semibold uppercase tracking-[0.05em] text-faint border-b border-line/70">
+            {WEEK.map((w) => <div key={w} className="px-2 py-2 text-center">{w}</div>)}
+          </div>
+          <div className="grid grid-cols-7">
+            {days.map((d) => {
+              const items = byDay.get(d) ?? []
+              const out = !d.startsWith(cursor)
+              const isToday = d === today
+              const sel = d === selected
+              const net = items.reduce((s, x) => s + (x.kind === 'cobro' ? x.balance : -x.balance), 0)
+              return (
+                <button
+                  key={d}
+                  onClick={() => setSelected(d)}
+                  className={cn('relative min-h-[92px] border-b border-r border-line/60 p-1.5 text-left transition-colors cursor-pointer [&:nth-child(7n)]:border-r-0',
+                    out ? 'bg-subtle/60 text-faint' : 'hover:bg-ink/[0.025]', sel && 'bg-brand-50/70 ring-2 ring-inset ring-brand-400/50')}
+                >
+                  <span className={cn('inline-grid place-items-center size-6 rounded-full text-[12px] tabular', isToday ? 'bg-brand-600 text-on-brand font-semibold' : out ? 'text-faint' : 'text-ink-2')}>{parseDate(d).getDate()}</span>
+                  <div className="mt-1 flex flex-col gap-0.5">
+                    {items.slice(0, 2).map((x) => (
+                      <span key={x.id} className={cn('hidden md:block truncate rounded px-1 py-px text-[10.5px] font-medium', kindStyle[x.kind].chip, x.overdue && 'ring-1 ring-negative/40')}>{moneyShort(x.balance)} · {x.party.split(' ')[0]}</span>
+                    ))}
+                    {items.length > 2 && <span className="hidden md:block text-[10.5px] text-muted px-1">+{items.length - 2} más</span>}
+                    {items.length > 0 && (
+                      <span className="md:hidden flex gap-0.5 mt-0.5">{items.slice(0, 4).map((x) => <span key={x.id} className={cn('size-1.5 rounded-full', kindStyle[x.kind].dot)} />)}</span>
+                    )}
+                  </div>
+                  {items.length > 0 && <span className={cn('hidden lg:block absolute top-1.5 right-1.5 text-[10px] tabular', net >= 0 ? 'text-positive' : 'text-warning')}>{net >= 0 ? '+' : '−'}{moneyShort(Math.abs(net)).replace('$ ', '')}</span>}
+                </button>
+              )
+            })}
+          </div>
+          <div className="flex flex-wrap gap-4 px-5 py-3 text-[12px] text-muted border-t border-line/70">
+            {Object.values(kindStyle).map((k) => <span key={k.label} className="inline-flex items-center gap-1.5"><span className={cn('size-2 rounded-full', k.dot)} />{k.label}</span>)}
+            <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full ring-1 ring-negative" />Vencido</span>
+          </div>
+        </Card>
+
+        <Card className="flex flex-col">
+          <div className="px-5 pt-5 pb-3 border-b border-line/70">
+            <div className="text-[12px] text-muted">{selected === today ? 'Hoy' : selected < today ? 'Día pasado' : `En ${diffDays(selected, today)} días`}</div>
+            <h3 className="text-[16px] font-semibold text-ink first-letter:uppercase">{parseDate(selected).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+          </div>
+          <div className="flex-1 p-3 flex flex-col gap-2 overflow-y-auto scrollbar-thin max-h-[560px]">
+            {dayItems.map((d) => (
+              <div key={d.id} className={cn('rounded-xl border p-3', d.overdue ? 'border-negative/30 bg-negative-soft/30' : 'border-line')}>
+                <div className="flex items-center gap-2">
+                  <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-medium', kindStyle[d.kind].chip)}>{kindStyle[d.kind].label}</span>
+                  {d.overdue && <Badge tone="negative">Vencido</Badge>}
+                  <span className={cn('ml-auto text-[14px] font-semibold tabular', d.kind === 'cobro' ? 'text-positive' : 'text-ink')}>{d.kind === 'cobro' ? '+' : '−'} {money(d.balance)}</span>
+                </div>
+                <div className="mt-2 text-[13px] font-medium text-ink truncate">{d.party}</div>
+                <div className="text-[12px] text-muted truncate">{d.kind === 'jornal' ? `Trabajo: ${d.number}` : d.kind === 'liquidacion' ? `Liquidación ${d.number}` : `${d.kind === 'cobro' ? 'Venta' : 'Compra'} ${d.number}`} · vence {date(d.dueDate)}</div>
+                <div className="flex gap-2 mt-3">
+                  <Button size="sm" variant="primary" icon={d.kind === 'cobro' ? <HandCoins className="size-3.5" /> : <Wallet className="size-3.5" />} onClick={() => act(d)}>{d.kind === 'cobro' ? 'Registrar cobro' : 'Registrar pago'}</Button>
+                  {(d.kind === 'cobro' || d.kind === 'pago') && <Button size="sm" variant="ghost" onClick={() => open({ kind: d.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: d.refId })}>Ver operación</Button>}
+                </div>
+              </div>
+            ))}
+            {!dayItems.length && <div className="py-8"><EmptyState art="calendar" title="Sin vencimientos este día" description="Elegí otro día del calendario." /></div>}
+          </div>
+        </Card>
+      </div>
+    </div>
+  )
+}
