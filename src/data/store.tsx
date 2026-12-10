@@ -169,7 +169,7 @@ function LoadedStore({ initial, notice, readOnly, children }: { initial: DB; not
     await backupNow('Antes de empezar en blanco')
     setDb((p) => ({
       ...p, clients: [], suppliers: [], movements: [], purchases: [], sales: [], adjustments: [], harvests: [], crewJobs: [], lots: [], fields: [], invoices: [],
-      cheques: [], plots: [], tenancies: [], leases: [], waterRights: [], canonInstallments: [], irrigationTurns: [], inputs: [], inputMoves: [], fieldTasks: [], settlements: [], packRuns: [], loads: [], herdMoves: [],
+      cheques: [], plots: [], tenancies: [], leases: [], waterRights: [], canonInstallments: [], irrigationTurns: [], inputs: [], inputMoves: [], fieldTasks: [], settlements: [], packRuns: [], loads: [], herdMoves: [], marketPrices: [],
       fxRates: p.fxRates.filter((r) => !/demo/i.test(r.source ?? '')),
     }))
   }, [])

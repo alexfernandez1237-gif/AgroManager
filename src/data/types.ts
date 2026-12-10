@@ -245,6 +245,34 @@ export interface HerdMove {
   createdAt: string
 }
 
+// ───────────────────────── Precios de mercado (desde la versión 13) ─────────────────────────
+/** Mercados que se proponen al cargar precios (se puede escribir otro). */
+export const PRICE_MARKETS = ['Mercado Central de Buenos Aires', 'Mercado de Bahía Blanca', 'Precio en zona', 'Exportación (FOB)']
+/** Un precio publicado o relevado: fecha, mercado, producto, calibre y unidad. Se carga a mano. */
+export interface MarketPrice {
+  id: ID
+  date: string
+  market: string
+  productId: ID
+  /** Calibre (cebolla). Vacío si el precio no distingue calibres. */
+  caliber?: string
+  /** Unidad en que se publica el precio (bolsa de 25, kg, tonelada…) y su peso en kg. */
+  unit: UnitKey
+  unitKg: number
+  /** Precio por unidad: el más frecuente (o promedio), y el mínimo y el máximo si se publican. */
+  price: number
+  min?: number
+  max?: number
+  currency: Currency
+  fxRate?: number
+  /** De dónde salió: boletín del mercado, llamado al puestero, cámara… */
+  source?: string
+  notes?: string
+  createdAt: string
+}
+/** Contra qué mercado se compara cada venta, según el tipo de venta. */
+export interface PriceRefs { local: string; consignment: string; export: string }
+
 // ───────────────────────── Logística (desde la versión 11) ─────────────────────────
 export type LoadStatus = 'Programada' | 'Despachada' | 'Entregada' | 'Anulada'
 export const LOAD_STATUSES: LoadStatus[] = ['Programada', 'Despachada', 'Entregada', 'Anulada']
@@ -713,6 +741,8 @@ export interface Settings {
   units: UnitSettings
   /** Roles del negocio activos (desde la versión 4 de los datos). */
   businessRoles: BusinessRole[]
+  /** Mercado de referencia para comparar las ventas (desde la versión 13). */
+  priceRefs?: PriceRefs
 }
 
 export type IvaCondition = 'Responsable Inscripto' | 'Monotributo' | 'Exento' | 'Consumidor Final'
@@ -781,6 +811,8 @@ export interface DB {
   loads: Load[]
   /** Movimientos de hacienda (desde la versión 12). */
   herdMoves: HerdMove[]
+  /** Precios de mercado cargados a mano (desde la versión 13). */
+  marketPrices: MarketPrice[]
   /** Cartera de cheques y e-cheq (desde la versión 5). */
   cheques: Cheque[]
   /** Tierras, tenencia, arrendamientos y riego (desde la versión 6). */

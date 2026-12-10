@@ -14,6 +14,7 @@ import { ConsignmentForm } from '@/components/forms/commercial'
 import { PackRunDetail, PackRunForm } from '@/components/forms/packing'
 import { LoadDetail, LoadForm } from '@/components/forms/logistics'
 import { HerdMoveForm } from '@/components/forms/herd'
+import { PriceForm } from '@/components/forms/prices'
 import { MovementDetail, PurchaseDetail, SaleDetail } from '@/components/details'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -55,6 +56,7 @@ function render(o: Overlay, close: () => void) {
     case 'load': return <LoadForm id={o.id} saleIds={o.saleIds} onClose={close} />
     case 'view-load': return <LoadDetail id={o.id} onClose={close} />
     case 'herd': return <HerdMoveForm id={o.id} kind={o.move} onClose={close} />
+    case 'price': return <PriceForm group={o.group} onClose={close} />
     case 'doc': return <DocView doc={o.doc} id={o.id} onClose={close} />
   }
 }

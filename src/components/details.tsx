@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { NEGATIVE, POSITIVE } from '@/lib/palette'
 import { PurchasePackRuns, SaleTrace } from '@/components/forms/packing'
 import { SaleLoadCard } from '@/components/forms/logistics'
+import { SaleRefCard } from '@/components/forms/prices'
 
 function linkedMovements(db: DB, id: string) {
   return db.movements.filter((m) => m.link?.id === id).sort((a, b) => b.date.localeCompare(a.date))
@@ -264,6 +265,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
       {/* Trazabilidad del galpón: de qué partidas salió la carga, o adónde fue lo comprado */}
       {!isP && !voided && <SaleLoadCard sale={s} />}
       {!isP && !voided && <SaleTrace sale={s} />}
+      {!isP && !voided && <SaleRefCard sale={s as Sale} />}
       {isP && <PurchasePackRuns purchaseId={p.id} />}
 
       {/* Cobro / pago */}

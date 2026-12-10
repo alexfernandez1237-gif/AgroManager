@@ -163,11 +163,18 @@ Menú **Reportes**: elegí *Día, Semana, Mes o Año* (con las flechas vas a per
 - **Compras y ventas** con cabezas, kilos (peso promedio o total), precio por kilo en pesos o dólares, comisión del consignatario o rematador, canal (remate feria, consignataria, directo a frigorífico o particular) y DT-e cargado a mano. Lo cobrado o pagado en el momento queda en Finanzas; el saldo se cobra o se paga después desde la pantalla.
 - La pantalla muestra cabezas, nacimientos, mortandad y lo vendido en 12 meses, la composición del rodeo, la evolución mes a mes y lo que falta cobrar o pagar. El Dashboard avisa si una venta o compra de hacienda está vencida.
 
+### Precios de mercado
+- **Gestión → Precios**: se carga a mano el precio de un día por mercado (Mercado Central, Bahía Blanca, precio en zona, exportación FOB u otro que se escriba), producto, calibre y unidad (bolsa de 20 o 25 kg, kg, big bag o tonelada), con mínimo y máximo si se publican, en pesos o dólares. Propone los calibres y muestra el precio anterior de cada uno; avisa si un precio es más del doble o menos de la mitad del anterior (suele ser un cero de más).
+- **Histórico** por calibre o comparando mercados, en la unidad y moneda que se elija, con el último precio, la variación contra hace 30 días y contra el promedio del año.
+- **Estacionalidad mensual** para decidir cuándo vender: cuánto vale cada mes contra el promedio, en dólares para sacar la inflación (con dos años o más de precios usa la media móvil de 12 meses). Muestra los meses más caros y más baratos y cuánto suele pagar guardar de uno a otro.
+- **Ventas contra la referencia**: cada venta se compara con el precio del mismo día (o el último de la semana anterior) del calibre vendido si se sabe por la partida de empaque. Las ventas en zona se comparan con el precio en zona, las consignaciones con el Mercado Central y las exportaciones con el FOB (se puede cambiar en *Referencias*). Se ve en la venta, al cargarla y en el resumen de los últimos 90 días.
+- El Dashboard avisa si hace más de 10 días que no se cargan precios y si el precio en zona está 15 % o más arriba del promedio del año con mercadería en stock.
+
 ### Tests
 ```bash
 npm test
 ```
-Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), hacienda (existencias por campo y categoría, bajas sin stock, comisiones y saldos), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
+Prueban unidades, monedas, migraciones, arrendamientos (fijo, especie, porcentaje), canon de riego, rotación, insumos (stock y costo promedio), labores, traslados, trabajos a destajo, anticipos, liquidaciones e imputación de sueldos, consignaciones, pagos y cobros a cuenta, cuenta corriente, partidas de empaque (rendimiento, merma, stock y trazabilidad hasta la venta), cargas (papeles obligatorios, despacho, entrega y fletes), hacienda (existencias por campo y categoría, bajas sin stock, comisiones y saldos), precios de mercado (carga, conversión de unidades y monedas, estacionalidad en dólares y ventas contra la referencia), y los cálculos de stock, saldos, costos por lote, períodos de reportes y lectura de planillas. La publicación en GitHub Pages corre los tests antes de publicar.
 
 ### Notas técnicas
 - Los archivos (fotos, PDF, logo) se guardan en **IndexedDB** del navegador, comprimidos. No se incluyen en la copia JSON de *Configuración general*.

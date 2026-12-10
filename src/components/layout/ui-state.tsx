@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { PeriodKey } from '@/data/selectors'
 import type { HerdMoveKind, ID, MovementType } from '@/data/types'
+import type { PriceGroupKey } from '@/lib/prices'
 
 export type Overlay =
   | { kind: 'movement'; id?: ID; type?: MovementType | 'transferencia' }
@@ -24,6 +25,7 @@ export type Overlay =
   | { kind: 'load'; id?: ID; saleIds?: ID[] }
   | { kind: 'view-load'; id: ID }
   | { kind: 'herd'; id?: ID; move?: HerdMoveKind }
+  | { kind: 'price'; group?: PriceGroupKey }
   | { kind: 'doc'; doc: 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor' | 'trazabilidad' | 'partida' | 'carga'; id: ID }
 
 interface UIState {

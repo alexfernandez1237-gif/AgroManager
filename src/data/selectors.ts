@@ -373,7 +373,7 @@ export function activityBreakdown(db: DB, r: Range) {
 export interface Alert {
   id: string
   severity: 'critical' | 'warning' | 'info'
-  kind: 'cobro' | 'pago' | 'stock' | 'incompleto' | 'cuadrilla' | 'cheque' | 'arrendamiento' | 'riego' | 'logistica'
+  kind: 'cobro' | 'pago' | 'stock' | 'incompleto' | 'cuadrilla' | 'cheque' | 'arrendamiento' | 'riego' | 'logistica' | 'precio'
   title: string
   detail: string
   amount?: number

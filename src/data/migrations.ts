@@ -15,7 +15,7 @@
 import type { BusinessRole, DB, UnitSettings } from './types'
 
 /** Versión del modelo de datos que entiende esta versión de la app. */
-export const CURRENT_VERSION = 12
+export const CURRENT_VERSION = 13
 /** Versión más vieja que se puede migrar (las anteriores nunca llegaron a usarse con datos reales). */
 export const MIN_VERSION = 3
 
@@ -299,6 +299,17 @@ export const MIGRATIONS: Migration[] = [
         // Los cobros y pagos de hacienda quedan como movimientos sueltos; la actividad "Ganadería" pasa a "Otros productos".
         movements: (d.movements as Rec[]).map((m) => { const x = { ...m }; if ((x.link as Rec | undefined)?.kind === 'herd') delete x.link; if (x.activity === 'Ganadería') x.activity = 'Otros productos'; return x }),
       }
+    },
+  },
+  {
+    to: 13,
+    description: 'Precios de mercado: registro manual por fecha, mercado, calibre y unidad, y mercado de referencia para comparar las ventas',
+    up: (d) => ({ ...d, version: 13, marketPrices: Array.isArray(d.marketPrices) ? d.marketPrices : [] }),
+    down: (d) => {
+      type Rec = Record<string, unknown>
+      const { marketPrices: _p, ...rest } = d
+      const { priceRefs: _r, ...settings } = (d.settings ?? {}) as Rec
+      return { ...rest, version: 12, settings }
     },
   },
 ]

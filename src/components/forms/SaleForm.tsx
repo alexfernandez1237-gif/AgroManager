@@ -4,6 +4,7 @@ import { useStore } from '@/data/store'
 import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, SALE_TYPES, type Activity, type PackMarket, type SaleType, type Currency, type Movement, type PaymentMethod, type Sale, type SaleStatus, type UnitKey } from '@/data/types'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { formatQty } from '@/lib/units'
+import { RefPriceLine } from './prices'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
 import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
@@ -275,6 +276,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <PriceField label={consig && !settledConsig ? 'Precio estimado' : settledConsig ? 'Precio obtenido' : 'Precio'} value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} unit={v.unit} currency={v.currency} error={f.errors.pricePerKg}
             hint={lastPrice && !v.pricePerKg ? <button type="button" className="text-brand-700 hover:underline cursor-pointer text-left" onClick={() => f.set('pricePerKg', Math.round(lastPrice * 100) / 100)}>Usar último precio ({fm(lastPrice)})</button> : v.unit !== 'kg' && ppk > 0 ? `= ${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg` : undefined} />
           <CurrencyFields currency={v.currency} onCurrency={(c) => f.set('currency', c)} fxRate={v.fxRate} onFxRate={(x) => f.set('fxRate', x)} rates={db.fxRates} date={v.date} error={f.errors.fxRate} />
+          <RefPriceLine sale={{ date: v.date, productId: v.productId, pricePerKg: ppk, currency: v.currency, fxRate: rate || undefined, saleType: v.saleType, kg: kgV, packLines, unit: v.unit, unitKg: w }} />
           {consig && !settledConsig && (
             <Field label="Comisión del consignatario" error={f.errors.commissionPct} hint="La que cobra el puesto del mercado. Se confirma en la liquidación.">
               <NumberInput value={v.commissionPct} onChange={(x) => f.set('commissionPct', x)} suffix="%" invalid={!!f.errors.commissionPct} />

@@ -97,17 +97,17 @@ export function AreaTrend({ data, xKey, series, height = 260, xFormat, yFormat =
   )
 }
 
-export function LinesChart({ data, xKey, series, height = 260, xFormat, yFormat = moneyShort, valueFormat = money }: {
+export function LinesChart({ data, xKey, series, height = 260, xFormat, yFormat = moneyShort, valueFormat = money, minTickGap = 8, labelFormat }: {
   data: Record<string, any>[]; xKey: string; series: { key: string; label: string; color: string; dashed?: boolean }[]; height?: number
-  xFormat?: (v: string) => string; yFormat?: (v: number) => string; valueFormat?: (v: number) => string
+  xFormat?: (v: string) => string; yFormat?: (v: number) => string; valueFormat?: (v: number) => string; minTickGap?: number; labelFormat?: (v: string) => string
 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} />
-        <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={8} />
+        <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={minTickGap} />
         <YAxis {...axis} width={64} tickFormatter={yFormat} />
-        <Tooltip cursor={{ stroke: '#d9d9d3', strokeWidth: 1 }} content={<ChartTooltip format={valueFormat} labelFormat={xFormat} />} />
+        <Tooltip cursor={{ stroke: '#d9d9d3', strokeWidth: 1 }} content={<ChartTooltip format={valueFormat} labelFormat={labelFormat ?? xFormat} />} />
         {series.map((s) => (
           <Line key={s.key} animationDuration={500} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '4 4' : undefined} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} connectNulls />
         ))}

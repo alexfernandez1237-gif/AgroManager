@@ -27,6 +27,7 @@ export function enrichDemo(db: DB, today: string): DB {
   fase6(db, today)
   fase7(db, today)
   fase8(db, today)
+  fase9(db, today)
   numberMovements(db)
   fixNegativeBalances(db)
   return db
@@ -713,4 +714,58 @@ function fase8(db: DB, today: string) {
   pay(v2, 'ingreso', day(68), herdTotal(v2), `Liquidación remate ${v2.number} — Consignataria Ganadera Médanos`, 'cl-cgm', cv.id)
   const toros = db.herdMoves.find((m) => m.kind === 'Compra')!
   pay(toros, 'egreso', toros.date, herdTotal(toros), `Compra de toros ${toros.number} — Cabaña Los Médanos`, 'pr-cab', cc.id)
+}
+
+/**
+ * Fase 9: precios de mercado. Dos años y medio de precios semanales (ficticios, con la estacionalidad
+ * típica de la cebolla del valle: barata en la cosecha de verano y cara a fin del invierno).
+ * Mercado Central por calibre en bolsa de 25 kg, precio en zona por kg, Bahía Blanca y exportación en dólares.
+ */
+function fase9(db: DB, today: string) {
+  if (!db.marketPrices) db.marketPrices = []
+  const day = (n: number) => addDays(today, -n)
+  const DAYS = 930
+  // Tipos de cambio más viejos (para pasar los precios a dólares y calcular la estacionalidad sin inflación).
+  const sorted = [...db.fxRates].sort((a, b) => a.date.localeCompare(b.date))
+  const first = sorted[0]
+  if (first) {
+    const older = []
+    for (let d = 7; first.date > day(DAYS + 7) && addDays(first.date, -d) >= day(DAYS + 7); d += 7) {
+      const date = addDays(first.date, -d)
+      older.push({ id: `fx-old-${d}`, date, rate: Math.round(first.rate / Math.pow(1.012, d / 30) * (1 + (hash01(date + 'fx') - 0.5) * 0.01) / 5) * 5, source: 'Ejemplo (demo)' })
+    }
+    db.fxRates = [...older.reverse(), ...db.fxRates]
+  }
+  const fx = (date: string) => rateOn(db.fxRates, date)?.rate ?? first?.rate ?? 1000
+  // Estacionalidad (dólares por kg en zona, mitad de cada mes).
+  const F = [0.82, 0.72, 0.74, 0.82, 0.9, 0.98, 1.05, 1.12, 1.18, 1.25, 1.2, 0.95]
+  const season = (date: string) => {
+    const m = Number(date.slice(5, 7)) - 1, dd = Number(date.slice(8, 10))
+    const pos = (dd - 15) / 30
+    const other = F[(m + (pos >= 0 ? 1 : 11)) % 12]
+    return F[m] + (other - F[m]) * Math.abs(pos)
+  }
+  const zoneUSD = (date: string, back: number) => 0.27 * season(date) * (1 + 0.1 * (back / DAYS)) * (1 + (hash01(date + 'pz') - 0.5) * 0.08)
+  const round = (n: number, to: number) => Math.round(n / to) * to
+  const add = (date: string, market: string, productId: string, unit: UnitKey, unitKg: number, price: number, currency: 'ARS' | 'USD', o: { caliber?: string; spread?: boolean; source: string }) =>
+    db.marketPrices.push({
+      id: `mp-${date}-${market.slice(0, 3)}-${productId}-${o.caliber ?? 'x'}`.replace(/\s+/g, ''), date, market, productId, caliber: o.caliber, unit, unitKg, price,
+      min: o.spread ? round(price * 0.85, currency === 'USD' ? 5 : 100) : undefined, max: o.spread ? round(price * 1.12, currency === 'USD' ? 5 : 100) : undefined,
+      currency, fxRate: currency === 'USD' ? fx(date) : undefined, source: o.source, createdAt: `${date}T12:00:00.000Z`,
+    })
+  const CAL: [string, number][] = [['Calibre 2', 0.86], ['Calibre 3', 1], ['Calibre 4', 1.08], ['Calibre 5', 1.15]]
+  for (let back = 1; back <= DAYS; back += 7) {
+    const date = day(back)
+    const usd = zoneUSD(date, back), rate = fx(date)
+    add(date, 'Precio en zona', 'p-val', 'kg', 1, round(usd * rate, 5), 'ARS', { source: 'Relevamiento propio en galpones de la zona' })
+    for (const [cal, k] of CAL) {
+      const v = usd * rate * 1.16 * k * (1 + (hash01(date + cal) - 0.5) * 0.04) * 25
+      add(date, 'Mercado Central de Buenos Aires', 'p-val', 'bolsa25', 25, round(v, 100), 'ARS', { caliber: cal, spread: true, source: 'Boletín diario del Mercado Central' })
+    }
+    add(date, 'Precio en zona', 'p-mor', 'kg', 1, round(usd * rate * 1.3, 5), 'ARS', { source: 'Relevamiento propio en galpones de la zona' })
+    add(date, 'Mercado Central de Buenos Aires', 'p-mor', 'bolsa25', 25, round(usd * rate * 1.16 * 1.3 * 25, 100), 'ARS', { caliber: 'Mixta', spread: true, source: 'Boletín diario del Mercado Central' })
+    const m = Number(date.slice(5, 7))
+    if (back % 14 === 1 && m >= 3 && m <= 8) add(date, 'Exportación (FOB)', 'p-val', 't', 1000, round(usd * 1000 * 1.22, 5), 'USD', { caliber: 'Calibre 4', source: 'Cámara de exportadores (dato de ejemplo)' })
+    if (back % 14 === 8 && back <= 365) add(date, 'Mercado de Bahía Blanca', 'p-val', 'bolsa20', 20, round(usd * rate * 1.1 * 20, 100), 'ARS', { caliber: 'Calibre 3', source: 'Llamado al puestero' })
+  }
 }
