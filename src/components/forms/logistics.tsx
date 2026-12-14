@@ -18,15 +18,19 @@ import { date, kg, number as fmtNum } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { CurrencyFields, QtyField, unitWeight } from './trade-inputs'
 import { QuickPayment } from './QuickPayment'
-import { SectionTitle, Steps, SummaryBox } from './shared'
+import { FormError, SectionTitle, Steps, SummaryBox } from './shared'
 
 export const LOAD_TONE: Record<Load['status'], 'neutral' | 'info' | 'positive' | 'negative'> = { Programada: 'neutral', Despachada: 'info', Entregada: 'positive', Anulada: 'negative' }
 const bags = (s: Sale) => (s.unit !== 'kg' ? s.kg / (s.unitKg || 1) : 0)
 
 /** Carga o viaje: ruta y mercadería, camión y flete, papeles. */
+/** Por encima de esto (carga neta) probablemente sean dos camiones o un error de carga. */
+const MAX_TRUCK_KG = 32_000
+
 export function LoadForm({ id, saleIds: preset, onClose, onSaved }: { id?: string; saleIds?: string[]; onClose: () => void; onSaved?: (id: string) => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
+  const confirm = useConfirm()
   const cfg = db.settings.units
   const ex = id ? db.loads.find((l) => l.id === id) : undefined
   const first = preset?.length ? db.sales.find((s) => s.id === preset[0]) : undefined
@@ -107,10 +111,21 @@ export function LoadForm({ id, saleIds: preset, onClose, onSaved }: { id?: strin
     freight: { amount: num(v.freight), currency: v.currency, fxRate: v.currency === 'USD' ? num(v.fxRate) || undefined : undefined, payer: v.payer, inSale },
     docs: Object.fromEntries(Object.entries(docs).map(([k, x]) => [k, { number: x.number, date: x.date || undefined }])), export: !exportSales && v.export, notes: v.notes,
   })
-  const save = () => {
+  const save = async () => {
     setErr('')
     const x = input()
-    try { saveLoad(structuredClone(db), x) } catch (e) { if (e instanceof LoadError) { setErr(e.message); return } throw e }
+    try { saveLoad(structuredClone(db), x) } catch (e) {
+      if (!(e instanceof LoadError)) throw e
+      // Lleva al paso donde está el dato a corregir.
+      setStep(/patente|DNI|chofer|transportista/i.test(e.message) ? 1 : /flete/i.test(e.message) ? step : 0)
+      setErr(e.message)
+      return
+    }
+    if (kgV > MAX_TRUCK_KG && !(await confirm({
+      title: `${kg(kgV)} es mucho para un camión`,
+      description: `Un semirremolque o camión con acoplado lleva hasta unos ${kg(30_000)}. Si es así, conviene dividir las ventas en dos cargas. ¿Guardar igual?`,
+      confirmLabel: 'Guardar igual',
+    }))) return
     let saved = ''
     let nro = ''
     transact((d) => { const l = saveLoad(d, x); saved = l.id; nro = l.number })
@@ -129,6 +144,7 @@ export function LoadForm({ id, saleIds: preset, onClose, onSaved }: { id?: strin
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_230px] gap-6">
         <div className="min-w-0">
           <Steps steps={['Viaje', 'Camión', 'Papeles']} current={step} onJump={goto} />
+          {err && <FormError className="mb-4">{err}</FormError>}
           {step === 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fade-in">
               <Field label="Fecha de carga" required><Input type="date" value={v.date} onChange={(e) => f.set('date', e.target.value)} /></Field>
@@ -203,7 +219,6 @@ export function LoadForm({ id, saleIds: preset, onClose, onSaved }: { id?: strin
               ))}
               <p className="text-[12px] text-muted">Los archivos (PDF o foto de cada papel) se adjuntan en el detalle de la carga. No hay conexión con SENASA: el número se carga a mano.</p>
               <Field label="Observaciones"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder="Precinto, horario de descarga, cruce de frontera…" /></Field>
-              {err && <div className="rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
             </div>
           )}
         </div>
