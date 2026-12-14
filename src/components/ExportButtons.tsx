@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { FileSpreadsheet, FileText } from 'lucide-react'
+import { Download, FileSpreadsheet, FileText } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { Button, useToast } from '@/components/ui'
+import { Button, MenuItem, Popover, useToast } from '@/components/ui'
 import { DocModal } from '@/components/docs/DocModal'
 import { useMedia } from '@/lib/media'
 import { downloadXlsx, type XCell, type XType } from '@/lib/xlsx'
@@ -15,6 +15,10 @@ export function ExportButtons({ build, size = 'sm', excel = 'Excel', pdf = 'PDF'
   const { db } = useStore()
   const toast = useToast()
   const [doc, setDoc] = useState<ExportDoc | null>(null)
+  const [menu, setMenu] = useState(false)
+  // En el encabezado de una página, en el celular: un solo botón "Exportar" con las dos opciones.
+  const both = !only, grouped = both && size === 'md'
+  const hideOnPhone = grouped ? 'max-sm:hidden' : undefined
   const xlsx = () => {
     const d = build()
     if (!d) return
@@ -27,8 +31,17 @@ export function ExportButtons({ build, size = 'sm', excel = 'Excel', pdf = 'PDF'
   }
   return (
     <>
-      {only !== 'pdf' && <Button size={size} icon={<FileSpreadsheet className="size-4" />} onClick={xlsx}>{excel}</Button>}
-      {only !== 'excel' && <Button size={size} icon={<FileText className="size-4" />} onClick={() => setDoc(build())}>{pdf}</Button>}
+      {only !== 'pdf' && <Button size={size} className={hideOnPhone} icon={<FileSpreadsheet className="size-4" />} onClick={xlsx}>{excel}</Button>}
+      {only !== 'excel' && <Button size={size} className={hideOnPhone} icon={<FileText className="size-4" />} onClick={() => setDoc(build())}>{pdf}</Button>}
+      {grouped && (
+        <span className="sm:hidden">
+          <Popover open={menu} onClose={() => setMenu(false)} align="left"
+            anchor={<Button size={size} icon={<Download className="size-4" />} aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)}>Exportar</Button>}>
+            <MenuItem icon={<FileSpreadsheet className="size-4" />} onClick={() => { setMenu(false); xlsx() }}>Planilla de Excel</MenuItem>
+            <MenuItem icon={<FileText className="size-4" />} onClick={() => { setMenu(false); setDoc(build()) }}>PDF para imprimir</MenuItem>
+          </Popover>
+        </span>
+      )}
       {doc && (
         <DocModal title={doc.title} description={doc.subtitle ?? 'Vista previa para imprimir o guardar como PDF'} fileName={doc.fileName} icon={<FileText />} onClose={() => setDoc(null)}
           extra={<Button icon={<FileSpreadsheet className="size-4" />} onClick={xlsx}>Bajar en Excel</Button>}>
