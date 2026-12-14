@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8" />
+<title>AgroManager — opción E: Cristal</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink: #f2f4ff; --mute: rgba(226,230,255,.62); --glass: rgba(255,255,255,.07); --edge: rgba(255,255,255,.12);
+    --a: #7c5cff; --b: #00d1c1; --c: #ff7ab6; --ok: #5ef0b0; --bad: #ff7b8f; }
+  .light { --ink: #171a2e; --mute: rgba(23,26,46,.6); --glass: rgba(255,255,255,.62); --edge: rgba(255,255,255,.9); --ok: #0b9c66; --bad: #e03757; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Sora', sans-serif; background: #bbb; font-size: 14.5px; }
+  .frame { width: 1440px; min-height: 920px; color: var(--ink); position: relative; overflow: hidden; background: #0b0c1e; padding: 22px 36px 40px; }
+  .light .frame, .frame.light { background: #eef0fb; }
+  .num { font-variant-numeric: tabular-nums; }
+  /* Fondo con luces difusas */
+  .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; }
+  .light .orb { opacity: .45; }
+  .o1 { width: 620px; height: 620px; background: var(--a); left: -120px; top: -200px; }
+  .o2 { width: 520px; height: 520px; background: var(--b); right: -100px; top: 120px; opacity: .35; }
+  .o3 { width: 480px; height: 480px; background: var(--c); left: 520px; bottom: -280px; opacity: .3; }
+  .layer { position: relative; }
+  .glass { background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-radius: 24px; }
+
+  /* Barra superior flotante tipo isla */
+  .island { display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 999px; width: fit-content; margin: 0 auto 30px; }
+  .island .logo { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--b)); margin-right: 6px; }
+  .island a { padding: 9px 16px; border-radius: 999px; font-weight: 500; color: var(--mute); }
+  .island a.on { background: var(--ink); color: #0b0c1e; font-weight: 600; }
+  .light .island a.on { color: #fff; }
+  .island .k { margin-left: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--edge); color: var(--mute); }
+  .island .add { padding: 9px 18px; border-radius: 999px; background: linear-gradient(135deg, var(--a), #a35cff); color: #fff; font-weight: 600; margin-left: 4px; }
+
+  .hero { text-align: center; }
+  .hero .d { color: var(--mute); font-size: 15px; }
+  .hero .big { font-size: 96px; font-weight: 600; letter-spacing: -0.05em; line-height: 1.05; margin: 10px 0 6px;
+    background: linear-gradient(180deg, var(--ink) 30%, rgba(180,190,255,.7)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .light .hero .big { background: linear-gradient(180deg, #171a2e 30%, #5b4ad6); -webkit-background-clip: text; background-clip: text; }
+  .hero .big span { font-size: 48px; vertical-align: 0.6em; margin-right: 8px; }
+  .hero p { color: var(--mute); font-size: 16px; }
+  .pills { display: flex; justify-content: center; gap: 10px; margin-top: 22px; }
+  .pill { padding: 12px 20px; border-radius: 999px; display: flex; gap: 10px; align-items: baseline; }
+  .pill span { color: var(--mute); font-size: 13.5px; }
+  .pill b { font-weight: 600; font-size: 17px; }
+
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 18px; margin-top: 38px; }
+  .card { padding: 22px 24px; }
+  .card h3 { font-size: 14px; font-weight: 500; color: var(--mute); display: flex; justify-content: space-between; }
+  .card .v { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; margin-top: 10px; }
+  .card .s { color: var(--mute); margin-top: 4px; font-size: 13.5px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  .spark { width: 100%; height: 90px; margin-top: 14px; }
+  .list { margin-top: 10px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--edge); }
+  .row:first-child { border-top: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 12px currentColor; }
+  .row div { flex: 1; } .row b { font-weight: 600; display: block; font-size: 14px; } .row small { color: var(--mute); font-size: 12.5px; }
+  .row .btn { padding: 7px 13px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid var(--edge); font-weight: 600; font-size: 13px; }
+  .ring { width: 130px; height: 130px; border-radius: 50%; margin: 14px auto 4px; background: conic-gradient(var(--b) 0 71%, rgba(255,255,255,.1) 0); display: grid; place-items: center; position: relative; }
+  .ring::before { content: ''; position: absolute; inset: 12px; border-radius: 50%; background: #13152e; }
+  .light .ring::before { background: #f4f5fd; }
+  .ring b { position: relative; font-size: 26px; font-weight: 600; }
+  .stack { display: grid; gap: 18px; }
+</style>
+</head>
+<body>
+<div style="padding:24px">
+<div class="frame num" id="desk">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <div class="layer">
+    <nav class="island glass"><span class="logo"></span><a class="on">Inicio</a><a>Plata</a><a>Ventas</a><a>Compras</a><a>Campo</a><a>Galpón</a><a>Reportes</a><span class="k">Buscar  ⌘K</span><span class="add">+ Registrar</span></nav>
+
+    <section class="hero">
+      <div class="d">Buenas tardes, Martín · lunes 14 de diciembre</div>
+      <div class="big"><span>$</span>299.702.105</div>
+      <p>disponibles entre caja, bancos y cheques en cartera</p>
+      <div class="pills">
+        <div class="pill glass"><span>Entró</span><b class="ok">+ 73,3 M</b></div>
+        <div class="pill glass"><span>Salió</span><b>− 109 M</b></div>
+        <div class="pill glass"><span>Nos deben</span><b>78,3 M</b></div>
+        <div class="pill glass"><span>Debemos</span><b>22 M</b></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card glass">
+        <h3>Para resolver hoy <span>10</span></h3>
+        <div class="list">
+          <div class="row"><span class="dot" style="color:var(--bad);background:var(--bad)"></span><div><b>Papas del Sudeste</b><small>Pago vencido · $ 11,5 M</small></div><span class="btn">Pagar</span></div>
+          <div class="row"><span class="dot" style="color:var(--bad);background:var(--bad)"></span><div><b>Canon de riego</b><small>3 cuotas vencidas · $ 10,3 M</small></div><span class="btn">Ver</span></div>
+          <div class="row"><span class="dot" style="color:var(--ok);background:var(--ok)"></span><div><b>Frutihortícola Avellaneda</b><small>Nos debe $ 6,6 M</small></div><span class="btn">Cobrar</span></div>
+          <div class="row"><span class="dot" style="color:var(--ok);background:var(--ok)"></span><div><b>Distribuidora Del Sur</b><small>Nos debe $ 3,2 M</small></div><span class="btn">Cobrar</span></div>
+        </div>
+      </section>
+      <section class="card glass">
+        <h3>Ventas del mes <span class="ok">+14%</span></h3>
+        <div class="v">$ 92,2 M</div>
+        <div class="s">189,9 t a $ 486 por kilo</div>
+        <svg class="spark" viewBox="0 0 300 90" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7c5cff" stop-opacity=".5"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></linearGradient></defs><path d="M0 70 C 30 66, 40 30, 70 26 S 110 14, 130 40 S 170 68, 200 54 S 250 50, 300 30 L300 90 L0 90Z" fill="url(#g)"/><path d="M0 70 C 30 66, 40 30, 70 26 S 110 14, 130 40 S 170 68, 200 54 S 250 50, 300 30" fill="none" stroke="#a48cff" stroke-width="3"/></svg>
+      </section>
+      <div class="stack">
+        <section class="card glass" style="text-align:center"><h3>Cosecha de la campaña <span>262 ha</span></h3><div class="ring"><b>71%</b></div><div class="s">186 hectáreas levantadas</div></section>
+        <section class="card glass"><h3>En el galpón</h3><div class="v">470 t</div><div class="s">412 t valenciana · 58 t morada</div></section>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</body>
+</html>

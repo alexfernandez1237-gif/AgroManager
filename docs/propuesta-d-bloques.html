@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8" />
+<title>AgroManager — opción D: Bloques</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg: #f1f0f7; --card: #ffffff; --ink: #14122b; --mute: #6c6987; --line: #e4e2ee;
+    --violeta: #5b3cf5; --rosa: #ff5ca8; --sol: #ffd23f; --menta: #34d399; --rojo: #f0436a; }
+  .dark { --bg: #0e0d1a; --card: #1a1830; --ink: #f4f3ff; --mute: #9b98b8; --line: #2a2745; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Onest', sans-serif; color: var(--ink); background: #bbb; font-size: 15px; }
+  .frame { width: 1440px; background: var(--bg); padding: 20px 28px 32px; display: grid; grid-template-columns: 76px 1fr; gap: 24px; min-height: 900px; }
+  .u { font-family: 'Unbounded', sans-serif; letter-spacing: -0.02em; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Riel de íconos flotante */
+  .rail { background: var(--ink); border-radius: 28px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 0; height: fit-content; position: sticky; top: 20px; }
+  .dark .rail { background: var(--card); }
+  .rail .logo { width: 44px; height: 44px; border-radius: 14px; background: var(--violeta); display: grid; place-items: center; color: #fff; font: 700 18px Unbounded; margin-bottom: 10px; }
+  .rail i { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #8f8cab; }
+  .rail i.on { background: rgba(255,255,255,.12); color: #fff; }
+  .rail i svg { width: 21px; height: 21px; }
+  .rail .plus { background: var(--sol); color: var(--ink); margin-top: 10px; border-radius: 50%; }
+
+  .top { display: flex; align-items: center; gap: 14px; margin: 4px 0 20px; }
+  .top h1 { font: 600 30px Unbounded; letter-spacing: -0.03em; }
+  .top .hi { color: var(--mute); font-size: 15px; margin-top: 4px; }
+  .sp { flex: 1; }
+  .seg { display: flex; background: var(--card); border-radius: 999px; padding: 4px; gap: 2px; border: 1px solid var(--line); }
+  .seg span { padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--mute); }
+  .seg span.on { background: var(--ink); color: var(--bg); }
+  .search { width: 46px; height: 46px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; }
+  .me { width: 46px; height: 46px; border-radius: 50%; background: var(--rosa); color: #fff; display: grid; place-items: center; font-weight: 700; }
+
+  /* Grilla bento: tamaños distintos según importancia */
+  .bento { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 112px; gap: 16px; }
+  .t { border-radius: 28px; padding: 22px 24px; background: var(--card); position: relative; overflow: hidden; }
+  .t h3 { font-size: 14.5px; font-weight: 600; color: var(--mute); }
+  .t .big { font: 600 40px Unbounded; letter-spacing: -0.04em; margin-top: 8px; }
+  .t .note { font-size: 14px; color: var(--mute); margin-top: 6px; }
+
+  .money { grid-column: span 7; grid-row: span 3; background: var(--violeta); color: #fff; }
+  .money h3 { color: rgba(255,255,255,.75); }
+  .money .big { font-size: 76px; margin-top: 14px; line-height: 1; }
+  .money .big small { font-size: 34px; opacity: .65; }
+  .money .chips { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .chip { padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.14); font-weight: 600; font-size: 14px; }
+  .chip b { font-weight: 700; }
+  .money svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 130px; }
+
+  .owed { grid-column: span 5; grid-row: span 2; background: var(--sol); color: #14122b; }
+  .owed h3 { color: rgba(20,18,43,.65); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 4px; }
+  .split .big { font-size: 34px; }
+  .bar { height: 12px; border-radius: 99px; background: rgba(20,18,43,.12); margin-top: 16px; overflow: hidden; display: flex; }
+  .bar i { background: #14122b; } .bar i.v { background: var(--rojo); }
+
+  .result { grid-column: span 5; grid-row: span 1; display: flex; align-items: center; justify-content: space-between; }
+  .result .big { font-size: 28px; margin: 0; color: var(--rojo); }
+
+  .todo { grid-column: span 5; grid-row: span 3; }
+  .todo ul { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 8px; }
+  .todo li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: var(--bg); }
+  .todo .av { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .todo li div { flex: 1; min-width: 0; }
+  .todo li b { display: block; font-weight: 600; font-size: 14.5px; }
+  .todo li small { color: var(--mute); font-size: 13px; }
+  .todo .go { padding: 8px 14px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 13.5px; }
+
+  .sales { grid-column: span 4; grid-row: span 2; background: var(--ink); color: #fff; }
+  .dark .sales { background: #26234a; }
+  .sales h3 { color: rgba(255,255,255,.6); }
+  .cols { display: flex; align-items: flex-end; gap: 6px; height: 70px; margin-top: 12px; }
+  .cols i { flex: 1; border-radius: 6px; background: rgba(255,255,255,.18); }
+  .cols i.on { background: var(--menta); }
+  .up { color: var(--menta); font-weight: 700; }
+
+  .stock { grid-column: span 3; grid-row: span 2; background: var(--rosa); color: #fff; }
+  .stock h3 { color: rgba(255,255,255,.8); }
+  .donut { position: absolute; right: -30px; bottom: -30px; width: 150px; height: 150px; border-radius: 50%; background: conic-gradient(#fff 0 88%, rgba(255,255,255,.35) 0); -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%); }
+
+  .field { grid-column: span 7; grid-row: span 1; display: flex; align-items: center; gap: 24px; }
+  .field .prog { flex: 1; height: 16px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+  .field .prog i { display: block; height: 100%; width: 71%; background: linear-gradient(90deg, var(--menta), #10b981); border-radius: 99px; }
+  .field .big { font-size: 26px; margin: 0; }
+</style>
+</head>
+<body>
+<div style="padding:24px">
+<div class="frame num" id="desk">
+  <aside class="rail">
+    <div class="logo">A</div>
+    <i class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h13v10H3zM16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21c-4-3-7-6-7-10a7 7 0 0 1 14 0c0 4-3 7-7 10z"/><circle cx="12" cy="11" r="2.5"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V8l9-5 9 5v13M8 21v-7h8v7"/></svg></i>
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg></i>
+    <i class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg></i>
+  </aside>
+
+  <div>
+    <div class="top">
+      <div><h1>Hola, Martín</h1><div class="hi">Lunes 14 de diciembre · Agropecuaria Los Álamos</div></div>
+      <div class="sp"></div>
+      <div class="seg"><span>Hoy</span><span>Semana</span><span class="on">Mes</span><span>Año</span></div>
+      <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></div>
+      <div class="me">MF</div>
+    </div>
+
+    <div class="bento">
+      <section class="t money">
+        <h3>Plata disponible</h3>
+        <div class="big u"><small>$</small>299.702.105</div>
+        <div class="chips"><span class="chip">Banco Nación <b>182 M</b></span><span class="chip">Cheques <b>92 M</b></span><span class="chip">Dólares <b>17 M</b></span><span class="chip">Caja <b>1 M</b></span></div>
+        <svg viewBox="0 0 800 130" preserveAspectRatio="none"><path d="M0 60 C 60 50, 100 70, 160 64 S 260 30, 320 44 S 420 96, 480 90 S 580 80, 640 96 S 740 104, 800 40 L800 130 L0 130 Z" fill="rgba(255,255,255,.12)"/><path d="M0 60 C 60 50, 100 70, 160 64 S 260 30, 320 44 S 420 96, 480 90 S 580 80, 640 96 S 740 104, 800 40" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      </section>
+
+      <section class="t owed">
+        <h3>Cuentas pendientes</h3>
+        <div class="split">
+          <div><div class="big u">78,3 M</div><div class="note" style="color:rgba(20,18,43,.7)">nos deben</div></div>
+          <div><div class="big u">22 M</div><div class="note" style="color:rgba(20,18,43,.7)">debemos</div></div>
+        </div>
+        <div class="bar"><i class="v" style="width:12%"></i><i style="width:66%;opacity:.85"></i></div>
+        <div class="note" style="color:rgba(20,18,43,.75)"><b style="color:var(--rojo)">12,3 M</b> de lo que nos deben ya venció</div>
+      </section>
+
+      <section class="t result"><div><h3>Resultado del mes</h3><div class="note">Entró 73,3 M, salió 109 M</div></div><div class="big u">− 17,3 M</div></section>
+
+      <section class="t todo">
+        <h3>Para resolver hoy · 10</h3>
+        <ul>
+          <li><span class="av" style="background:#ffe1ea;color:var(--rojo)">PS</span><div><b>Papas del Sudeste</b><small>Pago vencido · $ 11,5 M</small></div><span class="go">Pagar</span></li>
+          <li><span class="av" style="background:#ffe1ea;color:var(--rojo)">CR</span><div><b>Canon de riego</b><small>3 cuotas vencidas · $ 10,3 M</small></div><span class="go">Ver</span></li>
+          <li><span class="av" style="background:#e5f8ef;color:#0f9b6a">FA</span><div><b>Frutihortícola Avellaneda</b><small>Nos debe $ 6,6 M hace 15 días</small></div><span class="go">Cobrar</span></li>
+          <li><span class="av" style="background:#e5f8ef;color:#0f9b6a">DS</span><div><b>Distribuidora Del Sur</b><small>Nos debe $ 3,2 M hace 29 días</small></div><span class="go">Cobrar</span></li>
+        </ul>
+      </section>
+
+      <section class="t sales">
+        <h3>Ventas del mes</h3>
+        <div class="big u">$ 92,2 M</div>
+        <div class="note" style="color:rgba(255,255,255,.6)"><span class="up">+14%</span> · 189,9 t vendidas</div>
+        <div class="cols"><i style="height:30%"></i><i style="height:31%"></i><i style="height:72%"></i><i style="height:90%"></i><i style="height:70%"></i><i style="height:40%"></i><i style="height:28%"></i><i style="height:44%"></i><i style="height:47%"></i><i style="height:41%"></i><i style="height:42%"></i><i class="on" style="height:52%"></i></div>
+      </section>
+
+      <section class="t stock">
+        <h3>En el galpón</h3>
+        <div class="big u">470 t</div>
+        <div class="note" style="color:rgba(255,255,255,.85)">412 t valenciana<br/>58 t morada</div>
+        <div class="donut"></div>
+      </section>
+
+      <section class="t field"><div><h3>Cosecha de la campaña</h3><div class="note">186 de 262 hectáreas</div></div><div class="prog"><i></i></div><div class="big u">71%</div></section>
+    </div>
+  </div>
+</div>
+</div>
+</body>
+</html>
