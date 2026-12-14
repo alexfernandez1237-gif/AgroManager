@@ -2,6 +2,8 @@ import { useCallback } from 'react'
 import { useStore } from '@/data/store'
 import { accountBalance } from '@/data/selectors'
 import { formatMoney } from '@/lib/currency'
+import { duplicateMovement } from '@/lib/duplicates'
+import { date } from '@/lib/format'
 import { useConfirm } from '@/components/ui'
 
 /**
@@ -22,6 +24,25 @@ export function useOverdraftGuard() {
       title: `${acc.name} queda en negativo`,
       description: `Tiene ${formatMoney(available, cur)} y salen ${formatMoney(amount, cur)}: quedaría en ${formatMoney(available - amount, cur)}. Revisá que sea la cuenta correcta o si falta registrar un ingreso.`,
       confirmLabel: 'Registrar igual',
+    })
+  }, [db, confirm])
+}
+
+/**
+ * Antes de registrar un ingreso o egreso nuevo: si ya hay uno igual ese día (misma cuenta, importe y
+ * cliente/proveedor), pide confirmación. Suele ser el mismo pago cargado dos veces.
+ */
+export function useDuplicateGuard() {
+  const { db } = useStore()
+  const confirm = useConfirm()
+  return useCallback(async (m: Parameters<typeof duplicateMovement>[1]): Promise<boolean> => {
+    const twin = duplicateMovement(db, m)
+    if (!twin) return true
+    const acc = db.accounts.find((a) => a.id === twin.accountId)
+    return confirm({
+      title: `Ya hay ${twin.type === 'ingreso' ? 'un ingreso' : 'un egreso'} igual: ${twin.number}`,
+      description: `${formatMoney(twin.amount, twin.currency ?? 'ARS')} en ${acc?.name ?? 'la misma cuenta'} el ${date(twin.date)}${twin.description ? ` (${twin.description})` : ''}. Si es otro, registralo igual.`,
+      confirmLabel: 'Registrar otro',
     })
   }, [db, confirm])
 }

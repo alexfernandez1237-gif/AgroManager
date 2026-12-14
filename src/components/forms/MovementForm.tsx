@@ -5,7 +5,7 @@ import { clearKind } from '@/lib/media'
 import { useStore } from '@/data/store'
 import { ACTIVITIES, PAYMENT_METHODS, type Activity, type Movement, type MovementType, type PaymentMethod } from '@/data/types'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
-import { useOverdraftGuard } from './guards'
+import { useDuplicateGuard, useOverdraftGuard } from './guards'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { money } from '@/lib/format'
 import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
@@ -15,6 +15,7 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
   const { db, today, insert, update, nextNumber, idx } = useStore()
   const toast = useToast()
   const overdraft = useOverdraftGuard()
+  const dup = useDuplicateGuard()
   const existing = id ? db.movements.find((m) => m.id === id) : undefined
   const [mid] = useState(() => existing?.id ?? uid('m-'))
   // Al elegir la categoría se propone la actividad: la que más se usó con esa categoría o, si no hay, la que sugiere el nombre.
@@ -78,6 +79,7 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
       const back = existing && existing.accountId === v.accountId ? (existing.type === 'egreso' ? existing.amount : -existing.amount) : 0
       if (!(await overdraft(v.accountId, num(v.amount), back))) return
     }
+    if (!existing && !(await dup({ type: v.type, accountId: v.accountId, amount: num(v.amount), date: v.date, partyId: v.partyId || undefined, linkId: linked?.id }))) return
     const data = {
       currency: accCur, fxRate: num(v.fxRate) || undefined,
       type: v.type, amount: usd ? Math.round(num(v.amount) * 100) / 100 : num(v.amount), date: v.date, categoryId: v.categoryId, activity: v.activity as Activity, accountId: v.accountId,

@@ -12,6 +12,7 @@ import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs
 import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { mixupHint, perUnitLabel, referenceFor } from '@/lib/prices'
+import { duplicateSales } from '@/lib/duplicates'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { SectionTitle, Steps, SummaryBox } from './shared'
@@ -171,6 +172,16 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       consignment: consig ? { charges: 0, ...existing?.consignment, commissionPct: settledConsig ? existing!.consignment!.commissionPct : num(v.commissionPct) } : undefined,
       destination: v.saleType === 'Exportación' ? v.destination.trim() || undefined : undefined,
       packLines: v.status !== 'Anulada' && packLines.length ? packLines : undefined,
+    }
+    // La misma venta ya cargada (el guardado pareció no andar, o se tocó dos veces).
+    const twins = existing ? [] : duplicateSales(db, data)
+    if (twins.length) {
+      const go = await confirm({
+        title: twins.length === 1 ? `Ya hay una venta igual: ${twins[0].number}` : `Ya hay ${twins.length} ventas iguales ese día`,
+        description: `${idx.byId.client.get(v.clientId)?.name ?? 'Mismo cliente'}, ${kg(kgV)} a ${fm(num(v.pricePerKg))} por ${perUnitLabel(v.unit)} el ${date(v.date)}${twins.length > 1 ? ` (${twins.map((t) => t.number).join(', ')})` : ''}. Si es otro camión, registrala igual.`,
+        confirmLabel: 'Registrar otra',
+      })
+      if (!go) return
     }
     // Precio muy lejos de la referencia del mercado: casi siempre es un error de unidad (por kg vs. por bolsa).
     const priceChanged = !existing || existing.pricePerKg !== data.pricePerKg || existing.unit !== data.unit

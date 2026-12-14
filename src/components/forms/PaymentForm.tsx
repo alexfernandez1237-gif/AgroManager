@@ -9,7 +9,7 @@ import { Button, EmptyState, Field, Input, Modal, NumberInput, Select, useToast 
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, kg, money } from '@/lib/format'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
-import { useOverdraftGuard } from './guards'
+import { useDuplicateGuard, useOverdraftGuard } from './guards'
 import { cn, uid } from '@/lib/utils'
 
 interface OpenItem { id: string; number: string; label: string; date: string; currency: Currency; fxRate: number; total: number; balance: number }
@@ -28,6 +28,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
   const { open: openO } = useUI()
   const toast = useToast()
   const overdraft = useOverdraftGuard()
+  const dup = useDuplicateGuard()
   const isCrew = !!crewJobId || !!settlementId
   const cartera = db.accounts.find((a) => a.kind === 'Valores')
   const f = useForm({
@@ -137,6 +138,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
     // Un pago que deja la cuenta en negativo: pide confirmación (no aplica al endosar un cheque de la cartera).
     if (mode === 'pago' && !endorse && !(await overdraft(v.accountId, num(v.amount)))) return
     const amount = accCur === 'USD' ? Math.round(num(v.amount) * 100) / 100 : Math.round(num(v.amount))
+    if (!(await dup({ type: mode === 'pago' ? 'egreso' : 'ingreso', accountId: v.accountId, amount, date: v.date, partyId: v.partyId || undefined, linkId: aCuenta ? v.partyId : v.linkId }))) return
     const newId = uid('m-')
     const partyName = mode === 'pago' ? idx.byId.supplier.get(v.partyId)?.name : idx.byId.client.get(v.partyId)?.name
     // En un pago imputado, `sel` es la operación elegida (validado arriba).

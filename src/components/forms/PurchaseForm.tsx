@@ -11,6 +11,7 @@ import { nextNo, productLabel, purchaseBalance, purchaseTotal, buildIndex, settl
 import { applyOnAccount, onAccountOf, unusualKg } from '@/lib/commercial'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { mixupHint, perUnitLabel, purchasePriceCheck } from '@/lib/prices'
+import { duplicatePurchase } from '@/lib/duplicates'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { uid } from '@/lib/utils'
@@ -114,6 +115,16 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     if (!ok) {
       toast({ tone: 'error', title: 'Revisá los datos de la compra' })
       return
+    }
+    // La misma compra ya cargada (el guardado pareció no andar, o se tocó dos veces).
+    const twin = existing ? undefined : duplicatePurchase(db, { supplierId: v.supplierId, productId: v.productId, kg: kgV, date: v.date })
+    if (twin) {
+      const go = await confirm({
+        title: `Ya hay una compra igual: ${twin.number}`,
+        description: `${idx.byId.supplier.get(v.supplierId)?.name ?? 'Mismo proveedor'}, ${kg(twin.kg)} el ${date(twin.date)}. Si es otra entrega, registrala igual.`,
+        confirmLabel: 'Registrar otra',
+      })
+      if (!go) return
     }
     // Cantidad desproporcionada: típico de cargar kilos con la unidad en bolsas o toneladas.
     if (!existing || existing.kg !== kgV) {
