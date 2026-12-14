@@ -16,9 +16,20 @@ Dirección elegida por el usuario: la opción E de `docs/propuesta-e-cristal.htm
 - [x] Paleta de gráficos con variables CSS (funciona en claro y oscuro)
 - [x] Inicio: cifra grande centrada, píldoras de resumen, "Para resolver hoy" y "Cómo se movió la plata"
 
-## Falta
-- [ ] Revisar cada pantalla (Finanzas, Ventas, Compras, Stock, Campo, Galpón, Reportes, Configuración) en claro, oscuro y celular
-- [ ] Vista simple del dueño con el estilo nuevo
-- [ ] Íconos PNG de la app (192/512/apple-touch) con el logo nuevo
-- [ ] Encabezados de página (PageHeader) más grandes y aireados
-- [ ] Mejoras de código: limpieza, rendimiento, tests
+- [x] Revisión de todas las pantallas en claro, oscuro y celular (hojas de contacto)
+- [x] Vista simple del dueño con el estilo nuevo
+- [x] Íconos PNG de la app con el logo nuevo
+- [x] Encabezados de página más grandes, sin etiqueta arriba; acciones en una fila deslizable en el celular
+- [x] Avatares con iniciales según el tema
+- [x] `cn()` con tailwind-merge (el className que se pasa pisa el del componente), con tests
+
+## Rendimiento
+- [x] Formularios y detalles con carga diferida (se descargan al abrirlos)
+- [x] La demostración se descarga sólo cuando hay que generarla
+- Archivo inicial: 652 KB → 372 KB
+
+## Ideas para seguir
+- [ ] Navegación con teclado en los menús desplegables (flechas, foco al abrir)
+- [ ] Revisar contraste de textos tenues (faint) en ambos temas
+- [ ] Separar el gráfico (recharts, 400 KB) para que el Inicio cargue antes la cifra principal
+- [ ] Revisar formularios largos en el celular

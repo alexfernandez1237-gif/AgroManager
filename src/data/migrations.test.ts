@@ -64,7 +64,7 @@ describe('migraciones', () => {
 
 describe('al abrir la app', () => {
   it('sin datos: carga la demostración, sin copia', () => {
-    const p = prepareLoaded(null, TODAY)
+    const p = prepareLoaded(null, TODAY, createSeed)
     expect(p.db.version).toBe(CURRENT_VERSION)
     expect(p.backup).toBeUndefined()
   })
@@ -72,7 +72,7 @@ describe('al abrir la app', () => {
   it('datos v3: los migra y pide copia de cómo estaban', () => {
     const v3 = migrateTo(seed(), 3).data
     v3.movements = (v3.movements as unknown[]).slice(0, 5) // datos "del usuario"
-    const p = prepareLoaded(v3, TODAY)
+    const p = prepareLoaded(v3, TODAY, createSeed)
     expect(p.db.version).toBe(CURRENT_VERSION)
     expect(p.db.movements).toHaveLength(5)
     expect(p.db.fxRates).toEqual([])
@@ -83,14 +83,14 @@ describe('al abrir la app', () => {
 
   it('datos de una versión más nueva: no se tocan ni se guardan', () => {
     const future = { ...seed(), version: CURRENT_VERSION + 1 }
-    const p = prepareLoaded(future, TODAY)
+    const p = prepareLoaded(future, TODAY, createSeed)
     expect(p.readOnly).toMatch(/versión más nueva/)
     expect(p.db.version).toBe(CURRENT_VERSION + 1)
     expect(p.backup).toBeUndefined()
   })
 
   it('datos ilegibles: guarda copia antes de cargar la demo', () => {
-    const p = prepareLoaded({ hola: 1 }, TODAY)
+    const p = prepareLoaded({ hola: 1 }, TODAY, createSeed)
     expect(p.backup?.data).toEqual({ hola: 1 })
     expect(p.notice).toMatch(/copia de seguridad/)
   })

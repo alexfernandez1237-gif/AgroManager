@@ -10,7 +10,6 @@
  *   pasan a IndexedDB la primera vez, con su copia de seguridad.
  */
 import type { DB } from './types'
-import { createSeed } from './seed'
 import { normalize } from './normalize'
 import { CURRENT_VERSION, MIN_VERSION, MigrationError, asDB, looksLikeData, migrateTo, type RawData } from './migrations'
 
@@ -35,7 +34,19 @@ export interface Prepared {
   readOnly?: string
 }
 
-export function prepareLoaded(raw: unknown, today: string): Prepared {
+/** El generador de la demostración: se pasa aparte para no cargarlo cuando hay datos (es grande y casi nunca hace falta). */
+export type SeedFactory = (today: string) => DB
+
+/** ¿Hay que generar la demostración? (no hay datos, son ilegibles o de una versión que ya no se puede actualizar) */
+export function needsSeed(raw: unknown): boolean {
+  return raw === null || raw === undefined || !looksLikeData(raw) || raw.version < MIN_VERSION
+}
+
+export function prepareLoaded(raw: unknown, today: string, seed?: SeedFactory): Prepared {
+  const createSeed = (t: string) => {
+    if (!seed) throw new Error('Falta el generador de la demostración')
+    return seed(t)
+  }
   if (raw === null || raw === undefined) return { db: normalize(createSeed(today)) }
   if (!looksLikeData(raw)) {
     return { db: normalize(createSeed(today)), backup: { reason: 'Datos ilegibles encontrados al abrir la app', data: raw as RawData }, notice: 'Los datos guardados no se pudieron leer. Se guardó una copia de seguridad y se cargó la demostración.' }
@@ -134,7 +145,9 @@ export async function loadDatabase(today: string): Promise<Prepared & { migrated
     const legacy = readLegacy()
     if (legacy) { raw = legacy; fromLegacy = true }
   }
-  const prep = prepareLoaded(raw, today)
+  // La demostración se descarga sólo si hace falta generarla.
+  const seed = needsSeed(raw) ? (await import('./seed')).createSeed : undefined
+  const prep = prepareLoaded(raw, today, seed)
   if (prep.backup) await addBackup(prep.backup.reason, prep.backup.data).catch(() => {})
   if (fromLegacy && !prep.readOnly) {
     if (!prep.backup) await addBackup('Datos del navegador antes de pasar a IndexedDB', raw).catch(() => {})

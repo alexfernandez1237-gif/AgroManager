@@ -9,7 +9,6 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CollectionKey, DB, ID, Movement, Settings, User } from './types'
-import { createSeed } from './seed'
 import { fillDefaults, normalize } from './normalize'
 import { buildIndex, type Index } from './selectors'
 import { addBackup, getBackup, loadDatabase, prepareImport, writeState, type SyncSaved } from './persist'
@@ -224,6 +223,7 @@ function LoadedStore({ initial, notice, readOnly, initialSync, children }: { ini
   }, [sync.on])
   const resetDemo = useCallback(async () => {
     notSynced('restablecer la demostración')
+    const { createSeed } = await import('./seed')
     const next = normalize(createSeed(todayISO()))
     const no = checkChange(who.current.role, diffDB(latest.current, next), next)
     if (no) { setDenied(no.message); throw new PermissionError(no.message) }
