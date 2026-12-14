@@ -81,11 +81,14 @@ export function HerdMoveForm({ id, kind: presetKind, onClose }: { id?: string; k
     fxRate: v.currency === 'USD' ? num(v.fxRate) || undefined : undefined, commissionPct: num(v.commissionPct) || undefined, channel: v.channel || undefined,
     dueDate: trade ? v.dueDate : undefined, dte: v.dte, cause: v.cause, notes: v.notes,
   })
+  // El error se muestra en el formulario y también como aviso arriba (el recuadro puede quedar fuera de la vista).
+  const fail = (msg: string) => { setErr(msg); toast({ tone: 'error', title: 'No se pudo registrar', description: msg }) }
   const save = () => {
     setErr('')
     const x = input()
-    if (trade && num(v.settleNow) > total + 1) { setErr(`Lo ${v.kind === 'Venta' ? 'cobrado' : 'pagado'} no puede superar el total (${fm(total)}).`); return }
-    try { saveHerdMove(structuredClone(db), x) } catch (e) { if (e instanceof HerdError) { setErr(e.message); return } throw e }
+    if (trade && num(v.avgKg) > 1500) { fail(`${num(v.avgKg).toLocaleString('es-AR')} kg por cabeza es demasiado: el peso promedio es por animal (un novillo pesa entre 300 y 600 kg).`); return }
+    if (trade && num(v.settleNow) > total + 1) { fail(`Lo ${v.kind === 'Venta' ? 'cobrado' : 'pagado'} no puede superar el total (${fm(total)}).`); return }
+    try { saveHerdMove(structuredClone(db), x) } catch (e) { if (e instanceof HerdError) { fail(e.message); return } throw e }
     let nro = ''
     transact((d) => {
       const m = saveHerdMove(d, x)
