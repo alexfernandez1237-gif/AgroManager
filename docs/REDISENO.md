@@ -44,3 +44,4 @@ Dirección elegida por el usuario: la opción E de `docs/propuesta-e-cristal.htm
 - [x] Filas de ventas/compras sin controles anidados (botón que cubre la fila)
 - [x] `ButtonLink` en vez de botón dentro de enlace
 - [x] Encabezados de tabla vacíos, selectores sin nombre, botón de perfil y buscador
+- [x] Diálogos: nombre accesible, foco inicial adentro, Tab encerrado y foco devuelto al cerrar

@@ -1,25 +1,49 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Comportamiento común de los paneles (modal, panel lateral): bloquea el scroll de fondo,
+ * cierra con Escape (sólo la capa de arriba), lleva el foco adentro, lo mantiene adentro con Tab
+ * y lo devuelve al elemento que lo abrió al cerrar.
+ */
 function useLockAndEsc(open: boolean, onClose: () => void) {
   const cb = useRef(onClose)
   cb.current = onClose
   const layer = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
+    const opener = document.activeElement as HTMLElement | null
+    const isTop = () => { const layers = document.querySelectorAll('[data-layer]'); return layers[layers.length - 1] === layer.current }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      const layers = document.querySelectorAll('[data-layer]')
-      if (layers[layers.length - 1] === layer.current) cb.current()
+      if (!isTop()) return
+      if (e.key === 'Escape') { cb.current(); return }
+      if (e.key !== 'Tab' || !layer.current) return
+      const items = [...layer.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement)
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const inside = layer.current.contains(document.activeElement)
+      if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus() }
     }
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    // Foco inicial: lo que el formulario marcó con autoFocus, si no el panel mismo (no salta el teclado en el celular).
+    const raf = requestAnimationFrame(() => {
+      const root = layer.current
+      if (!root || root.contains(document.activeElement)) return
+      root.querySelector<HTMLElement>('[role=dialog]')?.focus({ preventScroll: true })
+    })
     return () => {
+      cancelAnimationFrame(raf)
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
+      if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true })
     }
   }, [open])
   return layer
@@ -29,19 +53,20 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   open: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl'; icon?: ReactNode
 }) {
   const layer = useLockAndEsc(open, onClose)
+  const id = useId()
   if (!open) return null
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' }[size]
   return createPortal(
     <div data-layer ref={layer} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6">
       <div className="absolute inset-0 bg-[#161a2e]/35 backdrop-blur-[3px] animate-fade-in" onClick={onClose} />
-      <div role="dialog" aria-modal="true" className={cn('relative w-full bg-surface rounded-t-3xl sm:rounded-3xl shadow-modal border border-line animate-pop-in flex flex-col max-h-[94dvh] sm:max-h-[90dvh]', w)}>
+      <div role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={`${id}-t`} aria-describedby={description ? `${id}-d` : undefined} className={cn('relative w-full outline-none bg-surface rounded-t-3xl sm:rounded-3xl shadow-modal border border-line animate-pop-in flex flex-col max-h-[94dvh] sm:max-h-[90dvh]', w)}>
         <div className="flex items-start gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-line">
           {icon && <div className="size-10 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0">{icon}</div>}
           <div className="min-w-0 flex-1">
-            <h2 className="text-[17px] font-semibold text-ink leading-tight">{title}</h2>
-            {description && <p className="text-[13px] text-muted mt-1">{description}</p>}
+            <h2 id={`${id}-t`} className="text-[17px] font-semibold text-ink leading-tight">{title}</h2>
+            {description && <p id={`${id}-d`} className="text-[13px] text-muted mt-1">{description}</p>}
           </div>
-          <button onClick={onClose} aria-label="Cerrar" className="p-1.5 -m-1 rounded-md text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1.5 -m-1 rounded-full text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
             <X className="size-4.5" />
           </button>
         </div>
@@ -57,19 +82,20 @@ export function Drawer({ open, onClose, title, subtitle, children, actions, widt
   open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; actions?: ReactNode; width?: string
 }) {
   const layer = useLockAndEsc(open, onClose)
+  const id = useId()
   if (!open) return null
   return createPortal(
     <div data-layer ref={layer} className="fixed inset-0 z-40 flex justify-end">
       <div className="absolute inset-0 bg-[#161a2e]/30 animate-fade-in" onClick={onClose} />
-      <div role="dialog" aria-modal="true" className={cn('relative h-full w-full bg-canvas shadow-modal border-l border-line animate-slide-in flex flex-col', width)}>
+      <div role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={`${id}-t`} className={cn('relative h-full w-full outline-none bg-canvas shadow-modal border-l border-line animate-slide-in flex flex-col', width)}>
         <div className="flex items-start gap-3 px-5 sm:px-6 py-4 bg-surface border-b border-line">
           <div className="min-w-0 flex-1">
-            <div className="text-[16px] font-semibold text-ink leading-tight truncate">{title}</div>
+            <h2 id={`${id}-t`} className="text-[16px] font-semibold text-ink leading-tight truncate">{title}</h2>
             {subtitle && <div className="text-[13px] text-muted mt-1">{subtitle}</div>}
           </div>
           <div className="flex items-center gap-2">
             {actions}
-            <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-md text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
+            <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-full text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
               <X className="size-4.5" />
             </button>
           </div>
