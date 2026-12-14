@@ -90,8 +90,8 @@ export function Cheques() {
                       // Antes de la fecha de pago no se puede depositar: se dice desde cuándo (un botón gris sin explicación no sirve en el celular).
                       ? <span className="h-8 inline-flex items-center gap-1.5 rounded-full bg-ink/[0.04] px-3 text-[12.5px] text-muted whitespace-nowrap"><Landmark className="size-3.5" />Se deposita desde el {date(c.dueDate).slice(0, 5)}</span>
                       : <Button size="sm" icon={<Landmark className="size-3.5" />} onClick={() => setDeposit(c)}>Depositar</Button>)}
-                    {c.direction === 'recibido' && ['En cartera', 'Acreditado'].includes(c.status) && <Button size="sm" variant="ghost" className="text-negative" icon={<Ban className="size-3.5" />} onClick={() => setReject(c)}>Rechazado</Button>}
-                    {c.direction === 'emitido' && c.status === 'Emitido' && <Button size="sm" icon={<CheckCircle2 className="size-3.5" />} onClick={() => run((d) => markDebited(d, c.id, today), 'Cheque marcado como debitado')}>Debitado</Button>}
+                    {c.direction === 'recibido' && ['En cartera', 'Acreditado'].includes(c.status) && <Button size="sm" variant="ghost" className="text-negative" icon={<Ban className="size-3.5" />} onClick={() => setReject(c)}>Marcar rechazado</Button>}
+                    {c.direction === 'emitido' && c.status === 'Emitido' && <Button size="sm" icon={<CheckCircle2 className="size-3.5" />} onClick={() => run((d) => markDebited(d, c.id, today), 'Cheque marcado como debitado')}>Marcar debitado</Button>}
                   </div>
                 </li>
               )
