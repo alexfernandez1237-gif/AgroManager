@@ -16,6 +16,9 @@ import { uid } from '@/lib/utils'
 const footer = (onClose: () => void, save: () => void, label: string) => <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
 const nf = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n)
 
+/** Dosis como la escribiría una persona: 249,68 → 250; 4,37 → 4,4; 0,834 → 0,83. */
+const roundDose = (d: number) => (d >= 10 ? Math.round(d) : d >= 1 ? Math.round(d * 10) / 10 : Math.round(d * 100) / 100)
+
 type Use = { key: string; inputId: string; dose: number | ''; total: number | '' }
 
 /** Labor del cuaderno de campo: qué se hizo, en qué lote, quién (propio o contratista) y qué insumos se usaron. */
@@ -54,7 +57,7 @@ export function TaskForm({ id, lotId, onClose }: { id?: string; lotId?: string; 
   const pickInput = (key: string, inputId: string) => {
     const u = uses.find((x) => x.key === key)
     const usual = inputId ? usualDose(db, inputId, ex?.id) : undefined
-    setUse(key, u && u.dose === '' && u.total === '' && usual ? { inputId, dose: usual } : { inputId })
+    setUse(key, u && u.dose === '' && u.total === '' && usual ? { inputId, dose: roundDose(usual) } : { inputId })
   }
 
   const save = async () => {
@@ -128,8 +131,8 @@ export function TaskForm({ id, lotId, onClose }: { id?: string; lotId?: string; 
               const unit = INPUT_UNIT_SHORT[inp?.unit ?? 'kg']
               const avail = u.inputId ? inputStock(db, u.inputId) + own(u.inputId) : 0
               return (
-                <div key={u.key} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_120px_130px_auto] gap-2 items-start">
-                  <div>
+                <div key={u.key} className="grid grid-cols-[1fr_1fr_auto] sm:grid-cols-[1fr_120px_130px_auto] gap-2 items-start">
+                  <div className="col-span-2 sm:col-span-1 min-w-0">
                     <Select value={u.inputId} onChange={(e) => pickInput(u.key, e.target.value)} aria-label="Insumo">
                       <option value="">Elegí un insumo</option>
                       {INPUT_KINDS.map((k) => { const l = db.inputs.filter((i) => i.kind === k); return l.length ? <optgroup key={k} label={k}>{l.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</optgroup> : null })}
