@@ -199,7 +199,8 @@ export function Topbar() {
       {/* Celular y tableta */}
       <div className="lg:hidden flex items-center gap-2 h-14 px-2 pl-3 rounded-full bg-surface/90 backdrop-blur-xl border border-line shadow-pop">
         <Link to="/" viewTransition aria-label="Inicio" className="shrink-0"><BrandMark className="size-8" /></Link>
-        <div className="min-w-0 flex-1 text-[15px] font-semibold text-ink truncate">{nav?.label ?? 'AgroManager'}</div>
+        {/* Con el selector de período no entra en un celular chico: el título ya está grande en la pantalla. */}
+        <div className={cn('min-w-0 flex-1 text-[15px] font-semibold text-ink truncate', nav?.period && 'max-[430px]:invisible')}>{nav?.label ?? 'AgroManager'}</div>
         {nav?.period && <PeriodPicker />}
         <SearchButton compact />
         <NotificationBell />

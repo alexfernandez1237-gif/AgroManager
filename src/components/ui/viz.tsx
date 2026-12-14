@@ -184,9 +184,9 @@ export function KpiTile({ label, value, delta, inverse, spark, sparkColor, hint,
   const body = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[12.5px] text-muted min-w-0 truncate">
-          {icon && <span className="[&>svg]:size-3.5 text-faint">{icon}</span>}
-          {label}
+        <span className="flex items-center gap-1.5 text-[12.5px] text-muted min-w-0">
+          {icon && <span className="[&>svg]:size-3.5 text-faint shrink-0">{icon}</span>}
+          <span className="min-w-0 leading-snug line-clamp-2">{label}</span>
           {hint && <span onClick={(e) => e.preventDefault()}><InfoTip content={hint} /></span>}
         </span>
         {(to || onClick) && <ArrowRight className="size-3.5 text-faint opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />}
@@ -275,9 +275,9 @@ export function StatStrip({ items, className }: { items: { label: string; value:
     <div className={cn('grid grid-cols-2 md:grid-cols-4 gap-y-4', className)}>
       {items.map((it, i) => (
         <div key={it.label} className={cn('min-w-0 px-4 first:pl-0', i > 0 && 'md:border-l md:border-line', i % 2 === 1 && 'border-l border-line md:border-l', i === 2 && 'pl-0 md:pl-4')}>
-          <div className="text-[12px] text-muted truncate">{it.label}</div>
+          <div className="text-[12px] text-muted leading-snug line-clamp-2">{it.label}</div>
           <div className={cn('mt-1 text-[18px] font-semibold tabular tracking-[-0.01em] truncate', it.tone === 'positive' ? 'text-positive' : it.tone === 'negative' ? 'text-negative' : it.tone === 'warning' ? 'text-warning' : 'text-ink')}>{it.value}</div>
-          {it.sub && <div className="text-[11.5px] text-faint truncate mt-0.5">{it.sub}</div>}
+          {it.sub && <div className="text-[11.5px] text-faint leading-snug line-clamp-2 mt-0.5">{it.sub}</div>}
         </div>
       ))}
     </div>
