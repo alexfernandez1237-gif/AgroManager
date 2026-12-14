@@ -5,7 +5,7 @@ import { buildIndex, stockByProduct, stockLevels } from '../data/selectors'
 import { lotStats } from '../data/production'
 import { migrateTo, asDB, type RawData } from '../data/migrations'
 import type { DB, FieldTask } from '../data/types'
-import { adjustmentRemoval, consumptionARS, contractorBalance, fieldStock, fieldworkAlerts, harvestRemovalProblem, inputAvgCost, inputStock, doseCheck, removeTask, saveTask, StockError, taskCost, transferStock, usualDose } from './fieldwork'
+import { adjustmentRemoval, consumptionARS, contractorBalance, fieldStock, fieldworkAlerts, harvestJobs, harvestRemovalProblem, inputAvgCost, inputStock, doseCheck, removeHarvest, removeTask, saveTask, StockError, taskCost, transferStock, usualDose } from './fieldwork'
 
 const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
@@ -174,5 +174,25 @@ describe('eliminar un ajuste de stock', () => {
     expect(adjustmentRemoval(d, 'a-pk').problem).toMatch(/empaque/)
     d.sales.push({ ...structuredClone(d.sales[0]), id: 's-x', productId: p, locationId: l2.id, kg: 1e9, status: 'Entregada' })
     expect(adjustmentRemoval(d, 'a-t2').problem).toMatch(/quedaría/)
+  })
+})
+
+describe('cosecha con trabajo a destajo', () => {
+  it('elimina el trabajo sin pagar y conserva el pagado', () => {
+    const d = createSeed('2026-12-10')
+    const h = d.harvests[0]
+    const crew = d.crews[0].id
+    d.crewJobs.push(
+      { id: 'cj-a', date: h.date, crewId: crew, lotId: h.lotId, task: 'Cosecha', workers: 5, days: 1, rate: 100, basis: 'bolsa', qty: 10, harvestId: h.id, notes: '' },
+      { id: 'cj-b', date: h.date, crewId: crew, lotId: h.lotId, task: 'Cosecha', workers: 5, days: 1, rate: 100, basis: 'bolsa', qty: 10, harvestId: h.id, notes: '' },
+    )
+    d.movements.push({ ...structuredClone(d.movements[0]), id: 'm-pay', link: { kind: 'crewJob', id: 'cj-b' } })
+    const j = harvestJobs(d, h.id)
+    expect(j.remove.map((x) => x.id)).toContain('cj-a')
+    expect(j.keep.map((x) => x.id)).toEqual(['cj-b'])
+    removeHarvest(d, h.id)
+    expect(d.harvests.some((x) => x.id === h.id)).toBe(false)
+    expect(d.crewJobs.map((x) => x.id)).toContain('cj-b')
+    expect(d.crewJobs.map((x) => x.id)).not.toContain('cj-a')
   })
 })

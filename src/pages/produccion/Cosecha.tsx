@@ -1,22 +1,22 @@
 import { useMemo, useState } from 'react'
 import { ArrowRightLeft, PackageMinus, Plus, Tractor, Trash2, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { productLabel } from '@/data/selectors'
+import { crewJobTotal, productLabel } from '@/data/selectors'
 import type { Harvest, UnitKey } from '@/data/types'
 import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, Progress, Tabs, useConfirm, useToast } from '@/components/ui'
 import { HarvestForm } from '@/components/forms/production'
 import { FieldLocationForm, ShrinkForm, StockMoveForm } from '@/components/forms/fieldwork'
-import { fieldStock, harvestRemovalProblem } from '@/lib/fieldwork'
-import { useUndoableRemove } from '@/lib/useUndo'
+import { fieldStock, harvestJobs, harvestRemovalProblem, removeHarvest } from '@/lib/fieldwork'
+import { useUndoableTransact } from '@/lib/useUndo'
 import { formatQty } from '@/lib/units'
-import { date, kg, number, plural } from '@/lib/format'
+import { date, kg, money, number, plural } from '@/lib/format'
 
 /** Cosecha: rinde de cada lote, cosechas cargadas y mercadería que quedó en el campo. */
 export function Cosecha() {
   const { db, today, can } = useStore()
   const toast = useToast()
   const confirm = useConfirm()
-  const undoRemove = useUndoableRemove()
+  const undoTransact = useUndoableTransact()
   const cfg = db.settings.units
   const current = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns.at(-1)
   const [campaign, setCampaign] = useState(current?.id ?? '')
@@ -29,8 +29,12 @@ export function Cosecha() {
   const delHarvest = async (h: Harvest) => {
     const problem = harvestRemovalProblem(db, h.id)
     if (problem) { toast({ tone: 'error', title: 'No se puede eliminar la cosecha', description: problem }); return }
-    if (await confirm({ title: 'Eliminar cosecha', danger: true, confirmLabel: 'Eliminar', description: <>{kg(h.kg)} del {date(h.date)} en <b>{lotName(h.lotId)}</b>. Se descuentan del stock de {db.locations.find((l) => l.id === h.locationId)?.name ?? 'el depósito'}.</> }))
-      undoRemove('harvests', h.id, 'Cosecha eliminada', 'El stock se recalculó.')
+    const jobs = harvestJobs(db, h.id)
+    const crewName = (id: string) => db.crews.find((c) => c.id === id)?.name ?? 'la cuadrilla'
+    if (await confirm({ title: 'Eliminar cosecha', danger: true, confirmLabel: 'Eliminar', description: <>{kg(h.kg)} del {date(h.date)} en <b>{lotName(h.lotId)}</b>. Se descuentan del stock de {db.locations.find((l) => l.id === h.locationId)?.name ?? 'el depósito'}.
+      {jobs.remove.map((j) => <span key={j.id}> También se elimina el trabajo a destajo de {crewName(j.crewId)} ({money(crewJobTotal(j))} sin pagar).</span>)}
+      {jobs.keep.map((j) => <span key={j.id}> El trabajo de {crewName(j.crewId)} ya tiene pagos o liquidación: queda registrado.</span>)}</> }))
+      undoTransact((d) => removeHarvest(d, h.id), 'Cosecha eliminada', jobs.remove.length ? 'El stock y lo que se debe a la cuadrilla se recalcularon.' : 'El stock se recalculó.')
   }
   const lotIds = new Set(lots.map((l) => l.id))
   const harvests = useMemo(() => db.harvests.filter((h) => lotIds.has(h.lotId)).sort((a, b) => b.date.localeCompare(a.date)), [db.harvests, campaign]) // eslint-disable-line

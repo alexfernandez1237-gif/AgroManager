@@ -222,3 +222,22 @@ export function adjustmentRemoval(db: DB, id: ID): { ids: ID[]; problem?: undefi
   }
   return { ids }
 }
+
+/**
+ * Trabajos de cuadrilla a destajo creados con una cosecha: los que no tienen pagos ni liquidación se eliminan
+ * con ella; los ya pagados o liquidados quedan (son plata que salió).
+ */
+export function harvestJobs(db: DB, id: ID) {
+  const jobs = db.crewJobs.filter((j) => j.harvestId === id)
+  const settled = new Set(db.settlements.flatMap((s) => s.jobs.map((x) => x.jobId)))
+  const paid = (jid: ID) => settled.has(jid) || db.movements.some((m) => m.link?.kind === 'crewJob' && m.link.id === jid)
+  return { remove: jobs.filter((j) => !paid(j.id)), keep: jobs.filter((j) => paid(j.id)) }
+}
+
+/** Elimina una cosecha y sus trabajos a destajo sin pagar. */
+export function removeHarvest(d: DB, id: ID) {
+  const { remove } = harvestJobs(d, id)
+  const drop = new Set(remove.map((j) => j.id))
+  d.harvests = d.harvests.filter((h) => h.id !== id)
+  if (drop.size) d.crewJobs = d.crewJobs.filter((j) => !drop.has(j.id))
+}
