@@ -14,7 +14,7 @@ import { addAdvance, LaborError, monthName, monthRange, monthsBetween, openAdvan
 import { date, money, money2, number as fmtNum } from '@/lib/format'
 import { toWords } from '@/lib/words'
 import { cn, uid } from '@/lib/utils'
-import { SummaryBox, FormError } from './shared'
+import { SummaryBox, FormError, NeedsFirst } from './shared'
 import { useOverdraftGuard } from './guards'
 
 const footer = (onClose: () => void, save: () => void, label: string) => <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
@@ -94,7 +94,15 @@ export function EmployeeForm({ id, onClose }: { id?: string; onClose: () => void
 }
 
 /** Trabajo de una cuadrilla o de un empleado por jornal: por jornal o a destajo (bolsa, big bag, kg, ha). */
-export function CrewJobForm({ id, crewId, employeeId, onClose }: { id?: string; crewId?: string; employeeId?: string; onClose: () => void }) {
+export function CrewJobForm(props: { id?: string; crewId?: string; employeeId?: string; onClose: () => void }) {
+  const { db } = useStore()
+  if (!props.id && !db.crews.some((c) => c.active) && !db.employees.some((e) => e.active && e.pay === 'jornal'))
+    return <NeedsFirst title="Registrar trabajo" icon={<Hammer className="size-4.5" />} onClose={props.onClose} to="/produccion/cuadrillas" action="Agregar cuadrilla o empleado"
+      text="Primero agregá la cuadrilla o el empleado por jornal que hizo el trabajo, con lo que se le paga (por día, por bolsa, por hectárea…). Después cada trabajo se carga en segundos." />
+  return <CrewJobFormInner {...props} />
+}
+
+function CrewJobFormInner({ id, crewId, employeeId, onClose }: { id?: string; crewId?: string; employeeId?: string; onClose: () => void }) {
   const { db, idx, insert, update, today } = useStore()
   const toast = useToast()
   const { open } = useUI()

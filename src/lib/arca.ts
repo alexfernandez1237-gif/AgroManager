@@ -23,6 +23,8 @@ export interface CaeResult {
   errores: string[]
 }
 
+const NO_SERVER = 'No hay conexión con el servidor de facturación de AgroManager. Iniciá la app con "npm start" (o "npm run dev") para emitir facturas.'
+
 async function call<T>(path: string, body?: unknown): Promise<T> {
   // Versión publicada en internet (GitHub Pages): no hay servidor para el certificado.
   if (IS_ONLINE_DEMO) throw new Error('En la versión online sólo se puede facturar en modo prueba. Para facturar con validez fiscal hace falta el servidor de AgroManager con tu certificado de ARCA.')
@@ -32,9 +34,11 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = { ...(auth ? { Authorization: `Bearer ${auth}` } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }
     r = await fetch(`/api/arca${path}`, body === undefined ? { headers } : { method: 'POST', headers, body: JSON.stringify(body) })
   } catch {
-    throw new Error('No hay conexión con el servidor de AgroManager. Iniciá la app con "npm run dev" o "npm start".')
+    throw new Error(NO_SERVER)
   }
   const j = await r.json().catch(() => ({}))
+  // 502-504 sin cuerpo: el proxy no llega al servidor (no está iniciado).
+  if (!r.ok && r.status >= 502 && r.status <= 504 && !j.error) throw new Error(NO_SERVER)
   if (!r.ok) throw new Error([j.error, ...(j.problems ?? [])].filter(Boolean).join(' ') || `Error ${r.status}`)
   return j as T
 }

@@ -12,11 +12,18 @@ import { addDays, date } from '@/lib/format'
 import { cn, uid } from '@/lib/utils'
 import { ensureCategory } from './QuickPayment'
 import { CurrencyFields } from './trade-inputs'
-import { SummaryBox, FormError } from './shared'
+import { SummaryBox, FormError, NeedsFirst } from './shared'
 import { useOverdraftGuard } from './guards'
 
 /** Movimiento de hacienda: nacimiento, compra, venta, muerte, traslado, cambio de categoría o existencia inicial. */
-export function HerdMoveForm({ id, kind: presetKind, onClose }: { id?: string; kind?: HerdMoveKind; onClose: () => void }) {
+export function HerdMoveForm(props: { id?: string; kind?: HerdMoveKind; onClose: () => void }) {
+  const { db } = useStore()
+  if (!props.id && !db.fields.length) return <NeedsFirst title="Movimiento de hacienda" icon={<Beef className="size-4.5" />} onClose={props.onClose} to="/produccion/campos" action="Cargar un campo"
+    text="La hacienda se lleva por campo: primero cargá el campo donde están los animales. Después registrá la existencia inicial (botón Inicial) y los movimientos." />
+  return <HerdMoveFormInner {...props} />
+}
+
+function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kind?: HerdMoveKind; onClose: () => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
   const confirm = useConfirm()

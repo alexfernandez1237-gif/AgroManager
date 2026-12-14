@@ -9,7 +9,7 @@ import { kg, money } from '@/lib/format'
 import { harvestJob } from '@/lib/labor'
 import { uid } from '@/lib/utils'
 import { setTenancy, tenancyOf } from '@/lib/land'
-import { SummaryBox } from './shared'
+import { NeedsFirst, SummaryBox } from './shared'
 import { MediaGallery, SinglePhoto } from '@/components/media'
 import { useState } from 'react'
 import { ProductForm } from './ProductForm'
@@ -160,7 +160,14 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
   )
 }
 
-export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () => void }) {
+export function HarvestForm(props: { lotId?: string; onClose: () => void }) {
+  const { db } = useStore()
+  if (!db.lots.length) return <NeedsFirst title="Registrar cosecha" icon={<Tractor className="size-4.5" />} onClose={props.onClose} to="/produccion/campos" action="Cargar campos y lotes"
+    text="Para registrar una cosecha primero cargá el campo y el lote que se cosecha: así el rinde, los costos y el stock quedan por lote. Si solo querés cargar la mercadería que ya tenés, usá Stock → Ajuste de stock." />
+  return <HarvestFormInner {...props} />
+}
+
+function HarvestFormInner({ lotId, onClose }: { lotId?: string; onClose: () => void }) {
   const { db, idx, transact, today } = useStore()
   const toast = useToast()
   const confirm = useConfirm()

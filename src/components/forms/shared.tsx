@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
+import { Button, Modal } from '@/components/ui'
 
 export function SummaryBox({ rows }: { rows: { label: ReactNode; value: ReactNode; strong?: boolean; tone?: 'positive' | 'negative' | 'warning' | 'muted' }[] }) {
   return (
@@ -56,4 +58,18 @@ export function FormError({ children, className }: { children: ReactNode; classN
   useEffect(() => { if (children) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [children])
   if (!children) return null
   return <div ref={ref} role="alert" className={cn('rounded-xl bg-negative-soft text-negative px-3 py-2 text-[13px]', className)}>{children}</div>
+}
+
+/**
+ * Formulario que necesita algo cargado antes (un lote, un campo, una cuadrilla): en vez de campos vacíos,
+ * dice qué falta y lleva a cargarlo.
+ */
+export function NeedsFirst({ title, icon, text, action, to, onClose }: { title: string; icon: ReactNode; text: string; action: string; to: string; onClose: () => void }) {
+  const navigate = useNavigate()
+  return (
+    <Modal open onClose={onClose} size="sm" icon={icon} title={title}
+      footer={<><Button onClick={onClose}>Cerrar</Button><Button variant="primary" onClick={() => { onClose(); navigate(to) }}>{action}</Button></>}>
+      <p className="text-[13.5px] text-ink-2 leading-relaxed">{text}</p>
+    </Modal>
+  )
 }
