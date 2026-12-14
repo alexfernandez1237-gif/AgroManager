@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Download, HandCoins, Plus, Users, Wallet, Truck, Receipt, ShoppingCart } from 'lucide-react'
+import { AlertCircle, HandCoins, Plus, Users, Wallet, Truck, Receipt, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { monthlyBy, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
 import type { Party } from '@/data/types'
 import { Avatar, Badge, Button, Card, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, Sparkline, Tabs, Toolbar } from '@/components/ui'
 import { date, money } from '@/lib/format'
-import { cn, downloadFile, matches, toCSV } from '@/lib/utils'
+import { cn, matches } from '@/lib/utils'
+import { ExportButtons } from '@/components/ExportButtons'
+import { partiesDoc } from '@/lib/exports'
 import { SERIES } from '@/components/charts'
 
 type Row = Party & { ops: number; total: number; kgs: number; balance: number; overdue: number; last: string; spark: number[] }
@@ -54,7 +56,7 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
         description={isC ? 'Cartera de clientes, historial de ventas y saldos pendientes de cobro.' : 'Productores, insumos y servicios. Historial de compras y saldos a pagar.'}
         actions={
           <>
-            <Button icon={<Download className="size-4" />} onClick={() => downloadFile(isC ? 'clientes.csv' : 'proveedores.csv', toCSV(filtered.map((r) => ({ Nombre: r.name, CUIT: r.cuit, Tipo: r.type, Localidad: r.city, Teléfono: r.phone, Email: r.email, Operaciones: r.ops, Total: r.total, Saldo: r.balance, Vencido: r.overdue }))))}>Exportar</Button>
+            <ExportButtons size="md" build={() => partiesDoc(kind, today, filtered)} />
             <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: isC ? 'cobro' : 'pago' })}>{isC ? 'Registrar cobro' : 'Registrar pago'}</Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind })}>{isC ? 'Nuevo cliente' : 'Nuevo proveedor'}</Button>
           </>

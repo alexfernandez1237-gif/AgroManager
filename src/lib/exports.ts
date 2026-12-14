@@ -250,6 +250,29 @@ export function purchasesDoc(db: DB, today: string, purchases: Purchase[], label
   }
 }
 
+// ───────────────────────── Clientes y proveedores ─────────────────────────
+export interface PartyRow { name: string; cuit?: string; type?: string; city?: string; phone?: string; email?: string; ops: number; kgs: number; total: number; balance: number; overdue: number; last: string }
+export function partiesDoc(kind: 'client' | 'supplier', today: string, list: PartyRow[], label = kind === 'client' ? 'Clientes' : 'Proveedores'): ExportDoc {
+  const c = kind === 'client'
+  const sorted = [...list].sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name))
+  const rows = sorted.map((r): XCell[] => [r.name, r.cuit ?? '', r.type ?? '', r.city ?? '', r.phone ?? '', r.email ?? '', r.ops, Math.round(r.kgs), Math.round(r.total), Math.round(r.balance), Math.round(r.overdue), r.last || ''])
+  return {
+    title: label, fileName: `${slug(label)}_${today}`, date: today,
+    sheets: [{
+      name: label.slice(0, 31), title: label,
+      info: [[label, String(list.length)], [c ? 'Saldo a cobrar' : 'Saldo a pagar', `$ ${Math.round(sum(list, (r) => r.balance)).toLocaleString('es-AR')}`]],
+      columns: [
+        { label: 'Nombre' }, { label: 'CUIT' }, { label: 'Tipo', pdf: false }, { label: 'Localidad' }, { label: 'Teléfono', pdf: false }, { label: 'Email', pdf: false },
+        { label: 'Operaciones', type: 'int', pdf: false }, { label: 'Kg', type: 'int', pdf: false }, { label: c ? 'Vendido $' : 'Comprado $', type: 'int' },
+        { label: 'Saldo $', type: 'int' }, { label: 'Vencido $', type: 'int' }, { label: 'Última operación', type: 'date', pdf: false },
+      ],
+      rows,
+      total: ['Total', '', '', '', '', '', sum(rows, (r) => r[6] as number), sum(rows, (r) => r[7] as number), sum(rows, (r) => r[8] as number), sum(rows, (r) => r[9] as number), sum(rows, (r) => r[10] as number), ''],
+      note: `Importes en pesos. ${c ? 'Vendido: ventas no anuladas.' : 'Comprado: compras y otros pagos al proveedor.'}`,
+    }],
+  }
+}
+
 // ───────────────────────── Movimientos de dinero ─────────────────────────
 export function movementsDoc(db: DB, today: string, movements: Movement[], label = 'Movimientos'): ExportDoc {
   const idx = buildIndex(db)

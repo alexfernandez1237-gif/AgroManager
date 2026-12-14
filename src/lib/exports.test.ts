@@ -4,7 +4,7 @@ import { createSeed } from '../data/seed'
 import { buildIndex, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels } from '../data/selectors'
 import { partyLedger } from './commercial'
 import { buildXlsx, crc32, excelDate, sheetNames, sheetXml } from './xlsx'
-import { campaignResultDoc, chequesDoc, ledgerDoc, loadsDoc, loadTraceDoc, movementsDoc, purchasesDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
+import { campaignResultDoc, chequesDoc, ledgerDoc, loadsDoc, loadTraceDoc, movementsDoc, partiesDoc, purchasesDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
 
 const TODAY = '2026-12-10'
 const demo = createSeed(TODAY)
@@ -171,5 +171,19 @@ describe('cargas', () => {
     expect(sh.rows.length).toBe(demo.loads.length)
     const kgCol = sh.columns.findIndex((c) => c.label === 'Kg')
     expect(sh.total![kgCol]).toBe(demo.loads.filter((l) => l.status !== 'Anulada').reduce((t, l) => t + Math.round(l.kg), 0))
+  })
+})
+
+describe('clientes y proveedores', () => {
+  it('ordena por saldo y suma los totales', () => {
+    const doc = partiesDoc('client', '2026-12-10', [
+      { name: 'B', ops: 1, kgs: 1000, total: 500, balance: 100, overdue: 0, last: '2026-12-01' },
+      { name: 'A', ops: 2, kgs: 2000, total: 900, balance: 400, overdue: 400, last: '' },
+    ])
+    const sh = doc.sheets[0]
+    expect(sh.rows.map((r) => r[0])).toEqual(['A', 'B'])
+    expect(sh.total?.slice(6, 11)).toEqual([3, 3000, 1400, 500, 400])
+    expect(doc.fileName).toBe('clientes_2026-12-10')
+    expect(sh.rows[0].length).toBe(sh.columns.length)
   })
 })
