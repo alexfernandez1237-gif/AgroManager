@@ -81,6 +81,10 @@
 }
 
 @layer base {
+  /* Lo absoluto adentro de un contenedor con scroll (p. ej. los sr-only de las tablas) debe quedar recortado por él:
+     si no, se escapa y ensancha toda la página en celulares chicos. */
+  :where(.overflow-x-auto, .overflow-auto) { position: relative; }
+
   html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
   body {
     @apply bg-canvas text-ink font-sans antialiased;
