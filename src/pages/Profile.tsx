@@ -114,7 +114,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
         <Avatar name={party.name} className="size-16 text-[20px] rounded-2xl" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-ink leading-tight">{party.name}</h1>
+            <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.035em] text-ink leading-tight">{party.name}</h1>
             <Badge tone="brand">{party.type}</Badge>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[13px] text-muted">

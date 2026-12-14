@@ -1,5 +1,20 @@
+import { extendTailwindMerge } from 'tailwind-merge'
+
+// Sabe que text-[13px] es un tamaño y text-ink un color, y que los nombres propios del tema son colores/sombras.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      color: ['canvas', 'sidebar', 'surface', 'subtle', 'line', 'line-strong', 'ink', 'ink-2', 'muted', 'faint', 'on-brand', 'accent', 'accent-soft',
+        'positive', 'positive-soft', 'negative', 'negative-soft', 'warning', 'warning-soft', 'info', 'info-soft', 'transfer', 'transfer-soft',
+        's1', 's2', 's3', 's4', 's5', 's6', 'brand-50', 'brand-100', 'brand-200', 'brand-300', 'brand-400', 'brand-500', 'brand-600', 'brand-700', 'brand-800', 'brand-900'],
+      shadow: ['xs', 'card', 'lift', 'pop', 'modal'],
+    },
+  },
+})
+
+/** Une clases de Tailwind; si dos chocan (p. ej. h-8 y h-10), gana la última: así un `className` pasado a un componente pisa su estilo por defecto. */
 export function cn(...xs: (string | false | null | undefined)[]) {
-  return xs.filter(Boolean).join(' ')
+  return twMerge(xs.filter(Boolean).join(' '))
 }
 
 export function uid(prefix = '') {

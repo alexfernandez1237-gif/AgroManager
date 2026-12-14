@@ -46,7 +46,7 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
         <h1 className="text-[28px] sm:text-[32px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">{title}</h1>
         {description && <p className="text-[13.5px] text-muted mt-1.5 max-w-2xl leading-relaxed">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+      {actions && <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap md:overflow-visible [&>*]:shrink-0 [&>*:last-child]:order-first md:[&>*:last-child]:order-none">{actions}</div>}
     </div>
   )
 }
@@ -140,7 +140,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360
   return (
-    <span className={cn('inline-grid place-items-center size-8 rounded-full text-[12px] font-semibold shrink-0', className)} style={{ background: `hsl(${h} 70% 94%)`, color: `hsl(${h} 45% 38%)` }}>
+    <span className={cn('avatar inline-grid place-items-center size-8 rounded-full text-[12px] font-semibold shrink-0', className)} style={{ '--h': h } as React.CSSProperties}>
       {initials}
     </span>
   )

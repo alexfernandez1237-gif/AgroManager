@@ -55,7 +55,7 @@ export function General() {
   return (
     <div className="max-w-4xl">
       <div className="mb-6">
-        <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-ink">Configuración general</h1>
+        <h1 className="text-[28px] sm:text-[32px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">Configuración general</h1>
         <p className="text-[13.5px] text-muted mt-1">Datos de la empresa, preferencias y administración de los datos de la preview.</p>
       </div>
       <div className="flex flex-col gap-6">

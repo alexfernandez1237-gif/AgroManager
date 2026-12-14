@@ -91,7 +91,7 @@ export function SimpleHome() {
     <div className="max-w-2xl mx-auto flex flex-col gap-4">
       <div>
         <p className="text-[15px] text-muted first-letter:uppercase">{longDay(today)}</p>
-        <h1 className="text-[26px] sm:text-[30px] font-semibold text-ink leading-tight">{hello}</h1>
+        <h1 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.035em] text-ink leading-tight">{hello}</h1>
         <p className="text-[16px] text-ink-2 mt-1">Así viene {db.settings.companyName.replace(/\s*\(demo\)\s*$/i, '')}.</p>
       </div>
 
