@@ -26,7 +26,7 @@ export function WeatherCard({ compact = false }: { compact?: boolean }) {
         </div>
         <div className="flex gap-1">
           <Button size="icon-sm" variant="ghost" aria-label="Actualizar pronóstico" onClick={reload}><RefreshCw className={cn('size-3.5', loading && 'animate-spin')} /></Button>
-          <Link to="/config/general#ubicacion" aria-label="Cambiar ubicación" className="h-7 w-7 grid place-items-center rounded-md text-ink-2 hover:bg-ink/[0.04]"><Settings2 className="size-3.5" /></Link>
+          <Link to="/config/general#ubicacion" aria-label="Cambiar ubicación" className="size-8 grid place-items-center rounded-full text-ink-2 hover:bg-ink/[0.04]"><Settings2 className="size-3.5" /></Link>
         </div>
       </div>
       {loading && !days.length ? (

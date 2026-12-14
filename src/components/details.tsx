@@ -33,7 +33,7 @@ function PaymentsList({ items, idx }: { items: Movement[]; idx: Index }) {
     <div className="rounded-xl border border-line bg-surface divide-y divide-line">
       {items.map((m) => (
         <button key={m.id} onClick={() => open({ kind: 'view-movement', id: m.id })} className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-subtle cursor-pointer">
-          <span className={cn('size-7 rounded-md grid place-items-center', m.type === 'ingreso' ? 'bg-positive-soft text-positive' : 'bg-warning-soft text-warning')}>
+          <span className={cn('size-7 rounded-full grid place-items-center', m.type === 'ingreso' ? 'bg-positive-soft text-positive' : 'bg-warning-soft text-warning')}>
             {m.type === 'ingreso' ? <ArrowDownLeft className="size-3.5" /> : <ArrowUpRight className="size-3.5" />}
           </span>
           <div className="flex-1 min-w-0">

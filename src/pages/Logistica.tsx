@@ -33,7 +33,7 @@ export function Logistica() {
     const miss = missingDocs(db, l)
     return (
       <span className="inline-flex flex-wrap gap-1">
-        {requiredDocs(db, l).map((k) => <span key={k} className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium', miss.includes(k) ? l.status === 'Programada' ? 'bg-warning-soft text-warning' : 'bg-negative-soft text-negative' : 'bg-positive-soft text-positive')}>{miss.includes(k) ? <AlertTriangle className="size-3" /> : <Check className="size-3" />}{docLabel(k).replace('Certificado ', 'Cert. ')}</span>)}
+        {requiredDocs(db, l).map((k) => <span key={k} className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium', miss.includes(k) ? l.status === 'Programada' ? 'bg-warning-soft text-warning' : 'bg-negative-soft text-negative' : 'bg-positive-soft text-positive')}>{miss.includes(k) ? <AlertTriangle className="size-3" /> : <Check className="size-3" />}{docLabel(k).replace('Certificado ', 'Cert. ')}</span>)}
       </span>
     )
   }

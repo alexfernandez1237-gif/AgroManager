@@ -166,7 +166,7 @@ export function Campos() {
               <Card key={s.lot.id} className="overflow-hidden lift">
                 <div className="h-1" style={{ background: crop(s.lot.productId) }} />
                 <MediaCover kind="lot" refId={s.lot.id} className="h-36">
-                  <span className="absolute bottom-2 left-2 rounded-md bg-black/55 text-white text-[11px] px-1.5 py-0.5 backdrop-blur">Última foto</span>
+                  <span className="absolute bottom-2 left-2 rounded-full bg-black/55 text-white text-[11px] px-2 py-0.5 backdrop-blur">Última foto</span>
                 </MediaCover>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
