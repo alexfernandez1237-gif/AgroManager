@@ -2,7 +2,7 @@ import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange } from 'lucide-
 import { useStore } from '@/data/store'
 import { CROP_GROUPS, HARVEST_QUALITIES, LABOR_TYPES, LOT_STATUSES, PAY_BASES, ZONE_CROPS, type BedType, type PayBasis, type Campaign, type CampaignStatus, type HarvestQuality, type LaborType, type LotStatus, type SowingCycle, type UnitKey } from '@/data/types'
 import { productLabel } from '@/data/selectors'
-import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
+import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { kg, money } from '@/lib/format'
 import { harvestJob } from '@/lib/labor'
@@ -15,6 +15,7 @@ import { ProductForm } from './ProductForm'
 import { FieldLocationForm } from './fieldwork'
 import { QtyField, unitWeight } from './trade-inputs'
 import { formatQty } from '@/lib/units'
+import { perUnitLabel } from '@/lib/prices'
 
 const footer = (onClose: () => void, save: () => void, label: string) => (
   <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
@@ -161,15 +162,18 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
 export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () => void }) {
   const { db, idx, transact, today } = useStore()
   const toast = useToast()
+  const confirm = useConfirm()
   // Primero los lotes de la campaña en curso.
   const cur = db.campaigns.find((c) => c.status === 'En curso')?.id
   const lots = db.lots.filter((l) => l.status !== 'En preparación' && l.status !== 'En descanso').sort((a, b) => Number(b.campaignId === cur) - Number(a.campaignId === cur))
   const first = db.lots.find((l) => l.id === lotId) ?? lots.find((l) => l.status === 'En cosecha') ?? lots[0]
   const isOnion = (pid?: string) => db.products.find((p) => p.id === pid)?.crop === 'Cebolla'
   const defUnit = (pid: string | undefined, method: 'Manual' | 'Mecánica'): UnitKey => (isOnion(pid) ? (method === 'Manual' ? 'bolsa25' : 'bigbag') : 't')
+  // La cebolla se cosecha a mano (cuadrilla); granos y demás cultivos, con máquina.
+  const defMethod = (pid: string | undefined): 'Manual' | 'Mecánica' => (isOnion(pid) ? 'Manual' : 'Mecánica')
   const defLoc = db.locations.find((l) => l.kind === 'Galpón')?.id ?? db.locations[0]?.id ?? ''
   const f = useForm({
-    lotId: first?.id ?? '', date: today, qty: '' as number | '', unit: defUnit(first?.productId, 'Manual'), method: 'Manual' as 'Manual' | 'Mecánica',
+    lotId: first?.id ?? '', date: today, qty: '' as number | '', unit: defUnit(first?.productId, defMethod(first?.productId)), method: defMethod(first?.productId),
     quality: 'Primera' as HarvestQuality, crewId: (db.crews.find((c) => c.active && c.basis && c.basis !== 'jornal') ?? db.crews.find((c) => c.active))?.id ?? '', locationId: defLoc, notes: '', markHarvested: false,
     payCrew: true, pieceRate: '' as number | '',
   })
@@ -180,7 +184,7 @@ export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () =>
   const kgs = num(v.qty) * unitWeight(v.unit, cfg)
   const prev = db.harvests.filter((h) => h.lotId === v.lotId).reduce((s, h) => s + h.kg, 0)
   const showIn: UnitKey = isOnion(lot?.productId) ? 'bolsa25' : 't'
-  const onLot = (id: string) => { f.set('lotId', id); f.set('unit', defUnit(db.lots.find((l) => l.id === id)?.productId, v.method)) }
+  const onLot = (id: string) => { const pid = db.lots.find((l) => l.id === id)?.productId; const m = defMethod(pid); f.set('lotId', id); f.set('method', m); f.set('unit', defUnit(pid, m)) }
   const onMethod = (m: 'Manual' | 'Mecánica') => { f.set('method', m); f.set('unit', defUnit(lot?.productId, m)) }
   // Cuadrilla a destajo: el trabajo (bolsas o big bags × precio) se registra junto con la cosecha.
   const crew = v.method === 'Manual' ? db.crews.find((c) => c.id === v.crewId) : undefined
@@ -188,8 +192,21 @@ export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () =>
   const pieceQty = !piece ? 0 : piece === 'kg' ? Math.round(kgs) : piece === 'bigbag' ? (v.unit === 'bigbag' ? num(v.qty) : Math.round(kgs / cfg.bigBagKg)) : (v.unit === 'bolsa20' || v.unit === 'bolsa25' ? num(v.qty) : Math.round(kgs / cfg.bolsa25Kg))
   const rate = v.pieceRate === '' ? crew?.unitRate ?? 0 : num(v.pieceRate)
   const pieceLabel = piece === 'bolsa' ? 'bolsas' : piece === 'bigbag' ? 'big bags' : 'kg'
-  const save = () => {
+  // Rinde del lote con esta cosecha (total acumulado / hectáreas) contra el esperado.
+  const yieldHa = lot && lot.hectares > 0 ? (prev + kgs) / lot.hectares : 0
+  const tHa = (x: number) => `${(x / 1000).toLocaleString('es-AR', { maximumFractionDigits: x < 10000 ? 1 : 0 })} t/ha`
+  const tooMuch = !!lot && lot.expectedYieldKgHa > 0 && yieldHa > lot.expectedYieldKgHa * 2.5
+  const save = async () => {
     if (!f.validate({ lotId: required('El lote'), qty: positive('La cantidad'), locationId: required('El destino'), pieceRate: () => (piece && v.payCrew && !(rate > 0) ? 'Ingresá el precio' : undefined) }) || !lot) return
+    // Rinde imposible: casi siempre es la unidad equivocada (toneladas en vez de bolsas o kilos).
+    if (tooMuch) {
+      const go = await confirm({
+        title: `Eso da ${tHa(yieldHa)}, mucho más de lo esperado`,
+        description: `Con ${formatQty(kgs, v.unit, cfg)} el lote (${lot.hectares} ha) quedaría en ${tHa(yieldHa)} y se espera ${tHa(lot.expectedYieldKgHa)}. Revisá la unidad (${perUnitLabel(v.unit)}).${crew && piece && v.payCrew ? ` A la cuadrilla se le pagarían ${money(pieceQty * rate)}.` : ''}`,
+        confirmLabel: 'Registrar igual',
+      })
+      if (!go) return
+    }
     const hid = uid('h-')
     transact((d) => {
       d.harvests.push({
@@ -215,14 +232,15 @@ export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () =>
         </Field>
         <Field label="Cosecha"><Select value={v.method} onChange={(e) => onMethod(e.target.value as 'Manual' | 'Mecánica')}><option value="Manual">Manual (cuadrilla)</option><option value="Mecánica">Mecánica</option></Select></Field>
         <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} /></Field>
-        <QtyField label="Cantidad cosechada" qty={v.qty} unit={v.unit} cfg={cfg} onQty={(x) => f.set('qty', x)} onUnit={(u) => f.set('unit', u)} error={f.errors.qty} />
+        <QtyField label="Cantidad cosechada" qty={v.qty} unit={v.unit} cfg={cfg} onQty={(x) => f.set('qty', x)} onUnit={(u) => f.set('unit', u)} error={f.errors.qty}
+          hint={yieldHa > 0 && lot?.expectedYieldKgHa ? <span className={tooMuch ? 'text-warning font-medium' : undefined}>≈ {tHa(yieldHa)} en total en el lote · esperado {tHa(lot.expectedYieldKgHa)}</span> : undefined} />
         <Field label="Calidad"><Select value={v.quality} onChange={(e) => f.set('quality', e.target.value as HarvestQuality)}>{HARVEST_QUALITIES.map((q) => <option key={q}>{q}</option>)}</Select></Field>
         {v.method === 'Manual' ? (
           <Field label="Cuadrilla" hint={crew && !piece ? 'Cobra por jornal: cargá sus jornales en Mano de obra.' : undefined}><Select value={v.crewId} onChange={(e) => { f.set('crewId', e.target.value); f.set('pieceRate', '') }}><option value="">Personal propio</option>{db.crews.filter((c) => c.active || c.id === v.crewId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         ) : <div className="hidden sm:block" />}
         {crew && piece && (
           <div className="sm:col-span-2 rounded-xl border border-line p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-            <Checkbox checked={v.payCrew} onChange={(x) => f.set('payCrew', x)} label={`Pagar a ${crew.name} a destajo`} description={pieceQty > 0 ? `${pieceQty.toLocaleString('es-AR')} ${pieceLabel} × ${money(rate)} = ${money(pieceQty * rate)}, queda a pagar` : `Se calcula con la cantidad cosechada`} />
+            <Checkbox checked={v.payCrew} onChange={(x) => f.set('payCrew', x)} label={`Pagar a ${crew.name} a destajo`} description={pieceQty > 0 ? `${pieceQty.toLocaleString("es-AR")} ${pieceLabel} × ${money(rate).replace(" ", "\u00a0")} = ${money(pieceQty * rate).replace(" ", "\u00a0")}, queda a pagar` : `Se calcula con la cantidad cosechada`} />
             {v.payCrew && <Field label={`Precio por ${piece === 'bigbag' ? 'big bag' : piece === 'bolsa' ? 'bolsa' : 'kg'}`} error={f.errors.pieceRate}><NumberInput value={v.pieceRate === '' ? crew.unitRate ?? '' : v.pieceRate} onChange={(x) => f.set('pieceRate', x)} prefix="$" invalid={!!f.errors.pieceRate} /></Field>}
           </div>
         )}
