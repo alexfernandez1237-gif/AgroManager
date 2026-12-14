@@ -38,8 +38,11 @@ export function Campos() {
   const rows = stats.filter((s) => (!campaign || s.lot.campaignId === campaign) && (!field || s.lot.fieldId === field) && (!status || s.lot.status === status) && matches(q, s.lot.name, s.fieldName, s.productName))
 
   const delLot = async (s: LotStats) => {
-    const used = db.harvests.some((h) => h.lotId === s.lot.id) || db.movements.some((m) => m.lotId === s.lot.id) || db.crewJobs.some((j) => j.lotId === s.lot.id)
-    if (used) { toast({ tone: 'error', title: 'No se puede eliminar el lote', description: 'Tiene cosechas, gastos o trabajos asociados.' }); return }
+    const id = s.lot.id
+    const used = db.harvests.some((h) => h.lotId === id) || db.movements.some((m) => m.lotId === id) || db.crewJobs.some((j) => j.lotId === id)
+      || db.fieldTasks.some((t) => t.lotId === id) || db.inputMoves.some((m) => m.lotId === id) || db.settlements.some((x) => x.lotId === id)
+      || db.packRuns.some((r) => r.origin.kind === 'lot' && r.origin.lotId === id)
+    if (used) { toast({ tone: 'error', title: 'No se puede eliminar el lote', description: 'Tiene cosechas, labores, gastos, trabajos o empaques asociados.' }); return }
     if (await confirm({ title: 'Eliminar lote', description: <>Se eliminará <b>{s.fieldName} · {s.lot.name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) {
       undoRemove('lots', s.lot.id, 'Lote eliminado')
     }

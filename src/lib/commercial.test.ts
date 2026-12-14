@@ -4,7 +4,7 @@ import { createSeed } from '../data/seed'
 import { ACCRUED_LINKS, buildIndex, computeAlerts, purchaseBalance, saleBalance, saleTotal, upcomingDues } from '../data/selectors'
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Movement, Purchase, Sale } from '../data/types'
-import { applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, registerOnAccount, settleConsignment, typeFromName, unusualKg } from './commercial'
+import { applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, partyUsage, registerOnAccount, settleConsignment, typeFromName, unusualKg } from './commercial'
 
 const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
@@ -205,5 +205,16 @@ describe('cantidades fuera de lo normal', () => {
     expect(unusualKg([1_000], 20_000)).toBeUndefined()
     expect(unusualKg([], 900_000)).toBeUndefined()
     expect(unusualKg([], 2_000_000)).toEqual({})
+  })
+})
+
+describe('uso de clientes y proveedores', () => {
+  it('cuenta todo lo que los referencia', () => {
+    const db = createSeed('2026-12-10')
+    const c = db.sales[0].clientId
+    expect(partyUsage(db, c).some((x) => /ventas?$/.test(x))).toBe(true)
+    expect(partyUsage(db, 'nadie')).toEqual([])
+    const carrier = db.loads.find((l) => l.carrierId)?.carrierId
+    if (carrier) expect(partyUsage(db, carrier).join(' ')).toMatch(/transportista/)
   })
 })

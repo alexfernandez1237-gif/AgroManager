@@ -10,7 +10,7 @@ import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { monthlyBy, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
-import { onAccountOf, partyLedger } from '@/lib/commercial'
+import { onAccountOf, partyLedger, partyUsage } from '@/lib/commercial'
 import { ApplyOnAccountForm } from '@/components/forms/commercial'
 import { Avatar, Badge, Button, ButtonLink, buttonClass, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
 import { BarsChart, Legend, SERIES } from '@/components/charts'
@@ -95,8 +95,9 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   }))
 
   const del = async () => {
-    if (ops.length || movs.length) {
-      toast({ tone: 'error', title: 'No se puede eliminar', description: `Tiene ${plural(ops.length, 'operación', 'operaciones')} y ${plural(movs.length, 'movimiento', 'movimientos')} registrados.` })
+    const uses = partyUsage(db, party.id)
+    if (uses.length) {
+      toast({ tone: 'error', title: 'No se puede eliminar', description: `Tiene ${uses.length > 1 ? `${uses.slice(0, -1).join(', ')} y ${uses.at(-1)}` : uses[0]} registrados.` })
       return
     }
     if (await confirm({ title: `Eliminar ${isC ? 'cliente' : 'proveedor'}`, description: <>Se eliminará <b>{party.name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) {

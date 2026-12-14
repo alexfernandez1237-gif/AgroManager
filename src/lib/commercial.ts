@@ -54,6 +54,23 @@ export function unusualKg(past: number[], kg: number): { max?: number } | undefi
   return kg >= max * 10 && kg > 50_000 ? { max } : undefined
 }
 
+/** Qué registros usan a un cliente o proveedor (si hay alguno, no se puede eliminar). Devuelve frases como "3 ventas". */
+export function partyUsage(db: DB, id: ID): string[] {
+  const n = (count: number, one: string, many: string) => (count ? [`${count.toLocaleString('es-AR')} ${count === 1 ? one : many}`] : [])
+  return [
+    ...n(db.sales.filter((x) => x.clientId === id).length, 'venta', 'ventas'),
+    ...n(db.purchases.filter((x) => x.supplierId === id).length, 'compra', 'compras'),
+    ...n(db.movements.filter((x) => x.partyId === id).length, 'movimiento', 'movimientos'),
+    ...n(db.cheques.filter((x) => x.partyId === id).length, 'cheque', 'cheques'),
+    ...n(db.invoices.filter((x) => x.clientId === id).length, 'factura', 'facturas'),
+    ...n(db.herdMoves.filter((x) => x.partyId === id).length, 'operación de hacienda', 'operaciones de hacienda'),
+    ...n(db.loads.filter((x) => x.carrierId === id).length, 'carga como transportista', 'cargas como transportista'),
+    ...n(db.leases.filter((x) => x.partyId === id).length, 'contrato de arrendamiento', 'contratos de arrendamiento'),
+    ...n(db.inputMoves.filter((x) => x.supplierId === id).length, 'compra de insumos', 'compras de insumos'),
+    ...n(db.fieldTasks.filter((x) => x.contractorId === id).length, 'labor como contratista', 'labores como contratista'),
+  ]
+}
+
 export function defaultSaleType(clientType?: string): SaleType {
   const t = clientType ?? ''
   if (/concentrador|consignat/i.test(t)) return 'Consignación'
