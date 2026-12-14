@@ -15,6 +15,7 @@ import { date, money, money2, number as fmtNum } from '@/lib/format'
 import { toWords } from '@/lib/words'
 import { cn, uid } from '@/lib/utils'
 import { SummaryBox, FormError } from './shared'
+import { useOverdraftGuard } from './guards'
 
 const footer = (onClose: () => void, save: () => void, label: string) => <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
 const basisOf = (b?: PayBasis) => PAY_BASES.find((x) => x.value === (b ?? 'jornal'))!
@@ -201,14 +202,16 @@ export function CrewJobForm({ id, crewId, employeeId, onClose }: { id?: string; 
 export function AdvanceForm({ target, onClose }: { target?: string; onClose: () => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
+  const guard = useOverdraftGuard()
   const first = target ?? (db.crews.find((c) => c.active) ? `crew:${db.crews.find((c) => c.active)!.id}` : db.employees[0] ? `employee:${db.employees[0].id}` : '')
   const f = useForm({ who: first, date: today, amount: '' as number | '', method: 'Efectivo' as PaymentMethod, accountId: accountFor(db, 'Efectivo')?.id ?? '', notes: '' })
   const v = f.values
-  const save = () => {
+  const save = async () => {
     if (!f.validate({ who: required('A quién'), amount: positive(), accountId: required('La cuenta') })) return
     const t = parseTarget(v.who)!
     const a = { date: v.date, amount: num(v.amount), accountId: v.accountId, method: v.method, notes: v.notes.trim() }
     try { addAdvance(structuredClone(db), t, a) } catch (e) { if (e instanceof LaborError) return toast({ tone: 'error', title: 'No se pudo registrar', description: e.message }); throw e }
+    if (!(await guard(a.accountId, a.amount))) return
     transact((d) => { addAdvance(d, t, a) })
     toast({ tone: 'success', title: 'Anticipo registrado', description: `${money(num(v.amount))} · se descuenta en la próxima liquidación` })
     onClose()
@@ -233,6 +236,7 @@ type SState = { from: string; to: string; jobs: Set<string>; advances: Set<strin
 export function SettlementForm({ target, onClose, onSaved }: { target?: string; onClose: () => void; onSaved?: (id: string) => void }) {
   const { db, idx, today, transact } = useStore()
   const toast = useToast()
+  const guard = useOverdraftGuard()
   const firstKey = target ?? (db.employees.find((e) => e.active) ? `employee:${db.employees.find((e) => e.active)!.id}` : db.crews[0] ? `crew:${db.crews[0].id}` : '')
   const derive = (key: string, from?: string, to?: string): SState => {
     const t = parseTarget(key)
@@ -258,8 +262,10 @@ export function SettlementForm({ target, onClose, onSaved }: { target?: string; 
   const [alloc, setAlloc] = useState('')
   const [notes, setNotes] = useState('')
   const [payNow, setPayNow] = useState(true)
-  const [method, setMethod] = useState<PaymentMethod>('Efectivo')
-  const [accountId, setAccountId] = useState(accountFor(db, 'Efectivo')?.id ?? '')
+  // Sueldos mensuales: por transferencia. Cuadrillas y jornales: en efectivo.
+  const methodFor = (key: string): PaymentMethod => { const x = parseTarget(key); return x?.kind === 'employee' && db.employees.find((e) => e.id === x.id)?.pay === 'mensual' ? 'Transferencia' : 'Efectivo' }
+  const [method, setMethod] = useState<PaymentMethod>(() => methodFor(firstKey))
+  const [accountId, setAccountId] = useState(() => accountFor(db, methodFor(firstKey))?.id ?? '')
   const [dateV, setDateV] = useState(today)
   const [err, setErr] = useState('')
 
@@ -273,12 +279,12 @@ export function SettlementForm({ target, onClose, onSaved }: { target?: string; 
   const gross = Math.round(jobsAmt + salaryPart)
   const net = gross - advAmt
   const toggle = (k: 'jobs' | 'advances', id: string) => setSt((s) => { const n = new Set(s[k]); if (n.has(id)) n.delete(id); else n.add(id); return { ...s, [k]: n } })
-  const onWho = (k: string) => { setWho(k); setSt(derive(k)); setErr('') }
+  const onWho = (k: string) => { setWho(k); setSt(derive(k)); setErr(''); const m = methodFor(k); setMethod(m); setAccountId(accountFor(db, m)?.id ?? accountId) }
   const onPeriod = (from: string, to: string) => {
     const d = derive(who, from, to)
     setSt((s) => ({ ...d, salary: emp?.pay === 'mensual' ? d.salary : s.salary }))
   }
-  const save = () => {
+  const save = async () => {
     if (!t) return setErr('Elegí a quién se liquida.')
     const input = {
       id: uid('st-'), date: dateV, from: st.from, to: st.to, target: t as Target, jobIds: [...st.jobs].filter((id) => jobs.some((j) => j.id === id)),
@@ -287,6 +293,7 @@ export function SettlementForm({ target, onClose, onSaved }: { target?: string; 
     }
     const pay = payNow && net > 0 ? { accountId, method, date: dateV } : undefined
     try { saveSettlement(structuredClone(db), input, pay) } catch (e) { if (e instanceof LaborError) return setErr(e.message); throw e }
+    if (pay && !(await guard(pay.accountId, net))) return
     transact((d) => { saveSettlement(d, input, pay) })
     toast({ tone: 'success', title: 'Liquidación registrada', description: `${workerName(t.kind === 'crew' ? { crewId: t.id } : { employeeId: t.id }, idx)} · neto ${money(net)}${pay ? ' · pagado' : ' · pendiente de pago'}` })
     onSaved?.(input.id)

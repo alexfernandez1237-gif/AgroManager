@@ -13,12 +13,14 @@ import { cn, uid } from '@/lib/utils'
 import { ensureCategory } from './QuickPayment'
 import { CurrencyFields } from './trade-inputs'
 import { SummaryBox, FormError } from './shared'
+import { useOverdraftGuard } from './guards'
 
 /** Movimiento de hacienda: nacimiento, compra, venta, muerte, traslado, cambio de categoría o existencia inicial. */
 export function HerdMoveForm({ id, kind: presetKind, onClose }: { id?: string; kind?: HerdMoveKind; onClose: () => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
   const confirm = useConfirm()
+  const guard = useOverdraftGuard()
   const ex = id ? db.herdMoves.find((m) => m.id === id) : undefined
   // Campo con más hacienda como propuesta.
   const firstField = useMemo(() => {
@@ -82,12 +84,17 @@ export function HerdMoveForm({ id, kind: presetKind, onClose }: { id?: string; k
     dueDate: trade ? v.dueDate : undefined, dte: v.dte, cause: v.cause, notes: v.notes,
   })
   const fail = (msg: string) => setErr(msg)
-  const save = () => {
+  const save = async () => {
     setErr('')
     const x = input()
     if (trade && num(v.avgKg) > 1500) { fail(`${num(v.avgKg).toLocaleString('es-AR')} kg por cabeza es demasiado: el peso promedio es por animal (un novillo pesa entre 300 y 600 kg).`); return }
     if (trade && num(v.settleNow) > total + 1) { fail(`Lo ${v.kind === 'Venta' ? 'cobrado' : 'pagado'} no puede superar el total (${fm(total)}).`); return }
     try { saveHerdMove(structuredClone(db), x) } catch (e) { if (e instanceof HerdError) { fail(e.message); return } throw e }
+    if (!ex && trade && v.kind === 'Compra' && num(v.settleNow) > 0) {
+      const acc = db.accounts.find((a) => a.id === v.accountId)
+      const rate = num(v.fxRate) || suggestedRate(db.fxRates, v.date) || 0
+      if (acc && !(await guard(acc.id, convert(num(v.settleNow), v.currency, acc.currency, rate)))) return
+    }
     let nro = ''
     transact((d) => {
       const m = saveHerdMove(d, x)

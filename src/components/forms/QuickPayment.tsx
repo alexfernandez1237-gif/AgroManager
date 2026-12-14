@@ -6,6 +6,7 @@ import { Button, Field, Input, Modal, NumberInput, Select, useToast } from '@/co
 import { useForm, num, positive } from '@/lib/useForm'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { uid } from '@/lib/utils'
+import { useOverdraftGuard } from './guards'
 
 /** Busca una categoría por nombre o la crea (para pagos de arrendamientos, canon, etc.). */
 export function ensureCategory(d: DB, match: RegExp, name: string, type: 'ingreso' | 'egreso') {
@@ -24,6 +25,7 @@ export function QuickPayment({ title, type, currency, suggested, link, descripti
 }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
+  const guard = useOverdraftGuard()
   const first = db.accounts.find((a) => a.kind === 'Banco' && a.currency === currency) ?? db.accounts.find((a) => a.kind === 'Banco') ?? db.accounts[0]
   const f = useForm({ accountId: first?.id ?? '', amount: (Math.round(suggested * 100) / 100 || '') as number | '', date: today, method: 'Transferencia' as PaymentMethod, receipt: '', fxRate: (suggestedRate(db.fxRates, today) ?? '') as number | '' })
   const v = f.values
@@ -37,8 +39,9 @@ export function QuickPayment({ title, type, currency, suggested, link, descripti
     const r = num(v.fxRate)
     if (suggested > 0) f.set('amount', c === currency ? suggested : r ? Math.round(convert(suggested, currency, c, r) * 100) / 100 : '')
   }
-  const save = () => {
+  const save = async () => {
     if (!f.validate({ amount: positive('El importe'), fxRate: (x) => (needsRate ? validateRate(x === '' ? '' : Number(x)) : undefined) })) return
+    if (type === 'egreso' && !(await guard(v.accountId, num(v.amount)))) return
     transact((d) => {
       d.movements.push({
         id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type, date: v.date, amount: accCur === 'USD' ? Math.round(num(v.amount) * 100) / 100 : Math.round(num(v.amount)),

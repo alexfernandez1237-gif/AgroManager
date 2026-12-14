@@ -6,6 +6,7 @@ import { INPUT_KINDS, TASK_KINDS, type Currency, type FieldStockFormat, type Fie
 import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { CurrencyFields, QtyField, unitWeight } from './trade-inputs'
 import { ensureCategory } from './QuickPayment'
+import { useOverdraftGuard } from './guards'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { doseCheck, INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputAvgCost, inputStock, saveTask, StockError, transferStock, usualDose } from '@/lib/fieldwork'
 import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
@@ -186,6 +187,7 @@ export function InputForm({ id, onClose }: { id?: string; onClose: () => void })
 export function InputPurchaseForm({ inputId, onClose }: { inputId?: string; onClose: () => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
+  const guard = useOverdraftGuard()
   const sup = db.suppliers.filter((s) => /insumo|agro|semill|combust|servicio/i.test(s.type + s.name))
   const f = useForm({
     inputId: inputId ?? db.inputs[0]?.id ?? '', date: today, qty: '' as number | '', unitCost: '' as number | '', currency: 'ARS' as Currency, fxRate: (suggestedRate(db.fxRates, today) ?? '') as number | '',
@@ -196,7 +198,7 @@ export function InputPurchaseForm({ inputId, onClose }: { inputId?: string; onCl
   const unit = INPUT_UNIT_SHORT[input?.unit ?? 'kg']
   const total = num(v.qty) * num(v.unitCost)
   const acc = db.accounts.find((a) => a.id === v.accountId)
-  const save = () => {
+  const save = async () => {
     const ok = f.validate({
       inputId: required('El insumo'), qty: positive('La cantidad'), unitCost: positive('El precio'),
       fxRate: (x) => (v.currency === 'USD' || (v.pay && acc?.currency !== v.currency) ? validateRate(x === '' ? '' : Number(x)) : undefined),
@@ -205,6 +207,7 @@ export function InputPurchaseForm({ inputId, onClose }: { inputId?: string; onCl
     if (!ok || !input) return
     const id = uid('im-')
     const rate = num(v.fxRate) || undefined
+    if (v.pay && acc && !(await guard(acc.id, acc.currency === v.currency ? total : v.currency === 'USD' ? total * (rate ?? 1) : total / (rate ?? 1)))) return
     transact((d) => {
       d.inputMoves.push({ id, inputId: input.id, date: v.date, qty: num(v.qty), unitCost: num(v.unitCost), currency: v.currency, fxRate: v.currency === 'USD' ? rate : undefined, supplierId: v.supplierId || undefined, notes: 'Compra' })
       if (v.pay && acc) {
