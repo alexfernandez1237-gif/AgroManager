@@ -6,7 +6,7 @@ import { productLabel, purchaseTotal, saleTotal, type Index } from '@/data/selec
 import { lotStats } from '@/data/production'
 import type { DB } from '@/data/types'
 import { Card, CardHeader, FilterSelect, NumberInput } from '@/components/ui'
-import { ChartTooltip } from '@/components/charts'
+import { ChartTooltip } from '@/components/charts/recharts'
 import { addDays, kg, money, money2, moneyShort, number } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { DOT, NEGATIVE, POSITIVE } from '@/lib/palette'

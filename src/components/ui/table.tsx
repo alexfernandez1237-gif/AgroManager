@@ -120,11 +120,11 @@ export function DataTable<T extends { id: string }>({
             {p * pageSize + 1}–{Math.min(sorted.length, (p + 1) * pageSize)} de {sorted.length}
           </span>
           <div className="flex items-center gap-1">
-            <button type="button" aria-label="Página anterior" disabled={p === 0} onClick={() => setPage(p - 1)} className="p-1.5 rounded-md border border-line bg-surface hover:bg-subtle disabled:opacity-40 cursor-pointer disabled:cursor-default">
+            <button type="button" aria-label="Página anterior" disabled={p === 0} onClick={() => setPage(p - 1)} className="size-8 grid place-items-center rounded-full border border-line bg-surface hover:bg-subtle disabled:opacity-40 cursor-pointer disabled:cursor-default">
               <ChevronLeft className="size-4" />
             </button>
             <span className="px-2 tabular">{p + 1} / {pages}</span>
-            <button type="button" aria-label="Página siguiente" disabled={p >= pages - 1} onClick={() => setPage(p + 1)} className="p-1.5 rounded-md border border-line bg-surface hover:bg-subtle disabled:opacity-40 cursor-pointer disabled:cursor-default">
+            <button type="button" aria-label="Página siguiente" disabled={p >= pages - 1} onClick={() => setPage(p + 1)} className="size-8 grid place-items-center rounded-full border border-line bg-surface hover:bg-subtle disabled:opacity-40 cursor-pointer disabled:cursor-default">
               <ChevronRight className="size-4" />
             </button>
           </div>

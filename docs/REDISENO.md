@@ -31,8 +31,8 @@ Dirección elegida por el usuario: la opción E de `docs/propuesta-e-cristal.htm
 ## Ideas para seguir
 - [x] Navegación con teclado en los menús desplegables (flechas, foco al abrir)
 - [x] Revisar contraste de textos tenues (faint) en ambos temas
-- [ ] Separar el gráfico (recharts, 400 KB) para que el Inicio cargue antes la cifra principal
+- [x] Gráficos (recharts, 400 KB) en un archivo aparte: las pantallas aparecen con un esqueleto y el gráfico llega después
 - [x] Revisar formularios largos en el celular (stepper compacto)
 - [x] Recorrida de todas las pantallas en celular: montos que se adaptan al ancho de la tarjeta, barra del mapa, categorías, rotación en Tierras, reportes
 - [x] Ortografía: plurales "ubicaciones" y "operaciones"
-- [ ] Tablas anchas en celular (Insumos, Riego): pasar a tarjetas
+- [x] Tablas anchas en celular (Insumos, Riego): pasar a tarjetas

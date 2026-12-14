@@ -4,14 +4,12 @@ import { HEAT } from '@/lib/palette'
  * Visualizaciones "narrativas": mapa del dinero (Sankey), cascada del resultado,
  * calendario de calor y números animados.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ResponsiveContainer, Sankey, Tooltip } from 'recharts'
+import { useEffect, useRef, useState } from 'react'
 import type { DB } from '@/data/types'
 import { inRange, isInternal, mvARS, type Range } from '@/data/selectors'
-import { addDays, date, money, moneyShort, parseDate } from '@/lib/format'
+import { addDays, date, money, parseDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Tip } from '@/components/ui'
-import { EXPENSE, INCOME, OTHER, SERIES } from './index'
 
 // ───────────────────────── Números animados ─────────────────────────
 export function CountUp({ value, format = money, ms = 900 }: { value: number; format?: (n: number) => string; ms?: number }) {
@@ -61,69 +59,6 @@ export function moneyFlows(db: DB, r: Range) {
   return { ins, outs, totalIn, totalOut }
 }
 
-export function MoneySankey({ db, range, height = 360 }: { db: DB; range: Range; height?: number }) {
-  const data = useMemo(() => {
-    const { ins, outs, totalIn, totalOut } = moneyFlows(db, range)
-    const nodes: { name: string; kind: 'in' | 'hub' | 'out' | 'save' | 'deficit' }[] = []
-    const links: { source: number; target: number; value: number }[] = []
-    for (const [n] of ins) nodes.push({ name: n, kind: 'in' })
-    if (totalOut > totalIn) nodes.push({ name: 'Saldo de las cuentas', kind: 'deficit' })
-    const hub = nodes.length
-    nodes.push({ name: 'Caja y bancos', kind: 'hub' })
-    ins.forEach(([, v], i) => links.push({ source: i, target: hub, value: v }))
-    if (totalOut > totalIn) links.push({ source: hub - 1, target: hub, value: totalOut - totalIn })
-    for (const [n, v] of outs) { nodes.push({ name: n, kind: 'out' }); links.push({ source: hub, target: nodes.length - 1, value: v }) }
-    if (totalIn > totalOut) { nodes.push({ name: 'Queda en cuentas', kind: 'save' }); links.push({ source: hub, target: nodes.length - 1, value: totalIn - totalOut }) }
-    return { nodes, links, totalIn, totalOut }
-  }, [db, range])
-
-  if (!data.links.length) return <p className="text-[13px] text-muted py-10 text-center">Sin movimientos en el período.</p>
-  const color = (k: string, i: number) => (k === 'in' ? INCOME : k === 'hub' ? 'var(--color-ink)' : k === 'save' ? SERIES[1] : k === 'deficit' ? '#c8423b' : [EXPENSE, SERIES[2], SERIES[3], SERIES[5], '#b48a3c', OTHER][i % 6])
-  const outIndex = (name: string) => data.nodes.filter((x) => x.kind === 'out').findIndex((x) => x.name === name)
-  const NodeShape = (p: any) => {
-    const n = p.payload as { name: string; kind: string; value: number }
-    if (!n) return null
-    const left = n.kind === 'in' || n.kind === 'deficit'
-    const hub = n.kind === 'hub'
-    const lx = left ? p.x - 8 : p.x + p.width + 8
-    return (
-      <g>
-        <rect x={p.x} y={p.y} width={p.width} height={Math.max(2, p.height)} rx={3} fill={color(n.kind, outIndex(n.name))} />
-        {!hub && (
-          <text x={lx} y={p.y + p.height / 2 - 6} textAnchor={left ? 'end' : 'start'} dominantBaseline="middle" style={{ fill: 'var(--color-ink-2)' }} fontSize={12}>
-            <tspan fontWeight={500}>{n.name}</tspan>
-            <tspan x={lx} dy={15} style={{ fill: 'var(--color-muted)' }} fontSize={11.5}>{moneyShort(n.value)}</tspan>
-          </text>
-        )}
-        {hub && <text x={p.x + p.width / 2} y={p.y - 8} textAnchor="middle" fontSize={11.5} fontWeight={600} style={{ fill: 'var(--color-muted)' }}>Caja y bancos</text>}
-      </g>
-    )
-  }
-  const LinkShape = (p: any) => {
-    const src = p.payload?.source
-    const tgt = p.payload?.target
-    if (!src || !tgt) return null
-    const node = src.kind === 'hub' ? tgt : src
-    const c = color(node.kind, outIndex(node.name))
-    return (
-      <path d={`M${p.sourceX},${p.sourceY} C${p.sourceControlX},${p.sourceY} ${p.targetControlX},${p.targetY} ${p.targetX},${p.targetY}`}
-        fill="none" stroke={c} strokeOpacity={0.28} strokeWidth={Math.max(1, p.linkWidth)} className="transition-[stroke-opacity] hover:[stroke-opacity:0.55]" />
-    )
-  }
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <Sankey data={data} nodePadding={18} nodeWidth={10} margin={{ top: 22, right: 170, bottom: 10, left: 170 }} node={<NodeShape />} link={<LinkShape />} iterations={0} sort={false}>
-        <Tooltip content={({ active, payload }: any) => {
-          if (!active || !payload?.length) return null
-          const pl = payload[0].payload
-          const label = pl.source && pl.target ? `${pl.source.name} → ${pl.target.name}` : pl.name
-          return <div className="rounded-xl border border-line bg-surface shadow-pop px-3 py-2 text-[12.5px]"><div className="text-muted">{label}</div><div className="font-semibold tabular">{money(pl.value)}</div></div>
-        }} />
-      </Sankey>
-    </ResponsiveContainer>
-  )
-}
-
 // ───────────────────────── Calendario de calor ─────────────────────────
 export function CalendarHeatmap({ values, today, weeks = 53, format = money, onDay, label = 'Ventas' }: {
   values: Map<string, number>; today: string; weeks?: number; format?: (n: number) => string; onDay?: (iso: string) => void; label?: string
@@ -167,3 +102,5 @@ export function CalendarHeatmap({ values, today, weeks = 53, format = money, onD
   )
 }
 
+
+export { MoneySankey } from './index'
