@@ -9,7 +9,14 @@ import { kg, money2, monthLabel, moneyShort, number } from '@/lib/format'
 export function CommercialChart({ focus, onMonth }: { focus: 'ventas' | 'compras'; onMonth?: (month: string, which: 'ventas' | 'compras') => void }) {
   const { db, today } = useStore()
   const [tab, setTab] = useState<'kilos' | 'precio' | 'importe'>('kilos')
-  const [prod, setProd] = useState('p-val')
+  // Producto por defecto para el precio: el más vendido (no un id de la demo).
+  const top = useMemo(() => {
+    const kgBy = new Map<string, number>()
+    for (const s of db.sales) if (s.status !== 'Anulada') kgBy.set(s.productId, (kgBy.get(s.productId) ?? 0) + s.kg)
+    return [...kgBy].sort((a, b) => b[1] - a[1])[0]?.[0] ?? db.products[0]?.id ?? ''
+  }, [db.sales, db.products])
+  const [prodSel, setProd] = useState('')
+  const prod = prodSel && db.products.some((p) => p.id === prodSel) ? prodSel : top
   const series = useMemo(() => monthlySeries(db, 12, today), [db, today])
 
   const prices = useMemo(() => series.map(({ key }) => {
@@ -42,7 +49,7 @@ export function CommercialChart({ focus, onMonth }: { focus: 'ventas' | 'compras
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
         <Tabs value={tab} onChange={setTab} items={[{ value: 'kilos', label: 'Kilos' }, { value: 'precio', label: 'Precio por kg' }, { value: 'importe', label: 'Importes' }]} />
-        {tab === 'precio' && <FilterSelect label="Producto" value={prod} onChange={(v) => setProd(v || 'p-val')} options={db.products.map((p) => ({ value: p.id, label: productLabel(p) }))} />}
+        {tab === 'precio' && <FilterSelect label="Producto" value={prod} onChange={(v) => setProd(v)} options={db.products.map((p) => ({ value: p.id, label: productLabel(p) }))} />}
       </div>
       <div className="px-5 mt-3">
         {tab === 'kilos' && <Legend items={[{ label: `${up.label} (arriba)`, color: up.color }, { label: `${down.label} (abajo)`, color: down.color }]} />}
