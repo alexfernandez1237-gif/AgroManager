@@ -53,3 +53,14 @@ Dirección elegida por el usuario: la opción E de `docs/propuesta-e-cristal.htm
 - [x] Configuración → Notificaciones: activar por dispositivo, elegir temas, probar y ver los próximos avisos.
 - [x] Service worker: avisos con la app cerrada (Periodic Background Sync, Android con la app instalada), abrir la pantalla al tocar, y evento `push` listo para cuando haya servidor.
 - [ ] Push desde servidor (llegan siempre, también en iPhone): requiere el mismo servidor que ARCA.
+
+## Controles de carga y pruebas de punta a punta (dic 2026)
+Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia ARS→USD, cosecha, egreso, borrado de venta.
+- [x] Venta: confirma si el precio se aleja ±50 % de la referencia del mercado.
+- [x] Compra: confirma si el costo por kg es 3× mayor o menor que el mercado o las últimas compras.
+- [x] Cosecha: confirma si el rinde supera 2,5× el esperado; muestra t/ha mientras se carga; método según cultivo.
+- [x] Egresos, pagos y compras al contado: confirman si dejan la cuenta en negativo (transferencias ya lo bloqueaban).
+- [x] Pagos y cobros: proponen la operación más vieja con saldo. Egresos: actividad propuesta según la categoría.
+- [x] Borrar venta/compra/movimiento borra sus cheques; no deja borrar con factura electrónica emitida o cheque ya movido.
+- [x] Avisos (toasts) arriba y sin duplicados; plurales correctos en toda la app (`plural()`).
+- [x] Buscador accesible (diálogo + combobox); popover siempre dentro de la pantalla; botones del encabezado en dos líneas en el celular.
