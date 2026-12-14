@@ -28,6 +28,29 @@ export function inputStock(db: DB, inputId: ID, asOf?: string) {
   return r2(db.inputMoves.filter((m) => m.inputId === inputId && (!asOf || m.date <= asOf)).reduce((s, m) => s + m.qty, 0))
 }
 
+/** Dosis habitual por hectárea de un insumo: mediana de las últimas 5 labores que lo usaron (sin contar `excludeTaskId`). */
+export function usualDose(db: DB, inputId: ID, excludeTaskId?: ID): number | undefined {
+  const doses = db.inputMoves
+    .filter((m) => m.inputId === inputId && m.taskId && m.taskId !== excludeTaskId && m.qty < 0)
+    .map((m) => ({ date: m.date, ha: db.fieldTasks.find((t) => t.id === m.taskId)?.hectares ?? 0, qty: -m.qty }))
+    .filter((x) => x.ha > 0)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 5)
+    .map((x) => x.qty / x.ha)
+    .sort((a, b) => a - b)
+  if (!doses.length) return undefined
+  const mid = doses.length >> 1
+  return r2(doses.length % 2 ? doses[mid] : (doses[mid - 1] + doses[mid]) / 2)
+}
+
+/** Si la dosis se aleja 3 veces o más de la habitual, devuelve la habitual y la proporción. */
+export function doseCheck(db: DB, inputId: ID, dose: number, excludeTaskId?: ID) {
+  const usual = usualDose(db, inputId, excludeTaskId)
+  if (!usual || !(dose > 0)) return undefined
+  const ratio = dose / usual
+  return ratio >= 3 || ratio <= 1 / 3 ? { usual, ratio } : undefined
+}
+
 /** Costo promedio ponderado en pesos por unidad, con las compras hasta `asOf` (si no hay, con todas). */
 export function inputAvgCost(db: DB, inputId: ID, asOf?: string) {
   const entries = db.inputMoves.filter((m) => m.inputId === inputId && m.qty > 0 && m.unitCost !== undefined)

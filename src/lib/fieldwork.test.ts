@@ -5,7 +5,7 @@ import { buildIndex, stockByProduct, stockLevels } from '../data/selectors'
 import { lotStats } from '../data/production'
 import { migrateTo, asDB, type RawData } from '../data/migrations'
 import type { DB, FieldTask } from '../data/types'
-import { consumptionARS, contractorBalance, fieldStock, fieldworkAlerts, inputAvgCost, inputStock, removeTask, saveTask, StockError, taskCost, transferStock } from './fieldwork'
+import { consumptionARS, contractorBalance, fieldStock, fieldworkAlerts, inputAvgCost, inputStock, doseCheck, removeTask, saveTask, StockError, taskCost, transferStock, usualDose } from './fieldwork'
 
 const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
@@ -128,5 +128,20 @@ describe('datos de ejemplo y migración v7', () => {
     expect(up.products.find((p) => p.id === 'p-tri')?.crop).toBe('Cereal')
     expect(up.products.find((p) => p.id === 'p-zap')?.crop).toBe('Hortaliza')
     expect(up.fieldTasks).toEqual([])
+  })
+})
+
+describe('dosis habitual', () => {
+  it('toma la mediana de las últimas labores y avisa si la dosis se aleja 3 veces', () => {
+    const d = base()
+    expect(usualDose(d, 'urea')).toBeUndefined()
+    saveTask(d, task({ id: 'a', hectares: 10, date: '2026-10-10' }), [{ inputId: 'urea', qty: 100 }]) // 10 kg/ha
+    saveTask(d, task({ id: 'b', hectares: 5, date: '2026-10-12' }), [{ inputId: 'urea', qty: 60 }]) // 12 kg/ha
+    saveTask(d, task({ id: 'c', hectares: 10, date: '2026-10-14' }), [{ inputId: 'urea', qty: 110 }]) // 11 kg/ha
+    expect(usualDose(d, 'urea')).toBe(11)
+    expect(usualDose(d, 'urea', 'c')).toBe(11) // excluye la labor que se edita: mediana de 10 y 12
+    expect(doseCheck(d, 'urea', 12)).toBeUndefined()
+    expect(doseCheck(d, 'urea', 110)).toMatchObject({ usual: 11, ratio: 10 })
+    expect(doseCheck(d, 'urea', 1.1)?.ratio).toBeCloseTo(0.1)
   })
 })

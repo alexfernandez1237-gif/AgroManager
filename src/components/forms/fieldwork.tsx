@@ -3,11 +3,11 @@ import { ArrowRightLeft, ClipboardList, FlaskConical, PackageMinus, PackagePlus,
 import { useStore } from '@/data/store'
 import { nextNo, productLabel, stockLevels } from '@/data/selectors'
 import { INPUT_KINDS, TASK_KINDS, type Currency, type FieldStockFormat, type FieldTask, type InputKind, type InputUnit, type TaskKind, type UnitKey } from '@/data/types'
-import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
+import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { CurrencyFields, QtyField, unitWeight } from './trade-inputs'
 import { ensureCategory } from './QuickPayment'
 import { useForm, num, positive, required } from '@/lib/useForm'
-import { INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputAvgCost, inputStock, saveTask, StockError, transferStock } from '@/lib/fieldwork'
+import { doseCheck, INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputAvgCost, inputStock, saveTask, StockError, transferStock, usualDose } from '@/lib/fieldwork'
 import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { kg as fmtKg, money } from '@/lib/format'
 import { uid } from '@/lib/utils'
@@ -21,6 +21,7 @@ type Use = { key: string; inputId: string; dose: number | ''; total: number | ''
 export function TaskForm({ id, lotId, onClose }: { id?: string; lotId?: string; onClose: () => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
+  const confirm = useConfirm()
   const ex = db.fieldTasks.find((t) => t.id === id)
   const current = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns.at(-1)
   const lots = [...db.lots].sort((a, b) => (a.campaignId === current?.id ? -1 : 0) - (b.campaignId === current?.id ? -1 : 0))
@@ -49,7 +50,13 @@ export function TaskForm({ id, lotId, onClose }: { id?: string; lotId?: string; 
   const contractor = v.mode === 'contratista' ? ha * num(v.costPerHa) : 0
   const sowingUpdate = (v.kind === 'Siembra' || v.kind === 'Trasplante') && lot && (!lot.sowingDate || lot.status === 'En preparación')
 
-  const save = () => {
+  const pickInput = (key: string, inputId: string) => {
+    const u = uses.find((x) => x.key === key)
+    const usual = inputId ? usualDose(db, inputId, ex?.id) : undefined
+    setUse(key, u && u.dose === '' && u.total === '' && usual ? { inputId, dose: usual } : { inputId })
+  }
+
+  const save = async () => {
     const ok = f.validate({
       lotId: required('El lote'), date: required('La fecha'),
       hectares: (x) => positive('La superficie')(x) || (lot && num(x) > lot.hectares + 0.001 ? `El lote tiene ${lot.hectares} ha` : undefined),
@@ -58,6 +65,19 @@ export function TaskForm({ id, lotId, onClose }: { id?: string; lotId?: string; 
     })
     if (!ok || !lot) return
     if (uses.some((u) => !u.inputId || !(num(u.total) > 0))) return toast({ tone: 'warning', title: 'Revisá los insumos', description: 'Cada insumo necesita una cantidad mayor a cero.' })
+    for (const u of uses) {
+      const chk = doseCheck(db, u.inputId, num(u.total) / ha, ex?.id)
+      if (!chk) continue
+      const inp = db.inputs.find((i) => i.id === u.inputId)
+      const unit = INPUT_UNIT_SHORT[inp?.unit ?? 'kg']
+      const times = chk.ratio >= 1 ? `${nf(Math.round(chk.ratio))} veces más alta` : `${nf(Math.round(1 / chk.ratio))} veces más baja`
+      const go = await confirm({
+        title: `La dosis de ${inp?.name ?? 'insumo'} es ${times} de lo habitual`,
+        description: `Cargaste ${nf(num(u.total) / ha)} ${unit}/ha (${nf(num(u.total))} ${unit} en ${nf(ha)} ha). En las últimas labores se usó ${nf(chk.usual)} ${unit}/ha. ¿Registrar igual?`,
+        confirmLabel: 'Registrar igual',
+      })
+      if (!go) return
+    }
     const task: FieldTask = {
       id: ex?.id ?? uid('ft-'), lotId: lot.id, date: v.date, kind: v.kind, mode: v.mode, contractorId: v.mode === 'contratista' ? v.contractorId : undefined,
       hectares: ha, costPerHa: v.mode === 'contratista' ? num(v.costPerHa) : 0, currency: v.currency, fxRate: v.currency === 'USD' ? num(v.fxRate) : undefined, notes: v.notes.trim(),
@@ -109,7 +129,7 @@ export function TaskForm({ id, lotId, onClose }: { id?: string; lotId?: string; 
               return (
                 <div key={u.key} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_120px_130px_auto] gap-2 items-start">
                   <div>
-                    <Select value={u.inputId} onChange={(e) => setUse(u.key, { inputId: e.target.value })} aria-label="Insumo">
+                    <Select value={u.inputId} onChange={(e) => pickInput(u.key, e.target.value)} aria-label="Insumo">
                       <option value="">Elegí un insumo</option>
                       {INPUT_KINDS.map((k) => { const l = db.inputs.filter((i) => i.kind === k); return l.length ? <optgroup key={k} label={k}>{l.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</optgroup> : null })}
                     </Select>
