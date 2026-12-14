@@ -6,6 +6,8 @@ import { upcomingDues, type Due } from '@/data/selectors'
 import { Badge, Button, Card, EmptyState, PageHeader, StatStrip, Tabs } from '@/components/ui'
 import { addDays, date, diffDays, money, moneyShort, parseDate, toISO, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ExportButtons } from '@/components/ExportButtons'
+import { duesDoc } from '@/lib/exports'
 
 const WEEK = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const kindStyle = {
@@ -49,7 +51,7 @@ export function Agenda() {
         eyebrow={<><CalendarDays className="size-3.5" /> Gestión</>}
         title="Agenda de vencimientos"
         description="Qué tenés que cobrar y pagar cada día. Tocá un día para ver el detalle y registrar el cobro o el pago."
-        actions={<Tabs value={filter} onChange={setFilter} items={[{ value: 'todo', label: 'Todo' }, { value: 'cobro', label: 'Cobros' }, { value: 'pago', label: 'Pagos' }]} />}
+        actions={<><Tabs value={filter} onChange={setFilter} items={[{ value: 'todo', label: 'Todo' }, { value: 'cobro', label: 'Cobros' }, { value: 'pago', label: 'Pagos' }]} /><ExportButtons size="md" build={() => duesDoc(today, dues, filter === 'cobro' ? 'Vencimientos a cobrar' : filter === 'pago' ? 'Vencimientos a pagar' : 'Vencimientos')} /></>}
       />
       <Card padded className="mb-5">
         <StatStrip items={[

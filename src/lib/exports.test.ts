@@ -4,7 +4,7 @@ import { createSeed } from '../data/seed'
 import { buildIndex, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels } from '../data/selectors'
 import { partyLedger } from './commercial'
 import { buildXlsx, crc32, excelDate, sheetNames, sheetXml } from './xlsx'
-import { campaignResultDoc, chequesDoc, ledgerDoc, loadsDoc, loadTraceDoc, movementsDoc, partiesDoc, pricesDoc, purchasesDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
+import { campaignResultDoc, chequesDoc, duesDoc, ledgerDoc, loadsDoc, loadTraceDoc, movementsDoc, partiesDoc, pricesDoc, purchasesDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
 
 const TODAY = '2026-12-10'
 const demo = createSeed(TODAY)
@@ -199,5 +199,19 @@ describe('precios de mercado', () => {
     expect(String(prices.rows[0][0]) >= String(prices.rows.at(-1)![0])).toBe(true)
     for (const sh of [prices, sales]) for (const r of sh.rows) expect(r.length).toBe(sh.columns.length)
     expect(sales.total?.length).toBe(sales.columns.length)
+  })
+})
+
+describe('vencimientos', () => {
+  it('separa cobros y pagos y marca los vencidos', () => {
+    const doc = duesDoc('2026-12-10', [
+      { id: '1', kind: 'cobro', refId: 's1', number: 'V-1', party: 'A', dueDate: '2026-12-05', balance: 100, overdue: true },
+      { id: '2', kind: 'pago', refId: 'p1', number: 'C-1', party: 'B', dueDate: '2026-12-11', balance: 50, overdue: false },
+      { id: '3', kind: 'jornal', refId: 'j1', number: 'J-1', party: 'Cuadrilla', dueDate: '2026-12-10', balance: 20, overdue: false },
+    ])
+    expect(doc.sheets.map((s) => s.name)).toEqual(['A cobrar', 'A pagar'])
+    expect(doc.sheets[0].rows[0][5]).toBe('Vencido hace 5 días')
+    expect(doc.sheets[1].rows.map((r) => r[5])).toEqual(['Vence hoy', 'En 1 día'])
+    expect(doc.sheets[1].total?.[4]).toBe(70)
   })
 })

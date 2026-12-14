@@ -5,7 +5,7 @@
  */
 import type { Cheque, DB, ID, Load, Movement, Purchase, Sale } from '@/data/types'
 import { LOAD_DOCS } from '@/data/types'
-import { buildIndex, mvARS, payStatus, productLabel, purchaseBalance, purchaseTotal, saleAmount, saleBalance, saleTotal, stockLevels } from '@/data/selectors'
+import { buildIndex, type Due, mvARS, payStatus, productLabel, purchaseBalance, purchaseTotal, saleAmount, saleBalance, saleTotal, stockLevels } from '@/data/selectors'
 import { COST_GROUPS, groupResults, lotResults, adminShare, usdConverter, type GroupResult, type LotResult } from '@/lib/analysis'
 import { partyLedger } from '@/lib/commercial'
 import { inputRows } from '@/lib/fieldwork'
@@ -314,6 +314,29 @@ export function pricesDoc(db: DB, today: string, productId: ID, from?: string): 
       },
     ],
   }
+}
+
+// ───────────────────────── Vencimientos ─────────────────────────
+const DUE_KIND: Record<Due['kind'], string> = { cobro: 'Cobro', pago: 'Pago', jornal: 'Jornales', liquidacion: 'Liquidación' }
+/** Saldos pendientes por vencimiento: una hoja para lo que hay que cobrar y otra para lo que hay que pagar. */
+export function duesDoc(today: string, dues: Due[], label = 'Vencimientos'): ExportDoc {
+  const sheet = (name: string, list: Due[], who: string): ExportSheet => {
+    const sorted = [...list].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number))
+    const rows = sorted.map((d): XCell[] => {
+      const days = diffDays(d.dueDate, today)
+      return [d.dueDate, DUE_KIND[d.kind], d.number, d.party, Math.round(d.balance), days < 0 ? `Vencido hace ${-days} ${-days === 1 ? 'día' : 'días'}` : days === 0 ? 'Vence hoy' : `En ${days} ${days === 1 ? 'día' : 'días'}`]
+    })
+    const overdue = sum(list.filter((d) => d.overdue), (d) => d.balance)
+    return {
+      name, title: name,
+      info: [['Vencimientos', String(list.length)], ['Vencido', `$ ${Math.round(overdue).toLocaleString('es-AR')}`]],
+      columns: [{ label: 'Vence', type: 'date' }, { label: 'Tipo' }, { label: 'Comprobante' }, { label: who }, { label: 'Saldo $', type: 'int' }, { label: 'Estado' }],
+      rows,
+      total: ['Total', '', '', '', sum(rows, (r) => r[4] as number), ''],
+    }
+  }
+  const sheets = [sheet('A cobrar', dues.filter((d) => d.kind === 'cobro'), 'Cliente'), sheet('A pagar', dues.filter((d) => d.kind !== 'cobro'), 'Proveedor o personal')].filter((sh) => sh.rows.length)
+  return { title: label, subtitle: `Saldos pendientes al ${date(today)}`, fileName: `${slug(label)}_${today}`, date: today, sheets: sheets.length ? sheets : [sheet('Vencimientos', [], 'Cliente o proveedor')] }
 }
 
 // ───────────────────────── Movimientos de dinero ─────────────────────────
