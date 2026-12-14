@@ -4,7 +4,7 @@ import { createSeed } from '../data/seed'
 import { buildIndex, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels } from '../data/selectors'
 import { partyLedger } from './commercial'
 import { buildXlsx, crc32, excelDate, sheetNames, sheetXml } from './xlsx'
-import { campaignResultDoc, chequesDoc, ledgerDoc, loadsDoc, loadTraceDoc, movementsDoc, partiesDoc, purchasesDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
+import { campaignResultDoc, chequesDoc, ledgerDoc, loadsDoc, loadTraceDoc, movementsDoc, partiesDoc, pricesDoc, purchasesDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
 
 const TODAY = '2026-12-10'
 const demo = createSeed(TODAY)
@@ -185,5 +185,19 @@ describe('clientes y proveedores', () => {
     expect(sh.total?.slice(6, 11)).toEqual([3, 3000, 1400, 500, 400])
     expect(doc.fileName).toBe('clientes_2026-12-10')
     expect(sh.rows[0].length).toBe(sh.columns.length)
+  })
+})
+
+describe('precios de mercado', () => {
+  it('lista los precios del producto y las ventas contra la referencia', () => {
+    const db = createSeed('2026-12-10')
+    const pid = db.marketPrices[0].productId
+    const doc = pricesDoc(db, '2026-12-10', pid, '2026-06-01')
+    const [prices, sales] = doc.sheets
+    expect(prices.rows.length).toBe(db.marketPrices.filter((p) => p.productId === pid && p.date >= '2026-06-01' && p.date <= '2026-12-10').length)
+    expect(prices.rows.every((r) => (r[0] as string) >= '2026-06-01')).toBe(true)
+    expect(prices.rows[0][0] >= prices.rows.at(-1)![0]!).toBe(true)
+    for (const sh of [prices, sales]) for (const r of sh.rows) expect(r.length).toBe(sh.columns.length)
+    expect(sales.total?.length).toBe(sales.columns.length)
   })
 })

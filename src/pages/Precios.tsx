@@ -10,6 +10,8 @@ import { diffText, diffTone, fmtPrice } from '@/components/forms/prices'
 import { addDays, date, monthLabel, plural } from '@/lib/format'
 import { kgPerUnit, WEIGHT_UNITS } from '@/lib/units'
 import { cn } from '@/lib/utils'
+import { ExportButtons } from '@/components/ExportButtons'
+import { pricesDoc } from '@/lib/exports'
 import { signedPct, DEFAULT_REFS, marketOptions, MONTH_NAMES, MONTH_SHORT, perUnitLabel, priceGroups, priceRefs, priceSeries, priceStats, salesVsReference, seasonality, sortCalibers, sortMarkets, storeGain } from '@/lib/prices'
 
 type Range = '6m' | '1a' | '2a' | 'todo'
@@ -82,7 +84,7 @@ export function Precios() {
   return (
     <div>
       <PageHeader eyebrow={<><LineIcon className="size-3.5" /> Gestión</>} title="Precios de mercado"
-        description="Precio del día por mercado, calibre y unidad. Histórico, estacionalidad para decidir cuándo vender y cada venta contra la referencia del día." actions={add} />
+        description="Precio del día por mercado, calibre y unidad. Histórico, estacionalidad para decidir cuándo vender y cada venta contra la referencia del día." actions={<><ExportButtons size="md" build={() => pricesDoc(db, today, pid, from)} />{add}</>} />
 
       <div className="grid grid-cols-2 lg:flex lg:flex-wrap gap-2 mb-4">
         <Select aria-label="Producto" className="lg:w-auto" value={pid} onChange={(e) => { setProductId(e.target.value); setCal(null); setMarket('') }}>

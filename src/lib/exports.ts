@@ -14,6 +14,8 @@ import { docLabel, freightDue, isExportLoad, missingDocs, payerLabel, requiredDo
 import { lineLabel, packUnitLabel, traceSale } from '@/lib/packing'
 import { date, diffDays } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
+import { salesVsReference, sortMarkets } from '@/lib/prices'
+import { unitInfo } from '@/lib/units'
 import type { XCell, XSheet, XType } from '@/lib/xlsx'
 
 export interface ExportCol { label: string; type?: XType; width?: number; /** false: solo en la planilla, no en el PDF. */ pdf?: false }
@@ -270,6 +272,47 @@ export function partiesDoc(kind: 'client' | 'supplier', today: string, list: Par
       total: ['Total', '', '', '', '', '', sum(rows, (r) => r[6] as number), sum(rows, (r) => r[7] as number), sum(rows, (r) => r[8] as number), sum(rows, (r) => r[9] as number), sum(rows, (r) => r[10] as number), ''],
       note: `Importes en pesos. ${c ? 'Vendido: ventas no anuladas.' : 'Comprado: compras y otros pagos al proveedor.'}`,
     }],
+  }
+}
+
+// ───────────────────────── Precios de mercado ─────────────────────────
+/** Precios cargados de un producto (desde una fecha) y las ventas del período contra la referencia del día. */
+export function pricesDoc(db: DB, today: string, productId: ID, from?: string): ExportDoc {
+  const product = productLabel(db.products.find((p) => p.id === productId))
+  const list = db.marketPrices.filter((p) => p.productId === productId && (!from || p.date >= from) && p.date <= today)
+  const order = sortMarkets(list.map((p) => p.market))
+  list.sort((a, b) => b.date.localeCompare(a.date) || order.indexOf(a.market) - order.indexOf(b.market) || (a.caliber ?? '').localeCompare(b.caliber ?? ''))
+  const rows = list.map((p): XCell[] => [p.date, p.market, p.caliber ?? '', unitInfo(p.unit).singular, p.currency === 'USD' ? 'US$' : '$', r2(p.price), p.min !== undefined ? r2(p.min) : null, p.max !== undefined ? r2(p.max) : null, p.unitKg > 0 ? r2(p.price / p.unitKg) : null, p.source ?? ''])
+  const start = from ?? list.at(-1)?.date ?? today
+  const vs = salesVsReference(db, start, today, productId)
+  const sales = vs.rows.filter((r) => r.ref).map(({ sale, ref }): XCell[] => [
+    sale.date, sale.number, db.clients.find((c) => c.id === sale.clientId)?.name ?? '', Math.round(sale.kg), r2(sale.pricePerKg), r2(ref!.perKg), ref!.market, Math.round(ref!.diff * 1000) / 1000, Math.round(ref!.amountARS),
+  ])
+  return {
+    title: `Precios de ${product}`, subtitle: from ? `Desde el ${date(from)}` : undefined, fileName: `precios_${slug(product)}_${today}`, date: today,
+    sheets: [
+      {
+        name: 'Precios', title: `Precios de mercado · ${product}`,
+        info: [['Precios cargados', String(list.length)], ['Mercados', order.join(', ')]],
+        columns: [
+          { label: 'Fecha', type: 'date' }, { label: 'Mercado' }, { label: 'Calibre' }, { label: 'Unidad' }, { label: 'Moneda' },
+          { label: 'Precio', type: 'dec' }, { label: 'Mínimo', type: 'dec' }, { label: 'Máximo', type: 'dec' }, { label: 'Por kg', type: 'dec', pdf: false }, { label: 'Fuente', pdf: false },
+        ],
+        rows,
+        note: 'Precio por unidad publicada, en la moneda en que se cargó.',
+      },
+      {
+        name: 'Ventas vs referencia', title: 'Tus ventas contra la referencia del día',
+        info: vs.diff !== undefined ? [['Diferencia promedio', `${(vs.diff * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`], ['Ventas sin referencia', String(vs.without)]] : [['Ventas sin referencia', String(vs.without)]],
+        columns: [
+          { label: 'Fecha', type: 'date' }, { label: 'Venta' }, { label: 'Cliente' }, { label: 'Kg', type: 'int' }, { label: 'Precio por kg', type: 'dec' },
+          { label: 'Referencia por kg', type: 'dec' }, { label: 'Mercado', pdf: false }, { label: 'Diferencia', type: 'pct' }, { label: 'Diferencia $', type: 'int' },
+        ],
+        rows: sales,
+        total: ['Total', '', '', sum(sales, (r) => r[3] as number), null, null, '', vs.diff ?? null, sum(sales, (r) => r[8] as number)],
+        note: 'Precios por kg en la moneda de cada venta. Diferencia $: en pesos, sobre los kilos vendidos.',
+      },
+    ],
   }
 }
 
