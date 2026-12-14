@@ -22,6 +22,30 @@ export const CLIENT_TYPES = ['Mercado concentrador', 'Mayorista', 'Supermercado'
 export const SUPPLIER_TYPES = ['Productor de cebolla', 'Productor de papa', 'Productor (otros cultivos)', 'Contratista', 'Insumos', 'Fletes', 'Envases', 'Servicios', 'Hacienda', 'Otro']
 
 /** Tipo de venta habitual según el tipo de cliente. */
+const NAME_HINTS: Record<'client' | 'supplier', [RegExp, string][]> = {
+  client: [
+    [/verdul|fruter|almac[eé]n|minorist/i, 'Verdulería / minorista'],
+    [/super(mercado)?s?\b|hiper|autoservicio/i, 'Supermercado'],
+    [/mercado central|concentrador|puesto|consignatari[ao](?! de hacienda)/i, 'Mercado concentrador'],
+    [/frigor[ií]fico/i, 'Frigorífico'],
+    [/export/i, 'Exportador'],
+    [/industria|deshidrat|conserv/i, 'Industria'],
+    [/mayorista|distribu/i, 'Mayorista'],
+  ],
+  supplier: [
+    [/transport|flete|log[ií]stic|camion/i, 'Fletes'],
+    [/agroqu|semill|fertiliz|insumo|agro\b|veterinari/i, 'Insumos'],
+    [/envase|bolsa|embalaj|cart[oó]n|pallet/i, 'Envases'],
+    [/contratist|servicios agr[ií]colas/i, 'Contratista'],
+    [/hacienda|feedlot|cabaña/i, 'Hacienda'],
+  ],
+}
+
+/** Tipo de cliente o proveedor que sugiere el nombre (o undefined si no dice nada). */
+export function typeFromName(kind: 'client' | 'supplier', name: string): string | undefined {
+  return NAME_HINTS[kind].find(([re]) => re.test(name))?.[1]
+}
+
 export function defaultSaleType(clientType?: string): SaleType {
   const t = clientType ?? ''
   if (/concentrador|consignat/i.test(t)) return 'Consignación'

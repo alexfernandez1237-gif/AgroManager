@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import { Building2 } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { IVA_CONDITIONS, type IvaCondition, type Party } from '@/data/types'
 import { Button, Field, Input, Modal, Select, Textarea, useToast } from '@/components/ui'
 import { useForm } from '@/lib/useForm'
 import { uid } from '@/lib/utils'
-import { CLIENT_TYPES, SUPPLIER_TYPES } from '@/lib/commercial'
+import { CLIENT_TYPES, SUPPLIER_TYPES, typeFromName } from '@/lib/commercial'
 
 
 export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | 'supplier'; id?: string; onClose: () => void; onCreated?: (id: string) => void }) {
@@ -15,6 +16,8 @@ export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | '
   const base = kind === 'client' ? CLIENT_TYPES : SUPPLIER_TYPES
   // Un tipo cargado antes que ya no está en la lista se conserva.
   const types = existing?.type && !base.includes(existing.type) ? [existing.type, ...base] : base
+  // Mientras no se elija a mano, el tipo sigue al nombre ("Verdulería Sur" → minorista, "Transportes…" → fletes).
+  const [typeTouched, setTypeTouched] = useState(!!existing)
   const f = useForm({
     name: existing?.name ?? '',
     cuit: existing?.cuit ?? '',
@@ -67,13 +70,13 @@ export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | '
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Razón social / Nombre" required error={f.errors.name} className="sm:col-span-2">
-          <Input value={v.name} onChange={(e) => f.set('name', e.target.value)} invalid={!!f.errors.name} autoFocus />
+          <Input value={v.name} onChange={(e) => { f.set('name', e.target.value); if (!typeTouched) { const t = typeFromName(kind, e.target.value); if (t && types.includes(t)) f.set('type', t) } }} invalid={!!f.errors.name} autoFocus />
         </Field>
         <Field label="CUIT" error={f.errors.cuit}>
           <Input value={v.cuit} onChange={(e) => f.set('cuit', e.target.value)} placeholder="30-12345678-9" invalid={!!f.errors.cuit} />
         </Field>
         <Field label="Tipo">
-          <Select value={v.type} onChange={(e) => f.set('type', e.target.value)}>
+          <Select value={v.type} onChange={(e) => { setTypeTouched(true); f.set('type', e.target.value) }}>
             {types.map((t) => <option key={t}>{t}</option>)}
           </Select>
         </Field>

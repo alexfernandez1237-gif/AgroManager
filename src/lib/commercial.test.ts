@@ -4,7 +4,7 @@ import { createSeed } from '../data/seed'
 import { ACCRUED_LINKS, buildIndex, computeAlerts, purchaseBalance, saleBalance, saleTotal, upcomingDues } from '../data/selectors'
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Movement, Purchase, Sale } from '../data/types'
-import { applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, registerOnAccount, settleConsignment } from './commercial'
+import { applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, registerOnAccount, settleConsignment, typeFromName } from './commercial'
 
 const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
@@ -179,5 +179,21 @@ describe('tipos de venta y migración v9', () => {
     expect(demo.purchases.filter((p) => p.origin?.renspa).length).toBeGreaterThan(3)
     expect(onAccountOf(demo, 'pr-fer')).toHaveLength(1)
     expect(onAccountOf(demo, 'cl-sur')).toHaveLength(1)
+  })
+})
+
+describe('tipo propuesto según el nombre', () => {
+  it('clientes', () => {
+    expect(typeFromName('client', 'Verdulería Sur')).toBe('Verdulería / minorista')
+    expect(typeFromName('client', 'Supermercados del Valle')).toBe('Supermercado')
+    expect(typeFromName('client', 'Puesto 12 Mercado Central')).toBe('Mercado concentrador')
+    expect(typeFromName('client', 'Frigorífico Sur')).toBe('Frigorífico')
+    expect(typeFromName('client', 'Juan Pérez')).toBeUndefined()
+  })
+  it('proveedores', () => {
+    expect(typeFromName('supplier', 'Transportes Ruta 3')).toBe('Fletes')
+    expect(typeFromName('supplier', 'Agroquímicos Luro')).toBe('Insumos')
+    expect(typeFromName('supplier', 'Envases del Sur')).toBe('Envases')
+    expect(typeFromName('supplier', 'Acme')).toBeUndefined()
   })
 })
