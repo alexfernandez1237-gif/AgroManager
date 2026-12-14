@@ -59,8 +59,13 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
   const linkTarget = link?.kind === 'purchase' ? db.purchases.find((p) => p.id === link.id) : link?.kind === 'sale' ? db.sales.find((s) => s.id === link.id) : undefined
   const lot = m.lotId ? idx.byId.lot.get(m.lotId) : undefined
   const party = m.partyId ? idx.byId.client.get(m.partyId) ?? idx.byId.supplier.get(m.partyId) : undefined
+  const cheque = db.cheques.find((c) => c.movementId === m.id)
   const del = async () => {
-    if (await confirm({ title: 'Eliminar movimiento', description: <>Se eliminará <b>{m.number}</b> por <b>{formatMoney(m.amount, m.currency)}</b>.{link && ' El saldo de la operación vinculada volverá a quedar pendiente.'} Esta acción no se puede deshacer.</>, danger: true, confirmLabel: 'Eliminar' })) {
+    if (cheque && cheque.status !== 'En cartera' && cheque.status !== 'Emitido') {
+      await confirm({ title: 'No se puede eliminar el movimiento', description: <>Su cheque <b>N° {cheque.number}</b> ya está <b>{cheque.status.toLowerCase()}</b>. Si hubo un error, registrá un movimiento que lo corrija.</>, confirmLabel: 'Entendido', notice: true })
+      return
+    }
+    if (await confirm({ title: 'Eliminar movimiento', description: <>Se eliminará <b>{m.number}</b> por <b>{formatMoney(m.amount, m.currency)}</b>{cheque && <> y el cheque <b>N° {cheque.number}</b></>}.{link && ' El saldo de la operación vinculada volverá a quedar pendiente.'}</>, danger: true, confirmLabel: 'Eliminar' })) {
       undoRemove('movements', m.id, 'Movimiento eliminado')
       onClose()
     }

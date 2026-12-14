@@ -197,6 +197,8 @@ function LoadedStore({ initial, notice, readOnly, initialSync, children }: { ini
       if (key === 'movements') {
         const m = prev.movements.find((x) => x.id === id)
         if (m?.transferId) next.movements = prev.movements.filter((x) => x.transferId !== m.transferId)
+        // El cheque de ese cobro o pago, si todavía no se movió, se va con él.
+        next.cheques = prev.cheques.filter((c) => !(c.movementId === id && (c.status === 'En cartera' || c.status === 'Emitido')))
       }
       // Borrado en cascada de movimientos vinculados
       if (key === 'purchases' || key === 'sales' || key === 'crewJobs') {
