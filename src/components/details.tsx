@@ -180,6 +180,12 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
     const inv = !isP ? db.invoices.find((x) => x.saleId === op.id && x.env !== 'simulacion') : undefined
     const movIds = new Set(movs.map((m) => m.id))
     const usedCheque = db.cheques.find((c) => c.movementId && movIds.has(c.movementId) && c.status !== 'En cartera' && c.status !== 'Emitido')
+    // Una compra que es el origen de una partida de empaque: borrarla deja la partida sin trazabilidad.
+    const packed = isP ? db.packRuns.find((r) => r.origin.kind === 'purchase' && r.origin.purchaseId === op.id) : undefined
+    if (packed) {
+      await confirm({ title: `No se puede eliminar la compra ${op.number}`, description: <>Es el origen de la partida de empaque <b>{packed.number}</b>. Eliminá primero la partida desde Empaque, o corregí la compra editándola.</>, confirmLabel: 'Entendido', notice: true })
+      return
+    }
     if (inv || usedCheque) {
       await confirm({
         title: `No se puede eliminar la ${isP ? 'compra' : 'venta'} ${op.number}`,
@@ -192,9 +198,10 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
       return
     }
     const chq = db.cheques.filter((c) => c.movementId && movIds.has(c.movementId)).length
+    const inLoad = !isP ? db.loads.find((l) => l.saleIds.includes(op.id)) : undefined
     const ok = await confirm({
       title: `Eliminar ${isP ? 'compra' : 'venta'} ${op.number}`,
-      description: <>Se eliminará la operación{movs.length > 0 ? <> junto con <b>{[plural(movs.length, `${isP ? 'pago' : 'cobro'} vinculado`, `${isP ? 'pagos' : 'cobros'} vinculados`), chq > 0 ? plural(chq, 'cheque', 'cheques') : ''].filter(Boolean).join(' y ')}</b></> : null}. Se {isP ? 'descontarán' : 'devolverán'} <b>{kg(op.kg)}</b> {isP ? 'del' : 'al'} stock.</>,
+      description: <>Se eliminará la operación{movs.length > 0 ? <> junto con <b>{[plural(movs.length, `${isP ? 'pago' : 'cobro'} vinculado`, `${isP ? 'pagos' : 'cobros'} vinculados`), chq > 0 ? plural(chq, 'cheque', 'cheques') : ''].filter(Boolean).join(' y ')}</b></> : null}. Se {isP ? 'descontarán' : 'devolverán'} <b>{kg(op.kg)}</b> {isP ? 'del' : 'al'} stock.{inLoad && <> También sale de la carga <b>{inLoad.number}</b>.</>}</>,
       danger: true,
       confirmLabel: 'Eliminar',
     })

@@ -207,6 +207,8 @@ function LoadedStore({ initial, notice, readOnly, initialSync, children }: { ini
         // Los cheques de esos cobros o pagos (todavía en cartera o sin debitar) se van con ellos.
         if (gone.size) next.cheques = prev.cheques.filter((c) => !(c.movementId && gone.has(c.movementId)))
       }
+      // Una venta eliminada sale de la carga en la que viajaba.
+      if (key === 'sales' && prev.loads.some((l) => l.saleIds.includes(id))) next.loads = prev.loads.map((l) => (l.saleIds.includes(id) ? { ...l, saleIds: l.saleIds.filter((x) => x !== id) } : l))
       return next
     })
   }, [commit])
