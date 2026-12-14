@@ -70,7 +70,7 @@ function SectionPill({ sec, badges }: { sec: NavSection; badges: Record<string, 
       open={open}
       onClose={() => setOpen(false)}
       align="left"
-      className="w-[min(560px,calc(100vw-24px))] p-2"
+      className={cn('p-2', sec.items.length > 3 ? 'w-[min(560px,calc(100vw-24px))]' : 'w-[min(320px,calc(100vw-24px))]')}
       anchor={
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" className={cn(pill, active ? pillActive : pillIdle, 'relative')}>
           {sec.section}

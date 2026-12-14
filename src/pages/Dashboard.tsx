@@ -416,7 +416,7 @@ export function Dashboard() {
               <div className="flex flex-wrap gap-1.5 mt-4">
                 {lstats.map((s) => (
                   <Tip key={s.lot.id} content={<>{s.fieldName} · {s.lot.name}: {s.productName}, {s.lot.hectares} ha · {s.lot.status}</>}>
-                    <Link to="/produccion/campos" className="inline-flex items-center gap-1.5 rounded-lg bg-ink/[0.04] hover:bg-ink/[0.07] px-2 py-1 text-[11.5px] text-ink-2">
+                    <Link to="/produccion/campos" className="inline-flex items-center gap-1.5 rounded-xl bg-ink/[0.04] hover:bg-ink/[0.07] px-2 py-1 text-[11.5px] text-ink-2">
                       <span className={cn('size-1.5 rounded-full', s.lot.status === 'En crecimiento' ? 'bg-positive' : s.lot.status === 'Sembrado' ? 'bg-brand-400' : 'bg-info')} />
                       {s.fieldName.split(' ').pop()} {s.lot.name.replace('Lote ', 'L')}
                     </Link>

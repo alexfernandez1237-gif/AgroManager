@@ -160,9 +160,9 @@ function SyncCard() {
         {sync.on ? (
           <div className="grid gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
-              <div className="rounded-lg border border-line px-3.5 py-3 min-w-0"><div className="text-muted text-[12px]">Servidor</div><div className="font-medium mt-0.5 truncate" title={sync.url}>{sync.url?.replace(/^https?:\/\//, '')}</div></div>
-              <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Entraste como</div><div className="font-medium mt-0.5 truncate">{user?.name ?? '—'}</div></div>
-              <div className="rounded-lg border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Última sincronización</div><div className="font-medium mt-0.5">{when(sync.lastSync)}{sync.pending > 0 && <span className="text-warning"> · {sync.pending} sin subir</span>}</div></div>
+              <div className="rounded-xl border border-line px-3.5 py-3 min-w-0"><div className="text-muted text-[12px]">Servidor</div><div className="font-medium mt-0.5 truncate" title={sync.url}>{sync.url?.replace(/^https?:\/\//, '')}</div></div>
+              <div className="rounded-xl border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Entraste como</div><div className="font-medium mt-0.5 truncate">{user?.name ?? '—'}</div></div>
+              <div className="rounded-xl border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Última sincronización</div><div className="font-medium mt-0.5">{when(sync.lastSync)}{sync.pending > 0 && <span className="text-warning"> · {sync.pending} sin subir</span>}</div></div>
             </div>
             {sync.message && sync.phase !== 'ok' && sync.phase !== 'syncing' && <p className="text-[13px] text-negative">{sync.message}</p>}
             {sync.notice && <p className="text-[13px] text-warning">{sync.notice}</p>}

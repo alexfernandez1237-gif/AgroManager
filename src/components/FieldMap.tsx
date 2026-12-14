@@ -180,7 +180,7 @@ export default function FieldMap({ lots: rawLots, onLotClick, height = 420 }: { 
             <Select aria-label="Ubicar campo" value="" onChange={(e) => e.target.value && setMode({ kind: 'locate', fieldId: e.target.value })} placeholder="Ubicar campo…" className="h-8 text-[12.5px] w-[150px]">
               {db.fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </Select>
-            <button onClick={() => setLabels(!labels)} title="Mostrar/ocultar nombres de lugares" className={cn('h-8 w-8 grid place-items-center rounded-lg cursor-pointer', labels ? 'bg-brand-50 text-brand-700' : 'text-muted hover:bg-ink/[0.05]')}><Layers className="size-4" /></button>
+            <button onClick={() => setLabels(!labels)} title="Mostrar/ocultar nombres de lugares" className={cn('h-8 w-8 grid place-items-center rounded-xl cursor-pointer', labels ? 'bg-brand-50 text-brand-700' : 'text-muted hover:bg-ink/[0.05]')}><Layers className="size-4" /></button>
           </div>
         )}
       </div>
@@ -188,7 +188,7 @@ export default function FieldMap({ lots: rawLots, onLotClick, height = 420 }: { 
       {mode.kind === 'view' && (
         <div className="absolute bottom-8 right-3 z-[500] flex flex-wrap justify-end gap-1 bg-surface/95 backdrop-blur rounded-xl p-1 shadow-pop max-w-[calc(100%-24px)]">
           {[...db.fields.filter((f) => f.center).map((f) => ({ id: f.id, label: f.name })), { id: 'all', label: 'Todos' }].map((x) => (
-            <button key={x.id} onClick={() => { fittedFor.current = ''; setFocus(x.id) }} className={cn('h-7 px-2.5 rounded-lg text-[12px] font-medium cursor-pointer', focus === x.id ? 'bg-brand-600 text-on-brand' : 'text-ink-2 hover:bg-ink/[0.05]')}>{x.label}</button>
+            <button key={x.id} onClick={() => { fittedFor.current = ''; setFocus(x.id) }} className={cn('h-7 px-2.5 rounded-xl text-[12px] font-medium cursor-pointer', focus === x.id ? 'bg-brand-600 text-on-brand' : 'text-ink-2 hover:bg-ink/[0.05]')}>{x.label}</button>
           ))}
         </div>
       )}
@@ -214,13 +214,13 @@ export default function FieldMap({ lots: rawLots, onLotClick, height = 420 }: { 
       )}
 
       {offline && (
-        <div className="absolute bottom-3 left-3 z-[500] flex items-center gap-2 bg-surface/95 backdrop-blur rounded-lg px-2.5 py-1.5 text-[12px] text-ink-2 shadow-pop">
+        <div className="absolute bottom-3 left-3 z-[500] flex items-center gap-2 bg-surface/95 backdrop-blur rounded-xl px-2.5 py-1.5 text-[12px] text-ink-2 shadow-pop">
           <WifiOff className="size-3.5 text-warning" /> Sin conexión al mapa satelital: se muestran sólo los contornos.
         </div>
       )}
       {!shown.length && mode.kind === 'view' && (
         <div className="absolute inset-x-0 bottom-3 z-[500] flex justify-center">
-          <div className="flex items-center gap-2 bg-surface/95 backdrop-blur rounded-lg px-3 py-2 text-[12.5px] text-ink-2 shadow-pop"><MapPin className="size-4 text-brand-700" />Ningún lote tiene contorno todavía. Usá “Dibujar contorno de…”.</div>
+          <div className="flex items-center gap-2 bg-surface/95 backdrop-blur rounded-xl px-3 py-2 text-[12.5px] text-ink-2 shadow-pop"><MapPin className="size-4 text-brand-700" />Ningún lote tiene contorno todavía. Usá “Dibujar contorno de…”.</div>
         </div>
       )}
     </div>

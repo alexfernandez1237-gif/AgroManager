@@ -34,7 +34,7 @@ export function Steps({ steps, current, onJump }: { steps: string[]; current: nu
               type="button"
               disabled={i > current}
               onClick={() => onJump(i)}
-              className={cn('flex items-center gap-2 min-w-0 rounded-lg pr-2 transition-colors', i <= current ? 'cursor-pointer' : 'cursor-default')}
+              className={cn('flex items-center gap-2 min-w-0 rounded-xl pr-2 transition-colors', i <= current ? 'cursor-pointer' : 'cursor-default')}
             >
               <span className={cn('size-6 shrink-0 rounded-full grid place-items-center text-[12px] font-semibold transition-all',
                 done ? 'bg-brand-600 text-on-brand' : active ? 'bg-brand-50 text-brand-700 ring-2 ring-brand-400' : 'bg-ink/[0.05] text-faint')}>

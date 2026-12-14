@@ -147,7 +147,7 @@ export function Precios() {
               <div className="mt-3 flex flex-col gap-1.5 text-[12.5px]">
                 {best && <div><span className="text-positive font-medium">Más caro:</span> <span className="text-ink-2">{list(season.best)} ({signed(best.index / 100 - 1)} en {MONTH_NAMES[best.month - 1]})</span></div>}
                 {worst && <div><span className="text-negative font-medium">Más barato:</span> <span className="text-ink-2">{list(season.worst)} ({signed(worst.index / 100 - 1)} en {MONTH_NAMES[worst.month - 1]})</span></div>}
-                {gain !== undefined && gain > 0 && <div className="rounded-lg bg-subtle border border-line px-3 py-2 text-ink-2 mt-1">Guardar de {MONTH_NAMES[worst!.month - 1]} a {MONTH_NAMES[best!.month - 1]} suele pagar <b className="text-ink">{signed(gain)}</b> en dólares, sin contar la merma ni el costo de guardar.</div>}
+                {gain !== undefined && gain > 0 && <div className="rounded-xl bg-subtle border border-line px-3 py-2 text-ink-2 mt-1">Guardar de {MONTH_NAMES[worst!.month - 1]} a {MONTH_NAMES[best!.month - 1]} suele pagar <b className="text-ink">{signed(gain)}</b> en dólares, sin contar la merma ni el costo de guardar.</div>}
                 <div className="text-[11.5px] text-faint">{season.monthsLoaded} meses con precios{season.method === 'media móvil' ? ' · contra la media móvil de 12 meses' : ' · con dos años o más el cálculo saca también la tendencia'}.</div>
               </div>
             </>

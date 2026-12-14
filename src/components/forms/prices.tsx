@@ -130,7 +130,7 @@ export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: 
         </Field>
       </div>
 
-      {loaded && <div className="mt-3 rounded-lg bg-info-soft text-info px-3 py-2 text-[12.5px]">Ese día ya tenía precios cargados: los estás editando.</div>}
+      {loaded && <div className="mt-3 rounded-xl bg-info-soft text-info px-3 py-2 text-[12.5px]">Ese día ya tenía precios cargados: los estás editando.</div>}
 
       <div className="mt-4">
         <div className="flex items-center justify-between mb-2">
@@ -145,7 +145,7 @@ export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: 
             const prev = lastPrice(db, { market: d.market, productId: d.productId, caliber: r.caliber || undefined, before: d.date })
             const warn = r.price !== '' ? priceWarning(db, { market: d.market, productId: d.productId, caliber: r.caliber || undefined, date: d.date, unit, currency, fxRate: num(fxRate) || undefined }, num(r.price)) : undefined
             return (
-              <li key={r.key} className="rounded-lg border border-line/70 sm:border-0 p-2.5 sm:p-0">
+              <li key={r.key} className="rounded-xl border border-line/70 sm:border-0 p-2.5 sm:p-0">
                 <div className="grid grid-cols-3 sm:grid-cols-[1.4fr_1fr_1.15fr_1fr_32px] gap-2 items-center">
                   <div className="col-span-3 sm:col-span-1 flex gap-2 items-center">
                     <div className="flex-1 min-w-0"><Select aria-label="Calibre" value={r.caliber} onChange={(e) => setRow(r.key, { caliber: e.target.value })}>
@@ -169,7 +169,7 @@ export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: 
           })}
         </ul>
       </div>
-      {err && <div role="alert" className="mt-3 rounded-lg bg-negative-soft text-negative px-3 py-2 text-[13px]">{err}</div>}
+      {err && <div role="alert" className="mt-3 rounded-xl bg-negative-soft text-negative px-3 py-2 text-[13px]">{err}</div>}
     </Modal>
   )
 }
@@ -189,7 +189,7 @@ export function RefPriceLine({ sale }: { sale: Pick<Sale, 'date' | 'productId' |
   const w = sale.unitKg || 1
   const has = sale.pricePerKg > 0
   return (
-    <div className="sm:col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-subtle border border-line px-3 py-2 text-[12.5px]">
+    <div className="sm:col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-subtle border border-line px-3 py-2 text-[12.5px]">
       <LineChart className="size-3.5 text-muted" />
       <span className="text-muted">Referencia:</span>
       <span className="text-ink font-medium tabular">{fmtPrice(ref.perKg * w, sale.currency, sale.unit)} por {perUnitLabel(sale.unit)}</span>

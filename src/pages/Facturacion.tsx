@@ -78,7 +78,7 @@ export function Facturacion() {
                 const nc = c.kind === 'Nota de crédito'
                 return (
                   <button key={i.id} onClick={() => open({ kind: 'view-invoice', id: i.id })} className="w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-ink/[0.025] cursor-pointer">
-                    <span className={cn('size-10 shrink-0 rounded-lg border-2 grid place-items-center text-[17px] font-bold', nc ? 'border-warning text-warning' : 'border-ink text-ink')}>{c.letra}</span>
+                    <span className={cn('size-10 shrink-0 rounded-xl border-2 grid place-items-center text-[17px] font-bold', nc ? 'border-warning text-warning' : 'border-ink text-ink')}>{c.letra}</span>
                     <span className="flex-1 min-w-0">
                       <span className="block text-[13.5px] font-medium text-ink truncate">{idx.byId.client.get(i.clientId)?.name ?? '—'}</span>
                       <span className="block text-[12px] text-muted truncate">{c.kind} {cbteNumber(i.ptoVta, i.numero)} · {date(i.fecha)} · CAE {i.cae}</span>
@@ -96,7 +96,7 @@ export function Facturacion() {
           <div className="divide-y divide-line/70">
             {pending.map((s) => (
               <div key={s.id} className="flex items-center gap-4 px-4 py-3">
-                <span className="size-10 shrink-0 rounded-lg bg-brand-50 text-brand-700 grid place-items-center"><Receipt className="size-4" /></span>
+                <span className="size-10 shrink-0 rounded-xl bg-brand-50 text-brand-700 grid place-items-center"><Receipt className="size-4" /></span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-[13.5px] font-medium text-ink truncate">{idx.byId.client.get(s.clientId)?.name} <span className="text-faint font-normal">{s.number}</span></span>
                   <span className="block text-[12px] text-muted truncate">{date(s.date)} · {kg(s.kg)} de {productLabel(idx.byId.product.get(s.productId))} · {idx.byId.client.get(s.clientId)?.ivaCondition ?? 'condición IVA sin cargar'}</span>

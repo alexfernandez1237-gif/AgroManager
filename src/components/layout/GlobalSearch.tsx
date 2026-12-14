@@ -79,7 +79,7 @@ export function GlobalSearch() {
                 <button
                   onMouseEnter={() => setSel(i)}
                   onClick={h.action}
-                  className={cn('w-[calc(100%-16px)] mx-2 flex items-center gap-3 rounded-lg px-2.5 py-2 text-left cursor-pointer', sel === i ? 'bg-brand-50' : '')}
+                  className={cn('w-[calc(100%-16px)] mx-2 flex items-center gap-3 rounded-xl px-2.5 py-2 text-left cursor-pointer', sel === i ? 'bg-brand-50' : '')}
                 >
                   <div className="flex-1 min-w-0">
                     <div className="text-[13.5px] text-ink truncate">{h.title}</div>

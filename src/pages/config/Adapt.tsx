@@ -95,7 +95,7 @@ export function FiscalSection() {
           <div className="text-[12.5px] font-medium text-ink-2 mb-1.5">Alícuota de IVA por producto</div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {db.products.map((p) => (
-              <label key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1.5 text-[13px]">
+              <label key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-1.5 text-[13px]">
                 <span className="truncate">{productLabel(p)}</span>
                 <select value={p.ivaRate ?? 10.5} onChange={(e) => update('products', p.id, { ivaRate: Number(e.target.value) })} className="bg-transparent text-[12.5px] font-medium cursor-pointer">
                   {IVA_RATES.map((r) => <option key={r} value={r}>{String(r).replace('.', ',')} %</option>)}
@@ -130,7 +130,7 @@ export function FiscalSection() {
           <ol className="list-decimal pl-5 mt-3 flex flex-col gap-2 leading-relaxed">
             <li><b>Generá el pedido de certificado</b> con el botón de abajo. Se descarga <code>agromanager.csr</code>; la clave privada queda sólo en el servidor (<code>data/arca/private.key</code>).
               <div className="mt-2"><Button size="sm" icon={<KeyRound className="size-3.5" />} onClick={genCsr}>Generar pedido de certificado (CSR)</Button></div>
-              {csr && <pre className="mt-2 max-h-28 overflow-auto rounded-lg bg-surface border border-line p-2 text-[10.5px]">{csr}</pre>}
+              {csr && <pre className="mt-2 max-h-28 overflow-auto rounded-xl bg-surface border border-line p-2 text-[10.5px]">{csr}</pre>}
             </li>
             <li><b>Para probar (homologación):</b> ingresá a ARCA con clave fiscal y adherí el servicio <i>“WSASS - Autogestión Certificados Homologación”</i>. Creá un certificado pegando el contenido del CSR, descargalo y guardalo como <code>data/arca/cert.crt</code>. En el mismo servicio, creá la autorización para el servicio <code>wsfe</code>.</li>
             <li><b>Para facturar de verdad (producción):</b> en <i>“Administración de Certificados Digitales”</i> agregá un alias, subí el CSR y descargá el certificado. Luego, en <i>“Administrador de Relaciones de Clave Fiscal”</i> creá una relación para el servicio <i>Facturación Electrónica</i> a favor de ese certificado. Dá de alta un punto de venta del tipo <i>Web Services</i>.</li>

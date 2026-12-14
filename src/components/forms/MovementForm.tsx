@@ -105,7 +105,7 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
                 v.type === t ? (t === 'ingreso' ? 'border-positive/50 bg-positive-soft ring-1 ring-positive/30' : 'border-warning/40 bg-warning-soft ring-1 ring-warning/30') : 'border-line hover:border-line-strong bg-surface',
               )}
             >
-              <span className={cn('size-8 rounded-lg grid place-items-center', t === 'ingreso' ? 'bg-positive/10 text-positive' : 'bg-warning/10 text-warning')}>
+              <span className={cn('size-8 rounded-xl grid place-items-center', t === 'ingreso' ? 'bg-positive/10 text-positive' : 'bg-warning/10 text-warning')}>
                 {t === 'ingreso' ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
               </span>
               <span>
@@ -116,7 +116,7 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
           ))}
         </div>
         {linked && (
-          <div className="sm:col-span-2 flex items-center gap-2 rounded-lg bg-info-soft text-info px-3 py-2 text-[12.5px]">
+          <div className="sm:col-span-2 flex items-center gap-2 rounded-xl bg-info-soft text-info px-3 py-2 text-[12.5px]">
             <Link2 className="size-4" /> Vinculado a {linkLabel}. El tipo de movimiento no se puede cambiar.
           </div>
         )}

@@ -117,7 +117,7 @@ export function MoneySankey({ db, range, height = 360 }: { db: DB; range: Range;
           if (!active || !payload?.length) return null
           const pl = payload[0].payload
           const label = pl.source && pl.target ? `${pl.source.name} → ${pl.target.name}` : pl.name
-          return <div className="rounded-lg border border-line bg-surface shadow-pop px-3 py-2 text-[12.5px]"><div className="text-muted">{label}</div><div className="font-semibold tabular">{money(pl.value)}</div></div>
+          return <div className="rounded-xl border border-line bg-surface shadow-pop px-3 py-2 text-[12.5px]"><div className="text-muted">{label}</div><div className="font-semibold tabular">{money(pl.value)}</div></div>
         }} />
       </Sankey>
     </ResponsiveContainer>

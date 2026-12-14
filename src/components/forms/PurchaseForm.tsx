@@ -184,7 +184,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
               {db.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.type}</option>)}
             </Select>
           </Field>
-          {suggested && <div className="sm:col-span-2 flex items-start gap-2 rounded-lg bg-brand-50 text-brand-800 px-3 py-2 text-[12.5px]"><Sparkles className="size-4 shrink-0 mt-px" />{suggested}</div>}
+          {suggested && <div className="sm:col-span-2 flex items-start gap-2 rounded-xl bg-brand-50 text-brand-800 px-3 py-2 text-[12.5px]"><Sparkles className="size-4 shrink-0 mt-px" />{suggested}</div>}
           <Field label="Producto" required error={f.errors.productId}>
             <Select value={v.productId} onChange={(e) => f.set('productId', e.target.value)}>
               {merchandise.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}
@@ -232,13 +232,13 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
             <datalist id="purchase-terms">{PAYMENT_TERMS.map((t) => <option key={t} value={t} />)}</datalist>
           </Field>
           {advances.length > 0 && (
-            <label className="sm:col-span-2 flex items-start gap-2.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5 text-[12.5px] text-brand-800 cursor-pointer">
+            <label className="sm:col-span-2 flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 text-[12.5px] text-brand-800 cursor-pointer">
               <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={v.useAdvances} onChange={(e) => f.set('useAdvances', e.target.checked)} />
               <span>Imputar a esta compra los anticipos dados a este proveedor: <b className="tabular">{fm(advanceValue)}</b> ({advances.length} {advances.length === 1 ? 'pago' : 'pagos'} a cuenta).{advanceValue > total && total > 0 ? ` Se usan ${fm(total)}; el resto sigue a cuenta.` : ''}</span>
             </label>
           )}
           {existing ? (
-            <div className="sm:col-span-2 rounded-lg bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
+            <div className="sm:col-span-2 rounded-xl bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
               Pagado hasta ahora: <b className="text-ink tabular">{money(paidSoFar)}</b>. Para nuevos pagos usá <b>Registrar pago</b> desde el detalle de la compra.
             </div>
           ) : (

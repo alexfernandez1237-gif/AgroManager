@@ -118,7 +118,7 @@ export function Campos() {
                   return (
                     <Tip key={l.id} style={{ flexGrow: l.hectares, flexBasis: 0, minWidth: 34 }} className="min-w-0"
                       content={<><b>{l.name}</b> · {productLabel(idx.byId.product.get(l.productId))}<br />{l.hectares} ha · {l.status}{st && st.cost > 0 && <><br />Costo {moneyShort(st.cost)}</>}</>}>
-                      <button onClick={() => setHist(l.id)} className="relative w-full h-full rounded-lg text-left p-2 cursor-pointer transition-[filter] hover:brightness-95" style={{ background: `${crop(l.productId)}26`, boxShadow: `inset 0 0 0 1.5px ${crop(l.productId)}66` }}>
+                      <button onClick={() => setHist(l.id)} className="relative w-full h-full rounded-xl text-left p-2 cursor-pointer transition-[filter] hover:brightness-95" style={{ background: `${crop(l.productId)}26`, boxShadow: `inset 0 0 0 1.5px ${crop(l.productId)}66` }}>
                         <span className="block text-[12px] font-semibold text-ink truncate">{l.name.replace('Lote ', 'L')}</span>
                         <span className="block text-[11px] text-ink-2/80 tabular">{l.hectares} ha</span>
                         <span className="absolute bottom-1.5 left-2 size-1.5 rounded-full" style={{ background: crop(l.productId) }} />
@@ -128,7 +128,7 @@ export function Campos() {
                 })}
                 {free > 0 && (
                   <button onClick={() => setForm({ k: 'lot', fieldId: f.id } as Form)} title="Superficie libre: crear un lote" style={{ flexGrow: free, flexBasis: 0, minWidth: 34 }}
-                    className="rounded-lg grid place-items-center text-[11px] text-muted bg-[repeating-linear-gradient(45deg,#ececE6_0,#ececE6_3px,transparent_3px,transparent_8px)] hover:text-ink cursor-pointer">
+                    className="rounded-xl grid place-items-center text-[11px] text-muted bg-[repeating-linear-gradient(45deg,#ececE6_0,#ececE6_3px,transparent_3px,transparent_8px)] hover:text-ink cursor-pointer">
                     <span className="bg-surface/90 rounded px-1.5 py-0.5">{number(free)} ha libres</span>
                   </button>
                 )}

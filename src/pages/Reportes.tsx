@@ -109,7 +109,7 @@ function ReportDocument({ r }: { r: Report }) {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {big.map((b) => (
-          <div key={b.l} className="rounded-lg border border-[#d9d9d3] p-3">
+          <div key={b.l} className="rounded-xl border border-[#d9d9d3] p-3">
             <div className="text-[11px] text-[#5f645d]">{b.l}</div>
             <div className={`text-[17px] font-bold tabular ${b.tone ?? ''}`}>{b.v}</div>
             <div className="text-[11px] text-[#5f645d]">{b.d ?? b.sub}</div>

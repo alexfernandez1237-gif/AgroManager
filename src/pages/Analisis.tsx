@@ -344,7 +344,7 @@ function Simulator() {
             <Field label={`Flete y gastos por ${perUnitLabel(unit)}`}><NumberInput value={freight} onChange={setFreight} prefix="$" /></Field>
             <Field label={`Costo de producción por ${perUnitLabel(unit)}`} className="sm:col-span-2" hint={costKg ? `De la ${costKg.label}: ${fu(costKg.ars * w, 'ARS')}` : 'Sin cosecha cerrada de este producto: cargalo a mano'}><NumberInput value={cost === '' ? r2(cKg * w) : cost} onChange={setCost} prefix="$" /></Field>
           </div>
-          {kgs > have + w / 2 && <div className="mt-3 flex items-center gap-2 rounded-lg bg-warning-soft text-warning px-3 py-2 text-[12.5px]"><AlertTriangle className="size-4 shrink-0" /> Es más de lo que hay en stock ({number(Math.round(have / w))}).</div>}
+          {kgs > have + w / 2 && <div className="mt-3 flex items-center gap-2 rounded-xl bg-warning-soft text-warning px-3 py-2 text-[12.5px]"><AlertTriangle className="size-4 shrink-0" /> Es más de lo que hay en stock ({number(Math.round(have / w))}).</div>}
           <div className="mt-4 rounded-xl border border-line bg-subtle px-4 py-3 text-[13px]">
             {[['Venta bruta', fm(s.gross, 'ARS')], ['Comisión', `− ${fm(s.commission, 'ARS')}`], ['Flete y gastos', `− ${fm(s.freight, 'ARS')}`], ['Neto', fm(s.net, 'ARS')], ['Costo de producción', `− ${fm(s.cost, 'ARS')}`]].map(([a, b], i) => (
               <div key={a} className={cn('flex justify-between py-0.5', i === 3 && 'border-t border-line mt-1 pt-1.5 font-medium text-ink')}><span className="text-muted">{a}</span><span className="tabular">{b}</span></div>
@@ -366,7 +366,7 @@ function Simulator() {
                 <Field label={`Guardar, por ${perUnitLabel(unit)} y mes`}><NumberInput value={storeCost} onChange={setStoreCost} prefix="$" /></Field>
                 <Field label="Tasa mensual en dólares" hint="Lo que rendiría la plata"><NumberInput value={rateM} onChange={setRateM} suffix="%" /></Field>
               </div>
-              <div className={cn('mt-3 rounded-lg px-3 py-2 text-[13px]', best && best.gain! > 0 ? 'bg-positive-soft text-positive' : 'bg-subtle text-ink-2 border border-line')}>
+              <div className={cn('mt-3 rounded-xl px-3 py-2 text-[13px]', best && best.gain! > 0 ? 'bg-positive-soft text-positive' : 'bg-subtle text-ink-2 border border-line')}>
                 {best && best.gain! > 0 ? <>Conviene esperar a <b>{MONTH_NAMES[best.month - 1]}</b>: {fm(best.gain! * rate, 'ARS')} más que vender hoy ({fm(best.gain!, 'USD')}).</> : <>Con estos datos <b>no conviene guardar</b>: vender hoy rinde más que cualquier mes de los próximos once.</>}
               </div>
               <div className="mt-3 overflow-x-auto">

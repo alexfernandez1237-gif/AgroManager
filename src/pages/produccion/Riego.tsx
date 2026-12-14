@@ -94,7 +94,7 @@ export function Riego() {
             const last = lastByPlot.get(p.id)
             const days = last ? Math.round((Date.parse(today) - Date.parse(last)) / 86400000) : null
             return (
-              <button key={p.id} onClick={() => setTurn({ plotId: p.id })} className={cn('text-left rounded-lg border px-3 py-2 text-[12.5px] cursor-pointer hover:bg-subtle', days === null || days > 12 ? 'border-warning/50' : 'border-line')}>
+              <button key={p.id} onClick={() => setTurn({ plotId: p.id })} className={cn('text-left rounded-xl border px-3 py-2 text-[12.5px] cursor-pointer hover:bg-subtle', days === null || days > 12 ? 'border-warning/50' : 'border-line')}>
                 <div className="font-medium text-ink">{plotName(p.id)}</div>
                 <div className="text-muted">{last ? (days === 0 ? 'Regado hoy' : days === 1 ? 'Regado ayer' : `Regado hace ${days} días`) : 'Sin turnos registrados'}</div>
               </button>

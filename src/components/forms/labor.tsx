@@ -168,7 +168,7 @@ export function CrewJobForm({ id, crewId, employeeId, onClose }: { id?: string; 
         <Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>Guardar</Button>
       </>
     ) : footer(onClose, save, 'Registrar trabajo')}>
-      {locked && <div className="mb-4 rounded-lg bg-info-soft text-info px-3 py-2 text-[12.5px]">Incluido en la liquidación <b>{settledIn!.number}</b>. Para cambiar el importe, eliminá primero esa liquidación.</div>}
+      {locked && <div className="mb-4 rounded-xl bg-info-soft text-info px-3 py-2 text-[12.5px]">Incluido en la liquidación <b>{settledIn!.number}</b>. Para cambiar el importe, eliminá primero esa liquidación.</div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Quién" required error={f.errors.who}><PeopleSelect value={v.who} onChange={onWho} jornalOnly includeId={ex?.employeeId ?? ex?.crewId} /></Field>
         <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} /></Field>
@@ -305,7 +305,7 @@ export function SettlementForm({ target, onClose, onSaved }: { target?: string; 
             <NumberInput value={st.salary} onChange={(x) => setSt((s) => ({ ...s, salary: x }))} prefix="$" />
           </Field>
         )}
-        <div className="sm:col-span-3 rounded-lg border border-line">
+        <div className="sm:col-span-3 rounded-xl border border-line">
           <div className="px-3 py-2 border-b border-line/70 text-[13px] font-medium text-ink-2 flex justify-between"><span>Trabajos pendientes</span><span className="text-muted font-normal">{jobs.length ? `${st.jobs.size} de ${jobs.length} · ${money(jobsAmt)}` : 'No hay'}</span></div>
           <div className="max-h-48 overflow-y-auto scrollbar-thin divide-y divide-line/60">
             {jobs.map((j) => {
@@ -327,7 +327,7 @@ export function SettlementForm({ target, onClose, onSaved }: { target?: string; 
         <Field label="Otros descuentos"><NumberInput value={deductions} onChange={setDeductions} prefix="$" /></Field>
         <Field label="Observaciones"><Input value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         {advs.length > 0 && (
-          <div className="sm:col-span-3 rounded-lg border border-line">
+          <div className="sm:col-span-3 rounded-xl border border-line">
             <div className="px-3 py-2 border-b border-line/70 text-[13px] font-medium text-ink-2 flex justify-between"><span>Anticipos a descontar</span><span className="text-muted font-normal">{money(advAmt)}</span></div>
             {advs.map((m) => (
               <label key={m.id} className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-ink/[0.025]">
@@ -363,7 +363,7 @@ export function SettlementForm({ target, onClose, onSaved }: { target?: string; 
             <Field label="Sale de" className="sm:col-span-2"><Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>{db.accounts.filter((a) => a.kind !== 'Valores' && a.currency === 'ARS').map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>
           </>
         )}
-        {err && <div className="sm:col-span-3 rounded-lg bg-negative-soft text-negative px-3 py-2 text-[13px]" role="alert">{err}</div>}
+        {err && <div className="sm:col-span-3 rounded-xl bg-negative-soft text-negative px-3 py-2 text-[13px]" role="alert">{err}</div>}
       </div>
     </Modal>
   )

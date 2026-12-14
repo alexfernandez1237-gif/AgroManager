@@ -80,15 +80,15 @@ export function Lightbox({ items, index, onClose, onDelete }: { items: Media[]; 
           <div className="text-[13.5px] font-medium truncate">{m.caption || m.name}</div>
           <div className="text-[12px] text-white/60">{new Date(m.date).toLocaleString('es-AR')} · {(m.size / 1024).toFixed(0)} KB · {i + 1} de {items.length}</div>
         </div>
-        {url && <a href={url} download={m.name} className="p-2 rounded-lg hover:bg-white/10" aria-label="Descargar"><Download className="size-5" /></a>}
-        {onDelete && <button onClick={() => onDelete(m)} className="p-2 rounded-lg hover:bg-white/10 cursor-pointer" aria-label="Eliminar"><Trash2 className="size-5" /></button>}
-        <button onClick={onClose} className="p-2 rounded-lg hover:bg-white/10 cursor-pointer" aria-label="Cerrar"><X className="size-5" /></button>
+        {url && <a href={url} download={m.name} className="p-2 rounded-xl hover:bg-white/10" aria-label="Descargar"><Download className="size-5" /></a>}
+        {onDelete && <button onClick={() => onDelete(m)} className="p-2 rounded-xl hover:bg-white/10 cursor-pointer" aria-label="Eliminar"><Trash2 className="size-5" /></button>}
+        <button onClick={onClose} className="p-2 rounded-xl hover:bg-white/10 cursor-pointer" aria-label="Cerrar"><X className="size-5" /></button>
       </div>
       <div className="flex-1 min-h-0 flex items-center justify-center px-14 pb-6 relative" onClick={(e) => e.stopPropagation()}>
         {i > 0 && <button onClick={() => setI(i - 1)} className="absolute left-3 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer" aria-label="Anterior"><ChevronLeft className="size-6" /></button>}
         {url && (m.mime === 'application/pdf'
-          ? <iframe src={url} title={m.name} className="w-full h-full max-w-4xl rounded-lg bg-white" />
-          : <img src={url} alt={m.caption || m.name} className="max-w-full max-h-full object-contain rounded-lg shadow-modal animate-pop-in" />)}
+          ? <iframe src={url} title={m.name} className="w-full h-full max-w-4xl rounded-xl bg-white" />
+          : <img src={url} alt={m.caption || m.name} className="max-w-full max-h-full object-contain rounded-xl shadow-modal animate-pop-in" />)}
         {i < items.length - 1 && <button onClick={() => setI(i + 1)} className="absolute right-3 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer" aria-label="Siguiente"><ChevronRight className="size-6" /></button>}
       </div>
     </div>,
@@ -152,7 +152,7 @@ export function MediaCover({ kind, refId, className, children }: { kind: MediaKi
 export function MediaAvatar({ kind, refId, name, className }: { kind: MediaKind; refId: string; name: string; className?: string }) {
   const items = useMedia(kind, refId)
   const m = items[0]
-  if (m?.thumb) return <img src={m.thumb} alt={name} className={cn('size-8 rounded-lg object-cover shrink-0', className)} />
+  if (m?.thumb) return <img src={m.thumb} alt={name} className={cn('size-8 rounded-xl object-cover shrink-0', className)} />
   return <Avatar name={name} className={className} />
 }
 

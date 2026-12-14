@@ -133,7 +133,7 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
         <Field label="Fecha de siembra"><Input type="date" value={v.sowingDate} onChange={(e) => f.set('sowingDate', e.target.value)} /></Field>
         <Field label="Estado"><Select value={v.status} onChange={(e) => f.set('status', e.target.value as LotStatus)}>{LOT_STATUSES.map((s) => <option key={s}>{s}</option>)}</Select></Field>
         <Field label="Riego" className="sm:col-span-2"><Select value={v.irrigation} onChange={(e) => f.set('irrigation', e.target.value)}><option>Gravitacional</option><option>Pivote</option><option>Goteo</option><option>Secano</option></Select></Field>
-        <div className="sm:col-span-2 rounded-lg border border-line p-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="sm:col-span-2 rounded-xl border border-line p-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div className="col-span-2 sm:col-span-3 text-[13px] font-medium text-ink-2">Datos de siembra <span className="text-muted font-normal">· opcionales</span></div>
           <Field label="Ciclo"><Select value={v.cycle} onChange={(e) => f.set('cycle', e.target.value as SowingCycle | '')}><option value="">—</option><option>Temprana</option><option>Intermedia</option><option>Tardía</option></Select></Field>
           <Field label="Sistema"><Select value={v.bed} onChange={(e) => f.set('bed', e.target.value as BedType | '')}><option value="">—</option><option>Tablón</option><option>Surco</option><option>Plano</option></Select></Field>
@@ -221,7 +221,7 @@ export function HarvestForm({ lotId, onClose }: { lotId?: string; onClose: () =>
           <Field label="Cuadrilla" hint={crew && !piece ? 'Cobra por jornal: cargá sus jornales en Mano de obra.' : undefined}><Select value={v.crewId} onChange={(e) => { f.set('crewId', e.target.value); f.set('pieceRate', '') }}><option value="">Personal propio</option>{db.crews.filter((c) => c.active || c.id === v.crewId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         ) : <div className="hidden sm:block" />}
         {crew && piece && (
-          <div className="sm:col-span-2 rounded-lg border border-line p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div className="sm:col-span-2 rounded-xl border border-line p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <Checkbox checked={v.payCrew} onChange={(x) => f.set('payCrew', x)} label={`Pagar a ${crew.name} a destajo`} description={pieceQty > 0 ? `${pieceQty.toLocaleString('es-AR')} ${pieceLabel} × ${money(rate)} = ${money(pieceQty * rate)}, queda a pagar` : `Se calcula con la cantidad cosechada`} />
             {v.payCrew && <Field label={`Precio por ${piece === 'bigbag' ? 'big bag' : piece === 'bolsa' ? 'bolsa' : 'kg'}`} error={f.errors.pieceRate}><NumberInput value={v.pieceRate === '' ? crew.unitRate ?? '' : v.pieceRate} onChange={(x) => f.set('pieceRate', x)} prefix="$" invalid={!!f.errors.pieceRate} /></Field>}
           </div>

@@ -122,7 +122,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
             <span>CUIT {party.cuit || '—'}</span>
             {last && <span>Última operación {date(last)}</span>}
           </div>
-          <div className={cn('inline-flex items-center gap-1.5 mt-3 rounded-lg px-2.5 py-1 text-[12.5px] font-medium', situation.tone === 'negative' ? 'bg-negative-soft text-negative' : situation.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-positive-soft text-positive')}>
+          <div className={cn('inline-flex items-center gap-1.5 mt-3 rounded-xl px-2.5 py-1 text-[12.5px] font-medium', situation.tone === 'negative' ? 'bg-negative-soft text-negative' : situation.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-positive-soft text-positive')}>
             {situation.icon}{situation.text}
           </div>
         </div>

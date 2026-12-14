@@ -57,7 +57,7 @@ export function WeatherCard({ compact = false }: { compact?: boolean }) {
           {alerts.length > 0 ? (
             <ul className="mt-3 flex flex-col gap-1.5">
               {alerts.slice(0, 3).map((a, i) => (
-                <li key={i} className={cn('flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px]', a.kind === 'helada' ? 'bg-info-soft text-info' : a.kind === 'calor' ? 'bg-negative-soft text-negative' : 'bg-warning-soft text-warning')}>
+                <li key={i} className={cn('flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-[12.5px]', a.kind === 'helada' ? 'bg-info-soft text-info' : a.kind === 'calor' ? 'bg-negative-soft text-negative' : 'bg-warning-soft text-warning')}>
                   {a.kind === 'helada' ? <Snowflake className="size-3.5" /> : a.kind === 'viento' ? <Wind className="size-3.5" /> : a.kind === 'calor' ? <ThermometerSun className="size-3.5" /> : <CloudRain className="size-3.5" />}
                   <span className="font-medium">{parseDate(a.date).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })}:</span> {a.text}
                 </li>

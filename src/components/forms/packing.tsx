@@ -135,7 +135,7 @@ export function PackRunForm({ id, onClose, onSaved }: { id?: string; onClose: ()
                 <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Origen">
                   {([['lot', 'Lote propio'], ['purchase', 'Compra a productor'], ['other', 'Otro productor']] as const).map(([k, label]) => (
                     <button key={k} type="button" role="radio" aria-checked={v.originKind === k} onClick={() => f.set('originKind', k)}
-                      className={cn('h-9 rounded-lg border text-[12.5px] sm:text-[13px] font-medium transition-colors cursor-pointer px-1', v.originKind === k ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line bg-surface text-muted hover:text-ink')}>{label}</button>
+                      className={cn('h-10 px-2 rounded-full border text-[12.5px] whitespace-nowrap sm:text-[13px] font-medium transition-colors cursor-pointer px-1', v.originKind === k ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line bg-surface text-muted hover:text-ink')}>{label}</button>
                   ))}
                 </div>
               </Field>
@@ -209,11 +209,11 @@ export function PackRunForm({ id, onClose, onSaved }: { id?: string; onClose: ()
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Descarte" hint="Podrida, brotada, deforme o golpeada."><NumberInput value={v.discard} onChange={(x) => f.set('discard', x)} suffix="kg" /></Field>
                 <Field label="Merma" hint="Tierra, catáfilas y deshidratación: lo que falta.">
-                  <div className={cn('h-10 rounded-lg border px-3 flex items-center text-[13.5px] tabular', shrink < -0.5 ? 'border-negative/60 text-negative bg-negative-soft' : 'border-line bg-subtle text-ink')}>{shrink < -0.5 ? `Sobran ${kg(-shrink)}` : `${kg(Math.max(0, shrink))}${kgIn ? ` · ${pct(Math.max(0, shrink) / kgIn)}` : ''}`}</div>
+                  <div className={cn('h-10 rounded-xl border px-3 flex items-center text-[13.5px] tabular', shrink < -0.5 ? 'border-negative/60 text-negative bg-negative-soft' : 'border-line bg-subtle text-ink')}>{shrink < -0.5 ? `Sobran ${kg(-shrink)}` : `${kg(Math.max(0, shrink))}${kgIn ? ` · ${pct(Math.max(0, shrink) / kgIn)}` : ''}`}</div>
                 </Field>
                 <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder="Estado de la mercadería, brotado, golpes, cuadrilla…" /></Field>
               </div>
-              {err && <div className="rounded-lg bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
+              {err && <div className="rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
             </div>
           )}
         </div>

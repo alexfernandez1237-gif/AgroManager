@@ -98,7 +98,7 @@ export function TaskForm({ id, lotId, onClose }: { id?: string; lotId?: string; 
             <CurrencyFields currency={v.currency} onCurrency={(c) => f.set('currency', c)} fxRate={v.fxRate} onFxRate={(x) => f.set('fxRate', x)} rates={db.fxRates} date={v.date} error={f.errors.fxRate} />
           </>
         )}
-        <div className="sm:col-span-2 rounded-lg border border-line p-3">
+        <div className="sm:col-span-2 rounded-xl border border-line p-3">
           <div className="flex items-center justify-between mb-2"><span className="text-[13px] font-medium text-ink-2">Insumos usados</span>{inputsCost > 0 && <span className="text-[12.5px] text-muted">Costo: <b className="text-ink">{money(inputsCost)}</b></span>}</div>
           {uses.length === 0 && <p className="text-[12.5px] text-muted mb-2">Sin insumos (p. ej. una labor de preparación).</p>}
           <div className="flex flex-col gap-2">

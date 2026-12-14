@@ -240,12 +240,12 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
               {db.clients.map((c) => <option key={c.id} value={c.id}>{c.name} — {c.city}</option>)}
             </Select>
           </Field>
-          {suggested && <div className="sm:col-span-2 flex items-start gap-2 rounded-lg bg-brand-50 text-brand-800 px-3 py-2 text-[12.5px]"><Sparkles className="size-4 shrink-0 mt-px" />{suggested}</div>}
+          {suggested && <div className="sm:col-span-2 flex items-start gap-2 rounded-xl bg-brand-50 text-brand-800 px-3 py-2 text-[12.5px]"><Sparkles className="size-4 shrink-0 mt-px" />{suggested}</div>}
           <Field label="Tipo de venta" className="sm:col-span-2" hint={SALE_TYPES.find((t) => t.value === v.saleType)?.hint}>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="radiogroup" aria-label="Tipo de venta">
               {SALE_TYPES.map((t) => (
                 <button key={t.value} type="button" role="radio" aria-checked={v.saleType === t.value} disabled={settledConsig && t.value !== 'Consignación'} onClick={() => onType(t.value)}
-                  className={cn('h-9 rounded-lg border text-[13px] font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed', v.saleType === t.value ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line bg-surface text-muted hover:text-ink')}>
+                  className={cn('h-10 px-2 rounded-full border text-[12.5px] font-medium whitespace-nowrap transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed', v.saleType === t.value ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line bg-surface text-muted hover:text-ink')}>
                   {t.value}
                 </button>
               ))}
@@ -283,12 +283,12 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
             </Field>
           )}
           {v.saleType === 'Exportación' && !usd && (
-            <div className="sm:col-span-2 flex items-center gap-2 rounded-lg bg-warning-soft text-warning px-3 py-2 text-[12.5px]">
+            <div className="sm:col-span-2 flex items-center gap-2 rounded-xl bg-warning-soft text-warning px-3 py-2 text-[12.5px]">
               <AlertTriangle className="size-4 shrink-0" /> Las exportaciones se pactan en dólares: revisá la moneda.
             </div>
           )}
           {overStock && (
-            <div className="sm:col-span-2 flex items-center gap-2 rounded-lg bg-negative-soft text-negative px-3 py-2 text-[12.5px]">
+            <div className="sm:col-span-2 flex items-center gap-2 rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]">
               <AlertTriangle className="size-4 shrink-0" /> La cantidad supera el stock disponible en este depósito ({kg(available)}).
             </div>
           )}
@@ -330,11 +330,11 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <div className={step === 2 ? 'contents' : 'hidden'}>
           <SectionTitle>Cobro y estado</SectionTitle>
           {consig && !existing ? (
-            <div className="sm:col-span-2 rounded-lg bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
+            <div className="sm:col-span-2 rounded-xl bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
               En consignación no se cobra al enviar. Cuando el consignatario venda, cargá su <b className="text-ink">liquidación</b> (kilos vendidos, precio, comisión y gastos) desde el detalle de la venta; ahí queda el importe a cobrar.
             </div>
           ) : existing ? (
-            <div className="sm:col-span-2 rounded-lg bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
+            <div className="sm:col-span-2 rounded-xl bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-muted">
               Cobrado hasta ahora: <b className="text-ink tabular">{fm(collected)}</b>. Para nuevos cobros usá <b>Registrar cobro</b>.
             </div>
           ) : (

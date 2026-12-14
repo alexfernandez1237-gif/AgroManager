@@ -178,7 +178,7 @@ export function LoadForm({ id, saleIds: preset, onClose, onSaved }: { id?: strin
                 <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Quién paga el flete">
                   {FREIGHT_PAYERS.map((p) => (
                     <button key={p.value} type="button" role="radio" aria-checked={v.payer === p.value} onClick={() => f.set('payer', p.value)}
-                      className={cn('h-9 rounded-lg border text-[12.5px] sm:text-[13px] font-medium transition-colors cursor-pointer px-1', v.payer === p.value ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line bg-surface text-muted hover:text-ink')}>{p.value}</button>
+                      className={cn('h-10 px-2 rounded-full border text-[12.5px] whitespace-nowrap sm:text-[13px] font-medium transition-colors cursor-pointer px-1', v.payer === p.value ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line bg-surface text-muted hover:text-ink')}>{p.value}</button>
                   ))}
                 </div>
               </Field>
@@ -203,7 +203,7 @@ export function LoadForm({ id, saleIds: preset, onClose, onSaved }: { id?: strin
               ))}
               <p className="text-[12px] text-muted">Los archivos (PDF o foto de cada papel) se adjuntan en el detalle de la carga. No hay conexión con SENASA: el número se carga a mano.</p>
               <Field label="Observaciones"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder="Precinto, horario de descarga, cruce de frontera…" /></Field>
-              {err && <div className="rounded-lg bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
+              {err && <div className="rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
             </div>
           )}
         </div>

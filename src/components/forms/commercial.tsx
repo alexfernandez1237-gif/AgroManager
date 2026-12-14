@@ -88,7 +88,7 @@ export function ConsignmentForm({ saleId, onClose }: { saleId: string; onClose: 
           <Field label="Vencimiento del cobro" className="sm:col-span-2" hint="Cuándo te gira el consignatario.">
             <Input type="date" value={v.dueDate} min={v.date} onChange={(e) => f.set('dueDate', e.target.value)} />
           </Field>
-          {err && <div className="sm:col-span-2 rounded-lg bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
+          {err && <div className="sm:col-span-2 rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
         </div>
         <div className="lg:sticky lg:top-0 self-start flex flex-col gap-3">
           <SummaryBox rows={[

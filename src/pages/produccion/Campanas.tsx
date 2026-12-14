@@ -55,7 +55,7 @@ export function Campanas() {
             <button key={c.id} onClick={() => setSel(c.id)} className={cn('text-left bg-surface border rounded-xl shadow-card p-5 transition-all cursor-pointer hover:shadow-pop', sel === c.id ? 'border-brand-400 ring-2 ring-brand-400/30' : 'border-line')}>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="size-9 rounded-lg bg-brand-50 text-brand-700 grid place-items-center"><CalendarRange className="size-4.5" /></span>
+                  <span className="size-9 rounded-xl bg-brand-50 text-brand-700 grid place-items-center"><CalendarRange className="size-4.5" /></span>
                   <div>
                     <div className="text-[15px] font-semibold text-ink">{c.name}</div>
                     <div className="text-[12px] text-muted">{date(c.startDate)} — {c.endDate ? date(c.endDate) : 'sin fecha'}</div>

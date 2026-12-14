@@ -127,14 +127,14 @@ export function ProductsSection() {
       <div className="px-5 pb-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {CROP_GROUPS.flatMap((g) => db.products.filter((p) => (p.crop ?? 'Otro') === g)).map((p) => (
-            <button key={p.id} onClick={() => setForm({ id: p.id })} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-left text-[13px] hover:bg-subtle cursor-pointer">
+            <button key={p.id} onClick={() => setForm({ id: p.id })} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2 text-left text-[13px] hover:bg-subtle cursor-pointer">
               <span className="min-w-0"><span className="text-ink font-medium">{productLabel(p)}</span><span className="block text-[11.5px] text-muted">{p.crop ?? 'Otro'}{p.own ? ' · propio' : ' · compra/reventa'}{p.minStockKg ? ` · mín. ${p.minStockKg.toLocaleString('es-AR')} kg` : ''}</span></span>
               <Pencil className="size-3.5 text-faint shrink-0" />
             </button>
           ))}
         </div>
         {missing.length > 0 && (
-          <div className="mt-3 rounded-lg border border-dashed border-line px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+          <div className="mt-3 rounded-xl border border-dashed border-line px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
             <span className="text-muted">Cultivos habituales del valle que todavía no tenés: {missing.map((c) => `${c.name} ${c.variety.toLowerCase()}`).join(', ')}.</span>
             <Button size="sm" onClick={addZone}>Agregarlos</Button>
           </div>

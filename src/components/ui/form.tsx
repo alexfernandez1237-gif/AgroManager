@@ -109,7 +109,7 @@ export function FilterSelect({ value, onChange, label, options, className }: {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          'h-9 appearance-none rounded-lg border pl-3 pr-8 text-[13px] cursor-pointer shadow-xs transition-colors max-w-[220px] truncate',
+          'h-9 appearance-none rounded-xl border pl-3 pr-8 text-[13px] cursor-pointer shadow-xs transition-colors max-w-[220px] truncate',
           'focus:outline-none focus:ring-[3px] focus:ring-brand-500/15',
           active ? 'border-brand-300 bg-brand-50 text-brand-800 font-medium' : 'border-line bg-surface text-ink-2 hover:border-line-strong',
         )}

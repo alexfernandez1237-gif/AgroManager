@@ -16,7 +16,7 @@ export function ChartTooltip({ active, payload, label, format = money, labelForm
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-line bg-surface/95 backdrop-blur shadow-pop px-3 py-2 text-[12.5px] min-w-[160px]">
+    <div className="rounded-xl border border-line bg-surface/95 backdrop-blur shadow-pop px-3 py-2 text-[12.5px] min-w-[160px]">
       {label !== undefined && <div className="text-muted mb-1.5 font-medium">{labelFormat ? labelFormat(String(label)) : label}</div>}
       <div className="flex flex-col gap-1">
         {payload.map((p) => (

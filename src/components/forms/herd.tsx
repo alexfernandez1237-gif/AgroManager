@@ -133,7 +133,7 @@ export function HerdMoveForm({ id, kind: presetKind, onClose }: { id?: string; k
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="radiogroup" aria-label="Tipo de movimiento">
               {HERD_KINDS.map((k) => (
                 <button key={k.value} type="button" role="radio" aria-checked={v.kind === k.value} onClick={() => setKind(k.value)} title={k.hint}
-                  className={cn('h-9 rounded-lg border text-[12.5px] font-medium transition-colors cursor-pointer px-1 truncate', v.kind === k.value ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line bg-surface text-muted hover:text-ink')}>{k.value === 'Cambio de categoría' ? 'Recategorizar' : k.value === 'Existencia inicial' ? 'Inicial' : k.label}</button>
+                  className={cn('h-10 px-2 rounded-full border text-[12.5px] whitespace-nowrap font-medium transition-colors cursor-pointer px-1 truncate', v.kind === k.value ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line bg-surface text-muted hover:text-ink')}>{k.value === 'Cambio de categoría' ? 'Recategorizar' : k.value === 'Existencia inicial' ? 'Inicial' : k.label}</button>
               ))}
             </div>
           )}
@@ -203,7 +203,7 @@ export function HerdMoveForm({ id, kind: presetKind, onClose }: { id?: string; k
             {(trade || v.kind === 'Traslado') && <Field label="DT-e" hint="Documento de tránsito (SENASA), cargado a mano."><Input value={v.dte} onChange={(e) => f.set('dte', e.target.value)} placeholder="N° de DT-e" /></Field>}
             <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder={v.kind === 'Muerte' ? 'Qué pasó, dónde se encontró…' : 'Caravanas, estado, tropa…'} /></Field>
           </div>
-          {err && <div className="rounded-lg bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
+          {err && <div className="rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
           {ex && <MediaGallery kind="herd" refId={ex.id} title="Archivos" hint="DT-e, boleta del remate o liquidación, fotos." accept="image/*,application/pdf" emptyText="Sin archivos." />}
         </div>
         <div className="lg:sticky lg:top-0 self-start flex flex-col gap-3">

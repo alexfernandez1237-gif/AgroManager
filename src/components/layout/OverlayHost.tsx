@@ -1,23 +1,34 @@
-import { useUI, type Overlay } from './ui-state'
-import { MovementForm } from '@/components/forms/MovementForm'
-import { TransferForm } from '@/components/forms/TransferForm'
-import { InvoiceForm } from '@/components/forms/InvoiceForm'
-import { InvoiceView } from '@/components/docs/InvoiceView'
-import { DocView } from '@/components/docs/DocViews'
-import { CrewJobForm, HarvestForm } from '@/components/forms/production'
-import { useStore } from '@/data/store'
-import { PurchaseForm } from '@/components/forms/PurchaseForm'
-import { SaleForm } from '@/components/forms/SaleForm'
-import { PaymentForm } from '@/components/forms/PaymentForm'
-import { PartyForm } from '@/components/forms/PartyForm'
-import { ConsignmentForm } from '@/components/forms/commercial'
-import { PackRunDetail, PackRunForm } from '@/components/forms/packing'
-import { LoadDetail, LoadForm } from '@/components/forms/logistics'
-import { HerdMoveForm } from '@/components/forms/herd'
-import { PriceForm } from '@/components/forms/prices'
-import { MovementDetail, PurchaseDetail, SaleDetail } from '@/components/details'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useUI, type Overlay } from './ui-state'
+import { useStore } from '@/data/store'
+
+// Carga diferida: cada formulario se descarga la primera vez que se abre, no al entrar a la app.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const lz = <M extends Record<string, any>, K extends keyof M>(loader: () => Promise<M>, name: K) =>
+  lazy(() => loader().then((m) => ({ default: m[name] as ComponentType<Parameters<M[K]>[0]> }))) as unknown as M[K]
+
+const MovementForm = lz(() => import('@/components/forms/MovementForm'), 'MovementForm')
+const TransferForm = lz(() => import('@/components/forms/TransferForm'), 'TransferForm')
+const InvoiceForm = lz(() => import('@/components/forms/InvoiceForm'), 'InvoiceForm')
+const InvoiceView = lz(() => import('@/components/docs/InvoiceView'), 'InvoiceView')
+const DocView = lz(() => import('@/components/docs/DocViews'), 'DocView')
+const CrewJobForm = lz(() => import('@/components/forms/production'), 'CrewJobForm')
+const HarvestForm = lz(() => import('@/components/forms/production'), 'HarvestForm')
+const PurchaseForm = lz(() => import('@/components/forms/PurchaseForm'), 'PurchaseForm')
+const SaleForm = lz(() => import('@/components/forms/SaleForm'), 'SaleForm')
+const PaymentForm = lz(() => import('@/components/forms/PaymentForm'), 'PaymentForm')
+const PartyForm = lz(() => import('@/components/forms/PartyForm'), 'PartyForm')
+const ConsignmentForm = lz(() => import('@/components/forms/commercial'), 'ConsignmentForm')
+const PackRunDetail = lz(() => import('@/components/forms/packing'), 'PackRunDetail')
+const PackRunForm = lz(() => import('@/components/forms/packing'), 'PackRunForm')
+const LoadDetail = lz(() => import('@/components/forms/logistics'), 'LoadDetail')
+const LoadForm = lz(() => import('@/components/forms/logistics'), 'LoadForm')
+const HerdMoveForm = lz(() => import('@/components/forms/herd'), 'HerdMoveForm')
+const PriceForm = lz(() => import('@/components/forms/prices'), 'PriceForm')
+const MovementDetail = lz(() => import('@/components/details'), 'MovementDetail')
+const PurchaseDetail = lz(() => import('@/components/details'), 'PurchaseDetail')
+const SaleDetail = lz(() => import('@/components/details'), 'SaleDetail')
 
 /** Los perfiles de clientes y proveedores son páginas: cierra los paneles abiertos y navega. */
 function GoToProfile({ to }: { to: string }) {
@@ -67,7 +78,7 @@ export function OverlayHost() {
   return (
     <>
       {overlays.map((o, i) => (
-        <div key={`${i}-${o.kind}-${'id' in o ? o.id : ''}`}>{render(o, i === overlays.length - 1 ? close : () => {})}</div>
+        <div key={`${i}-${o.kind}-${'id' in o ? o.id : ''}`}><Suspense fallback={null}>{render(o, i === overlays.length - 1 ? close : () => {})}</Suspense></div>
       ))}
     </>
   )

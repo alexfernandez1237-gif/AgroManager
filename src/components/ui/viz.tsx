@@ -66,7 +66,7 @@ export function Tip({ content, children, className, side = 'top', style }: { con
       <span
         role="tooltip"
         className={cn(
-          'pointer-events-none absolute left-1/2 -translate-x-1/2 z-40 w-max max-w-[260px] rounded-lg bg-[#161a2e] px-2.5 py-1.5 text-[12px] leading-snug text-white/90 shadow-pop',
+          'pointer-events-none absolute left-1/2 -translate-x-1/2 z-40 w-max max-w-[260px] rounded-xl bg-[#161a2e] px-2.5 py-1.5 text-[12px] leading-snug text-white/90 shadow-pop',
           'opacity-0 translate-y-1 group-hover/tip:opacity-100 group-hover/tip:translate-y-0 group-focus-within/tip:opacity-100 transition-all duration-150',
           side === 'top' ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]',
         )}

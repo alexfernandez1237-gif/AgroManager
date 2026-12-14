@@ -227,7 +227,7 @@ export function Cuadrillas() {
                   const crew = idx.byId.crew.get(m.link!.id)
                   const emp = idx.byId.employee.get(m.link!.id)
                   return (
-                    <div key={m.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-ink/[0.03]">
+                    <div key={m.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-ink/[0.03]">
                       <div className="flex-1 min-w-0"><div className="text-[13px] text-ink truncate">{crew?.name ?? emp?.name ?? '—'}</div><div className="text-[11.5px] text-muted">{date(m.date)} · {m.method}{m.notes && ` · ${m.notes}`}</div></div>
                       <span className="text-[13px] tabular font-medium">{money(mvARS(m))}</span>
                       <Button size="icon-sm" variant="ghost" aria-label="Eliminar anticipo" onClick={() => delAdvance(m.id)}><Trash2 className="size-3.5" /></Button>

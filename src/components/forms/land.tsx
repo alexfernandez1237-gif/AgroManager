@@ -84,7 +84,7 @@ export function LeaseForm({ id, onClose }: { id?: string; onClose: () => void })
         </div>
         <div className="sm:col-span-2">
           <div className="text-[13px] font-medium text-ink-2 mb-1.5">Lotes incluidos <span className="text-muted font-normal">· {ha} ha</span></div>
-          <div className="grid sm:grid-cols-2 gap-x-4 gap-y-1 max-h-48 overflow-y-auto scrollbar-thin rounded-lg border border-line p-3">
+          <div className="grid sm:grid-cols-2 gap-x-4 gap-y-1 max-h-48 overflow-y-auto scrollbar-thin rounded-xl border border-line p-3">
             {db.fields.map((fl) => db.plots.filter((p) => p.fieldId === fl.id).map((p) => (
               <Checkbox key={p.id} checked={plotIds.includes(p.id)} onChange={(on) => togglePlot(p.id, on)} label={`${fl.name} · ${p.name}`} description={`${p.hectares} ha${p.irrigable ? ' · regable' : ''}`} />
             )))}
@@ -97,7 +97,7 @@ export function LeaseForm({ id, onClose }: { id?: string; onClose: () => void })
         {inKind && <Field label="Unidad"><Select value={v.kindUnit} onChange={(e) => f.set('kindUnit', e.target.value as UnitKey)}>{WEIGHT_UNITS.map((u) => <option key={u.key} value={u.key}>{u.label}</option>)}</Select></Field>}
         {v.priceType === 'porcentaje' && <Field label="Porcentaje de la cosecha" required error={f.errors.percent} hint="Se calcula sobre lo cosechado en los lotes del contrato."><NumberInput value={v.percent} onChange={(x) => f.set('percent', x)} suffix="%" invalid={!!f.errors.percent} /></Field>}
         {v.priceType !== 'porcentaje' && (
-          <div className="sm:col-span-2 rounded-lg border border-line p-3">
+          <div className="sm:col-span-2 rounded-xl border border-line p-3">
             <div className="text-[13px] font-medium text-ink-2 mb-2">Cuotas</div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
               <Field label={`Total (${unitLabel})`}><NumberInput value={gen.total} onChange={(x) => setGen((g) => ({ ...g, total: x }))} /></Field>
