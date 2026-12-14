@@ -68,6 +68,11 @@ Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia A
 - [x] Cargas: el error lleva al paso a corregir; confirma si un camión supera 32 t.
 - [x] Empaque: lotes ordenados por última cosecha; el stock baja exactamente la merma.
 - [x] Buscador accesible (diálogo + combobox); popover siempre dentro de la pantalla; botones del encabezado en dos líneas en el celular.
+- [x] Precio cargado en otra unidad (por kg con la bolsa elegida): precios de mercado, ventas y compras lo dicen explícitamente.
+- [x] Compra con cantidad 10× mayor que la mayor reciente (o más de 1.000 t sin historial): confirma.
+- [x] Registro repetido: misma venta (cliente, producto, kg, precio y día), compra (proveedor, producto, kg, ±1 día) o movimiento (tipo, cuenta, importe, día): confirma antes de cargar otro (`src/lib/duplicates.ts`).
+- [x] Exportación a Excel y PDF también en clientes, proveedores y precios (con hoja de ventas contra la referencia). En el celular, un solo botón "Exportar".
+- [x] Celular: importes que no entran se muestran compactos ("$ 51,9 M") en indicadores y KPI, sin cortarse.
 
 ## Usuario nuevo (empezar en blanco)
 Probado como un productor que arranca de cero desde el celular: asistente → cuentas propias → cliente → primera venta.
