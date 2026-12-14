@@ -76,11 +76,11 @@ export function Cuadrillas() {
         eyebrow={<><UserCog className="size-3.5" /> Producción</>}
         title="Mano de obra"
         description="Cuadrillas y empleados: trabajos por jornal o a destajo, anticipos y liquidaciones. Lo trabajado en un lote suma a su costo."
-        actions={<>
+        actions={db.crews.length || db.employees.length ? <>
           <Button icon={<Wallet className="size-4" />} onClick={() => setForm({ k: 'advance' })}>Anticipo</Button>
           <Button icon={<FileText className="size-4" />} onClick={() => setForm({ k: 'settle' })}>Liquidar</Button>
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({ k: 'job' })}>Registrar trabajo</Button>
-        </>}
+        </> : undefined}
       />
       <Card padded className="mb-5">
         <StatStrip items={[
