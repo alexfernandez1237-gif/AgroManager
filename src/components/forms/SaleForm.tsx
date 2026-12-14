@@ -1,6 +1,7 @@
 import { AlertTriangle, Receipt, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/data/store'
+import { useUI } from '@/components/layout/ui-state'
 import { cat, pickAccount, pickProduct } from '@/data/defaults'
 import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, SALE_TYPES, type Activity, type PackMarket, type SaleType, type Currency, type Movement, type PaymentMethod, type Sale, type SaleStatus, type UnitKey } from '@/data/types'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
@@ -19,6 +20,7 @@ import { cn, uid } from '@/lib/utils'
 
 export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: string; onClose: () => void }) {
   const { db, idx, today, transact, nextNumber } = useStore()
+  const { open } = useUI()
   const toast = useToast()
   const confirm = useConfirm()
   const existing = id ? db.sales.find((s) => s.id === id) : undefined
@@ -70,6 +72,8 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
   const balance = v.status === 'Anulada' ? 0 : Math.max(0, total - collected)
   const net = total - num(v.expenses)
   const overStock = kgV > available + 0.001 && v.status !== 'Anulada'
+  // Sin nada de ese producto en ningún depósito: casi siempre es un usuario nuevo que todavía no cargó lo que tiene.
+  const noStockAnywhere = overStock && !db.locations.some((l) => stockAt(levels, v.productId, l.id) > 0.5)
   const consig = v.saleType === 'Consignación'
   const cash = v.saleType === 'Contado'
   const settledConsig = consig && !!existing?.consignment?.settledDate
@@ -303,8 +307,12 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
             </div>
           )}
           {overStock && (
-            <div className="sm:col-span-2 flex items-center gap-2 rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]">
-              <AlertTriangle className="size-4 shrink-0" /> La cantidad supera el stock disponible en este depósito ({kg(available)}).
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]">
+              <AlertTriangle className="size-4 shrink-0" />
+              {noStockAnywhere
+                ? <span className="flex-1 min-w-[12rem]">No hay {productLabel(idx.byId.product.get(v.productId))} cargada en ningún depósito. Si ya la tenés, cargá la existencia; si no, registrá primero la cosecha o la compra.</span>
+                : <span className="flex-1 min-w-[12rem]">La cantidad supera el stock disponible en este depósito ({kg(available)}).</span>}
+              {noStockAnywhere && <Button size="sm" onClick={() => open({ kind: 'stockAdjust', productId: v.productId, locationId: v.locationId, kg: kgV || undefined, direction: 'in', reason: 'Existencia inicial' })}>Cargar existencia</Button>}
             </div>
           )}
           {packAvail.length > 0 && (

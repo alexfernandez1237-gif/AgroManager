@@ -2,56 +2,19 @@ import { POSITIVE, WARNING } from '@/lib/palette'
 import { ExportButtons } from '@/components/ExportButtons'
 import { stockDoc } from '@/lib/exports'
 import { StockSimulator } from '@/components/production/StockSimulator'
+import { StockAdjustForm } from '@/components/forms/StockAdjustForm'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, PackageCheck, ShoppingCart, SlidersHorizontal, Receipt, Tractor, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, periodRange, productLabel, stockAt, stockByProduct, stockLevels, stockMoves, stockSeries, type StockMove } from '@/data/selectors'
 import {
-  Badge, Button, Card, DataTable, EmptyState, Field, FilterSelect, IconBox, Input, LevelGauge, Modal, NumberInput, PageHeader, SearchInput, Select,
-  StackBar, Tabs, Timeline, Toolbar, useToast, type Column, type IconTone, type TimelineItem,
+  Badge, Button, Card, DataTable, EmptyState, FilterSelect, IconBox, LevelGauge, PageHeader, SearchInput,
+  StackBar, Tabs, Timeline, Toolbar, type Column, type IconTone, type TimelineItem,
 } from '@/components/ui'
 import { AreaTrend, SERIES } from '@/components/charts'
 import { date, dateShort, dayLabel, kg, number, tons, plural } from '@/lib/format'
-import { cn, matches, uid } from '@/lib/utils'
-import { useForm, num, required } from '@/lib/useForm'
-
-function AdjustmentForm({ onClose }: { onClose: () => void }) {
-  const { db, insert, today } = useStore()
-  const toast = useToast()
-  const levels = useMemo(() => stockLevels(db), [db])
-  // Arranca en el producto y la ubicación con más stock; al cambiar de producto, va a donde más hay.
-  const locFor = (pid: string) => [...db.locations].sort((a, b) => stockAt(levels, pid, b.id) - stockAt(levels, pid, a.id))[0]?.id ?? ''
-  const pid0 = [...db.products].sort((a, b) => Math.max(...db.locations.map((l) => stockAt(levels, b.id, l.id)), 0) - Math.max(...db.locations.map((l) => stockAt(levels, a.id, l.id)), 0))[0]?.id ?? ''
-  const f = useForm({ productId: pid0, locationId: locFor(pid0), direction: 'out' as 'in' | 'out', kg: '' as number | '', reason: '', date: today })
-  const v = f.values
-  const available = stockAt(levels, v.productId, v.locationId)
-  const save = () => {
-    const ok = f.validate({
-      kg: (x) => (num(x) <= 0 ? 'Ingresá una cantidad mayor a cero' : v.direction === 'out' && num(x) > available ? `No podés descontar más de ${kg(available)}` : undefined),
-      reason: required('El motivo'),
-    })
-    if (!ok) return
-    insert('adjustments', { id: uid('aj-'), date: v.date, productId: v.productId, locationId: v.locationId, kg: v.direction === 'in' ? num(v.kg) : -num(v.kg), reason: v.reason.trim() })
-    toast({ tone: 'success', title: 'Ajuste de stock registrado', description: `${v.direction === 'in' ? '+' : '−'}${kg(num(v.kg))} · ${productLabel(db.products.find((p) => p.id === v.productId))}` })
-    onClose()
-  }
-  return (
-    <Modal open onClose={onClose} title="Ajuste de stock" description="Registrá mermas, descartes o diferencias de inventario." icon={<SlidersHorizontal className="size-4.5" />}
-      footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>Registrar ajuste</Button></>}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Producto"><Select value={v.productId} onChange={(e) => { f.set('productId', e.target.value); if (stockAt(levels, e.target.value, v.locationId) <= 0) f.set('locationId', locFor(e.target.value)) }}>{db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
-        <Field label="Ubicación" hint={`Disponible: ${kg(available)}`}><Select value={v.locationId} onChange={(e) => f.set('locationId', e.target.value)}>{db.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
-        <Field label="Tipo de ajuste">
-          <Tabs value={v.direction} onChange={(x) => f.set('direction', x)} items={[{ value: 'out', label: 'Salida (merma)' }, { value: 'in', label: 'Entrada' }]} />
-        </Field>
-        <Field label="Cantidad" required error={f.errors.kg}><NumberInput value={v.kg} onChange={(x) => f.set('kg', x)} suffix="kg" invalid={!!f.errors.kg} /></Field>
-        <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} /></Field>
-        <Field label="Motivo" required error={f.errors.reason}><Input value={v.reason} onChange={(e) => f.set('reason', e.target.value)} placeholder="Ej.: Descarte por podredumbre" invalid={!!f.errors.reason} /></Field>
-      </div>
-    </Modal>
-  )
-}
+import { cn, matches } from '@/lib/utils'
 
 export function Stock() {
   const { db, idx, today } = useStore()
@@ -274,7 +237,7 @@ export function Stock() {
           </>
         )}
       </Card>
-      {adjust && <AdjustmentForm onClose={() => setAdjust(false)} />}
+      {adjust && <StockAdjustForm onClose={() => setAdjust(false)} />}
     </div>
   )
 }

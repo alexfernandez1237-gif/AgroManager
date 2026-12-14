@@ -27,6 +27,7 @@ export type Overlay =
   | { kind: 'view-load'; id: ID }
   | { kind: 'herd'; id?: ID; move?: HerdMoveKind }
   | { kind: 'price'; group?: PriceGroupKey }
+  | { kind: 'stockAdjust'; productId?: ID; locationId?: ID; kg?: number; direction?: 'in' | 'out'; reason?: string }
   | { kind: 'doc'; doc: 'remito' | 'recibo' | 'estado-cliente' | 'estado-proveedor' | 'trazabilidad' | 'partida' | 'carga'; id: ID }
 
 interface UIState {

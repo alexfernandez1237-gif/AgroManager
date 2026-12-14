@@ -29,6 +29,7 @@ const LoadDetail = lz(() => import('@/components/forms/logistics'), 'LoadDetail'
 const LoadForm = lz(() => import('@/components/forms/logistics'), 'LoadForm')
 const HerdMoveForm = lz(() => import('@/components/forms/herd'), 'HerdMoveForm')
 const PriceForm = lz(() => import('@/components/forms/prices'), 'PriceForm')
+const StockAdjustForm = lz(() => import('@/components/forms/StockAdjustForm'), 'StockAdjustForm')
 const MovementDetail = lz(() => import('@/components/details'), 'MovementDetail')
 const PurchaseDetail = lz(() => import('@/components/details'), 'PurchaseDetail')
 const SaleDetail = lz(() => import('@/components/details'), 'SaleDetail')
@@ -71,6 +72,7 @@ function render(o: Overlay, close: () => void) {
     case 'view-load': return <LoadDetail id={o.id} onClose={close} />
     case 'herd': return <HerdMoveForm id={o.id} kind={o.move} onClose={close} />
     case 'price': return <PriceForm group={o.group} onClose={close} />
+    case 'stockAdjust': return <StockAdjustForm productId={o.productId} locationId={o.locationId} kg={o.kg} direction={o.direction} reason={o.reason} onClose={close} />
     case 'doc': return <DocView doc={o.doc} id={o.id} onClose={close} />
   }
 }
