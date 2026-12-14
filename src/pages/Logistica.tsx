@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { ExportButtons } from '@/components/ExportButtons'
+import { loadsDoc } from '@/lib/exports'
 import { AlertTriangle, Check, Plus, Truck } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { inRange, periodRange } from '@/data/selectors'
@@ -43,7 +45,7 @@ export function Logistica() {
   return (
     <div>
       <PageHeader eyebrow={<><Truck className="size-3.5" /> Gestión</>} title="Logística"
-        description="Cargas y viajes: camión, chofer, transportista, flete y papeles (remito, DTV-e y, para exportar, certificado de origen y fitosanitario)." actions={newLoad} />
+        description="Cargas y viajes: camión, chofer, transportista, flete y papeles (remito, DTV-e y, para exportar, certificado de origen y fitosanitario)." actions={<><ExportButtons size="md" build={() => loadsDoc(db, today, list, 'Cargas')} />{newLoad}</>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Metric label="Despachado este mes" value={tn(st.kg)} sub={`${st.count} carga${st.count === 1 ? '' : 's'}${st.exports ? ` · ${st.exports} de exportación` : ''}`} />
         <Metric label="Fletes a nuestro cargo" value={money(st.freightARS)} sub={st.perKg ? `${formatMoney(st.perKg, 'ARS')}/kg en promedio` : 'este mes'} />

@@ -4,7 +4,7 @@ import { createSeed } from '../data/seed'
 import { buildIndex, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels } from '../data/selectors'
 import { partyLedger } from './commercial'
 import { buildXlsx, crc32, excelDate, sheetNames, sheetXml } from './xlsx'
-import { campaignResultDoc, chequesDoc, ledgerDoc, loadTraceDoc, movementsDoc, purchasesDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
+import { campaignResultDoc, chequesDoc, ledgerDoc, loadsDoc, loadTraceDoc, movementsDoc, purchasesDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
 
 const TODAY = '2026-12-10'
 const demo = createSeed(TODAY)
@@ -162,5 +162,14 @@ describe('compras, movimientos y cheques', () => {
     const sh = chequesDoc(demo, TODAY, demo.cheques).sheets[0]
     expect(sh.rows.length).toBe(demo.cheques.length)
     expect(new Set(sh.rows.map((r) => r[2]))).toEqual(new Set(demo.cheques.map((c) => (c.direction === 'recibido' ? 'Recibido' : 'Emitido'))))
+  })
+})
+
+describe('cargas', () => {
+  it('una fila por carga; las anuladas no suman kilos', () => {
+    const sh = loadsDoc(demo, TODAY, demo.loads).sheets[0]
+    expect(sh.rows.length).toBe(demo.loads.length)
+    const kgCol = sh.columns.findIndex((c) => c.label === 'Kg')
+    expect(sh.total![kgCol]).toBe(demo.loads.filter((l) => l.status !== 'Anulada').reduce((t, l) => t + Math.round(l.kg), 0))
   })
 })

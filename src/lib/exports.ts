@@ -3,14 +3,14 @@
  * Cada función arma un documento con una o más tablas; el mismo documento se baja como planilla (una hoja por
  * tabla) o se imprime como PDF (solo las columnas marcadas para el papel).
  */
-import type { Cheque, DB, ID, Movement, Purchase, Sale } from '@/data/types'
+import type { Cheque, DB, ID, Load, Movement, Purchase, Sale } from '@/data/types'
 import { LOAD_DOCS } from '@/data/types'
 import { buildIndex, mvARS, payStatus, productLabel, purchaseBalance, purchaseTotal, saleAmount, saleBalance, saleTotal, stockLevels } from '@/data/selectors'
 import { COST_GROUPS, groupResults, lotResults, adminShare, usdConverter, type GroupResult, type LotResult } from '@/lib/analysis'
 import { partyLedger } from '@/lib/commercial'
 import { inputRows } from '@/lib/fieldwork'
 import { herdTotals } from '@/lib/herd'
-import { isExportLoad, payerLabel, requiredDocs } from '@/lib/logistics'
+import { docLabel, freightDue, isExportLoad, missingDocs, payerLabel, requiredDocs } from '@/lib/logistics'
 import { lineLabel, packUnitLabel, traceSale } from '@/lib/packing'
 import { date, diffDays } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
@@ -301,6 +301,34 @@ export function chequesDoc(db: DB, today: string, cheques: Cheque[], label = 'Ch
       rows,
       total: ['Total', '', '', '', '', '', '', '', '', r2(sum(rows, (r) => r[9] as number)), ''],
       note: 'Ordenados por fecha de pago.',
+    }],
+  }
+}
+
+// ───────────────────────── Cargas ─────────────────────────
+export function loadsDoc(db: DB, today: string, loads: Load[], label = 'Cargas'): ExportDoc {
+  const idx = buildIndex(db)
+  const list = [...loads].sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number))
+  const rows = list.map((l): XCell[] => [
+    l.date, l.number, l.status, l.origin, l.destination, (l.carrierId ? idx.byId.supplier.get(l.carrierId)?.name : l.carrier) ?? '', l.driver, l.truck, l.trailer ?? '',
+    Math.round(l.kg), l.saleIds.map((id) => db.sales.find((x) => x.id === id)?.number ?? '').filter(Boolean).join(', '),
+    l.freight.currency, r2(l.freight.amount), payerLabel(l.freight.payer), r0(freightDue(db, l)),
+    l.status === 'Anulada' ? '' : missingDocs(db, l).map(docLabel).join(', '),
+  ])
+  const valid = list.filter((l) => l.status !== 'Anulada')
+  return {
+    title: label, fileName: `${slug(label)}_${today}`, date: today,
+    sheets: [{
+      name: 'Cargas', title: label,
+      info: [['Cargas', String(valid.length)], ['Kilos', sum(valid, (l) => l.kg).toLocaleString('es-AR')]],
+      columns: [
+        { label: 'Fecha', type: 'date' }, { label: 'Número' }, { label: 'Estado' }, { label: 'Origen', pdf: false }, { label: 'Destino' }, { label: 'Transportista' }, { label: 'Chofer', pdf: false },
+        { label: 'Camión' }, { label: 'Acoplado', pdf: false }, { label: 'Kg', type: 'int' }, { label: 'Ventas', pdf: false },
+        { label: 'Moneda flete', pdf: false }, { label: 'Flete', type: 'dec' }, { label: 'Paga', pdf: false }, { label: 'Flete a pagar', type: 'int', pdf: false }, { label: 'Papeles que faltan' },
+      ],
+      rows,
+      total: ['Total', '', '', '', '', '', '', '', '', sum(valid, (l) => Math.round(l.kg)), '', '', null, '', sum(rows, (r) => (r[14] as number) ?? 0), ''],
+      note: 'Las cargas anuladas no suman kilos.',
     }],
   }
 }
