@@ -8,6 +8,7 @@ import { Button, EmptyState, Field, Input, Modal, NumberInput, Select, useToast 
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, kg, money } from '@/lib/format'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
+import { useOverdraftGuard } from './guards'
 import { cn, uid } from '@/lib/utils'
 
 interface OpenItem { id: string; number: string; label: string; date: string; currency: Currency; fxRate: number; total: number; balance: number }
@@ -25,6 +26,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
   const { db, idx, today, transact } = useStore()
   const { open: openO } = useUI()
   const toast = useToast()
+  const overdraft = useOverdraftGuard()
   const isCrew = !!crewJobId || !!settlementId
   const cartera = db.accounts.find((a) => a.kind === 'Valores')
   const f = useForm({
@@ -117,7 +119,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
     if (c && cartera) { f.set('accountId', cartera.id); f.set('amount', c.amount) }
   }
 
-  const save = () => {
+  const save = async () => {
     const ok = f.validate({
       partyId: (x) => (isCrew ? undefined : required(mode === 'pago' ? 'El proveedor' : 'El cliente')(x)),
       linkId: required('La operación'),
@@ -131,6 +133,8 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
       toast({ tone: 'error', title: 'Revisá los datos', description: 'Elegí la operación y un importe válido.' })
       return
     }
+    // Un pago que deja la cuenta en negativo: pide confirmación (no aplica al endosar un cheque de la cartera).
+    if (mode === 'pago' && !endorse && !(await overdraft(v.accountId, num(v.amount)))) return
     const amount = accCur === 'USD' ? Math.round(num(v.amount) * 100) / 100 : Math.round(num(v.amount))
     const newId = uid('m-')
     const partyName = mode === 'pago' ? idx.byId.supplier.get(v.partyId)?.name : idx.byId.client.get(v.partyId)?.name

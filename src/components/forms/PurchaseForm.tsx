@@ -12,12 +12,14 @@ import { perUnitLabel, purchasePriceCheck } from '@/lib/prices'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { uid } from '@/lib/utils'
+import { useOverdraftGuard } from './guards'
 import { SectionTitle, Steps, SummaryBox } from './shared'
 
 export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplierId?: string; onClose: () => void }) {
   const { db, idx, today, transact, nextNumber } = useStore()
   const toast = useToast()
   const confirm = useConfirm()
+  const overdraft = useOverdraftGuard()
   const existing = id ? db.purchases.find((p) => p.id === id) : undefined
   const paidSoFar = existing ? idx.paid.get(existing.id) ?? 0 : 0
   const f = useForm({
@@ -121,6 +123,11 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
         confirmLabel: 'Registrar igual',
       })
       if (!go) { setStep(1); return }
+    }
+    if (!existing && num(v.paid) > 0) {
+      const accCur = db.accounts.find((a) => a.id === v.accountId)?.currency ?? 'ARS'
+      const out = convert(num(v.paid), v.currency, accCur, rate || suggestedRate(db.fxRates, v.date) || 0)
+      if (!(await overdraft(v.accountId, out))) return
     }
     const data = {
       supplierId: v.supplierId, productId: v.productId, locationId: v.locationId, date: v.date, kg: kgV, pricePerKg: ppk,

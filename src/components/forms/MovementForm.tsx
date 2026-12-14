@@ -5,6 +5,7 @@ import { clearKind } from '@/lib/media'
 import { useStore } from '@/data/store'
 import { ACTIVITIES, PAYMENT_METHODS, type Activity, type Movement, type MovementType, type PaymentMethod } from '@/data/types'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
+import { useOverdraftGuard } from './guards'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { money } from '@/lib/format'
 import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
@@ -13,8 +14,21 @@ import { cn, uid } from '@/lib/utils'
 export function MovementForm({ id, type: initialType, onClose }: { id?: string; type?: MovementType; onClose: () => void }) {
   const { db, today, insert, update, nextNumber, idx } = useStore()
   const toast = useToast()
+  const overdraft = useOverdraftGuard()
   const existing = id ? db.movements.find((m) => m.id === id) : undefined
   const [mid] = useState(() => existing?.id ?? uid('m-'))
+  // Al elegir la categoría se propone la actividad: la que más se usó con esa categoría o, si no hay, la que sugiere el nombre.
+  const onCategory = (id: string) => {
+    f.set('categoryId', id)
+    if (v.activity) return
+    const count = new Map<Activity, number>()
+    for (const m of db.movements) if (m.categoryId === id && m.activity) count.set(m.activity, (count.get(m.activity) ?? 0) + 1)
+    const used = [...count].sort((a, b) => b[1] - a[1])[0]?.[0]
+    const name = (db.categories.find((c) => c.id === id)?.name ?? '').toLowerCase()
+    const guess: Activity | undefined = /hacienda|ganad/.test(name) ? 'Ganadería' : /administr|impuesto|tasa|honorario|sueldo/.test(name) ? 'Administración' : /cuadrilla|mano de obra/.test(name) ? 'Cuadrillas' : /mercader/.test(name) ? 'Reventa de cebolla' : undefined
+    const act = used ?? guess
+    if (act) f.set('activity', act)
+  }
   const saved = useRef(false)
   // Si se cancela un movimiento nuevo, se descartan los archivos que se hayan adjuntado
   useEffect(() => () => { if (!existing && !saved.current) clearKind('movement', mid) }, [existing, mid])
@@ -45,7 +59,7 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
     : ''
   const parties = v.type === 'ingreso' ? db.clients : db.suppliers
 
-  const save = () => {
+  const save = async () => {
     const ok = f.validate({
       amount: positive(),
       date: required('La fecha'),
@@ -58,6 +72,11 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
     if (!ok) {
       toast({ tone: 'error', title: 'Revisá los datos del formulario', description: 'Hay campos obligatorios sin completar.' })
       return
+    }
+    // Un egreso que deja la cuenta en negativo: pide confirmación.
+    if (v.type === 'egreso') {
+      const back = existing && existing.accountId === v.accountId ? (existing.type === 'egreso' ? existing.amount : -existing.amount) : 0
+      if (!(await overdraft(v.accountId, num(v.amount), back))) return
     }
     const data = {
       currency: accCur, fxRate: num(v.fxRate) || undefined,
@@ -132,7 +151,7 @@ export function MovementForm({ id, type: initialType, onClose }: { id?: string; 
           <Input type="date" value={v.date} max={today} onChange={(e) => { f.set('date', e.target.value); if (!existing) { const sr = suggestedRate(db.fxRates, e.target.value); if (sr) f.set('fxRate', sr) } }} invalid={!!f.errors.date} />
         </Field>
         <Field label="Categoría" required error={f.errors.categoryId}>
-          <Select value={v.categoryId} onChange={(e) => f.set('categoryId', e.target.value)} placeholder="Seleccioná una categoría" invalid={!!f.errors.categoryId}>
+          <Select value={v.categoryId} onChange={(e) => onCategory(e.target.value)} placeholder="Seleccioná una categoría" invalid={!!f.errors.categoryId}>
             {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </Field>
