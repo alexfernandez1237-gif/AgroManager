@@ -44,6 +44,18 @@ export function GlobalSearch() {
       out.push({ id: s.id, group: 'Ventas', title: `${s.number} · ${idx.byId.client.get(s.clientId)?.name}`, sub: `${date(s.date)} · ${productLabel(idx.byId.product.get(s.productId))}`, right: money(saleTotal(s)), action: go({ kind: 'view-sale', id: s.id }) })
     for (const p of db.purchases.filter((p) => matches(q, p.number, idx.byId.supplier.get(p.supplierId)?.name, productLabel(idx.byId.product.get(p.productId)))).slice(-6).reverse())
       out.push({ id: p.id, group: 'Compras', title: `${p.number} · ${idx.byId.supplier.get(p.supplierId)?.name}`, sub: `${date(p.date)} · ${productLabel(idx.byId.product.get(p.productId))}`, right: money(purchaseTotal(p)), action: go({ kind: 'view-purchase', id: p.id }) })
+    const to = (path: string) => () => { setSearchOpen(false); navigate(path) }
+    const pat = (x?: string) => (x ?? '').replace(/\s+/g, '')
+    for (const l of db.loads.filter((l) => matches(q, l.number, l.truck, pat(l.truck), l.trailer, pat(l.trailer), l.driver, l.destination, l.carrier, idx.byId.supplier.get(l.carrierId ?? '')?.name)).slice(-5).reverse())
+      out.push({ id: l.id, group: 'Cargas', title: `${l.number} · ${l.destination}`, sub: `${date(l.date)} · ${l.truck}${l.driver ? ` · ${l.driver}` : ''}`, right: `${Math.round(l.kg).toLocaleString('es-AR')} kg`, action: go({ kind: 'view-load', id: l.id }) })
+    for (const c of db.cheques.filter((c) => matches(q, c.number, c.drawer, c.bank)).slice(-5).reverse())
+      out.push({ id: c.id, group: 'Cheques', title: `${c.kind} N° ${c.number} · ${c.drawer}`, sub: `${c.bank} · vence ${date(c.dueDate)} · ${c.status}`, right: formatMoney(c.amount, c.currency), action: to('/cheques') })
+    for (const r of db.packRuns.filter((r) => matches(q, r.number)).slice(-4).reverse())
+      out.push({ id: r.id, group: 'Empaque', title: `Partida ${r.number}`, sub: `${date(r.date)} · ${productLabel(idx.byId.product.get(r.productId))}`, action: go({ kind: 'view-packRun', id: r.id }) })
+    for (const i of db.invoices.filter((i) => matches(q, `${String(i.ptoVta).padStart(5, '0')}-${String(i.numero).padStart(8, '0')}`, String(i.numero), i.cae, idx.byId.client.get(i.clientId)?.name)).slice(-4).reverse())
+      out.push({ id: i.id, group: 'Facturas', title: `${String(i.ptoVta).padStart(5, '0')}-${String(i.numero).padStart(8, '0')} · ${idx.byId.client.get(i.clientId)?.name ?? ''}`, sub: date(i.fecha), right: money(i.total), action: go({ kind: 'view-invoice', id: i.id }) })
+    for (const l of db.lots.filter((l) => matches(q, l.name, `${idx.byId.field.get(l.fieldId)?.name} ${l.name}`, idx.byId.field.get(l.fieldId)?.name)).slice(0, 4))
+      out.push({ id: l.id, group: 'Lotes', title: `${idx.byId.field.get(l.fieldId)?.name ?? ''} · ${l.name}`, sub: `${productLabel(idx.byId.product.get(l.productId))} · ${l.hectares} ha · ${idx.byId.campaign.get(l.campaignId)?.name ?? ''}`, action: to('/produccion/campos') })
     for (const m of db.movements.filter((m) => matches(q, m.number, m.description, m.receipt)).slice(-6).reverse())
       out.push({ id: m.id, group: 'Movimientos', title: m.description, sub: `${m.number} · ${date(m.date)}`, right: `${m.type === 'ingreso' ? '+' : '−'} ${formatMoney(m.amount, m.currency)}`, action: go({ kind: 'view-movement', id: m.id }) })
     return out
