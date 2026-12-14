@@ -196,7 +196,7 @@ describe('precios de mercado', () => {
     const [prices, sales] = doc.sheets
     expect(prices.rows.length).toBe(db.marketPrices.filter((p) => p.productId === pid && p.date >= '2026-06-01' && p.date <= '2026-12-10').length)
     expect(prices.rows.every((r) => (r[0] as string) >= '2026-06-01')).toBe(true)
-    expect(prices.rows[0][0] >= prices.rows.at(-1)![0]!).toBe(true)
+    expect(String(prices.rows[0][0]) >= String(prices.rows.at(-1)![0])).toBe(true)
     for (const sh of [prices, sales]) for (const r of sh.rows) expect(r.length).toBe(sh.columns.length)
     expect(sales.total?.length).toBe(sales.columns.length)
   })

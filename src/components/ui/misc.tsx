@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { pct } from '@/lib/format'
 import { Illustration, type Art } from './illustrations'
+import { FitValue } from './FitValue'
 
 export function Card({ children, className, padded = false, id }: { children: ReactNode; className?: string; padded?: boolean; id?: string }) {
   return <div id={id} className={cn('bg-surface border border-line/70 rounded-3xl shadow-card min-w-0', padded && 'p-6', className)}>{children}</div>
@@ -95,7 +96,7 @@ export function Metric({ label, value, sub, tone, icon }: { label: string; value
         {icon && <span className="[&>svg]:size-3.5 text-faint shrink-0">{icon}</span>}
         <span className="min-w-0 leading-snug line-clamp-2">{label}</span>
       </div>
-      <div className={cn('font-display mt-1.5 text-[clamp(15px,10.5cqi,22px)] font-semibold tracking-[-0.03em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
+      <div className={cn('font-display mt-1.5 text-[clamp(15px,10.5cqi,22px)] font-semibold tracking-[-0.03em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}><FitValue value={value} /></div>
       {sub && <div className="text-[12px] text-muted mt-0.5 leading-snug line-clamp-2">{sub}</div>}
     </div>
   )

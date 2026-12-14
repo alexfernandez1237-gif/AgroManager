@@ -22,6 +22,15 @@ export function moneyShort(n: number) {
   return `${sign}$ ${num.format(a)}`
 }
 
+/** Versión compacta de un importe en pesos ya formateado ("$ 51.939.200" → "$ 51,9 M"); undefined si no es un importe o ya es corto. */
+export function shortenMoney(text: string): string | undefined {
+  const m = /^(-?)\$ ?(-?)([\d.]+)(?:,\d+)?$/.exec(text.trim())
+  if (!m) return
+  const n = Number(m[3].replace(/\./g, '')) * (m[1] || m[2] ? -1 : 1)
+  if (!isFinite(n) || Math.abs(n) < 10_000) return
+  return moneyShort(n)
+}
+
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 

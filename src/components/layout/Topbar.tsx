@@ -28,7 +28,7 @@ function PeriodPicker() {
       open={open}
       onClose={() => setOpen(false)}
       anchor={
-        <button type="button" onClick={() => setOpen(!open)} aria-label={`Período: ${current.label}`} className={cn(pill, 'border border-line text-ink-2 hover:border-line-strong')}>
+        <button type="button" onClick={() => setOpen(!open)} aria-label={`Período: ${current.label}`} className={cn(pill, 'shrink-0 border border-line text-ink-2 hover:border-line-strong')}>
           <CalendarDays className="size-4 text-muted" />
           <span className="hidden 2xl:inline">{current.label}</span>
           <span className="2xl:hidden">{current.short}</span>
@@ -167,7 +167,7 @@ function SearchButton({ compact }: { compact?: boolean }) {
   const { setSearchOpen } = useUI()
   return (
     <button type="button" onClick={() => setSearchOpen(true)} aria-label={compact ? 'Buscar' : undefined} title="Buscar (Ctrl K)"
-      className={cn(compact ? 'size-9 grid place-items-center rounded-full cursor-pointer transition-colors' : pill, 'border border-line text-muted hover:text-ink hover:border-line-strong')}>
+      className={cn(compact ? 'size-9 shrink-0 grid place-items-center rounded-full cursor-pointer transition-colors' : pill, 'border border-line text-muted hover:text-ink hover:border-line-strong')}>
       <Search className="size-[17px] shrink-0" />
       {!compact && <><span className="hidden xl:inline">Buscar</span><kbd aria-hidden className="hidden xl:inline text-[11px] font-sans text-faint">Ctrl K</kbd></>}
     </button>
@@ -198,7 +198,7 @@ export function Topbar() {
       </div>
       {/* Celular y tableta */}
       <div className="lg:hidden flex items-center gap-2 h-14 px-2 pl-3 rounded-full bg-surface/90 backdrop-blur-xl border border-line shadow-pop">
-        <Link to="/" viewTransition aria-label="Inicio" className="shrink-0"><BrandMark className="size-8" /></Link>
+        <Link to="/" viewTransition aria-label="Inicio" className={cn('shrink-0', nav?.period && 'max-[380px]:hidden')}><BrandMark className="size-8" /></Link>
         {/* Con el selector de período no entra en un celular chico: el título ya está grande en la pantalla. */}
         <div className={cn('min-w-0 flex-1 text-[15px] font-semibold text-ink truncate', nav?.period && 'max-[430px]:invisible')}>{nav?.label ?? 'AgroManager'}</div>
         {nav?.period && <PeriodPicker />}

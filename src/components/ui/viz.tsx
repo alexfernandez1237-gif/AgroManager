@@ -8,6 +8,7 @@ import { ArrowRight, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { mix, POSITIVE, SERIES } from '@/lib/palette'
 import { Delta } from './misc'
+import { FitValue } from './FitValue'
 
 // ───────────────────────── Sparkline ─────────────────────────
 export function Sparkline({ data, color = SERIES[0], height = 32, width = 120, fill = true, className, strokeWidth = 1.75 }: {
@@ -276,7 +277,7 @@ export function StatStrip({ items, className }: { items: { label: string; value:
       {items.map((it, i) => (
         <div key={it.label} className={cn('min-w-0 px-4 first:pl-0', i > 0 && 'md:border-l md:border-line', i % 2 === 1 && 'border-l border-line md:border-l', i === 2 && 'pl-0 md:pl-4')}>
           <div className="text-[12px] text-muted leading-snug line-clamp-2">{it.label}</div>
-          <div className={cn('mt-1 text-[18px] font-semibold tabular tracking-[-0.01em] truncate', it.tone === 'positive' ? 'text-positive' : it.tone === 'negative' ? 'text-negative' : it.tone === 'warning' ? 'text-warning' : 'text-ink')}>{it.value}</div>
+          <div className={cn('mt-1 text-[18px] font-semibold tabular tracking-[-0.01em] truncate', it.tone === 'positive' ? 'text-positive' : it.tone === 'negative' ? 'text-negative' : it.tone === 'warning' ? 'text-warning' : 'text-ink')}><FitValue value={it.value} /></div>
           {it.sub && <div className="text-[11.5px] text-faint leading-snug line-clamp-2 mt-0.5">{it.sub}</div>}
         </div>
       ))}
