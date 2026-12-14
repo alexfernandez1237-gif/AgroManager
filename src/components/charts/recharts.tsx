@@ -11,6 +11,9 @@ import { moneyShort, money } from '@/lib/format'
 import { EXPENSE, INCOME, OTHER, SERIES } from '@/lib/palette'
 import { moneyFlows } from './money'
 
+/** Sin animaciones de entrada si el sistema pide reducir el movimiento. */
+const animate = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
 interface TipItem { name?: string | number; value?: number | string; color?: string; dataKey?: string | number; payload?: Record<string, unknown> }
 
 export function ChartTooltip({ active, payload, label, format = money, labelFormat }: {
@@ -51,7 +54,7 @@ export function BarsChart({ data, xKey, series, height = 260, xFormat, yFormat =
         <YAxis {...axis} width={64} tickFormatter={yFormat} />
         <Tooltip cursor={{ fill: 'rgba(0,0,0,0.035)' }} content={<ChartTooltip format={valueFormat} labelFormat={xFormat} />} />
         {series.map((s) => (
-          <Bar key={s.key} animationDuration={500} dataKey={s.key} name={s.label} fill={s.color} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d) : undefined} radius={stacked ? [0, 0, 0, 0] : [6, 6, 6, 6]} stackId={stacked ? 'a' : undefined} maxBarSize={28} stroke="var(--color-surface)" strokeWidth={stacked ? 1 : 0} />
+          <Bar key={s.key} isAnimationActive={animate()} animationDuration={500} dataKey={s.key} name={s.label} fill={s.color} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d) : undefined} radius={stacked ? [0, 0, 0, 0] : [6, 6, 6, 6]} stackId={stacked ? 'a' : undefined} maxBarSize={28} stroke="var(--color-surface)" strokeWidth={stacked ? 1 : 0} />
         ))}
       </BarChart>
     </ResponsiveContainer>
@@ -78,7 +81,7 @@ export function AreaTrend({ data, xKey, series, height = 260, xFormat, yFormat =
         <YAxis {...axis} width={hideY ? 0 : 76} hide={hideY} tickFormatter={yFormat} domain={fitDomain ? [(min: number) => min - (Math.abs(min) * 0.08), (max: number) => max * 1.04] : undefined} />
         <Tooltip cursor={{ stroke: 'var(--color-line-strong)', strokeWidth: 1 }} content={<ChartTooltip format={valueFormat} labelFormat={labelFormat ?? xFormat} />} />
         {series.map((s) => (
-          <Area baseValue={fitDomain ? 'dataMin' : undefined} key={s.key} animationDuration={500} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} fill={`url(#g-${s.key})`} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-surface)' }} />
+          <Area baseValue={fitDomain ? 'dataMin' : undefined} key={s.key} isAnimationActive={animate()} animationDuration={500} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} fill={`url(#g-${s.key})`} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-surface)' }} />
         ))}
       </AreaChart>
     </ResponsiveContainer>
@@ -97,7 +100,7 @@ export function LinesChart({ data, xKey, series, height = 260, xFormat, yFormat 
         <YAxis {...axis} width={64} tickFormatter={yFormat} />
         <Tooltip cursor={{ stroke: 'var(--color-line-strong)', strokeWidth: 1 }} content={<ChartTooltip format={valueFormat} labelFormat={labelFormat ?? xFormat} />} />
         {series.map((s) => (
-          <Line key={s.key} animationDuration={500} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '4 4' : undefined} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-surface)' }} connectNulls />
+          <Line key={s.key} isAnimationActive={animate()} animationDuration={500} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '4 4' : undefined} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-surface)' }} connectNulls />
         ))}
       </LineChart>
     </ResponsiveContainer>
@@ -119,8 +122,8 @@ export function MirrorBars({ data, xKey, up, down, height = 220, xFormat, yForma
         <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={8} />
         <YAxis {...axis} width={56} tickFormatter={(v: number) => yFormat(Math.abs(v))} />
         <Tooltip cursor={{ fill: 'rgba(0,0,0,0.035)' }} content={<ChartTooltip format={(n) => valueFormat(Math.abs(n))} labelFormat={xFormat} />} />
-        <Bar dataKey={up.key} name={up.label} fill={up.color} stackId="m" radius={[6, 6, 0, 0]} maxBarSize={26} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'up') : undefined} />
-        <Bar dataKey={`__${down.key}`} name={down.label} fill={down.color} stackId="m" radius={[6, 6, 0, 0]} maxBarSize={26} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'down') : undefined} />
+        <Bar dataKey={up.key} name={up.label} fill={up.color} stackId="m" radius={[6, 6, 0, 0]} maxBarSize={26} isAnimationActive={animate()} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'up') : undefined} />
+        <Bar dataKey={`__${down.key}`} name={down.label} fill={down.color} stackId="m" radius={[6, 6, 0, 0]} maxBarSize={26} isAnimationActive={animate()} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'down') : undefined} />
       </BarChart>
     </ResponsiveContainer>
   )
