@@ -97,6 +97,14 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Al elegir proveedor o cliente, se propone la operación más vieja con saldo (la que se suele cancelar primero).
+  useEffect(() => {
+    if (isCrew || v.linkId || !open.length) return
+    const oldest = open.reduce((a, b) => (b.date < a.date ? b : a))
+    pick(oldest.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v.partyId, open.length])
+
   const onMethod = (m: PaymentMethod) => {
     f.set('method', m)
     f.set('endorseId', '')
