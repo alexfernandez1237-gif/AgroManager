@@ -1,6 +1,6 @@
 import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { pickProduct } from '@/data/defaults'
+import { newCampaignFor, pickProduct } from '@/data/defaults'
 import { CROP_GROUPS, HARVEST_QUALITIES, LABOR_TYPES, LOT_STATUSES, PAY_BASES, ZONE_CROPS, type BedType, type PayBasis, type Campaign, type CampaignStatus, type HarvestQuality, type LaborType, type LotStatus, type SowingCycle, type UnitKey } from '@/data/types'
 import { productLabel } from '@/data/selectors'
 import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
@@ -51,16 +51,22 @@ export function FieldForm({ id, onClose }: { id?: string; onClose: () => void })
   )
 }
 
+const AUTO = '__nueva'
+
 export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fieldId?: string; campaignId?: string; onClose: () => void }) {
-  const { db, transact } = useStore()
+  const { db, transact, today } = useStore()
   const toast = useToast()
   const ex = db.lots.find((l) => l.id === id)
   const active = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns[0]
+  // Sin campañas (usuario nuevo): se propone la del año agrícola y se crea al guardar.
+  const autoCampaign = db.campaigns.length ? undefined : newCampaignFor(today)
+  const field0 = ex?.fieldId ?? fieldId ?? db.fields[0]?.id ?? ''
   const f = useForm({
-    name: ex?.name ?? '', fieldId: ex?.fieldId ?? fieldId ?? db.fields[0]?.id ?? '', campaignId: ex?.campaignId ?? campaignId ?? active?.id ?? '',
+    name: ex?.name ?? '', fieldId: field0, campaignId: ex?.campaignId ?? campaignId ?? active?.id ?? (autoCampaign ? AUTO : ''),
     hectares: (ex?.hectares ?? '') as number | '', productId: ex?.productId ?? pickProduct(db, 'p-val'), sowingDate: ex?.sowingDate ?? '', status: (ex?.status ?? 'En preparación') as LotStatus,
     expectedYieldKgHa: (ex?.expectedYieldKgHa ?? 45000) as number | '', irrigation: ex?.irrigation ?? 'Gravitacional',
-    plotId: ex?.plotId ?? '', newPlot: false,
+    // Campo sin lotes físicos: directamente uno nuevo.
+    plotId: ex?.plotId ?? '', newPlot: !ex && !db.plots.some((p) => p.fieldId === field0),
     cycle: (ex?.cycle ?? '') as SowingCycle | '', bed: (ex?.bed ?? '') as BedType | '', rowsPerBed: (ex?.rowsPerBed ?? '') as number | '', seedKgHa: (ex?.seedKgHa ?? '') as number | '',
     plantsHa: (ex?.plantsHa ?? '') as number | '', seedLot: ex?.seedLot ?? '', contract: ex?.contract ?? '',
   })
@@ -97,12 +103,14 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
     if (!ok) return
     const { newPlot, cycle, bed, rowsPerBed, seedKgHa, plantsHa, seedLot, contract, ...rest } = v
     const plotId = newPlot ? uid('pl-') : v.plotId
+    const campaignId = rest.campaignId === AUTO ? uid('cp-') : rest.campaignId
     const data = {
-      ...rest, plotId, name: v.name.trim(), hectares: num(v.hectares), expectedYieldKgHa: num(v.expectedYieldKgHa),
+      ...rest, plotId, campaignId, name: v.name.trim(), hectares: num(v.hectares), expectedYieldKgHa: num(v.expectedYieldKgHa),
       cycle: cycle || undefined, bed: bed || undefined, rowsPerBed: rowsPerBed === '' ? undefined : num(rowsPerBed), seedKgHa: seedKgHa === '' ? undefined : num(seedKgHa),
       plantsHa: plantsHa === '' ? undefined : num(plantsHa), seedLot: seedLot.trim() || undefined, contract: contract.trim() || undefined,
     }
     transact((d) => {
+      if (rest.campaignId === AUTO && autoCampaign) d.campaigns.push({ ...autoCampaign, id: campaignId })
       if (newPlot) d.plots.push({ id: plotId, fieldId: v.fieldId, name: data.name, hectares: data.hectares, soilType: '', irrigable: !/secano/i.test(v.irrigation), notes: '' })
       if (ex) Object.assign(d.lots.find((l) => l.id === ex.id)!, data)
       else d.lots.push({ ...data, id: uid('lt-') })
@@ -115,8 +123,8 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
   return (
     <Modal open onClose={onClose} icon={<Sprout className="size-4.5" />} title={ex ? `Editar ${ex.name}` : 'Nuevo lote'} footer={footer(onClose, save, ex ? 'Guardar' : 'Crear lote')}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Campo" required><Select value={v.fieldId} onChange={(e) => f.set('fieldId', e.target.value)}>{db.fields.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.hectares} ha)</option>)}</Select></Field>
-        <Field label="Campaña" required><Select value={v.campaignId} onChange={(e) => f.set('campaignId', e.target.value)}>{db.campaigns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
+        <Field label="Campo" required><Select value={v.fieldId} onChange={(e) => { const fid = e.target.value; f.set('fieldId', fid); if (!ex) { const has = db.plots.some((p) => p.fieldId === fid); f.set('newPlot', !has); f.set('plotId', '') } }}>{db.fields.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.hectares} ha)</option>)}</Select></Field>
+        <Field label="Campaña" required><Select value={v.campaignId} onChange={(e) => f.set('campaignId', e.target.value)}>{autoCampaign && <option value={AUTO}>{autoCampaign.name} (nueva)</option>}{db.campaigns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
         <Field label="Lote físico" required error={f.errors.plotId} hint={plot ? `${plot.hectares} ha · ${plot.soilType || 'suelo sin cargar'}` : v.newPlot ? 'Se crea un lote físico nuevo con este nombre y superficie.' : 'La parcela, que se repite de campaña en campaña.'}>
           <Select value={v.newPlot ? '__new' : v.plotId} onChange={(e) => onPlot(e.target.value)} placeholder="Elegí un lote" invalid={!!f.errors.plotId}>
             {plots.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.hectares} ha)</option>)}

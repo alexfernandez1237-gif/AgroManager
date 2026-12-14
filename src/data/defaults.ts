@@ -1,4 +1,4 @@
-import type { Account, Currency, DB, ID, Location, MovementType } from './types'
+import type { Account, Campaign, Currency, DB, ID, Location, MovementType } from './types'
 
 /*
  * Valores por defecto de los formularios sin depender de los ids de la demo.
@@ -47,4 +47,11 @@ const SYSTEM_CATEGORIES = {
 export function cat(db: DB, id: keyof typeof SYSTEM_CATEGORIES): ID {
   const [type, re] = SYSTEM_CATEGORIES[id]
   return pickCategory(db, id, type, re)
+}
+
+/** Campaña del año agrícola (julio a junio) que contiene `today`, para cuando todavía no hay ninguna. */
+export function newCampaignFor(today: string): Omit<Campaign, 'id'> {
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7))
+  const start = m >= 7 ? y : y - 1
+  return { name: `Campaña ${start}/${String(start + 1).slice(2)}`, startDate: `${start}-07-01`, endDate: `${start + 1}-06-30`, status: 'En curso' }
 }

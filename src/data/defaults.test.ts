@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DB } from './types'
-import { pickAccount, pickCategory, pickLocation, pickProduct } from './defaults'
+import { newCampaignFor, pickAccount, pickCategory, pickLocation, pickProduct } from './defaults'
 
 const db = (x: Partial<DB>) => ({ accounts: [], products: [], locations: [], categories: [], ...x }) as unknown as DB
 
@@ -33,5 +33,13 @@ describe('valores por defecto sin depender de los ids de la demo', () => {
     expect(pickCategory(d, 'c-mer', 'egreso', /mercader/i)).toBe('k2')
     expect(pickCategory(d, 'c-xxx', 'egreso', /nada/)).toBe('k1')
     expect(pickCategory(d, 'c-vcb', 'ingreso', /venta/i)).toBe('k3')
+  })
+})
+
+describe('campaña nueva', () => {
+  it('año agrícola de julio a junio', () => {
+    expect(newCampaignFor('2026-12-14')).toMatchObject({ name: 'Campaña 2026/27', startDate: '2026-07-01', endDate: '2027-06-30', status: 'En curso' })
+    expect(newCampaignFor('2027-03-02')).toMatchObject({ name: 'Campaña 2026/27', startDate: '2026-07-01' })
+    expect(newCampaignFor('2027-07-01')).toMatchObject({ name: 'Campaña 2027/28' })
   })
 })
