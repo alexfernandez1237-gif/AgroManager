@@ -12,7 +12,7 @@ import { addDays, date } from '@/lib/format'
 import { cn, uid } from '@/lib/utils'
 import { ensureCategory } from './QuickPayment'
 import { CurrencyFields } from './trade-inputs'
-import { SummaryBox } from './shared'
+import { SummaryBox, FormError } from './shared'
 
 /** Movimiento de hacienda: nacimiento, compra, venta, muerte, traslado, cambio de categoría o existencia inicial. */
 export function HerdMoveForm({ id, kind: presetKind, onClose }: { id?: string; kind?: HerdMoveKind; onClose: () => void }) {
@@ -81,8 +81,7 @@ export function HerdMoveForm({ id, kind: presetKind, onClose }: { id?: string; k
     fxRate: v.currency === 'USD' ? num(v.fxRate) || undefined : undefined, commissionPct: num(v.commissionPct) || undefined, channel: v.channel || undefined,
     dueDate: trade ? v.dueDate : undefined, dte: v.dte, cause: v.cause, notes: v.notes,
   })
-  // El error se muestra en el formulario y también como aviso arriba (el recuadro puede quedar fuera de la vista).
-  const fail = (msg: string) => { setErr(msg); toast({ tone: 'error', title: 'No se pudo registrar', description: msg }) }
+  const fail = (msg: string) => setErr(msg)
   const save = () => {
     setErr('')
     const x = input()
@@ -206,7 +205,7 @@ export function HerdMoveForm({ id, kind: presetKind, onClose }: { id?: string; k
             {(trade || v.kind === 'Traslado') && <Field label="DT-e" hint="Documento de tránsito (SENASA), cargado a mano."><Input value={v.dte} onChange={(e) => f.set('dte', e.target.value)} placeholder="N° de DT-e" /></Field>}
             <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder={v.kind === 'Muerte' ? 'Qué pasó, dónde se encontró…' : 'Caravanas, estado, tropa…'} /></Field>
           </div>
-          {err && <div className="rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
+          <FormError>{err}</FormError>
           {ex && <MediaGallery kind="herd" refId={ex.id} title="Archivos" hint="DT-e, boleta del remate o liquidación, fotos." accept="image/*,application/pdf" emptyText="Sin archivos." />}
         </div>
         <div className="lg:sticky lg:top-0 self-start flex flex-col gap-3">

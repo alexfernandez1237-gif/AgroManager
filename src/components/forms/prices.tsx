@@ -12,6 +12,7 @@ import { date } from '@/lib/format'
 import { kgPerUnit, WEIGHT_UNITS } from '@/lib/units'
 import { cn } from '@/lib/utils'
 import { fmtPct, signedPct, groupPrices, lastPrice, marketOptions, perUnitLabel, PriceError, priceWarning, referenceFor, removePriceGroup, savePriceGroup, sortCalibers, type PriceGroupKey, type PriceGroupInput, type SaleRef } from '@/lib/prices'
+import { FormError } from './shared'
 import { CurrencyFields } from './trade-inputs'
 
 interface Row { key: string; id?: string; caliber: string; price: number | ''; min: number | ''; max: number | '' }
@@ -169,7 +170,7 @@ export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: 
           })}
         </ul>
       </div>
-      {err && <div role="alert" className="mt-3 rounded-xl bg-negative-soft text-negative px-3 py-2 text-[13px]">{err}</div>}
+      <FormError className="mt-3">{err}</FormError>
     </Modal>
   )
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export function SummaryBox({ rows }: { rows: { label: ReactNode; value: ReactNode; strong?: boolean; tone?: 'positive' | 'negative' | 'warning' | 'muted' }[] }) {
@@ -48,4 +48,12 @@ export function Steps({ steps, current, onJump }: { steps: string[]; current: nu
       })}
     </ol>
   )
+}
+
+/** Error general del formulario: al aparecer se desplaza a la vista (si no, puede quedar abajo, fuera de la pantalla). */
+export function FormError({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (children) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [children])
+  if (!children) return null
+  return <div ref={ref} role="alert" className={cn('rounded-xl bg-negative-soft text-negative px-3 py-2 text-[13px]', className)}>{children}</div>
 }

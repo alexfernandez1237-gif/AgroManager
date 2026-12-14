@@ -14,7 +14,7 @@ import { QtyField } from './trade-inputs'
 import { date, kg, number as fmtNum } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { NEGATIVE, POSITIVE } from '@/lib/palette'
-import { SectionTitle, Steps, SummaryBox } from './shared'
+import { SectionTitle, Steps, SummaryBox, FormError } from './shared'
 
 interface Row { id?: string; caliber: string; quality: PackQuality; market: PackMarket; unit: UnitKey; units: number | '' }
 const pct = (x: number) => `${(x * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`
@@ -213,7 +213,7 @@ export function PackRunForm({ id, onClose, onSaved }: { id?: string; onClose: ()
                 </Field>
                 <Field label="Observaciones" className="sm:col-span-2"><Textarea rows={2} value={v.notes} onChange={(e) => f.set('notes', e.target.value)} placeholder="Estado de la mercadería, brotado, golpes, cuadrilla…" /></Field>
               </div>
-              {err && <div className="rounded-xl bg-negative-soft text-negative px-3 py-2 text-[12.5px]" role="alert">{err}</div>}
+              <FormError>{err}</FormError>
             </div>
           )}
         </div>

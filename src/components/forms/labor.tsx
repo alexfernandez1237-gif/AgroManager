@@ -14,7 +14,7 @@ import { addAdvance, LaborError, monthName, monthRange, monthsBetween, openAdvan
 import { date, money, money2, number as fmtNum } from '@/lib/format'
 import { toWords } from '@/lib/words'
 import { cn, uid } from '@/lib/utils'
-import { SummaryBox } from './shared'
+import { SummaryBox, FormError } from './shared'
 
 const footer = (onClose: () => void, save: () => void, label: string) => <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
 const basisOf = (b?: PayBasis) => PAY_BASES.find((x) => x.value === (b ?? 'jornal'))!
@@ -363,7 +363,7 @@ export function SettlementForm({ target, onClose, onSaved }: { target?: string; 
             <Field label="Sale de" className="sm:col-span-2"><Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>{db.accounts.filter((a) => a.kind !== 'Valores' && a.currency === 'ARS').map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>
           </>
         )}
-        {err && <div className="sm:col-span-3 rounded-xl bg-negative-soft text-negative px-3 py-2 text-[13px]" role="alert">{err}</div>}
+        <FormError className="sm:col-span-3">{err}</FormError>
       </div>
     </Modal>
   )
