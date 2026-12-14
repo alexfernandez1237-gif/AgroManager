@@ -29,7 +29,7 @@ export function Steps({ steps, current, onJump }: { steps: string[]; current: nu
         const done = i < current
         const active = i === current
         return (
-          <li key={s} className="flex items-center gap-2 flex-1 min-w-0">
+          <li key={s} className={cn('flex items-center gap-2 min-w-0', active ? 'flex-[3] sm:flex-1' : 'flex-1')}>
             <button
               type="button"
               disabled={i > current}
@@ -40,7 +40,7 @@ export function Steps({ steps, current, onJump }: { steps: string[]; current: nu
                 done ? 'bg-brand-600 text-on-brand' : active ? 'bg-brand-50 text-brand-700 ring-2 ring-brand-400' : 'bg-ink/[0.05] text-faint')}>
                 {done ? '✓' : i + 1}
               </span>
-              <span className={cn('text-[12.5px] truncate', active ? 'text-ink font-medium' : done ? 'text-ink-2' : 'text-faint')}>{s}</span>
+              <span className={cn('text-[12.5px] truncate', active ? 'text-ink font-medium' : cn('hidden sm:inline', done ? 'text-ink-2' : 'text-faint'))}>{s}</span>
             </button>
             {i < steps.length - 1 && <span className={cn('h-px flex-1 min-w-3', done ? 'bg-brand-400' : 'bg-line')} />}
           </li>

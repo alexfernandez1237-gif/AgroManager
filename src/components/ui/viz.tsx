@@ -190,7 +190,7 @@ export function KpiTile({ label, value, delta, inverse, spark, sparkColor, hint,
         </span>
         {(to || onClick) && <ArrowRight className="size-3.5 text-faint opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />}
       </div>
-      <div className={cn('font-display mt-2 text-[24px] leading-none font-semibold tracking-[-0.02em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
+      <div className={cn('font-display mt-2 text-[clamp(15px,11cqi,24px)] leading-none font-semibold tracking-[-0.02em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
       <div className="mt-3 flex items-end justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           {delta !== undefined && <span className="flex items-center gap-1.5" title="Comparado con el período anterior"><Delta value={delta} inverse={inverse} /></span>}
@@ -200,7 +200,7 @@ export function KpiTile({ label, value, delta, inverse, spark, sparkColor, hint,
       </div>
     </>
   )
-  const cls = cn('group block bg-surface rounded-3xl border border-line/70 shadow-card px-5 py-4.5 min-w-0 text-left', (to || onClick) && 'lift cursor-pointer hover:border-line-strong', className)
+  const cls = cn('@container group block bg-surface rounded-3xl border border-line/70 shadow-card px-4 sm:px-5 py-4.5 min-w-0 text-left', (to || onClick) && 'lift cursor-pointer hover:border-line-strong', className)
   if (to) return <Link to={to} className={cls}>{body}</Link>
   if (onClick) return <button type="button" onClick={onClick} className={cn(cls, 'w-full')}>{body}</button>
   return <div className={cls}>{body}</div>

@@ -482,9 +482,9 @@ export function Dashboard() {
       </section>
 
       {views.length > 0 && (
-        <div className="flex items-center justify-center gap-3 overflow-x-auto scrollbar-thin">
+        <div className="flex items-center sm:justify-center gap-3 overflow-x-auto scrollbar-thin -mx-4 px-4 sm:mx-0 sm:px-0">
           <span className="text-[12.5px] text-muted shrink-0">Ver como</span>
-          <Tabs value={view} onChange={pickView} items={views.map((v) => ({ value: v, label: VIEWS[v].label }))} />
+          <Tabs className="shrink-0 max-w-none" value={view} onChange={pickView} items={views.map((v) => ({ value: v, label: VIEWS[v].label }))} />
         </div>
       )}
       {empty && (
