@@ -7,7 +7,7 @@ import { CALIBERS, PRICE_MARKETS, type Currency, type DB, type ID, type MarketPr
 import { productLabel, stockByProduct, stockLevels, opRate, type Alert } from '@/data/selectors'
 import { convert, validateRate } from '@/lib/currency'
 import { addDays, date, diffDays, tons, todayISO } from '@/lib/format'
-import { kgPerUnit, unitInfo } from '@/lib/units'
+import { kgPerUnit, unitInfo, WEIGHT_UNITS } from '@/lib/units'
 import { uid } from '@/lib/utils'
 
 export class PriceError extends Error {}
@@ -157,7 +157,14 @@ export function priceWarning(db: DB, k: { market: string; productId: ID; caliber
   if (ratio <= 2 && ratio >= 0.5) return
   const prevUnit = prevKg * w
   const fmt = (n: number) => (k.currency === 'USD' ? `US$ ${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })}` : `$ ${Math.round(n).toLocaleString('es-AR')}`)
-  return `Es ${ratio > 2 ? 'más del doble' : 'menos de la mitad'} del anterior (${fmt(prevUnit)} el ${date(prev.date)}). Revisá si está bien.`
+  // Si la diferencia es justo el peso de otra unidad, casi seguro se cargó el precio de esa unidad.
+  const other = WEIGHT_UNITS.find((u) => {
+    if (u.key === k.unit) return false
+    const w2 = kgPerUnit(u.key, db.settings.units)
+    return !!w2 && Math.abs(ratio / (w2 / w) - 1) < 0.25
+  })
+  const base = `Es ${ratio > 2 ? 'más del doble' : 'menos de la mitad'} del anterior (${fmt(prevUnit)} el ${date(prev.date)}).`
+  return other ? `${base} Parece el precio por ${perUnitLabel(other.key)}: revisá la unidad.` : `${base} Revisá si está bien.`
 }
 
 // ───────────────────────── Histórico ─────────────────────────

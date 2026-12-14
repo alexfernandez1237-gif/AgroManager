@@ -81,11 +81,18 @@ export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: 
     original: orig, date: d.date, market: d.market, productId: d.productId, unit, currency, fxRate: currency === 'USD' ? num(fxRate) || undefined : undefined, source,
     rows: rows.map((r) => ({ id: r.id, caliber: r.caliber, price: r.price, min: r.min, max: r.max })),
   })
-  const save = () => {
+  const save = async () => {
     setErr('')
     const x = input()
     let n: number
     try { n = savePriceGroup(structuredClone(db), x, today).length } catch (e) { if (e instanceof PriceError) { setErr(e.message); return } throw e }
+    // Un precio muy lejos del anterior suele ser la unidad equivocada (precio por kg cargado como bolsa, o al revés).
+    const odd = rows.filter((r) => r.price !== '' && priceWarning(db, { market: d.market, productId: d.productId, caliber: r.caliber || undefined, date: d.date, unit, currency, fxRate: num(fxRate) || undefined }, num(r.price)))
+    if (odd.length && !(await confirm({
+      title: odd.length === 1 ? 'Un precio es muy distinto al anterior' : `${odd.length} precios son muy distintos a los anteriores`,
+      description: `Revisá que estén cargados por ${perUnitLabel(unit)} y en ${currency === 'USD' ? 'dólares' : 'pesos'}. Si el mercado se movió así, guardalos igual.`,
+      confirmLabel: 'Guardar igual',
+    }))) return
     transact((dd) => { savePriceGroup(dd, x, today) })
     toast({ tone: 'success', title: orig ? 'Precios actualizados' : 'Precios cargados', description: `${d.market} · ${date(d.date)} · ${n} ${n === 1 ? 'precio' : 'precios'}` })
     onClose()
@@ -155,9 +162,9 @@ export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: 
                     </Select></div>
                     <button type="button" aria-label="Quitar renglón" className="sm:hidden size-8 grid place-items-center text-muted hover:text-negative cursor-pointer shrink-0" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [newRow()]))}><X className="size-4" /></button>
                   </div>
-                  <div><span className="sm:hidden text-[11px] text-muted">Mínimo</span><NumberInput value={r.min} onChange={(x) => setRow(r.key, { min: x })} placeholder="—" /></div>
-                  <div><span className="sm:hidden text-[11px] text-muted">Precio</span><NumberInput value={r.price} onChange={(x) => setRow(r.key, { price: x })} prefix={currency === 'USD' ? 'US$' : '$'} placeholder={prev && prev.unit === unit && prev.currency === currency ? String(prev.price) : undefined} /></div>
-                  <div><span className="sm:hidden text-[11px] text-muted">Máximo</span><NumberInput value={r.max} onChange={(x) => setRow(r.key, { max: x })} placeholder="—" /></div>
+                  <div><span className="sm:hidden text-[11px] text-muted">Mínimo</span><NumberInput aria-label={`Mínimo${r.caliber ? ` · ${r.caliber}` : ''}`} value={r.min} onChange={(x) => setRow(r.key, { min: x })} placeholder="—" /></div>
+                  <div><span className="sm:hidden text-[11px] text-muted">Precio</span><NumberInput aria-label={`Precio${r.caliber ? ` · ${r.caliber}` : ''}`} value={r.price} onChange={(x) => setRow(r.key, { price: x })} prefix={currency === 'USD' ? 'US$' : '$'} placeholder={prev && prev.unit === unit && prev.currency === currency ? String(prev.price) : undefined} /></div>
+                  <div><span className="sm:hidden text-[11px] text-muted">Máximo</span><NumberInput aria-label={`Máximo${r.caliber ? ` · ${r.caliber}` : ''}`} value={r.max} onChange={(x) => setRow(r.key, { max: x })} placeholder="—" /></div>
                   <button type="button" aria-label="Quitar renglón" className="hidden sm:grid size-8 place-items-center text-muted hover:text-negative cursor-pointer" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [newRow()]))}><X className="size-4" /></button>
                 </div>
                 {(warn || prev) && (

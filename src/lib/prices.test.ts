@@ -61,6 +61,9 @@ describe('carga de precios', () => {
     expect(priceWarning(d, k, 125_000)).toMatch(/más del doble del anterior \(\$ 12\.500 el 24\/11\/2026\)/)
     // En otra unidad compara por kilo: 500 $/kg en bolsa de 20 = 10.000.
     expect(priceWarning(d, { ...k, unit: 'bolsa20' }, 10_000)).toBeUndefined()
+    // Unidad cruzada: el precio por kg cargado como bolsa, o el de la bolsa cargado como kg.
+    expect(priceWarning(d, k, 500)).toMatch(/parece el precio por kg/i)
+    expect(priceWarning(d, { ...k, unit: 'kg' }, 12_500)).toMatch(/parece el precio por bolsa de 25 kg/i)
   })
 })
 

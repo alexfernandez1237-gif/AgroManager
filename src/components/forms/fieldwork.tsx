@@ -148,8 +148,8 @@ function TaskFormInner({ id, lotId, onClose }: { id?: string; lotId?: string; on
                     {inp && <div className={`text-[11.5px] mt-0.5 ${num(u.total) > avail + 0.0005 ? 'text-negative' : 'text-muted'}`}>Disponible: {nf(avail)} {unit}</div>}
                   </div>
                   <Button size="icon-sm" variant="ghost" className="sm:order-last mt-1" aria-label="Quitar insumo" onClick={() => setUses((l) => l.filter((x) => x.key !== u.key))}><Trash2 className="size-3.5" /></Button>
-                  <NumberInput value={u.dose} onChange={(x) => setUse(u.key, { dose: x })} suffix={`${unit}/ha`} placeholder="Dosis" />
-                  <NumberInput value={u.total} onChange={(x) => setUse(u.key, { total: x })} suffix={unit} placeholder="Total" />
+                  <NumberInput aria-label={`Dosis por hectárea${inp ? ` · ${inp.name}` : ''}`} value={u.dose} onChange={(x) => setUse(u.key, { dose: x })} suffix={`${unit}/ha`} placeholder="Dosis" />
+                  <NumberInput aria-label={`Total${inp ? ` · ${inp.name}` : ''}`} value={u.total} onChange={(x) => setUse(u.key, { total: x })} suffix={unit} placeholder="Total" />
                 </div>
               )
             })}

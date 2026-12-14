@@ -60,12 +60,13 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 )
 
 /** Input numérico: guarda number, muestra texto libre. */
-export function NumberInput({ value, onChange, invalid, prefix, suffix, placeholder, step = 'any', id, disabled, min = 0 }: {
-  value: number | ''; onChange: (v: number | '') => void; invalid?: boolean; prefix?: string; suffix?: string; placeholder?: string; step?: string; id?: string; disabled?: boolean; min?: number
+export function NumberInput({ value, onChange, invalid, prefix, suffix, placeholder, step = 'any', id, disabled, min = 0, 'aria-label': ariaLabel }: {
+  value: number | ''; onChange: (v: number | '') => void; invalid?: boolean; prefix?: string; suffix?: string; placeholder?: string; step?: string; id?: string; disabled?: boolean; min?: number; 'aria-label'?: string
 }) {
   return (
     <Input
       id={id}
+      aria-label={ariaLabel}
       type="number"
       inputMode="decimal"
       step={step}
