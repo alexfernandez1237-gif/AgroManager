@@ -69,7 +69,7 @@ export function InvoiceForm({ saleId, creditFor, onClose }: { saleId?: string; c
         cbteTipo, ptoVta: fiscal.ptoVta, concepto: 1, docTipo: doc.docTipo, docNro: doc.docNro, condIvaReceptor: condIva, fecha,
         neto: totals.neto, iva: totals.iva.map((x) => ({ id: x.id, base: x.base, importe: x.importe })), total: totals.total,
         asoc: original ? { tipo: original.cbteTipo, ptoVta: original.ptoVta, nro: original.numero, fecha: original.fecha } : undefined,
-      })
+      }, Math.max(0, ...db.invoices.filter((i) => i.env === 'simulacion' && i.ptoVta === fiscal.ptoVta && i.cbteTipo === cbteTipo).map((i) => i.numero)))
       if (res.resultado !== 'A' || !res.cae || !res.numero) {
         setErrors([...res.errores, ...res.observaciones].length ? [...res.errores, ...res.observaciones] : ['ARCA rechazó el comprobante.'])
         toast({ tone: 'error', title: 'ARCA rechazó el comprobante', description: 'Revisá los motivos en el formulario.' })
@@ -109,7 +109,7 @@ export function InvoiceForm({ saleId, creditFor, onClose }: { saleId?: string; c
       ) : status && !status.ready ? (
         <div className="mb-4 rounded-xl bg-warning-soft text-warning px-3 py-2.5 text-[12.5px]"><b>Falta configurar la facturación ({ENV_LABEL[status.env]}).</b> {status.problems.join(' ')} <Link to="/config/general#facturacion" onClick={onClose} className="underline">Ver configuración</Link></div>
       ) : status && status.env !== 'produccion' ? (
-        <div className="mb-4 flex items-center gap-2 rounded-xl bg-info-soft text-info px-3 py-2 text-[12.5px]"><AlertTriangle className="size-4" />Modo <b>{ENV_LABEL[status.env]}</b>: el comprobante no tiene validez fiscal.</div>
+        <div className="mb-4 flex items-center gap-2 rounded-xl bg-info-soft text-info px-3 py-2 text-[12.5px]"><AlertTriangle className="size-4 shrink-0" /><span><b>{ENV_LABEL[status.env]}</b>: el comprobante no tiene validez fiscal.</span></div>
       ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6">

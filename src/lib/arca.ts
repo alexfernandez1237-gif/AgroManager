@@ -1,5 +1,6 @@
 /** Cliente de la API de facturación del servidor (/api/arca). */
 import { sessionFor } from '@/data/sync-client'
+import { validate, type InvoiceRequest } from './arca-rules'
 export interface ArcaStatus {
   env: 'simulacion' | 'homologacion' | 'produccion'
   cuit: string | null
@@ -23,8 +24,8 @@ export interface CaeResult {
 }
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
-  // Versión publicada en internet (GitHub Pages): no hay servidor, así que no se puede facturar.
-  if (import.meta.env.VITE_STATIC === '1') throw new Error('En la versión online la facturación electrónica no está disponible: necesita el servidor de AgroManager con tu certificado. Usala desde la computadora con "npm start".')
+  // Versión publicada en internet (GitHub Pages): no hay servidor para el certificado.
+  if (IS_ONLINE_DEMO) throw new Error('En la versión online sólo se puede facturar en modo prueba. Para facturar con validez fiscal hace falta el servidor de AgroManager con tu certificado de ARCA.')
   let r: Response
   try {
     const auth = sessionFor(window.location.origin)
@@ -38,7 +39,29 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return j as T
 }
 
-export const arcaStatus = (check = false) => call<ArcaStatus>(`/status${check ? '?check=1' : ''}`)
-export const arcaFacturar = (req: unknown) => call<CaeResult>('/facturar', req)
+/** Versión publicada en internet (sin servidor): la facturación funciona en modo prueba, sin validez fiscal. */
+export const IS_ONLINE_DEMO = import.meta.env.VITE_STATIC === '1'
+
+const DEMO_STATUS: ArcaStatus = {
+  env: 'simulacion', cuit: null, ready: true, problems: [], hasCert: false, hasKey: false, cert: null, csrAvailable: false,
+  server: { simulated: true },
+}
+
+export const arcaStatus = (check = false) =>
+  IS_ONLINE_DEMO ? Promise.resolve(DEMO_STATUS) : call<ArcaStatus>(`/status${check ? '?check=1' : ''}`)
+
+/**
+ * Pide el CAE. En la versión online se simula como lo hace el servidor en modo "simulación":
+ * mismas validaciones, número siguiente al último de prueba y un CAE inventado.
+ */
+export async function arcaFacturar(req: InvoiceRequest, lastSimulated = 0): Promise<CaeResult> {
+  if (!IS_ONLINE_DEMO) return call<CaeResult>('/facturar', req)
+  const errores = validate(req)
+  if (errores.length) return { env: 'simulacion', resultado: 'R', numero: null, cae: null, caeVto: null, observaciones: [], errores }
+  const vto = new Date(req.fecha + 'T12:00:00')
+  vto.setDate(vto.getDate() + 10)
+  const cae = String(Date.now()).slice(-8) + String(Math.floor(Math.random() * 1e6)).padStart(6, '0')
+  return { env: 'simulacion', resultado: 'A', numero: lastSimulated + 1, cae, caeVto: vto.toISOString().slice(0, 10), observaciones: ['Comprobante de PRUEBA: sin validez fiscal.'], errores: [] }
+}
 export const arcaCSR = (cuit: string, razonSocial: string, alias?: string) => call<{ csr: string; reused: boolean }>('/csr', { cuit, razonSocial, alias })
-export const ENV_LABEL: Record<ArcaStatus['env'], string> = { simulacion: 'Simulación', homologacion: 'Homologación (pruebas ARCA)', produccion: 'Producción' }
+export const ENV_LABEL: Record<ArcaStatus['env'], string> = { simulacion: IS_ONLINE_DEMO ? 'Modo prueba' : 'Simulación', homologacion: 'Homologación (pruebas ARCA)', produccion: 'Producción' }

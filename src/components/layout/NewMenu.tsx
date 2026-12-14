@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Beef, CircleDollarSign, Container, Hammer, LineChart, Package, Plus, Receipt, ShoppingCart, Tractor, UserPlus, Wallet } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Beef, CircleDollarSign, Container, FileCheck2, Hammer, LineChart, Package, Plus, Receipt, ShoppingCart, Tractor, UserPlus, Wallet } from 'lucide-react'
 import { useUI, type Overlay } from './ui-state'
 import { useStore } from '@/data/store'
 import type { BusinessRole, CollectionKey } from '@/data/types'
@@ -7,6 +7,7 @@ import { IconBox, Popover, type IconTone } from '@/components/ui'
 
 export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: IconTone; o: Overlay; key: string; coll: CollectionKey; roles?: BusinessRole[] }[] = [
   { key: 'v', coll: 'sales', label: 'Venta', hint: 'Descuenta stock', icon: <Receipt />, tone: 'brand', o: { kind: 'sale' } },
+  { key: 'f', coll: 'invoices', label: 'Factura', hint: 'Electrónica con ARCA', icon: <FileCheck2 />, tone: 'brand', o: { kind: 'invoice' } },
   { key: 'c', coll: 'purchases', label: 'Compra', hint: 'Suma stock', icon: <ShoppingCart />, tone: 'info', o: { kind: 'purchase' } },
   { key: 'i', coll: 'movements', label: 'Ingreso', hint: 'Entrada de dinero', icon: <ArrowDownLeft />, tone: 'positive', o: { kind: 'movement', type: 'ingreso' } },
   { key: 'e', coll: 'movements', label: 'Egreso', hint: 'Salida de dinero', icon: <ArrowUpRight />, tone: 'warning', o: { kind: 'movement', type: 'egreso' } },

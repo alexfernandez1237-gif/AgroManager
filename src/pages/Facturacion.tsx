@@ -5,7 +5,7 @@ import { useUI } from '@/components/layout/ui-state'
 import { inRange, periodRange, productLabel, saleTotal } from '@/data/selectors'
 import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, SearchInput, StatStrip, Tabs, Toolbar } from '@/components/ui'
 import { CBTE, cbteNumber } from '@/lib/fiscal'
-import { arcaStatus, ENV_LABEL, type ArcaStatus } from '@/lib/arca'
+import { arcaStatus, ENV_LABEL, IS_ONLINE_DEMO, type ArcaStatus } from '@/lib/arca'
 import { date, kg, money } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 
@@ -39,7 +39,7 @@ export function Facturacion() {
         title="Facturación electrónica"
         description="Comprobantes A, B y C con CAE de ARCA, a partir de tus ventas o en forma manual. Se pueden imprimir, guardar en PDF y enviar por WhatsApp."
         actions={<>
-          <ButtonLink to="/config/general#facturacion" icon={<Settings2 className="size-4" />}>Configurar ARCA</ButtonLink>
+          {!IS_ONLINE_DEMO && <ButtonLink to="/config/general#facturacion" icon={<Settings2 className="size-4" />}>Configurar ARCA</ButtonLink>}
           <Button variant="primary" icon={<FilePlus2 className="size-4" />} onClick={() => open({ kind: 'invoice' })}>Nueva factura</Button>
         </>}
       />
@@ -51,7 +51,7 @@ export function Facturacion() {
         {status?.cuit && <span className="text-[12.5px] text-muted">CUIT {status.cuit}</span>}
         {status?.cert && <span className="text-[12.5px] text-muted">Certificado vigente hasta {date(status.cert.validTo)}</span>}
         <span className="text-[12.5px] text-muted flex-1 min-w-[200px]">
-          {statusErr ? statusErr : status?.env === 'simulacion' ? 'Los comprobantes son de prueba y no tienen validez fiscal. Para facturar de verdad, configurá el certificado.' : status && !status.ready ? status.problems.join(' ') : ''}
+          {statusErr ? statusErr : IS_ONLINE_DEMO ? 'Modo prueba: podés hacer todo el circuito, pero los comprobantes no tienen validez fiscal. Para facturar de verdad hace falta el servidor de AgroManager con tu certificado de ARCA.' : status?.env === 'simulacion' ? 'Los comprobantes son de prueba y no tienen validez fiscal. Para facturar de verdad, configurá el certificado.' : status && !status.ready ? status.problems.join(' ') : ''}
         </span>
       </div>
 

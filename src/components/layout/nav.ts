@@ -15,7 +15,6 @@ export const NAV: NavSection[] = [
       { to: '/finanzas', label: 'Finanzas', icon: Wallet, period: true, hint: 'Caja, bancos y movimientos' },
       { to: '/cheques', label: 'Cheques', icon: ScrollText, hint: 'En cartera, depositados y emitidos' },
       { to: '/agenda', label: 'Agenda', icon: CalendarDays, hint: 'Vencimientos de cobros y pagos' },
-      { to: '/facturacion', label: 'Facturación', icon: FileCheck2, period: true, hint: 'Facturas electrónicas' },
       { to: '/analisis', label: 'Análisis', icon: Calculator, hint: 'Costos, márgenes y simuladores' },
     ],
   },
@@ -23,6 +22,7 @@ export const NAV: NavSection[] = [
     section: 'Ventas',
     items: [
       { to: '/ventas', label: 'Ventas', icon: Receipt, period: true, hint: 'Lo que se vendió y se cobra' },
+      { to: '/facturacion', label: 'Facturación', icon: FileCheck2, period: true, hint: 'Facturas electrónicas con ARCA' },
       { to: '/clientes', label: 'Clientes', icon: Users, hint: 'Cuentas corrientes' },
       { to: '/precios', label: 'Precios', icon: LineChart, hint: 'Mercado y estacionalidad' },
     ],
