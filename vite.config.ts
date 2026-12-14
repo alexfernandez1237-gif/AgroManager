@@ -3,8 +3,13 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 
-/** Escribe /precache.json con todos los archivos del build, para que el service worker guarde la app completa. */
+/**
+ * Escribe /precache.json con todos los archivos del build, para que el service worker guarde la app completa,
+ * y /sw.js con una versión propia de este build (si no cambia el archivo, el navegador no se entera de las novedades).
+ */
 function precacheList(): Plugin {
   return {
     name: 'agromanager-precache',
@@ -13,6 +18,9 @@ function precacheList(): Plugin {
       // Rutas relativas a la carpeta de la app (sirve tanto en la raíz como en una subcarpeta del link).
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'precache.json')
       this.emitFile({ type: 'asset', fileName: 'precache.json', source: JSON.stringify(files) })
+      const build = createHash('sha256').update(files.sort().join('|')).digest('hex').slice(0, 10)
+      const sw = readFileSync(fileURLToPath(new URL('./sw/sw.js', import.meta.url)), 'utf8').replace("'agromanager-__BUILD__'", `'agromanager-${build}'`)
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: sw })
     },
   }
 }

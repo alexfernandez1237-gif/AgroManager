@@ -2,6 +2,7 @@ import { lazy, Suspense, type ComponentType } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { PageSkeleton } from './components/ui'
+import { UpdateWatcher } from './components/UpdateWatcher'
 
 // Carga diferida por módulo: cada pantalla se descarga al visitarla.
 const lz = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) => lazy(() => loader().then((m) => ({ default: m[name] as ComponentType })))
@@ -53,6 +54,8 @@ const routes: [string | undefined, keyof typeof P][] = [
 
 export function App() {
   return (
+    <>
+    <UpdateWatcher />
     <Routes>
       <Route element={<AppLayout />}>
         {routes.map(([path, name]) => {
@@ -67,5 +70,6 @@ export function App() {
         <Route path="estadisticas" element={<Navigate to="/reportes" replace />} />
       </Route>
     </Routes>
+    </>
   )
 }

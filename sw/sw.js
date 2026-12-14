@@ -7,7 +7,9 @@
  * - La API (/api, p. ej. ARCA) nunca se guarda: necesita conexión.
  * Los datos de la app viven en el navegador (localStorage/IndexedDB), así que también están sin señal.
  */
-const VERSION = 'agromanager-v3'
+// El build reemplaza __BUILD__ por una huella de los archivos: cada publicación es un service worker nuevo,
+// así el navegador se entera de que hay una versión nueva y borra la copia vieja.
+const VERSION = 'agromanager-__BUILD__'
 // Carpeta donde está publicada la app ("/" en la computadora, "/AgroManager/" en GitHub Pages).
 const BASE = new URL(self.registration.scope).pathname
 const APP = `${VERSION}-app`
@@ -42,7 +44,8 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const res = await fetch(req)
+        // 'no-cache': con señal siempre se revisa que la página sea la última publicada (no la guardada por el navegador).
+        const res = await fetch(req, { cache: 'no-cache' })
         const cache = await caches.open(APP)
         if (res.ok) cache.put(BASE, res.clone())
         return res

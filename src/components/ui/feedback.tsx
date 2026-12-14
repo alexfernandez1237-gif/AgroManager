@@ -6,7 +6,7 @@ import { Button } from './button'
 import { cn } from '@/lib/utils'
 
 type ToastTone = 'success' | 'error' | 'info' | 'warning'
-interface Toast { id: number; tone: ToastTone; title: string; description?: string; action?: { label: string; run: () => void } }
+interface Toast { id: number; tone: ToastTone; title: string; description?: string; action?: { label: string; run: () => void }; /** No se cierra solo. */ sticky?: boolean }
 
 interface ConfirmOpts { title: string; description?: ReactNode; confirmLabel?: string; danger?: boolean }
 
@@ -19,7 +19,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((t: Omit<Toast, 'id'>) => {
     const id = ++seq.current
     setToasts((xs) => [...xs.slice(-3), { ...t, id }])
-    setTimeout(() => setToasts((xs) => xs.filter((x) => x.id !== id)), t.action ? 8000 : t.tone === 'error' ? 6000 : 4000)
+    if (!t.sticky) setTimeout(() => setToasts((xs) => xs.filter((x) => x.id !== id)), t.action ? 8000 : t.tone === 'error' ? 6000 : 4000)
   }, [])
 
   const [confirmState, setConfirmState] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null)
