@@ -460,15 +460,15 @@ export function Dashboard() {
         <div className="mt-3 font-display font-semibold tabular leading-[1] tracking-[-0.055em] text-[clamp(44px,9vw,104px)] bg-gradient-to-b from-ink from-35% to-brand-600 bg-clip-text text-transparent">
           <span className="text-[0.45em] align-[0.6em] mr-2 tracking-normal">$</span><CountUp value={cashNow} format={(v) => number(Math.round(v))} />
         </div>
-        <p className="mt-3 text-[15px] text-muted">disponibles entre caja, bancos y cheques en cartera</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+        <p className="mt-3 text-[14px] sm:text-[15px] text-muted">disponibles entre caja, bancos y cheques en cartera</p>
+        <div className="mt-6 grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-2 sm:gap-2.5">
           {[
             { l: 'Entró', v: `+ ${moneyShort(k.income.value)}`, c: 'text-positive', to: '/finanzas?tipo=ingreso' },
             { l: 'Salió', v: `− ${moneyShort(k.expense.value)}`, c: 'text-ink', to: '/finanzas?tipo=egreso' },
             { l: 'Nos deben', v: moneyShort(k.receivables.value), c: 'text-ink', to: '/clientes', note: overdueRec > 0 ? `${moneyShort(overdueRec)} vencido` : undefined },
             { l: 'Debemos', v: moneyShort(k.payables.value), c: 'text-ink', to: '/proveedores' },
           ].map((x) => (
-            <Link key={x.l} to={x.to} className="inline-flex items-baseline gap-2.5 h-12 px-5 rounded-full bg-surface border border-line/80 shadow-card hover:border-line-strong transition-colors">
+            <Link key={x.l} to={x.to} className="flex flex-col sm:flex-row items-center sm:items-baseline justify-center gap-0.5 sm:gap-2.5 py-2.5 sm:py-0 sm:h-12 px-4 sm:px-5 rounded-3xl sm:rounded-full bg-surface border border-line/80 shadow-card hover:border-line-strong transition-colors">
               <span className="text-[13px] text-muted self-center">{x.l}</span>
               <span className={cn('text-[17px] font-semibold tabular self-center', x.c)}>{x.v}</span>
               {x.note && <span className="text-[12px] font-medium text-negative self-center">{x.note}</span>}

@@ -38,11 +38,11 @@ export function Badge({ tone = 'neutral', children, dot, className }: { tone?: T
   )
 }
 
-export function PageHeader({ title, description, actions, eyebrow }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
+/** Encabezado de pantalla. `eyebrow` se acepta por compatibilidad pero ya no se muestra: el menú de arriba indica dónde estás. */
+export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
+    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
       <div className="min-w-0">
-        {eyebrow && <div className="text-[12px] font-medium text-brand-700 mb-1.5 flex items-center gap-1.5">{eyebrow}</div>}
         <h1 className="text-[28px] sm:text-[32px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">{title}</h1>
         {description && <p className="text-[13.5px] text-muted mt-1.5 max-w-2xl leading-relaxed">{description}</p>}
       </div>

@@ -167,7 +167,7 @@ function SearchButton({ compact }: { compact?: boolean }) {
   return (
     <button type="button" onClick={() => setSearchOpen(true)} aria-label="Buscar" title="Buscar (Ctrl K)"
       className={cn(pill, 'border border-line text-muted hover:text-ink hover:border-line-strong', compact && 'w-9 px-0 justify-center')}>
-      <Search className="size-4" />
+      <Search className="size-[17px]" />
       {!compact && <><span className="hidden xl:inline">Buscar</span><kbd className="hidden xl:inline text-[11px] font-sans text-faint">Ctrl K</kbd></>}
     </button>
   )

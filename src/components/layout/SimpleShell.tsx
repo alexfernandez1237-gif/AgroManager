@@ -55,8 +55,8 @@ export function SimpleShell() {
   const home = pathname === '/'
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-md border-b border-line/70 print:hidden">
-        <div className="max-w-2xl mx-auto h-[64px] px-4 flex items-center gap-3">
+      <header className="sticky top-0 z-30 pt-3 px-3 print:hidden">
+        <div className="max-w-2xl mx-auto h-14 pl-3 pr-2 flex items-center gap-3 rounded-full bg-surface/90 backdrop-blur-xl border border-line shadow-pop">
           {home ? (
             <div className="flex items-center gap-2.5 min-w-0">
               <BrandMark className="size-9 shrink-0" />

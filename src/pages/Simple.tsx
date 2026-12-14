@@ -27,7 +27,7 @@ const TONE: Record<Tone, { box: string; dot: string; text: string }> = {
 function Section({ icon, title, children, details, detailsLabel = 'Ver detalle', tone }: { icon: ReactNode; title: string; children: ReactNode; details?: ReactNode; detailsLabel?: string; tone?: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5">
+    <section className="rounded-3xl border border-line/70 bg-surface shadow-card p-6">
       <div className="flex items-center gap-3 mb-3">
         <span className={cn('size-10 rounded-full grid place-items-center shrink-0 [&_svg]:size-5', tone ?? 'bg-brand-600/15 text-brand-600')}>{icon}</span>
         <h2 className="text-[18px] font-semibold text-ink leading-tight">{title}</h2>
@@ -64,7 +64,7 @@ function Lines({ items, title }: { items: Line[]; title?: string }) {
 
 function Stat({ icon, label, value, tone }: { icon: ReactNode; label: string; value: string; tone?: string }) {
   return (
-    <div className="rounded-xl bg-canvas/40 px-3 py-2.5 min-w-0">
+    <div className="rounded-2xl bg-canvas/40 px-3 py-2.5 min-w-0">
       <div className="flex items-center gap-1 text-[13px] text-muted [&_svg]:size-3.5">{icon}{label}</div>
       <div className={cn('text-[16px] sm:text-[18px] font-semibold tabular leading-tight mt-0.5', tone ?? 'text-ink')}>{value}</div>
     </div>
@@ -96,30 +96,30 @@ export function SimpleHome() {
       </div>
 
       {stale && (
-        <div role="status" className="rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-[15px] text-ink flex gap-2.5">
+        <div role="status" className="rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3 text-[15px] text-ink flex gap-2.5">
           <CloudOff className="size-5 text-warning shrink-0 mt-0.5" />
           <span>{sync.phase === 'expired' ? 'Hay que volver a entrar para ver los datos nuevos (tocá tu nombre, arriba).' : `Sin internet: estás viendo los datos de ${when(sync.lastSync)}.`}</span>
         </div>
       )}
 
       <div>
-        <div role="tablist" aria-label="Período" className="grid grid-cols-4 gap-1.5 rounded-2xl bg-ink/[0.05] p-1.5">
+        <div role="tablist" aria-label="Período" className="grid grid-cols-4 gap-1.5 rounded-full bg-surface border border-line p-1.5">
           {REPORT_KINDS.map((k) => (
             <button key={k.value} role="tab" type="button" aria-selected={kind === k.value} onClick={() => setKind(k.value)}
-              className={cn('h-11 rounded-xl text-[16px] font-medium cursor-pointer transition-colors', kind === k.value ? 'bg-brand-600 text-on-brand shadow-xs' : 'text-ink-2 hover:text-ink')}>
+              className={cn('h-11 rounded-full text-[16px] font-medium cursor-pointer transition-colors', kind === k.value ? 'bg-ink text-canvas' : 'text-ink-2 hover:text-ink')}>
               {LABELS[k.value]}
             </button>
           ))}
         </div>
         <div className="flex items-center justify-between gap-2 mt-2">
-          <button type="button" onClick={() => setOffset(offset + 1)} aria-label="Período anterior" className="size-11 grid place-items-center rounded-xl text-ink-2 hover:bg-ink/[0.05] cursor-pointer"><ChevronLeft className="size-6" /></button>
+          <button type="button" onClick={() => setOffset(offset + 1)} aria-label="Período anterior" className="size-11 grid place-items-center rounded-full text-ink-2 hover:bg-ink/[0.05] cursor-pointer"><ChevronLeft className="size-6" /></button>
           <div className="text-center text-[15px] text-ink-2 min-w-0">{s.range.label}{s.partial && <span className="text-muted"> · hasta hoy</span>}</div>
-          <button type="button" onClick={() => setOffset(Math.max(0, offset - 1))} disabled={offset === 0} aria-label="Período siguiente" className="size-11 grid place-items-center rounded-xl text-ink-2 hover:bg-ink/[0.05] cursor-pointer disabled:opacity-25 disabled:cursor-default"><ChevronRight className="size-6" /></button>
+          <button type="button" onClick={() => setOffset(Math.max(0, offset - 1))} disabled={offset === 0} aria-label="Período siguiente" className="size-11 grid place-items-center rounded-full text-ink-2 hover:bg-ink/[0.05] cursor-pointer disabled:opacity-25 disabled:cursor-default"><ChevronRight className="size-6" /></button>
         </div>
       </div>
 
       {/* ¿Cómo venimos? */}
-      <section className={cn('rounded-2xl border p-5', t.box)} aria-label="¿Cómo venimos?">
+      <section className={cn('rounded-3xl border p-6', t.box)} aria-label="¿Cómo venimos?">
         <div className="flex items-center gap-3">
           <span className={cn('size-12 rounded-full grid place-items-center shrink-0', t.dot)}><LightIcon className="size-6" /></span>
           <div>
@@ -138,7 +138,7 @@ export function SimpleHome() {
       </section>
 
       {s.alerts.length > 0 && (
-        <section className="rounded-2xl border border-warning/30 bg-surface p-5" aria-label="Para tener en cuenta">
+        <section className="rounded-3xl border border-warning/30 bg-surface p-6" aria-label="Para tener en cuenta">
           <div className="flex items-center gap-3 mb-2"><span className="size-10 rounded-full grid place-items-center bg-warning-soft text-warning"><TriangleAlert className="size-5" /></span><h2 className="text-[18px] font-semibold text-ink">Para tener en cuenta</h2></div>
           <ul className="space-y-2">{s.alerts.map((a) => <li key={a} className="text-[16.5px] leading-relaxed text-ink flex gap-2"><span className="text-warning mt-[3px]">•</span><span>{a}</span></li>)}</ul>
         </section>
@@ -202,13 +202,13 @@ export function SimpleHome() {
       )}
 
       <div className="grid gap-2.5 mt-2">
-        <button type="button" onClick={share} className="h-14 rounded-2xl bg-[#25d366] text-[#0b2614] text-[17px] font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.99]">
+        <button type="button" onClick={share} className="h-14 rounded-full bg-[#25d366] text-[#0b2614] text-[17px] font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.99]">
           <MessageCircle className="size-5" />Mandar este resumen por WhatsApp
         </button>
-        <button type="button" onClick={() => navigate('/reportes')} className="h-12 rounded-2xl border border-line bg-surface text-[16px] font-medium text-ink inline-flex items-center justify-center gap-2 cursor-pointer">
+        <button type="button" onClick={() => navigate('/reportes')} className="h-12 rounded-full border border-line bg-surface text-[16px] font-medium text-ink inline-flex items-center justify-center gap-2 cursor-pointer">
           <FileText className="size-5 text-muted" />Ver el reporte con más detalle
         </button>
-        <button type="button" onClick={() => { setSimple(false); navigate('/') }} className="h-12 rounded-2xl text-[15px] text-muted inline-flex items-center justify-center gap-2 cursor-pointer hover:text-ink">
+        <button type="button" onClick={() => { setSimple(false); navigate('/') }} className="h-12 rounded-full text-[15px] text-muted inline-flex items-center justify-center gap-2 cursor-pointer hover:text-ink">
           <LayoutGrid className="size-4" />Ver la app completa (con todos los números)
         </button>
       </div>

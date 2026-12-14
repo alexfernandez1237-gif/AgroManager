@@ -7,7 +7,7 @@
  * - La API (/api, p. ej. ARCA) nunca se guarda: necesita conexión.
  * Los datos de la app viven en el navegador (localStorage/IndexedDB), así que también están sin señal.
  */
-const VERSION = 'agromanager-v2'
+const VERSION = 'agromanager-v3'
 // Carpeta donde está publicada la app ("/" en la computadora, "/AgroManager/" en GitHub Pages).
 const BASE = new URL(self.registration.scope).pathname
 const APP = `${VERSION}-app`
