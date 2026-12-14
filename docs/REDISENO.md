@@ -73,6 +73,9 @@ Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia A
 - [x] Registro repetido: misma venta (cliente, producto, kg, precio y día), compra (proveedor, producto, kg, ±1 día) o movimiento (tipo, cuenta, importe, día): confirma antes de cargar otro (`src/lib/duplicates.ts`).
 - [x] Exportación a Excel y PDF también en clientes, proveedores y precios (con hoja de ventas contra la referencia). En el celular, un solo botón "Exportar".
 - [x] Celular: importes que no entran se muestran compactos ("$ 51,9 M") en indicadores y KPI, sin cortarse.
+- [x] Deshacer en todos los borrados (labores, empaque, cargas, liquidaciones, hacienda, contratos, precios, anticipos, riego, tipos de cambio, insumos, ajustes); el registro vuelve a su lugar (`restoreOrder`).
+- [x] Cosechas y ajustes/traslados de stock se pueden eliminar si sus kilos siguen en el depósito; lotes y clientes/proveedores en uso no se eliminan (`partyUsage`).
+- [x] Agenda: exporta vencimientos a cobrar y a pagar.
 
 ## Usuario nuevo (empezar en blanco)
 Probado como un productor que arranca de cero desde el celular: asistente → cuentas propias → cliente → primera venta.
