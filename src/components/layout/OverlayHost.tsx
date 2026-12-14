@@ -18,6 +18,7 @@ const InvoiceView = lz(() => import('@/components/docs/InvoiceView'), 'InvoiceVi
 const DocView = lz(() => import('@/components/docs/DocViews'), 'DocView')
 const CrewJobForm = lz(() => import('@/components/forms/production'), 'CrewJobForm')
 const HarvestForm = lz(() => import('@/components/forms/production'), 'HarvestForm')
+const TaskForm = lz(() => import('@/components/forms/fieldwork'), 'TaskForm')
 const PurchaseForm = lz(() => import('@/components/forms/PurchaseForm'), 'PurchaseForm')
 const SaleForm = lz(() => import('@/components/forms/SaleForm'), 'SaleForm')
 const PaymentForm = lz(() => import('@/components/forms/PaymentForm'), 'PaymentForm')
@@ -65,6 +66,7 @@ function render(o: Overlay, close: () => void) {
     case 'invoice': return <InvoiceForm saleId={o.saleId} creditFor={o.creditFor} onClose={close} />
     case 'view-invoice': return <InvoiceView id={o.id} onClose={close} />
     case 'harvest': return <HarvestForm lotId={o.lotId} onClose={close} />
+    case 'task': return <TaskForm id={o.id} lotId={o.lotId} onClose={close} />
     case 'crewJob': return <CrewJobForm onClose={close} />
     case 'packRun': return <PackRunForm id={o.id} onClose={close} />
     case 'view-packRun': return <PackRunDetail id={o.id} onClose={close} />
