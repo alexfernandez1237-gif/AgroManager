@@ -69,7 +69,34 @@ export function Insumos() {
         <Card className="py-14"><EmptyState icon={<FlaskConical />} title="No hay insumos" description="Cargá las semillas, fertilizantes y fitosanitarios que usás." action={<Button variant="primary" onClick={() => setForm({ k: 'input' })}>Nuevo insumo</Button>} /></Card>
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-[13px] min-w-[640px]">
+          <ul className="md:hidden divide-y divide-line/60">
+            {list.map((i) => {
+              const r = byId.get(i.id)!
+              const u = INPUT_UNIT_SHORT[i.unit]
+              return (
+                <li key={i.id} className="px-4 py-3.5">
+                  <button className="w-full flex items-start justify-between gap-3 text-left cursor-pointer" onClick={() => setHist(i.id)}>
+                    <span className="min-w-0">
+                      <span className="block font-medium text-[14px] text-ink">{i.name}</span>
+                      <span className="block text-[12px] text-muted">{INPUT_CATEGORY[i.kind]}{r.avgCost ? ` · ${money(r.avgCost)}/${u}` : ''}</span>
+                    </span>
+                    <span className="text-right shrink-0 tabular">
+                      <span className={cn('block text-[14px] font-semibold', r.low ? 'text-negative' : 'text-ink')}>{nf(r.stock)} {u}</span>
+                      <span className="block text-[12px] text-muted">{money(r.value)}</span>
+                    </span>
+                  </button>
+                  <div className="mt-2 flex items-center gap-1 -ml-2">
+                    <Button size="sm" variant="ghost" icon={<PackagePlus className="size-3.5" />} onClick={() => setForm({ k: 'buy', inputId: i.id })}>Compra</Button>
+                    <Button size="sm" variant="ghost" icon={<Scale className="size-3.5" />} onClick={() => setForm({ k: 'count', inputId: i.id })}>Recuento</Button>
+                    <span className="flex-1" />
+                    <Button size="icon-sm" variant="ghost" aria-label={`Editar ${i.name}`} onClick={() => setForm({ k: 'input', id: i.id })}><Pencil className="size-3.5" /></Button>
+                    <Button size="icon-sm" variant="ghost" aria-label={`Eliminar ${i.name}`} onClick={() => delInput(i.id)}><Trash2 className="size-3.5" /></Button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <table className="hidden md:table w-full text-[13px] min-w-[640px]">
             <thead><tr className="bg-subtle text-[12px] text-muted">
               <th className="text-left font-medium px-4 py-2.5">Insumo</th>
               <th className="text-right font-medium px-4 py-2.5">Stock</th>

@@ -60,8 +60,8 @@ export function Riego() {
             <ul className="divide-y divide-line/60">
               {db.waterRights.map((w) => (
                 <li key={w.id} className="px-5 py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0"><div className="text-[13.5px] font-medium text-ink">{rightName(w.id)}</div><div className="text-[12.5px] text-muted truncate">{w.consortium}{w.notes ? ` · ${w.notes}` : ''}</div></div>
-                  <div className="flex items-center gap-2"><span className="tabular text-[13.5px] text-ink whitespace-nowrap">{number(w.rightHa)} ha</span><Button size="icon-sm" variant="ghost" aria-label="Editar derecho" onClick={() => setRightForm({ id: w.id })}><Pencil className="size-3.5" /></Button><Button size="sm" variant="ghost" onClick={() => setCanonForm({ waterRightId: w.id })}>+ Canon</Button></div>
+                  <div className="min-w-0 flex-1"><div className="text-[13.5px] font-medium text-ink">{rightName(w.id)}</div><div className="text-[12.5px] text-muted truncate">{w.consortium}{w.notes ? ` · ${w.notes}` : ''}</div></div>
+                  <div className="flex items-center gap-1 shrink-0"><span className="tabular text-[13.5px] text-ink whitespace-nowrap mr-1">{number(w.rightHa)} ha</span><Button size="icon-sm" variant="ghost" aria-label="Editar derecho" onClick={() => setRightForm({ id: w.id })}><Pencil className="size-3.5" /></Button><Button size="sm" variant="ghost" onClick={() => setCanonForm({ waterRightId: w.id })}>+ Canon</Button></div>
                 </li>
               ))}
             </ul>
@@ -73,8 +73,8 @@ export function Riego() {
           {visible.length === 0 ? <p className="px-5 pb-5 text-[13px] text-muted">{cuotas.length ? 'No hay cuotas pendientes. 👌' : 'Todavía no hay cuotas cargadas.'}</p> : (
             <ul className="divide-y divide-line/60">
               {visible.map(({ c, paid, balance, status }) => (
-                <li key={c.id} className="px-5 py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0"><div className="text-[13.5px] font-medium text-ink">{rightName(c.waterRightId)} · <span className="text-ink-2 font-normal">{c.period}</span></div><div className="text-[12.5px] text-muted">Vence {date(c.dueDate)} · {formatMoney(c.amount, c.currency)}{paid > 0 && balance > 0 ? ` · pagado ${formatMoney(paid, c.currency)}` : ''}</div></div>
+                <li key={c.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <div className="min-w-0 flex-1 basis-[220px]"><div className="text-[13.5px] font-medium text-ink">{rightName(c.waterRightId)} · <span className="text-ink-2 font-normal">{c.period}</span></div><div className="text-[12.5px] text-muted">Vence {date(c.dueDate)} · {formatMoney(c.amount, c.currency)}{paid > 0 && balance > 0 ? ` · pagado ${formatMoney(paid, c.currency)}` : ''}</div></div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Badge tone={TONE[status]}>{status}</Badge>
                     {balance > 0.5 && <Button size="sm" variant={status === 'Vencida' ? 'primary' : 'secondary'} icon={<HandCoins className="size-3.5" />} onClick={() => setPay({ c, balance })}>Pagar</Button>}
