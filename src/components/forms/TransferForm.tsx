@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowLeftRight } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { pickAccount } from '@/data/defaults'
 import { accountBalance, nextNo } from '@/data/selectors'
 import type { Movement } from '@/data/types'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
@@ -20,8 +21,8 @@ export function TransferForm({ id, onClose }: { id?: string; onClose: () => void
   const out = pair.find((m) => m.type === 'egreso')
   const inn = pair.find((m) => m.type === 'ingreso')
   const f = useForm({
-    from: out?.accountId ?? 'a-nac',
-    to: inn?.accountId ?? 'a-caja',
+    from: out?.accountId ?? pickAccount(db, 'a-nac', 'Banco'),
+    to: inn?.accountId ?? pickAccount(db, 'a-caja', 'Caja', pickAccount(db, 'a-nac', 'Banco')),
     amount: (out?.amount ?? '') as number | '',
     date: out?.date ?? today,
     description: out?.description.replace(/^Transferencia: /, '') ?? '',

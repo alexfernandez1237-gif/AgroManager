@@ -1,6 +1,7 @@
 import { ShoppingCart, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '@/data/store'
+import { cat, pickAccount, pickLocation, pickProduct } from '@/data/defaults'
 import { PAYMENT_METHODS, PAYMENT_TERMS, PURCHASE_CONDITIONS, type Currency, type PurchaseCondition, type Movement, type PaymentMethod, type Purchase, type UnitKey } from '@/data/types'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { formatQty } from '@/lib/units'
@@ -24,8 +25,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
   const paidSoFar = existing ? idx.paid.get(existing.id) ?? 0 : 0
   const f = useForm({
     supplierId: existing?.supplierId ?? supplierId ?? '',
-    productId: existing?.productId ?? 'p-val',
-    locationId: existing?.locationId ?? 'l-aco',
+    productId: existing?.productId ?? pickProduct(db, 'p-val'),
+    locationId: existing?.locationId ?? pickLocation(db, 'l-aco', 'Galpón'),
     date: existing?.date ?? today,
     // Cantidad y precio en la unidad y moneda de la operación (se guardan en kg y precio por kg).
     kg: (existing ? existing.kg / (existing.unitKg || 1) : '') as number | '',
@@ -37,7 +38,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     extraCosts: (existing?.extraCosts ?? '') as number | '',
     paid: '' as number | '',
     method: 'Transferencia' as PaymentMethod,
-    accountId: 'a-gal',
+    accountId: pickAccount(db, 'a-gal', 'Banco'),
     dueDate: existing?.dueDate ?? addDays(today, 30),
     notes: existing?.notes ?? '',
     condition: (existing?.condition ?? '') as PurchaseCondition | '',
@@ -166,7 +167,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           const amt = convert(num(v.paid), v.currency, acc.currency, dayRate)
           d.movements.push({
             currency: acc.currency, fxRate: dayRate || undefined,
-            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', date: v.date, amount: acc.currency === 'USD' ? Math.round(amt * 100) / 100 : Math.round(amt), categoryId: 'c-mer',
+            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', date: v.date, amount: acc.currency === 'USD' ? Math.round(amt * 100) / 100 : Math.round(amt), categoryId: cat(d, 'c-mer'),
             activity: product.line === 'Cebolla' ? 'Reventa de cebolla' : 'Otros productos', accountId: v.accountId, method: v.method,
             description: `${num(v.paid) >= total ? 'Pago' : 'Pago a cuenta'} compra ${number} — ${sup.name}`, receipt: '', notes: '',
             link: { kind: 'purchase', id: pid }, partyId: v.supplierId, createdAt: new Date().toISOString(),

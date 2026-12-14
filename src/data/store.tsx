@@ -259,6 +259,10 @@ function LoadedStore({ initial, notice, readOnly, initialSync, children }: { ini
       ...p, clients: [], suppliers: [], movements: [], purchases: [], sales: [], adjustments: [], harvests: [], crewJobs: [], lots: [], fields: [], invoices: [],
       cheques: [], plots: [], tenancies: [], leases: [], waterRights: [], canonInstallments: [], irrigationTurns: [], inputs: [], inputMoves: [], fieldTasks: [], settlements: [], packRuns: [], loads: [], herdMoves: [], marketPrices: [], changeLog: [],
       fxRates: p.fxRates.filter((r) => !/demo/i.test(r.source ?? '')),
+      // Personas, campañas y depósitos de la demo no son del usuario; los saldos iniciales tampoco.
+      crews: [], employees: [], campaigns: [],
+      locations: [{ id: 'l-galpon', name: 'Galpón', kind: 'Galpón' }],
+      accounts: p.accounts.map((a) => ({ ...a, openingBalance: 0 })),
     }))
   }, [backupNow, commit, notSynced])
 

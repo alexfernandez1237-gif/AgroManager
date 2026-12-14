@@ -1,6 +1,7 @@
 import { HandCoins } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { useStore } from '@/data/store'
+import { cat, pickAccount } from '@/data/defaults'
 import { useUI } from '@/components/layout/ui-state'
 import { PAYMENT_METHODS, type Cheque, type Currency, type Movement, type PaymentMethod } from '@/data/types'
 import { balanceInOpCurrency, crewJobBalance, crewJobTotal, nextNo, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, settlementBalance, workerName } from '@/data/selectors'
@@ -34,7 +35,7 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
     linkId: linkId ?? crewJobId ?? settlementId ?? (onAccount ? ON_ACCOUNT : ''),
     amount: '' as number | '',
     date: today,
-    accountId: db.accounts.find((a) => a.id === (mode === 'pago' ? 'a-gal' : 'a-nac'))?.id ?? db.accounts.find((a) => a.kind === 'Banco')?.id ?? db.accounts[0]?.id ?? '',
+    accountId: pickAccount(db, mode === 'pago' ? 'a-gal' : 'a-nac', 'Banco'),
     method: (isCrew ? 'Efectivo' : 'Transferencia') as PaymentMethod,
     receipt: '',
     fxRate: (suggestedRate(db.fxRates, today) ?? '') as number | '',
@@ -144,23 +145,22 @@ export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, on
       let m: Partial<Movement>
       if (aCuenta) {
         m = mode === 'pago'
-          ? { type: 'egreso', categoryId: 'c-mer', activity: 'Reventa de cebolla', description: `Anticipo a ${partyName}`, link: { kind: 'onAccount', id: v.partyId }, partyId: v.partyId }
-          : { type: 'ingreso', categoryId: 'c-vcb', activity: 'Reventa de cebolla', description: `Cobro a cuenta de ${partyName}`, link: { kind: 'onAccount', id: v.partyId }, partyId: v.partyId }
+          ? { type: 'egreso', categoryId: cat(d, 'c-mer'), activity: 'Reventa de cebolla', description: `Anticipo a ${partyName}`, link: { kind: 'onAccount', id: v.partyId }, partyId: v.partyId }
+          : { type: 'ingreso', categoryId: cat(d, 'c-vcb'), activity: 'Reventa de cebolla', description: `Cobro a cuenta de ${partyName}`, link: { kind: 'onAccount', id: v.partyId }, partyId: v.partyId }
       } else if (settlementId) {
         const st = d.settlements.find((x) => x.id === v.linkId)!
-        const cat = st.employeeId ? (d.categories.find((c) => c.id === 'c-sue') ?? d.categories.find((c) => c.type === 'egreso' && /sueldo/i.test(c.name))) : d.categories.find((c) => c.id === 'c-cua')
-        m = { type: 'egreso', categoryId: cat?.id ?? 'c-cua', activity: st.crewId ? 'Cuadrillas' : st.lotId || st.campaignId ? 'Producción propia' : 'Administración', description: `${cancels >= sel.balance - 0.01 ? 'Pago' : 'Pago a cuenta'} liquidación ${st.number} — ${sel.label.replace('Liquidación · ', '')}`, link: { kind: 'settlement', id: st.id } }
+        m = { type: 'egreso', categoryId: cat(d, st.employeeId ? 'c-sue' : 'c-cua'), activity: st.crewId ? 'Cuadrillas' : st.lotId || st.campaignId ? 'Producción propia' : 'Administración', description: `${cancels >= sel.balance - 0.01 ? 'Pago' : 'Pago a cuenta'} liquidación ${st.number} — ${sel.label.replace('Liquidación · ', '')}`, link: { kind: 'settlement', id: st.id } }
       } else if (isCrew) {
         const j = d.crewJobs.find((x) => x.id === v.linkId)!
-        m = { type: 'egreso', categoryId: j.employeeId ? (d.categories.find((c) => c.id === 'c-sue')?.id ?? 'c-cua') : 'c-cua', activity: j.lotId ? 'Producción propia' : 'Cuadrillas', description: `Pago ${sel.label.split(' · ')[0]} — ${j.task}`, link: { kind: 'crewJob', id: j.id }, lotId: j.lotId || undefined }
+        m = { type: 'egreso', categoryId: cat(d, j.employeeId ? 'c-sue' : 'c-cua'), activity: j.lotId ? 'Producción propia' : 'Cuadrillas', description: `Pago ${sel.label.split(' · ')[0]} — ${j.task}`, link: { kind: 'crewJob', id: j.id }, lotId: j.lotId || undefined }
       } else if (mode === 'pago') {
         const p = d.purchases.find((x) => x.id === v.linkId)!
         const prod = d.products.find((x) => x.id === p.productId)
-        m = { type: 'egreso', categoryId: 'c-mer', activity: prod?.line === 'Cebolla' ? 'Reventa de cebolla' : 'Otros productos', description: `${cancels >= sel.balance - 0.01 ? 'Pago' : 'Pago a cuenta'} compra ${p.number} — ${partyName}`, link: { kind: 'purchase', id: p.id }, partyId: p.supplierId }
+        m = { type: 'egreso', categoryId: cat(d, 'c-mer'), activity: prod?.line === 'Cebolla' ? 'Reventa de cebolla' : 'Otros productos', description: `${cancels >= sel.balance - 0.01 ? 'Pago' : 'Pago a cuenta'} compra ${p.number} — ${partyName}`, link: { kind: 'purchase', id: p.id }, partyId: p.supplierId }
       } else {
         const s = d.sales.find((x) => x.id === v.linkId)!
         const prod = d.products.find((x) => x.id === s.productId)
-        m = { type: 'ingreso', categoryId: prod?.line === 'Cebolla' ? 'c-vcb' : 'c-vot', activity: s.activity, description: `${cancels >= sel.balance - 0.01 ? 'Cobro' : 'Cobro parcial'} venta ${s.number} — ${partyName}`, link: { kind: 'sale', id: s.id }, partyId: s.clientId }
+        m = { type: 'ingreso', categoryId: cat(d, prod?.line === 'Cebolla' ? 'c-vcb' : 'c-vot'), activity: s.activity, description: `${cancels >= sel.balance - 0.01 ? 'Cobro' : 'Cobro parcial'} venta ${s.number} — ${partyName}`, link: { kind: 'sale', id: s.id }, partyId: s.clientId }
         if (cancels >= sel.balance - 0.01 && s.status === 'Entregada') s.status = 'Cerrada'
       }
       d.movements.push({ ...m, id: newId, number: nextNo(d.movements, 'M-', 5), date: v.date, amount, currency: accCur, fxRate: rate || undefined, accountId: v.accountId, method: v.method, receipt: v.receipt || (isCheque && !endorse ? `${v.method === 'Echeq' ? 'E-cheq' : 'Cheque'} N° ${v.chequeNumber}` : ''), notes: '', createdAt: new Date().toISOString() } as Movement)

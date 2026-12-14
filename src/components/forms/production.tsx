@@ -1,5 +1,6 @@
 import { Map as MapIcon, Sprout, Tractor, UserCog, CalendarRange } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { pickProduct } from '@/data/defaults'
 import { CROP_GROUPS, HARVEST_QUALITIES, LABOR_TYPES, LOT_STATUSES, PAY_BASES, ZONE_CROPS, type BedType, type PayBasis, type Campaign, type CampaignStatus, type HarvestQuality, type LaborType, type LotStatus, type SowingCycle, type UnitKey } from '@/data/types'
 import { productLabel } from '@/data/selectors'
 import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
@@ -57,7 +58,7 @@ export function LotForm({ id, fieldId, campaignId, onClose }: { id?: string; fie
   const active = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns[0]
   const f = useForm({
     name: ex?.name ?? '', fieldId: ex?.fieldId ?? fieldId ?? db.fields[0]?.id ?? '', campaignId: ex?.campaignId ?? campaignId ?? active?.id ?? '',
-    hectares: (ex?.hectares ?? '') as number | '', productId: ex?.productId ?? 'p-val', sowingDate: ex?.sowingDate ?? '', status: (ex?.status ?? 'En preparación') as LotStatus,
+    hectares: (ex?.hectares ?? '') as number | '', productId: ex?.productId ?? pickProduct(db, 'p-val'), sowingDate: ex?.sowingDate ?? '', status: (ex?.status ?? 'En preparación') as LotStatus,
     expectedYieldKgHa: (ex?.expectedYieldKgHa ?? 45000) as number | '', irrigation: ex?.irrigation ?? 'Gravitacional',
     plotId: ex?.plotId ?? '', newPlot: false,
     cycle: (ex?.cycle ?? '') as SowingCycle | '', bed: (ex?.bed ?? '') as BedType | '', rowsPerBed: (ex?.rowsPerBed ?? '') as number | '', seedKgHa: (ex?.seedKgHa ?? '') as number | '',

@@ -31,7 +31,9 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
   const toast = useToast()
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
-  const [company, setCompany] = useState({ companyName: db.settings.companyName, cuit: db.settings.cuit, address: db.settings.address, iva: (db.settings.fiscal?.ivaCondition ?? 'Responsable Inscripto') as IvaCondition })
+  // Si quedaron los datos de la empresa de demostración, el asistente arranca en blanco.
+  const demoCompany = /\(demo\)/i.test(db.settings.companyName)
+  const [company, setCompany] = useState({ companyName: demoCompany ? '' : db.settings.companyName, cuit: demoCompany ? '' : db.settings.cuit, address: demoCompany ? '' : db.settings.address, iva: (db.settings.fiscal?.ivaCondition ?? 'Responsable Inscripto') as IvaCondition })
   const used = (accId: string) => db.movements.some((m) => m.accountId === accId)
   const [accounts, setAccounts] = useState<Account[]>(db.accounts.map((a) => ({ ...a })))
   const [products, setProducts] = useState<Product[]>(db.products.map((p) => ({ ...p })))
@@ -54,7 +56,7 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
   const skip = () => { markDone(); onClose() }
 
   return (
-    <Modal open onClose={skip} size="lg" icon={<Rocket className="size-4" />} title="Configurá tu empresa" description="Cuatro pasos cortos. Todo se puede cambiar después en Configuración."
+    <Modal open onClose={step === 3 ? () => finish() : skip} size="lg" icon={<Rocket className="size-4" />} title="Configurá tu empresa" description="Cuatro pasos cortos. Todo se puede cambiar después en Configuración."
       footer={
         <>
           <span className="mr-auto text-[12.5px] text-negative">{errors}</span>
@@ -88,10 +90,10 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
           <p className="text-[13px] text-muted mb-3">¿Dónde está la plata? Cargá cada caja, cuenta bancaria o billetera virtual con el saldo que tiene hoy.</p>
           <div className="flex flex-col gap-2">
             {accounts.map((a, i) => (
-              <div key={a.id} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_170px_170px_auto] gap-2 items-center">
-                <Input value={a.name} onChange={(e) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Nombre (ej.: Banco Nación)" aria-label="Nombre de la cuenta" />
-                <Select className="hidden sm:block" value={a.kind} onChange={(e) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, kind: e.target.value as Account['kind'] } : x)))} aria-label="Tipo de cuenta"><option>Caja</option><option>Banco</option><option>Billetera virtual</option></Select>
-                <div className="hidden sm:block"><NumberInput value={a.openingBalance || ''} onChange={(v) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, openingBalance: v === '' ? 0 : v } : x)))} prefix="$" placeholder="Saldo hoy" /></div>
+              <div key={a.id} className="grid grid-cols-[1fr_1fr_auto] sm:grid-cols-[1fr_170px_170px_auto] gap-2 items-center max-sm:pb-3 max-sm:border-b max-sm:border-line max-sm:last:border-0">
+                <div className="col-span-2 sm:col-span-1 min-w-0"><Input value={a.name} onChange={(e) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Nombre (ej.: Banco Nación)" aria-label="Nombre de la cuenta" /></div>
+                <div className="max-sm:order-1 min-w-0"><Select value={a.kind} onChange={(e) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, kind: e.target.value as Account['kind'] } : x)))} aria-label="Tipo de cuenta"><option>Caja</option><option>Banco</option><option>Billetera virtual</option></Select></div>
+                <div className="max-sm:order-2 max-sm:col-span-2 min-w-0"><NumberInput value={a.openingBalance || ''} onChange={(v) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, openingBalance: v === '' ? 0 : v } : x)))} prefix="$" placeholder="Saldo hoy" /></div>
                 <Button variant="ghost" size="icon-sm" aria-label="Quitar cuenta" disabled={used(a.id)} title={used(a.id) ? 'Tiene movimientos: no se puede quitar' : undefined} onClick={() => setAccounts(accounts.filter((_, j) => j !== i))}><Trash2 className="size-3.5" /></Button>
               </div>
             ))}

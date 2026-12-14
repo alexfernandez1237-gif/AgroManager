@@ -1,6 +1,7 @@
 import { AlertTriangle, Receipt, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/data/store'
+import { cat, pickAccount, pickProduct } from '@/data/defaults'
 import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, SALE_TYPES, type Activity, type PackMarket, type SaleType, type Currency, type Movement, type PaymentMethod, type Sale, type SaleStatus, type UnitKey } from '@/data/types'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { formatQty } from '@/lib/units'
@@ -35,8 +36,8 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
 
   const f = useForm({
     clientId: existing?.clientId ?? clientId ?? '',
-    productId: existing?.productId ?? 'p-val',
-    locationId: existing?.locationId ?? bestLocation('p-val'),
+    productId: existing?.productId ?? pickProduct(db, 'p-val'),
+    locationId: existing?.locationId ?? bestLocation(pickProduct(db, 'p-val')),
     date: existing?.date ?? today,
     // Cantidad y precio en la unidad y moneda de la operación (se guardan en kg y precio por kg).
     kg: (existing ? existing.kg / (existing.unitKg || 1) : '') as number | '',
@@ -47,9 +48,9 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     expenses: (existing?.expenses ?? '') as number | '',
     collected: '' as number | '',
     status: (existing?.status ?? 'Entregada') as SaleStatus,
-    activity: (existing?.activity ?? defaultActivity('p-val', bestLocation('p-val'))) as Activity,
+    activity: (existing?.activity ?? defaultActivity(pickProduct(db, 'p-val'), bestLocation(pickProduct(db, 'p-val')))) as Activity,
     method: 'Transferencia' as PaymentMethod,
-    accountId: 'a-nac',
+    accountId: pickAccount(db, 'a-nac', 'Banco'),
     dueDate: existing?.dueDate ?? addDays(today, 30),
     notes: existing?.notes ?? '',
     saleType: (existing?.saleType ?? 'Cuenta corriente') as SaleType,
@@ -193,8 +194,8 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
         else if (expMov && data.expenses === 0) d.movements = d.movements.filter((m) => m !== expMov)
         else if (!expMov && data.expenses > 0) {
           d.movements.push({
-            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', date: data.date, amount: data.expenses, categoryId: 'c-fle', activity: data.activity,
-            accountId: 'a-gal', method: 'Transferencia', description: `Gastos venta ${existing.number} — ${cli.name}`, receipt: '', notes: '', link: { kind: 'sale', id: existing.id }, createdAt: now,
+            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', date: data.date, amount: data.expenses, categoryId: cat(d, 'c-fle'), activity: data.activity,
+            accountId: pickAccount(d, 'a-gal', 'Banco'), method: 'Transferencia', description: `Gastos venta ${existing.number} — ${cli.name}`, receipt: '', notes: '', link: { kind: 'sale', id: existing.id }, createdAt: now,
           } as Movement)
         }
       })
@@ -210,15 +211,15 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           const amt = convert(num(v.collected), v.currency, acc.currency, dayRate)
           d.movements.push({
             currency: acc.currency, fxRate: dayRate || undefined,
-            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'ingreso', date: v.date, amount: acc.currency === 'USD' ? Math.round(amt * 100) / 100 : Math.round(amt), categoryId: product.line === 'Cebolla' ? 'c-vcb' : 'c-vot',
+            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'ingreso', date: v.date, amount: acc.currency === 'USD' ? Math.round(amt * 100) / 100 : Math.round(amt), categoryId: cat(d, product.line === 'Cebolla' ? 'c-vcb' : 'c-vot'),
             activity: data.activity, accountId: v.accountId, method: v.method, description: `${num(v.collected) >= total ? 'Cobro' : 'Cobro parcial'} venta ${number} — ${cli.name}`,
             receipt: '', notes: '', link: { kind: 'sale', id: sid }, partyId: v.clientId, createdAt: now,
           } as Movement)
         }
         if (data.expenses > 0) {
           d.movements.push({
-            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', date: v.date, amount: data.expenses, categoryId: 'c-fle', activity: data.activity,
-            accountId: 'a-gal', method: 'Transferencia', description: `Gastos venta ${number} — ${cli.name}`, receipt: '', notes: '', link: { kind: 'sale', id: sid }, createdAt: now,
+            id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', date: v.date, amount: data.expenses, categoryId: cat(d, 'c-fle'), activity: data.activity,
+            accountId: pickAccount(d, 'a-gal', 'Banco'), method: 'Transferencia', description: `Gastos venta ${number} — ${cli.name}`, receipt: '', notes: '', link: { kind: 'sale', id: sid }, createdAt: now,
           } as Movement)
         }
       })
