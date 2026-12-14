@@ -1,6 +1,6 @@
 /** Lectura de CSV tolerante: separador , ; o tab (se detecta), comillas dobles y saltos de línea dentro de comillas. */
 export function parseCSV(text: string): string[][] {
-  const clean = text.replace(/^﻿/, '')
+  const clean = text.replace(/^\uFEFF/, '')
   const first = clean.split(/\r?\n/, 1)[0] ?? ''
   const count = (c: string) => first.split(c).length - 1
   const sep = [';', '\t', ','].sort((a, b) => count(b) - count(a))[0]

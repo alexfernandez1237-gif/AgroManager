@@ -83,7 +83,7 @@ export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: 
   const save = () => {
     setErr('')
     const x = input()
-    let n = 0
+    let n: number
     try { n = savePriceGroup(structuredClone(db), x, today).length } catch (e) { if (e instanceof PriceError) { setErr(e.message); return } throw e }
     transact((dd) => { savePriceGroup(dd, x, today) })
     toast({ tone: 'success', title: orig ? 'Precios actualizados' : 'Precios cargados', description: `${d.market} · ${date(d.date)} · ${n} ${n === 1 ? 'precio' : 'precios'}` })

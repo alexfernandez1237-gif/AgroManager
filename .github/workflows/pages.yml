@@ -27,7 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Si algún test falla, no se publica.
+      # Si el lint o algún test falla, no se publica.
+      - run: npm run lint
       - run: npm test
       - name: Compilar para /AgroManager/
         run: npm run build

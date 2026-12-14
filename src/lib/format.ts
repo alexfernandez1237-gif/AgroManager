@@ -3,8 +3,8 @@ const ars2 = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS'
 const num = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
 const num1 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
 
-export const money = (n: number) => ars.format(Math.round(n || 0)).replace(/ /g, ' ')
-export const money2 = (n: number) => ars2.format(n || 0).replace(/ /g, ' ')
+export const money = (n: number) => ars.format(Math.round(n || 0)).replace(/\u00a0/g, ' ')
+export const money2 = (n: number) => ars2.format(n || 0).replace(/\u00a0/g, ' ')
 export const number = (n: number) => num.format(n || 0)
 export const kg = (n: number) => `${num.format(Math.round(n || 0))} kg`
 export const tons = (n: number) => `${num1.format((n || 0) / 1000)} t`

@@ -1,5 +1,4 @@
 import { HEAT } from '@/lib/palette'
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Visualizaciones "narrativas": mapa del dinero (Sankey), cascada del resultado,
  * calendario de calor y números animados.

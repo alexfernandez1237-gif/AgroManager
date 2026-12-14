@@ -103,7 +103,7 @@ export async function requestCAE(req: InvoiceRequest): Promise<InvoiceResult> {
 
   const numero = (await lastAuthorized(req.ptoVta, req.cbteTipo)) + 1
   let result: InvoiceResult
-  let raw = ''
+  let raw: string
   if (c.env === 'simulacion') {
     const cae = String(Date.now()).slice(-8) + String(Math.floor(Math.random() * 1e6)).padStart(6, '0')
     const vto = new Date(req.fecha + 'T12:00:00')

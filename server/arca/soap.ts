@@ -14,9 +14,9 @@ export async function postSoap(url: string, action: string, body: string, timeou
     if (!r.ok && !text.includes('Fault')) throw new Error(`HTTP ${r.status} en ${new URL(url).host}`)
     return text
   } catch (e) {
-    if ((e as Error).name === 'AbortError') throw new Error(`Tiempo de espera agotado al conectar con ${new URL(url).host}`)
+    if ((e as Error).name === 'AbortError') throw new Error(`Tiempo de espera agotado al conectar con ${new URL(url).host}`, { cause: e })
     if ((e as Error).message.startsWith('HTTP')) throw e
-    throw new Error(`No se pudo conectar con ${new URL(url).host}: ${(e as Error).message}`)
+    throw new Error(`No se pudo conectar con ${new URL(url).host}: ${(e as Error).message}`, { cause: e })
   } finally {
     clearTimeout(t)
   }

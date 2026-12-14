@@ -250,7 +250,7 @@ function fase3(db: DB, today: string) {
   const moves: InputMove[] = db.inputMoves
   const tasks: FieldTask[] = db.fieldTasks
   const task = (t: Omit<FieldTask, 'currency' | 'costPerHa' | 'mode' | 'notes'> & Partial<FieldTask>) => { const x: FieldTask = { mode: 'propio', costPerHa: 0, currency: 'ARS', notes: '', ...t }; tasks.push(x); return x }
-  const use = (t: FieldTask, inputId: string, qty: number) => moves.push({ id: `ic-${t.id}-${inputId}`, inputId, date: t.date, qty: -Math.round(qty * 10) / 10, currency: 'ARS', taskId: t.id, lotId: t.lotId, notes: '' })
+  const consume = (t: FieldTask, inputId: string, qty: number) => moves.push({ id: `ic-${t.id}-${inputId}`, inputId, date: t.date, qty: -Math.round(qty * 10) / 10, currency: 'ARS', taskId: t.id, lotId: t.lotId, notes: '' })
   const buy = (id: string, inputId: string, date: string, qty: number, unitCost: number, supplierId: string, pay?: { categoryId: string; description: string }) => {
     moves.push({ id, inputId, date, qty, unitCost, currency: 'ARS', supplierId, notes: 'Compra' })
     if (pay) db.movements.push({ id: `m-${id}`, number: '', type: 'egreso', date, amount: Math.round(qty * unitCost), currency: 'ARS', categoryId: pay.categoryId, activity: 'Producción propia', accountId: 'a-gal', method: 'Transferencia', description: pay.description, receipt: `FC A ${4000 + Math.floor(hash01(id) * 900)}`, notes: '', partyId: supplierId, link: { kind: 'input', id }, createdAt: `${date}T11:00:00.000Z` } as Movement)
@@ -290,7 +290,7 @@ function fase3(db: DB, today: string) {
     const date = min(rule.kind === 'Siembra' && lot.sowingDate >= m.date ? lot.sowingDate : addDays(m.date, 1), today)
     const t = task({ id: `ft-${m.id}`, lotId: lot.id, date, kind: rule.kind, hectares: lot.hectares, notes: rule.note })
     moves.push({ id: `ic-${m.id}`, inputId, date, qty: -qty, currency: 'ARS', taskId: t.id, lotId: lot.id, notes: '' })
-    if (rule.kind === 'Siembra') use(t, 'in-gas', lot.hectares * 12)
+    if (rule.kind === 'Siembra') consume(t, 'in-gas', lot.hectares * 12)
   }
 
   // Compras de insumos que quedan en stock (con su pago)
@@ -314,20 +314,20 @@ function fase3(db: DB, today: string) {
     payTask(t, 12)
   }
   const tSiembraTrigo = task({ id: 'ft-trigo-siembra', lotId: trigo.id, date: trigo.sowingDate, kind: 'Siembra', mode: 'contratista', contractorId: 'pr-ctr', hectares: 25, costPerHa: 95_000, notes: 'Siembra directa a 17,5 cm' })
-  use(tSiembraTrigo, 'in-stri', 25 * 120)
+  consume(tSiembraTrigo, 'in-stri', 25 * 120)
   payTask(tSiembraTrigo, 15)
   const tUreaTrigo = task({ id: 'ft-trigo-urea', lotId: trigo.id, date: addDays(today, -120), kind: 'Fertilización', hectares: 25, notes: 'Urea al macollaje' })
-  use(tUreaTrigo, 'in-urea', 25 * 100)
-  use(tUreaTrigo, 'in-gas', 25 * 4)
+  consume(tUreaTrigo, 'in-urea', 25 * 100)
+  consume(tUreaTrigo, 'in-gas', 25 * 4)
   task({ id: 'ft-trigo-cosecha', lotId: trigo.id, date: addDays(today, -5), kind: 'Cosecha', mode: 'contratista', contractorId: 'pr-ctr', hectares: 25, costPerHa: 165_000, notes: 'Cosechadora con tolva; se embolsa en big bags en el campo' })
   const tPrepGir = task({ id: 'ft-gir-prep', lotId: girasol.id, date: addDays(girasol.sowingDate, -15), kind: 'Preparación de suelo', mode: 'contratista', contractorId: 'pr-ctr', hectares: 20, costPerHa: 185_000, notes: 'Rastra y surcado' })
   payTask(tPrepGir, 10)
   const tSiembraGir = task({ id: 'ft-gir-siembra', lotId: girasol.id, date: girasol.sowingDate, kind: 'Siembra', hectares: 20, notes: 'Surcos a 70 cm; hembras y machos según el semillero' })
-  use(tSiembraGir, 'in-dap', 20 * 100)
-  use(tSiembraGir, 'in-gas', 20 * 10)
+  consume(tSiembraGir, 'in-dap', 20 * 100)
+  consume(tSiembraGir, 'in-gas', 20 * 10)
   const tFung = task({ id: 'ft-fung-lt6', lotId: 'lt-6', date: addDays(today, -6), kind: 'Pulverización', hectares: lotById.get('lt-6')?.hectares ?? 11, notes: 'Fungicida preventivo por humedad' })
-  use(tFung, 'in-man', (lotById.get('lt-6')?.hectares ?? 11) * 2.5)
-  use(tFung, 'in-gas', 30)
+  consume(tFung, 'in-man', (lotById.get('lt-6')?.hectares ?? 11) * 2.5)
+  consume(tFung, 'in-gas', 30)
 
   // Cosechas: forma, unidad y calidad; las manuales con cuadrilla
   for (const h of db.harvests) {
@@ -601,7 +601,7 @@ function fase6(db: DB, today: string) {
     if (alloc.length) sale.packLines = alloc
   }
   // Una partida de exportación recién empacada, todavía sin vender (para ver el stock empacado).
-  pack(addDays(today, -2), 6000, 'Exportación', n++)
+  pack(addDays(today, -2), 6000, 'Exportación', n)
 }
 
 /**

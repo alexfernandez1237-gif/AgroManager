@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { ClipboardList, HandCoins, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { productLabel } from '@/data/selectors'
@@ -28,13 +28,14 @@ export function Labores() {
   const [docs, setDocs] = useState<string | null>(null)
 
   const lots = db.lots.filter((l) => !campaign || l.campaignId === campaign)
-  const lotIds = new Set(lots.map((l) => l.id))
-  const name = (lid: string) => { const l = db.lots.find((x) => x.id === lid); return l ? `${db.fields.find((f) => f.id === l.fieldId)?.name ?? ''} · ${l.name}` : '—' }
-  const rows = useMemo(() => db.fieldTasks
+  const name = useCallback((lid: string) => { const l = db.lots.find((x) => x.id === lid); return l ? `${db.fields.find((f) => f.id === l.fieldId)?.name ?? ''} · ${l.name}` : '—' }, [db])
+  const rows = useMemo(() => {
+    const lotIds = new Set(db.lots.filter((l) => !campaign || l.campaignId === campaign).map((l) => l.id))
+    return db.fieldTasks
     .filter((t) => lotIds.has(t.lotId) && (!lotId || t.lotId === lotId) && (!kind || t.kind === kind) && matches(q, t.kind, t.notes, name(t.lotId), db.suppliers.find((s) => s.id === t.contractorId)?.name ?? ''))
     .map((t) => ({ t, cost: taskCost(db, t), bal: contractorBalance(db, t), uses: db.inputMoves.filter((m) => m.taskId === t.id) }))
-    .sort((a, b) => b.t.date.localeCompare(a.t.date)),
-  [db, campaign, lotId, kind, q])
+    .sort((a, b) => b.t.date.localeCompare(a.t.date))
+  }, [db, campaign, lotId, kind, q, name])
   const totals = rows.reduce((s, r) => ({ contractor: s.contractor + r.cost.contractor, inputs: s.inputs + r.cost.inputs, owed: s.owed + (r.bal.balance > 0.5 ? r.bal.balance * (r.t.currency === 'USD' ? r.t.fxRate ?? 0 : 1) : 0) }), { contractor: 0, inputs: 0, owed: 0 })
   const ha = lots.reduce((s, l) => s + l.hectares, 0)
 
