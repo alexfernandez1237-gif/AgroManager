@@ -305,11 +305,19 @@ export function FieldLocationForm({ fieldId, onClose, onCreated }: { fieldId?: s
 }
 
 /** Merma o descarte de mercadería (pérdida de peso, podredumbre, bolsas rotas…). */
+/** Producto con más stock en una ubicación (o el actual si todavía tiene). */
+const productAt = (levels: Map<string, number>, products: { id: string }[], loc: string, current?: string) => {
+  if (current && (levels.get(`${current}|${loc}`) ?? 0) > 0.5) return current
+  const best = products.map((p) => [p.id, levels.get(`${p.id}|${loc}`) ?? 0] as const).sort((a, b) => b[1] - a[1])[0]
+  return best && best[1] > 0.5 ? best[0] : current ?? products[0]?.id ?? ''
+}
+
 export function ShrinkForm({ locationId, productId, onClose }: { locationId?: string; productId?: string; onClose: () => void }) {
   const { db, today, insert } = useStore()
   const toast = useToast()
   const levels = stockLevels(db)
-  const f = useForm({ locationId: locationId ?? db.locations[0]?.id ?? '', productId: productId ?? db.products[0]?.id ?? '', qty: '' as number | '', unit: 'kg' as UnitKey, kind: 'merma' as 'merma' | 'descarte', reason: '', date: today })
+  const loc0 = locationId ?? db.locations[0]?.id ?? ''
+  const f = useForm({ locationId: loc0, productId: productId ?? productAt(levels, db.products, loc0), qty: '' as number | '', unit: 'kg' as UnitKey, kind: 'merma' as 'merma' | 'descarte', reason: '', date: today })
   const v = f.values
   const available = levels.get(`${v.productId}|${v.locationId}`) ?? 0
   const kgs = num(v.qty) * unitWeight(v.unit, db.settings.units)
@@ -322,7 +330,7 @@ export function ShrinkForm({ locationId, productId, onClose }: { locationId?: st
   return (
     <Modal open onClose={onClose} size="sm" icon={<PackageMinus className="size-4.5" />} title="Merma o descarte" footer={footer(onClose, save, 'Registrar')}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Ubicación" className="sm:col-span-2"><Select value={v.locationId} onChange={(e) => f.set('locationId', e.target.value)}>{db.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
+        <Field label="Ubicación" className="sm:col-span-2"><Select value={v.locationId} onChange={(e) => { f.set('locationId', e.target.value); f.set('productId', productAt(levels, db.products, e.target.value, v.productId)) }}>{db.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
         <Field label="Producto" className="sm:col-span-2" hint={`Hay ${fmtKg(Math.max(0, available))}`}><Select value={v.productId} onChange={(e) => f.set('productId', e.target.value)}>{db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
         <QtyField qty={v.qty} unit={v.unit} cfg={db.settings.units} onQty={(x) => f.set('qty', x)} onUnit={(u) => f.set('unit', u)} error={f.errors.qty} />
         <Field label="Tipo"><Select value={v.kind} onChange={(e) => f.set('kind', e.target.value as 'merma' | 'descarte')}><option value="merma">Merma (pérdida de peso)</option><option value="descarte">Descarte (podrida, dañada)</option></Select></Field>
@@ -338,7 +346,9 @@ export function StockMoveForm({ from, productId, onClose }: { from?: string; pro
   const { db, today, transact } = useStore()
   const toast = useToast()
   const levels = stockLevels(db)
-  const f = useForm({ from: from ?? db.locations[0]?.id ?? '', to: db.locations.find((l) => l.id !== from && l.kind !== 'Campo')?.id ?? '', productId: productId ?? db.products[0]?.id ?? '', qty: '' as number | '', unit: 'kg' as UnitKey, date: today, note: '' })
+  const from0 = from ?? db.locations[0]?.id ?? ''
+  const destFor = (src: string, cur?: string) => (cur && cur !== src ? cur : db.locations.find((l) => l.id !== src && l.kind !== 'Campo')?.id ?? db.locations.find((l) => l.id !== src)?.id ?? '')
+  const f = useForm({ from: from0, to: destFor(from0), productId: productId ?? productAt(levels, db.products, from0), qty: '' as number | '', unit: 'kg' as UnitKey, date: today, note: '' })
   const v = f.values
   const available = levels.get(`${v.productId}|${v.from}`) ?? 0
   const kgs = num(v.qty) * unitWeight(v.unit, db.settings.units)
@@ -356,7 +366,7 @@ export function StockMoveForm({ from, productId, onClose }: { from?: string; pro
   return (
     <Modal open onClose={onClose} size="sm" icon={<ArrowRightLeft className="size-4.5" />} title="Trasladar mercadería" footer={footer(onClose, save, 'Trasladar')}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Desde"><Select value={v.from} onChange={(e) => f.set('from', e.target.value)}>{db.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
+        <Field label="Desde"><Select value={v.from} onChange={(e) => { const src = e.target.value; f.set('from', src); f.set('to', destFor(src, v.to)); f.set('productId', productAt(levels, db.products, src, v.productId)) }}>{db.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
         <Field label="Hasta"><Select value={v.to} onChange={(e) => f.set('to', e.target.value)}>{db.locations.filter((l) => l.id !== v.from).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
         <Field label="Producto" className="sm:col-span-2" hint={`En el origen hay ${fmtKg(Math.max(0, available))}`}><Select value={v.productId} onChange={(e) => f.set('productId', e.target.value)}>{db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
         <QtyField qty={v.qty} unit={v.unit} cfg={db.settings.units} onQty={(x) => f.set('qty', x)} onUnit={(u) => f.set('unit', u)} error={f.errors.qty} />
