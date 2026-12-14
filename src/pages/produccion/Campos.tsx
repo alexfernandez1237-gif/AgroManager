@@ -11,12 +11,12 @@ import { MediaCover } from '@/components/media'
 import { InlineSelect } from '@/components/operations'
 import { FieldForm, HarvestForm, LotForm } from '@/components/forms/production'
 import { date, diffDays, moneyShort, number, tons } from '@/lib/format'
+import { cropColor } from '@/lib/palette'
 import { cn, matches } from '@/lib/utils'
 
 /** Color por cultivo (misma paleta categórica de los gráficos). */
 const FieldMap = lazy(() => import('@/components/FieldMap'))
 
-export const CROP_COLORS: Record<string, string> = { 'p-val': '#1f8a5b', 'p-mor': '#6250d6', 'p-zap': '#eda100', 'p-tri': '#c2853a', 'p-gis': '#3b82c4' }
 
 export const lotTone = (s: LotStatus): Tone => (s === 'Cosechado' ? 'neutral' : s === 'En crecimiento' ? 'positive' : s === 'En cosecha' ? 'warning' : s === 'Sembrado' ? 'brand' : 'info')
 
@@ -52,7 +52,9 @@ export function Campos() {
 
   const [mapView, setMapView] = useState<'mapa' | 'esquema'>(() => { try { return (localStorage.getItem('agromanager:campos-map') as 'mapa' | 'esquema') ?? 'mapa' } catch { return 'mapa' } })
   const setMapViewP = (v: 'mapa' | 'esquema') => { setMapView(v); try { localStorage.setItem('agromanager:campos-map', v) } catch { /* noop */ } }
-  const crop = (pid: string) => CROP_COLORS[pid] ?? '#9ca19a'
+  const productIds = db.products.map((p) => p.id)
+  const crop = (pid: string) => cropColor(productIds, pid)
+  const lotProducts = [...new Set(db.lots.map((l) => l.productId))].sort((a, b) => productIds.indexOf(a) - productIds.indexOf(b))
   const cycle = (s: LotStats) => {
     const c = idx.byId.campaign.get(s.lot.campaignId)
     if (!s.lot.sowingDate || !c?.endDate) return null
@@ -81,8 +83,8 @@ export function Campos() {
           <Tabs value={mapView} onChange={setMapViewP} items={[{ value: 'mapa', label: 'Mapa satelital' }, { value: 'esquema', label: 'Esquema' }]} />
         </div>
         <div className="flex flex-wrap gap-3 text-[12px] text-muted">
-          {Object.entries(CROP_COLORS).filter(([pid]) => db.lots.some((l) => l.productId === pid)).map(([pid, c]) => (
-            <span key={pid} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: c }} />{productLabel(idx.byId.product.get(pid))}</span>
+          {lotProducts.map((pid) => (
+            <span key={pid} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: crop(pid) }} />{productLabel(idx.byId.product.get(pid))}</span>
           ))}
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[repeating-linear-gradient(45deg,#e2e2dc_0,#e2e2dc_2px,transparent_2px,transparent_5px)] border border-line" />Superficie libre</span>
         </div>

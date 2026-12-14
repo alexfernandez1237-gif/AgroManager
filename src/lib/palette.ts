@@ -15,3 +15,8 @@ export const HEAT = ['var(--color-line)', 'var(--color-brand-200)', 'var(--color
 export const DOT = 'var(--color-surface)'
 /** El color con un porcentaje de opacidad (funciona con variables CSS). */
 export const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, transparent)`
+
+/** Color de cada cultivo en mapas y planos: fijo para los de la demo, de la paleta (según el orden del producto) para el resto. */
+const CROP_FIXED: Record<string, string> = { 'p-val': '#1f8a5b', 'p-mor': '#6250d6', 'p-zap': '#eda100', 'p-tri': '#c2853a', 'p-gis': '#3b82c4' }
+const CROP_PALETTE = ['#1f8a5b', '#6250d6', '#eda100', '#3b82c4', '#c2853a', '#d0505f', '#1aa3a3', '#a35bc4']
+export const cropColor = (productIds: string[], pid: string) => CROP_FIXED[pid] ?? CROP_PALETTE[Math.max(0, productIds.indexOf(pid)) % CROP_PALETTE.length]

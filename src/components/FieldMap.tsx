@@ -17,10 +17,8 @@ import { Button, Select, useToast } from '@/components/ui'
 import { productLabel } from '@/data/selectors'
 import { number } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { cropColor } from '@/lib/palette'
 
-const CROP_COLORS: Record<string, string> = { 'p-val': '#2fb36f', 'p-mor': '#8f7cf0', 'p-zap': '#f2b01e' }
-/** Para productos propios del usuario (sin color fijo): uno de la paleta según su orden. */
-const CROP_PALETTE = ['#2fb36f', '#8f7cf0', '#f2b01e', '#3a8de0', '#e5604d', '#22b3b3', '#c56cd6', '#8aa83c']
 
 /** Superficie (ha) de un polígono [lat, lng] por proyección local. */
 export function polygonHa(pts: [number, number][]) {
@@ -113,7 +111,7 @@ export default function FieldMap({ lots: rawLots, onLotClick, height = 420 }: { 
       bounds.extend(rect.getBounds())
     }
     for (const l of shown) {
-      const color = CROP_COLORS[l.productId] ?? CROP_PALETTE[Math.max(0, db.products.findIndex((p) => p.id === l.productId)) % CROP_PALETTE.length]
+      const color = cropColor(db.products.map((p) => p.id), l.productId)
       const poly = L.polygon(l.coords!, { color, weight: 2, fillColor: color, fillOpacity: 0.32 })
       const fieldName = idx.byId.field.get(l.fieldId)?.name ?? ''
       poly.bindTooltip(`<b>${fieldName} · ${l.name}</b><br/>${productLabel(idx.byId.product.get(l.productId))} · ${number(l.hectares)} ha<br/>${l.status}`, { sticky: true, className: 'agm-tip' })
