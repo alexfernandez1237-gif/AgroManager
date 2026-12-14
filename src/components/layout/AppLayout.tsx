@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { MobileMenu } from './MobileMenu'
+import { ErrorBoundary } from '../ErrorBoundary'
 import { Topbar } from './Topbar'
 import { GlobalSearch } from './GlobalSearch'
 import { OverlayHost } from './OverlayHost'
@@ -17,7 +18,7 @@ export function AppLayout() {
     <div className="min-h-dvh flex flex-col overflow-x-clip">
       <Topbar />
       <main key={pathname} className="flex-1 px-4 sm:px-6 lg:px-10 pt-6 pb-28 lg:pt-9 lg:pb-14 w-full max-w-[1360px] mx-auto animate-fade-in">
-        <Outlet />
+        <ErrorBoundary><Outlet /></ErrorBoundary>
       </main>
       <MobileMenu />
       <BottomNav />

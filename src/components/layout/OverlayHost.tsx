@@ -2,6 +2,9 @@ import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI, type Overlay } from './ui-state'
 import { useStore } from '@/data/store'
+import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { Button, Modal } from '@/components/ui'
+import { ErrorBoundary, chunkMessage, isChunkError } from '@/components/ErrorBoundary'
 
 // Carga diferida: cada formulario se descarga la primera vez que se abre, no al entrar a la app.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -72,13 +75,34 @@ function render(o: Overlay, close: () => void) {
   }
 }
 
+/** Si un formulario falla (o no se pudo descargar), se avisa en el mismo lugar y se puede cerrar. */
+function OverlayError({ error, onClose }: { error: Error; onClose: () => void }) {
+  const chunk = isChunkError(error)
+  const cm = chunkMessage()
+  return (
+    <Modal open onClose={onClose} size="sm" icon={<TriangleAlert className="size-4.5" />}
+      title={chunk ? cm.title : 'No se pudo abrir'}
+      description={chunk ? cm.text : 'Tus datos están guardados. Cerrá y probá de nuevo.'}
+      footer={<>
+        <Button onClick={onClose}>Cerrar</Button>
+        {chunk && <Button variant="primary" icon={<RefreshCw className="size-4" />} onClick={() => location.reload()}>Recargar</Button>}
+      </>}>
+      {!chunk && <p className="text-[12px] text-faint break-words font-mono">{error.message}</p>}
+    </Modal>
+  )
+}
+
 /** Renderiza la pila de modales/paneles abiertos (el último queda arriba). */
 export function OverlayHost() {
   const { overlays, close } = useUI()
   return (
     <>
       {overlays.map((o, i) => (
-        <div key={`${i}-${o.kind}-${'id' in o ? o.id : ''}`}><Suspense fallback={null}>{render(o, i === overlays.length - 1 ? close : () => {})}</Suspense></div>
+        <div key={`${i}-${o.kind}-${'id' in o ? o.id : ''}`}>
+          <ErrorBoundary fallback={(error) => <OverlayError error={error} onClose={i === overlays.length - 1 ? close : () => {}} />}>
+            <Suspense fallback={null}>{render(o, i === overlays.length - 1 ? close : () => {})}</Suspense>
+          </ErrorBoundary>
+        </div>
       ))}
     </>
   )

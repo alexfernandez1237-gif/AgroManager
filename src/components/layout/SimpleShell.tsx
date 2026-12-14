@@ -1,4 +1,5 @@
 /** Marco de la vista simple: sin menú lateral ni barra de botones, sólo el nombre de la empresa y quién está mirando. */
+import { ErrorBoundary } from '../ErrorBoundary'
 import { lazy, Suspense, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, LayoutGrid, RefreshCw, UserCheck } from 'lucide-react'
@@ -70,7 +71,7 @@ export function SimpleShell() {
         </div>
       </header>
       <main key={pathname} className={home ? 'px-4 pt-5 pb-16 animate-fade-in' : 'px-4 sm:px-6 lg:px-8 pt-6 pb-16 w-full max-w-[1440px] mx-auto animate-fade-in'}>
-        {home ? <Suspense fallback={<PageSkeleton />}><SimpleHome /></Suspense> : <Outlet />}
+        <ErrorBoundary>{home ? <Suspense fallback={<PageSkeleton />}><SimpleHome /></Suspense> : <Outlet />}</ErrorBoundary>
       </main>
       <OverlayHost />
     </div>
