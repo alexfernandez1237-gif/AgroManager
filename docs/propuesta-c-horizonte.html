@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8" />
+<title>AgroManager — opción C: Horizonte</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --cielo: #e9f1f6;     /* fondo: cielo del valle */
+    --cielo-2: #d6e5ef;
+    --nube: #ffffff;
+    --noche: #14273a;     /* tinta y marca */
+    --gris: #5b6b78;
+    --linea: #d3dee6;
+    --sol: #f0a92b;       /* sol de la tarde: acento */
+    --tierra: #6b5440;    /* tierra regada */
+    --brote: #2f8457; --helada: #c4414a;
+  }
+  .dark { --cielo: #0d1824; --cielo-2: #13233a; --nube: #15263a; --noche: #e7eef4; --gris: #93a5b4; --linea: #233850; --tierra: #b39478; --brote: #7fd0a2; --helada: #ff8e95; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Public Sans', sans-serif; font-size: 15px; color: var(--noche); background: #bbb; }
+  .frame { width: 1440px; background: var(--cielo); min-height: 900px; }
+  .serif { font-family: 'Spectral', serif; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  header { display: flex; align-items: center; gap: 30px; padding: 22px 48px; }
+  .logo { font: 600 22px 'Spectral'; display: flex; gap: 10px; align-items: center; }
+  .logo svg { width: 26px; height: 26px; }
+  nav { display: flex; gap: 24px; color: var(--gris); font-weight: 500; }
+  nav a.on { color: var(--noche); font-weight: 650; }
+  .sp { flex: 1; }
+  .btn { height: 40px; padding: 0 18px; border-radius: 6px; border: 0; background: var(--noche); color: var(--cielo); font: 600 14.5px 'Public Sans'; }
+  .ghost { height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--linea); background: transparent; color: var(--noche); font: 500 14.5px 'Public Sans'; }
+
+  /* Horizonte: la plata de los últimos 12 meses como la línea de la tierra */
+  .hero { position: relative; padding: 26px 48px 0; }
+  .hero .lede { max-width: 640px; }
+  .hero .lede p.d { color: var(--gris); font-size: 15px; }
+  .hero h1 { font: 500 44px/1.15 'Spectral'; margin-top: 8px; letter-spacing: -0.01em; }
+  .hero h1 strong { font-weight: 600; }
+  .hero .meta { margin-top: 14px; color: var(--gris); max-width: 560px; line-height: 1.55; }
+  .sun { position: absolute; right: 120px; top: 34px; text-align: right; }
+  .sun b { display: block; font: 600 34px 'Spectral'; }
+  .sun span { color: var(--gris); font-size: 14px; }
+  .land { display: block; width: 100%; height: 220px; margin-top: -20px; }
+  .axis { display: flex; justify-content: space-between; padding: 8px 48px 0; color: #e9dccd; font-size: 12.5px; background: var(--tierra); margin-top: -4px; }
+  .dark .axis { color: #1b120a; }
+
+  .cols { display: grid; grid-template-columns: 1fr 380px; gap: 48px; padding: 34px 48px 40px; }
+  h2 { font: 600 24px 'Spectral'; margin-bottom: 4px; }
+  .lead { color: var(--gris); margin-bottom: 14px; }
+  .diary { list-style: none; padding: 0; }
+  .diary li { display: grid; grid-template-columns: 90px 1fr auto; gap: 16px; padding: 14px 0; border-top: 1px solid var(--linea); align-items: baseline; }
+  .diary time { color: var(--gris); font-size: 13.5px; }
+  .diary b { font-weight: 600; }
+  .diary .amt { font-weight: 600; }
+  .pos { color: var(--brote); } .neg { color: var(--helada); }
+  .side { display: grid; gap: 26px; align-content: start; }
+  .fig { border-top: 2px solid var(--noche); padding-top: 12px; }
+  .fig span { color: var(--gris); font-size: 14px; }
+  .fig b { display: block; font: 600 32px 'Spectral'; margin: 4px 0 2px; }
+  .fig small { font-size: 13.5px; color: var(--gris); }
+  .todo { background: var(--nube); border-radius: 10px; padding: 18px 20px; }
+  .todo li { list-style: none; display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
+  .todo li:first-of-type { border: 0; }
+  .todo ul { padding: 0; margin-top: 6px; }
+  .todo a { color: var(--noche); font-weight: 600; text-decoration: underline; text-decoration-color: var(--sol); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<div style="padding:24px">
+<div class="frame" id="desk">
+  <header>
+    <div class="logo"><svg viewBox="0 0 26 26"><circle cx="13" cy="11" r="6" fill="var(--sol)"/><path d="M1 19c5-3 9-3 12-1s7 2 12-1v8H1z" fill="var(--noche)"/></svg>AgroManager</div>
+    <nav><a class="on">Inicio</a><a>Plata</a><a>Ventas y compras</a><a>Campo</a><a>Galpón</a><a>Reportes</a></nav>
+    <div class="sp"></div>
+    <button class="ghost">Buscar</button>
+    <button class="btn">Registrar algo</button>
+  </header>
+
+  <section class="hero num">
+    <div class="lede">
+      <p class="d">Lunes 14 de diciembre · Buenas tardes, Martín</p>
+      <h1>Hay <strong>$ 299,7 millones</strong> disponibles. El mes cierra con <strong>17 millones menos</strong> de lo que entró.</h1>
+      <p class="meta">Te deben $ 78,3 M (de eso $ 12,3 M ya venció) y debés $ 22 M. La línea de abajo es la plata disponible de los últimos doce meses.</p>
+    </div>
+    <div class="sun"><b>24°</b><span>Despejado en Villarino · sin heladas esta semana</span></div>
+    <svg class="land" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-label="Plata disponible por mes">
+      <path d="M0 150 C 80 140, 120 130, 200 120 S 320 70, 400 60 S 520 40, 600 70 S 720 120, 800 110 S 920 90, 1000 100 S 1120 130, 1200 120 S 1340 100, 1440 104 L1440 220 L0 220 Z" fill="var(--tierra)"/>
+      <path d="M0 150 C 80 140, 120 130, 200 120 S 320 70, 400 60 S 520 40, 600 70 S 720 120, 800 110 S 920 90, 1000 100 S 1120 130, 1200 120 S 1340 100, 1440 104" fill="none" stroke="var(--brote)" stroke-width="5"/>
+      <circle cx="1310" cy="105" r="7" fill="var(--sol)" stroke="var(--cielo)" stroke-width="3"/>
+    </svg>
+    <div class="axis"><span>ene</span><span>feb</span><span>mar</span><span>abr</span><span>may</span><span>jun</span><span>jul</span><span>ago</span><span>sep</span><span>oct</span><span>nov</span><span>dic</span></div>
+  </section>
+
+  <div class="cols num">
+    <section>
+      <h2>Lo que pasó esta semana</h2>
+      <p class="lead">Cada movimiento cargado, del más nuevo al más viejo.</p>
+      <ul class="diary">
+        <li><time>Hoy 11:20</time><span><b>Venta a Agroindustrias Patagónicas</b> · 28 t de valenciana</span><span class="amt pos">+ $ 13,6 M</span></li>
+        <li><time>Hoy 9:05</time><span><b>Cosecha lote 7</b> · 4,2 ha levantadas, 216 t</span><span class="amt">216 t</span></li>
+        <li><time>Ayer</time><span><b>Pago a cuadrilla Gómez</b> · jornales de la semana</span><span class="amt neg">− $ 4,8 M</span></li>
+        <li><time>Sáb 12</time><span><b>Compra de bolsas de red</b> · 20.000 unidades</span><span class="amt neg">− $ 3,1 M</span></li>
+        <li><time>Vie 11</time><span><b>Cobro de Comercial Pampa Verde</b> · cheque a 30 días</span><span class="amt pos">+ $ 5,5 M</span></li>
+        <li><time>Vie 11</time><span><b>Carga a Buenos Aires</b> · camión AC 902 KL, 30 t</span><span class="amt">30 t</span></li>
+      </ul>
+    </section>
+    <aside class="side">
+      <div class="fig"><span>Ventas del mes</span><b>$ 92,2 M</b><small><span class="pos">14% más</span> que el mes anterior · 189,9 t</small></div>
+      <div class="fig"><span>En el galpón</span><b>470 t</b><small>412 t valenciana y 58 t morada</small></div>
+      <div class="todo">
+        <h2 style="font-size:20px">Para resolver hoy</h2>
+        <ul>
+          <li><a>Pagar a Papas del Sudeste</a><span class="neg">$ 11,5 M</span></li>
+          <li><a>Pagar canon de riego</a><span class="neg">$ 10,3 M</span></li>
+          <li><a>Cobrar a Frutihortícola Avellaneda</a><span>$ 6,6 M</span></li>
+          <li><a>Ver los 7 temas restantes</a><span></span></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8" />
+<title>AgroManager — opción B: Galpón</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --hormigon: #dfe1de;  /* fondo: piso de galpón */
+    --chapa: #ffffff;
+    --junta: #c9ccc8;
+    --tinta: #1b1e21;
+    --gris: #5d6369;
+    --amarillo: #f2b705;  /* autoelevador */
+    --azul: #1d4fa0;      /* señalización */
+    --verde: #2f7d32; --rojo: #c62f2f;
+    --tablero: #1f2326;
+  }
+  .dark { --hormigon: #16191b; --chapa: #1f2326; --junta: #33393d; --tinta: #eceeed; --gris: #9aa2a8; --azul: #7fa8ee; --verde: #7cc47f; --rojo: #ff8a80; --tablero: #0e1012; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Barlow', sans-serif; font-size: 15px; color: var(--tinta); background: #bbb; }
+  .frame { width: 1440px; background: var(--hormigon); min-height: 900px; }
+  .cond { font-family: 'Barlow Condensed', sans-serif; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  header { display: flex; align-items: stretch; height: 58px; background: var(--chapa); border-bottom: 1px solid var(--junta); padding: 0 28px; gap: 28px; }
+  .logo { display: flex; align-items: center; gap: 10px; font: 800 22px 'Barlow Condensed'; letter-spacing: .01em; }
+  .logo span { width: 26px; height: 26px; background: var(--amarillo); display: grid; place-items: center; clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%); color: #1b1e21; font-size: 15px; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs a { display: flex; align-items: center; padding: 0 14px; font-weight: 600; color: var(--gris); text-decoration: none; border-bottom: 3px solid transparent; }
+  .tabs a.on { color: var(--tinta); border-color: var(--amarillo); }
+  .sp { flex: 1; }
+  .act { align-self: center; height: 38px; padding: 0 16px; background: var(--amarillo); color: #1b1e21; font-weight: 700; border: 0; font-family: inherit; font-size: 15px; }
+  .sub { display: flex; gap: 20px; padding: 0 28px; height: 42px; align-items: center; background: var(--chapa); border-bottom: 1px solid var(--junta); font-size: 14px; color: var(--gris); }
+  .sub b { color: var(--tinta); font-weight: 600; }
+
+  main { padding: 26px 28px 36px; }
+  .title { display: flex; align-items: baseline; gap: 16px; margin-bottom: 16px; }
+  .title h1 { font: 700 34px 'Barlow Condensed'; }
+  .title p { color: var(--gris); }
+
+  /* Tablero tipo pizarra de estación: el gesto fuerte */
+  .board { background: var(--tablero); color: #f5f5f2; padding: 20px 24px 24px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 0; }
+  .board > div { padding: 0 22px; border-left: 1px solid #3a4045; }
+  .board > div:first-child { padding-left: 0; border: 0; }
+  .board label { font-size: 13px; color: #a8b0b6; display: block; margin-bottom: 10px; }
+  .flap { display: flex; gap: 3px; }
+  .flap b { font: 700 46px/1 'Barlow Condensed'; background: #2c3236; padding: 6px 4px 4px; min-width: 30px; text-align: center; position: relative; }
+  .flap b::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #15181a; }
+  .flap b.s { background: none; min-width: 12px; padding: 6px 0 4px; }
+  .flap.sm b { font-size: 34px; min-width: 22px; }
+  .board small { display: block; margin-top: 10px; color: #a8b0b6; font-size: 13px; }
+  .board .y { color: var(--amarillo); }
+  .board .r { color: #ff8a80; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .bay { background: var(--chapa); border: 1px solid var(--junta); padding: 18px 20px; }
+  .bay h2 { font: 700 20px 'Barlow Condensed'; display: flex; justify-content: space-between; align-items: baseline; }
+  .bay h2 em { font: 500 13px Barlow; color: var(--gris); font-style: normal; }
+  .pallets { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 16px 0 10px; }
+  .pallets i { aspect-ratio: 1; background: var(--amarillo); }
+  .pallets i.e { background: transparent; outline: 1px dashed var(--junta); outline-offset: -1px; }
+  .pallets i.m { background: #7a3b6e; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  td { padding: 9px 0; border-top: 1px solid var(--junta); }
+  td:last-child { text-align: right; font-weight: 600; }
+  .tag { font: 700 12px 'Barlow Condensed'; letter-spacing: .02em; padding: 2px 6px; background: var(--rojo); color: #fff; margin-left: 6px; }
+  .bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; margin-top: 16px; border-bottom: 2px solid var(--tinta); }
+  .bars i { flex: 1; background: var(--azul); }
+  .bars i:last-child { background: var(--amarillo); }
+  .months { display: flex; gap: 8px; font-size: 12px; color: var(--gris); margin-top: 6px; }
+  .months span { flex: 1; text-align: center; }
+  .wide2 { grid-column: span 2; }
+  .trucks td:first-child { font-weight: 600; }
+  .st { display: inline-block; width: 9px; height: 9px; margin-right: 8px; }
+</style>
+</head>
+<body>
+<div style="padding:24px">
+<div class="frame" id="desk">
+  <header>
+    <div class="logo"><span>A</span>AGROMANAGER</div>
+    <nav class="tabs"><a class="on">Inicio</a><a>Plata</a><a>Comercial</a><a>Campo</a><a>Galpón</a><a>Reportes</a></nav>
+    <div class="sp"></div>
+    <button class="act">+ Registrar</button>
+  </header>
+  <div class="sub"><span>Lunes 14 de diciembre</span><span>Período: <b>últimos 30 días</b></span><span class="sp"></span><span>Buscar…  <b>Ctrl K</b></span><span><b>Martín Ferreyra</b></span></div>
+
+  <main class="num">
+    <div class="title"><h1>Así está hoy</h1><p>Agropecuaria Los Álamos</p></div>
+    <section class="board">
+      <div><label>Plata disponible</label>
+        <div class="flap"><b class="s y">$</b><b>2</b><b>9</b><b>9</b><b class="s">.</b><b>7</b><b>0</b><b>2</b><b class="s">.</b><b>1</b><b>0</b><b>5</b></div>
+        <small>Caja, bancos y cheques en cartera</small></div>
+      <div><label>Nos deben</label><div class="flap sm"><b>7</b><b>8</b><b class="s">,</b><b>3</b><b class="s">M</b></div><small class="r">12,3 M vencido</small></div>
+      <div><label>Debemos</label><div class="flap sm"><b>2</b><b>2</b><b class="s">,</b><b>0</b><b class="s">M</b></div><small>3 pagos esta semana</small></div>
+      <div><label>Resultado del mes</label><div class="flap sm"><b class="s r">−</b><b>1</b><b>7</b><b class="s">,</b><b>3</b><b class="s">M</b></div><small>Entró 73,3 M · salió 109 M</small></div>
+    </section>
+
+    <div class="grid">
+      <section class="bay">
+        <h2>Galpón <em>470 t en 18.800 bolsas</em></h2>
+        <div class="pallets">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="m"></i><i class="m"></i>
+          <i class="m"></i><i class="m"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i>
+        </div>
+        <table><tr><td><span class="st" style="background:var(--amarillo)"></span>Valenciana</td><td>412 t</td></tr><tr><td><span class="st" style="background:#7a3b6e"></span>Morada</td><td>58 t</td></tr><tr><td><span class="st" style="outline:1px dashed var(--gris)"></span>Lugar libre</td><td>200 t</td></tr></table>
+      </section>
+      <section class="bay">
+        <h2>Para resolver hoy <em>10 temas</em></h2>
+        <table>
+          <tr><td>Pagar a Papas del Sudeste<span class="tag">VENCIDO</span></td><td>$ 11,5 M</td></tr>
+          <tr><td>Canon de riego, 3 cuotas<span class="tag">VENCIDO</span></td><td>$ 10,3 M</td></tr>
+          <tr><td>Cobrar a Frutihortícola Avellaneda</td><td>$ 6,6 M</td></tr>
+          <tr><td>Cobrar a Distribuidora Del Sur</td><td>$ 3,2 M</td></tr>
+          <tr><td>Cobrar a Supermercados El Trébol</td><td>$ 1,4 M</td></tr>
+        </table>
+      </section>
+      <section class="bay">
+        <h2>Cargas de la semana <em>6 camiones</em></h2>
+        <table class="trucks">
+          <tr><td>Lun · AB 123 CD</td><td>28 t a Mar del Plata</td></tr>
+          <tr><td>Mar · AC 902 KL</td><td>30 t a Buenos Aires</td></tr>
+          <tr><td>Mié · AF 554 RT</td><td>26 t a Bahía Blanca</td></tr>
+          <tr><td>Jue · Exportación</td><td>Contenedor 40' a Brasil</td></tr>
+        </table>
+      </section>
+      <section class="bay wide2">
+        <h2>Kilos vendidos por mes <em>189,9 t en diciembre, +8%</em></h2>
+        <div class="bars"><i style="height:30%"></i><i style="height:31%"></i><i style="height:72%"></i><i style="height:90%"></i><i style="height:70%"></i><i style="height:40%"></i><i style="height:28%"></i><i style="height:44%"></i><i style="height:47%"></i><i style="height:41%"></i><i style="height:42%"></i><i style="height:32%"></i></div>
+        <div class="months"><span>ene</span><span>feb</span><span>mar</span><span>abr</span><span>may</span><span>jun</span><span>jul</span><span>ago</span><span>sep</span><span>oct</span><span>nov</span><span>dic</span></div>
+      </section>
+      <section class="bay">
+        <h2>Campaña 2026 <em>262 ha</em></h2>
+        <table><tr><td>Cosechado</td><td>186 ha (71%)</td></tr><tr><td>Rinde promedio</td><td>52 t/ha</td></tr><tr><td>Costo por kilo</td><td>$ 214</td></tr><tr><td>Precio promedio</td><td>$ 486</td></tr></table>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</body>
+</html>
