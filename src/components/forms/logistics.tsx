@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { CurrencyFields, QtyField, unitWeight } from './trade-inputs'
 import { QuickPayment } from './QuickPayment'
 import { FormError, SectionTitle, Steps, SummaryBox } from './shared'
+import { useUndoableTransact } from '@/lib/useUndo'
 
 export const LOAD_TONE: Record<Load['status'], 'neutral' | 'info' | 'positive' | 'negative'> = { Programada: 'neutral', Despachada: 'info', Entregada: 'positive', Anulada: 'negative' }
 const bags = (s: Sale) => (s.unit !== 'kg' ? s.kg / (s.unitKg || 1) : 0)
@@ -262,6 +263,7 @@ export function LoadDetail({ id, onClose }: { id: string; onClose: () => void })
   const { open } = useUI()
   const confirm = useConfirm()
   const toast = useToast()
+  const undoTransact = useUndoableTransact()
   const [edit, setEdit] = useState(false)
   const [pay, setPay] = useState(false)
   const l = db.loads.find((x) => x.id === id)
@@ -302,8 +304,7 @@ export function LoadDetail({ id, onClose }: { id: string; onClose: () => void })
   const del = async () => {
     const ok = await confirm({ title: `Eliminar la carga ${l.number}`, danger: true, confirmLabel: 'Eliminar', description: 'Las ventas no se modifican. Los pagos del flete quedan como egresos sueltos.' })
     if (!ok) return
-    transact((d) => removeLoad(d, l.id))
-    toast({ tone: 'success', title: `Carga ${l.number} eliminada` })
+    undoTransact((d) => removeLoad(d, l.id), `Carga ${l.number} eliminada`)
     onClose()
   }
   return (

@@ -4,7 +4,7 @@ import { useStore } from '@/data/store'
 import { crewJobBalance, crewJobTotal, mvARS, productLabel, settlementBalance, settlementGross, workerName } from '@/data/selectors'
 import { PAY_BASES, PAYMENT_METHODS, type CrewJob, type Employee, type PayBasis, type PaymentMethod } from '@/data/types'
 import { useUI } from '@/components/layout/ui-state'
-import { useUndoableRemove } from '@/lib/useUndo'
+import { useUndoableRemove, useUndoableTransact } from '@/lib/useUndo'
 import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { MediaGallery } from '@/components/media'
 import { DocModal } from '@/components/docs/DocModal'
@@ -386,10 +386,10 @@ export function SettlementForm({ target, onClose, onSaved }: { target?: string; 
 
 /** Recibo imprimible de una liquidación, para que firme el trabajador o el encargado de la cuadrilla. */
 export function SettlementDoc({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, idx, transact } = useStore()
+  const { db, idx } = useStore()
   const { open } = useUI()
   const confirm = useConfirm()
-  const toast = useToast()
+  const undoTransact = useUndoableTransact()
   const s = db.settlements.find((x) => x.id === id)
   if (!s) return null
   const name = workerName(s, idx)
@@ -402,8 +402,7 @@ export function SettlementDoc({ id, onClose }: { id: string; onClose: () => void
   const bal = settlementBalance(s, idx)
   const del = async () => {
     if (await confirm({ title: `Eliminar la liquidación ${s.number}`, description: <>Se eliminan también sus pagos ({money(net - bal)}). Los trabajos vuelven a quedar pendientes y los anticipos sin descontar.</>, danger: true, confirmLabel: 'Eliminar' })) {
-      transact((d) => removeSettlement(d, s.id))
-      toast({ tone: 'success', title: 'Liquidación eliminada' })
+      undoTransact((d) => removeSettlement(d, s.id), 'Liquidación eliminada')
       onClose()
     }
   }

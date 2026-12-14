@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { fmtPct, signedPct, groupPrices, lastPrice, marketOptions, perUnitLabel, PriceError, priceWarning, referenceFor, removePriceGroup, savePriceGroup, sortCalibers, type PriceGroupKey, type PriceGroupInput, type SaleRef } from '@/lib/prices'
 import { FormError } from './shared'
 import { CurrencyFields } from './trade-inputs'
+import { useUndoableTransact } from '@/lib/useUndo'
 
 interface Row { key: string; id?: string; caliber: string; price: number | ''; min: number | ''; max: number | '' }
 let seq = 0
@@ -32,6 +33,7 @@ export function fmtPrice(n: number, currency: Currency, unit: UnitKey) {
 export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: () => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
+  const undoTransact = useUndoableTransact()
   const confirm = useConfirm()
   const markets = useMemo(() => marketOptions(db), [db])
   const lastAny = useMemo(() => [...db.marketPrices].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0], [db])
@@ -100,8 +102,7 @@ export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: 
   const del = async () => {
     if (!orig) return
     if (!(await confirm({ title: 'Eliminar los precios de este día', danger: true, confirmLabel: 'Eliminar', description: `${orig.market} · ${date(orig.date)} · ${productLabel(db.products.find((p) => p.id === orig.productId))}. Las ventas de esos días quedan sin precio de referencia.` }))) return
-    transact((dd) => { removePriceGroup(dd, orig) })
-    toast({ tone: 'success', title: 'Precios eliminados' })
+    undoTransact((dd) => { removePriceGroup(dd, orig) }, 'Precios eliminados')
     onClose()
   }
 

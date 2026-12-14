@@ -4,7 +4,7 @@ import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { crewJobBalance, crewJobTotal, inRange, mvARS, periodRange, settlementBalance, settlementGross, settlementSalaryPart, workerName } from '@/data/selectors'
 import type { CrewJob } from '@/data/types'
-import { Badge, Button, Card, EmptyState, FilterSelect, IconBox, PageHeader, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Timeline, Tip, Toolbar, useConfirm, useToast, type TimelineItem } from '@/components/ui'
+import { Badge, Button, Card, EmptyState, FilterSelect, IconBox, PageHeader, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Timeline, Tip, Toolbar, useConfirm, type TimelineItem } from '@/components/ui'
 import { BarsChart, SERIES } from '@/components/charts'
 import { MediaAvatar } from '@/components/media'
 import { CrewForm } from '@/components/forms/production'
@@ -12,15 +12,16 @@ import { AdvanceForm, CrewJobForm, EmployeeForm, SettlementDoc, SettlementForm, 
 import { monthName, owedTo, pendingSalaryMonths, settlementsOf } from '@/lib/labor'
 import { date, dayLabel, diffDays, money, moneyShort, monthLabel, number, plural } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
+import { useUndoableRemove } from '@/lib/useUndo'
 
 type Row = CrewJob & { total: number; balance: number; who: string; whoKey: string; lot: string }
 type Form = { k: 'crew' | 'job' | 'employee' | 'advance' | 'settle'; id?: string; crewId?: string; employeeId?: string; target?: string }
 
 export function Cuadrillas() {
-  const { db, idx, today, remove } = useStore()
+  const { db, idx, today } = useStore()
   const { open } = useUI()
   const confirm = useConfirm()
-  const toast = useToast()
+  const undoRemove = useUndoableRemove()
 
   const [form, setForm] = useState<Form | null>(null)
   const [doc, setDoc] = useState<string | null>(null)
@@ -65,8 +66,7 @@ export function Cuadrillas() {
     const m = db.movements.find((x) => x.id === id)
     if (!m) return
     if (await confirm({ title: 'Eliminar anticipo', description: <>Se elimina el anticipo de {money(mvARS(m))} del {date(m.date)} y su salida de caja.</>, danger: true, confirmLabel: 'Eliminar' })) {
-      remove('movements', id)
-      toast({ tone: 'success', title: 'Anticipo eliminado' })
+      undoRemove('movements', id, 'Anticipo eliminado')
     }
   }
 

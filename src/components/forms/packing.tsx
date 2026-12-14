@@ -15,6 +15,7 @@ import { date, kg, number as fmtNum } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { NEGATIVE, POSITIVE } from '@/lib/palette'
 import { SectionTitle, Steps, SummaryBox, FormError } from './shared'
+import { useUndoableTransact } from '@/lib/useUndo'
 
 interface Row { id?: string; caliber: string; quality: PackQuality; market: PackMarket; unit: UnitKey; units: number | '' }
 const pct = (x: number) => `${(x * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`
@@ -257,10 +258,10 @@ export function OriginBlock({ info }: { info: OriginInfo }) {
 
 /** Detalle de una partida: origen, rendimiento, calibres y a quién se vendió. */
 export function PackRunDetail({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, idx, transact } = useStore()
+  const { db, idx } = useStore()
   const { open } = useUI()
   const confirm = useConfirm()
-  const toast = useToast()
+  const undoTransact = useUndoableTransact()
   const [edit, setEdit] = useState(false)
   const r = db.packRuns.find((x) => x.id === id)
   if (!r) return null
@@ -275,8 +276,7 @@ export function PackRunDetail({ id, onClose }: { id: string; onClose: () => void
     const ok = await confirm({ title: `Eliminar la partida ${r.number}`, danger: true, confirmLabel: 'Eliminar',
       description: <>Se devuelve el stock (descarte, merma y traslado al galpón).{sales.length > 0 && <> Las <b>{new Set(sales.map((x) => x.sale.id)).size} ventas</b> vinculadas quedan sin trazabilidad.</>}</> })
     if (!ok) return
-    transact((d) => removePackRun(d, r.id))
-    toast({ tone: 'success', title: `Partida ${r.number} eliminada` })
+    undoTransact((d) => removePackRun(d, r.id), `Partida ${r.number} eliminada`)
     onClose()
   }
   return (

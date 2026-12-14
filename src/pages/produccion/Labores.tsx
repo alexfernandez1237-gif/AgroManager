@@ -3,20 +3,21 @@ import { ClipboardList, HandCoins, Paperclip, Pencil, Plus, Trash2 } from 'lucid
 import { useStore } from '@/data/store'
 import { productLabel } from '@/data/selectors'
 import { TASK_KINDS, type FieldTask } from '@/data/types'
-import { Badge, Button, Card, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, Tabs, useConfirm, useToast } from '@/components/ui'
+import { Badge, Button, Card, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, Tabs, useConfirm } from '@/components/ui'
 import { TaskForm } from '@/components/forms/fieldwork'
 import { QuickPayment } from '@/components/forms/QuickPayment'
 import { MediaGallery } from '@/components/media'
 import { contractorBalance, CONTRACTOR_CATEGORY, INPUT_UNIT_SHORT, removeTask, taskCost } from '@/lib/fieldwork'
 import { date, money, number, plural } from '@/lib/format'
 import { matches } from '@/lib/utils'
+import { useUndoableTransact } from '@/lib/useUndo'
 
 const nf = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n)
 
 /** Cuaderno de campo: labores por lote, propias o de contratistas, con los insumos usados y su costo. */
 export function Labores() {
-  const { db, transact } = useStore()
-  const toast = useToast()
+  const { db } = useStore()
+  const undoTransact = useUndoableTransact()
   const confirm = useConfirm()
   const current = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns.at(-1)
   const [campaign, setCampaign] = useState(current?.id ?? '')
@@ -42,8 +43,7 @@ export function Labores() {
   const del = async (t: FieldTask) => {
     const paid = contractorBalance(db, t).paid > 0
     if (!(await confirm({ title: 'Eliminar labor', description: <>{t.kind} del {date(t.date)} en <b>{name(t.lotId)}</b>. Los insumos vuelven al stock.{paid && ' Los pagos al contratista quedan en Finanzas sin vínculo.'}</>, danger: true, confirmLabel: 'Eliminar' }))) return
-    transact((d) => removeTask(d, t.id))
-    toast({ tone: 'success', title: 'Labor eliminada' })
+    undoTransact((d) => removeTask(d, t.id), 'Labor eliminada', 'Los insumos volvieron al stock.')
   }
 
   return (

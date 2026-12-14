@@ -12,3 +12,14 @@ export function useUndoableRemove() {
     toast({ tone: 'success', title, description, action: { label: 'Deshacer', run: () => { restore(snapshot, changes); toast({ tone: 'info', title: 'Se restauró el registro' }) } } })
   }
 }
+
+/** Aplica un borrado compuesto (varias colecciones) en una transacción y ofrece "Deshacer". */
+export function useUndoableTransact() {
+  const { db, transact, restore } = useStore()
+  const toast = useToast()
+  return (fn: Parameters<typeof transact>[0], title: string, description?: string) => {
+    const snapshot = db
+    const changes = transact(fn)
+    toast({ tone: 'success', title, description, action: { label: 'Deshacer', run: () => { restore(snapshot, changes); toast({ tone: 'info', title: 'Se restauró el registro' }) } } })
+  }
+}

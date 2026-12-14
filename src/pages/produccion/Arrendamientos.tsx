@@ -3,7 +3,7 @@ import { FileSignature, HandCoins, PackageMinus, Pencil, Plus, Trash2 } from 'lu
 import { useStore } from '@/data/store'
 import { productLabel } from '@/data/selectors'
 import type { Lease } from '@/data/types'
-import { Badge, Button, Card, Drawer, EmptyState, FilterSelect, Metric, PageHeader, Progress, Tabs, useConfirm, useToast } from '@/components/ui'
+import { Badge, Button, Card, Drawer, EmptyState, FilterSelect, Metric, PageHeader, Progress, Tabs, useConfirm } from '@/components/ui'
 import { LeaseDeliveryForm, LeaseForm } from '@/components/forms/land'
 import { QuickPayment } from '@/components/forms/QuickPayment'
 import { MediaGallery } from '@/components/media'
@@ -12,13 +12,14 @@ import { formatMoney } from '@/lib/currency'
 import { formatQty } from '@/lib/units'
 import { date } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useUndoableTransact } from '@/lib/useUndo'
 
 const PRICE_LABEL: Record<Lease['priceType'], string> = { fijo: 'Monto fijo', especie: 'En especie', porcentaje: '% de la cosecha' }
 
 /** Arrendamientos: contratos de tierra tomada o cedida, cuotas, pagos en plata o en especie. */
 export function Arrendamientos() {
-  const { db, today, transact } = useStore()
-  const toast = useToast()
+  const { db, today } = useStore()
+  const undoTransact = useUndoableTransact()
   const confirm = useConfirm()
   const current = db.campaigns.find((c) => c.status === 'En curso')
   const [campaignId, setCampaignId] = useState<string | null>(current?.id ?? null)
@@ -40,14 +41,13 @@ export function Arrendamientos() {
 
   const remove = async (l: Lease) => {
     if (!(await confirm({ title: `Eliminar ${l.number}`, description: <>Se elimina el contrato con <b>{l.partyName}</b>. Los pagos y entregas ya registrados quedan en Finanzas y Stock, sin vínculo al contrato.</>, danger: true, confirmLabel: 'Eliminar' }))) return
-    transact((d) => {
+    setDetail(null)
+    undoTransact((d) => {
       d.leases = d.leases.filter((x) => x.id !== l.id)
       for (const m of d.movements) if (m.link?.kind === 'lease' && m.link.id === l.id) m.link = undefined
       for (const a of d.adjustments) if (a.ref?.id === l.id) a.ref = undefined
       for (const t of d.tenancies) if (t.leaseId === l.id) t.leaseId = undefined
-    })
-    setDetail(null)
-    toast({ tone: 'success', title: 'Contrato eliminado' })
+    }, 'Contrato eliminado')
   }
   const act = (l: Lease, s: LeaseSummary) => (s.unit === 'money' ? setPay({ lease: l, s }) : setDeliver({ lease: l, s }))
   const actLabel = (l: Lease, s: LeaseSummary) => (s.unit === 'money' ? (l.direction === 'tomado' ? 'Pagar' : 'Cobrar') : (l.direction === 'tomado' ? 'Entregar' : 'Recibir'))

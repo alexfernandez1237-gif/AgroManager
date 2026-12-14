@@ -14,6 +14,7 @@ import { ensureCategory } from './QuickPayment'
 import { CurrencyFields } from './trade-inputs'
 import { SummaryBox, FormError, NeedsFirst } from './shared'
 import { useOverdraftGuard } from './guards'
+import { useUndoableTransact } from '@/lib/useUndo'
 
 /** Movimiento de hacienda: nacimiento, compra, venta, muerte, traslado, cambio de categoría o existencia inicial. */
 export function HerdMoveForm(props: { id?: string; kind?: HerdMoveKind; onClose: () => void }) {
@@ -26,6 +27,7 @@ export function HerdMoveForm(props: { id?: string; kind?: HerdMoveKind; onClose:
 function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kind?: HerdMoveKind; onClose: () => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
+  const undoTransact = useUndoableTransact()
   const confirm = useConfirm()
   const guard = useOverdraftGuard()
   const ex = id ? db.herdMoves.find((m) => m.id === id) : undefined
@@ -129,8 +131,7 @@ function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kin
     if (!ex) return
     try { removeHerdMove(structuredClone(db), ex.id) } catch (e) { if (e instanceof HerdError) { setErr(e.message); return } throw e }
     if (!(await confirm({ title: `Eliminar ${ex.number}`, danger: true, confirmLabel: 'Eliminar', description: <>Se recalculan las existencias del rodeo.{trade && settled > 0 && <> Los {v.kind === 'Venta' ? 'cobros' : 'pagos'} registrados quedan como movimientos sueltos.</>}</> }))) return
-    transact((d) => removeHerdMove(d, ex.id))
-    toast({ tone: 'success', title: `${ex.number} eliminado` })
+    undoTransact((d) => removeHerdMove(d, ex.id), `${ex.number} eliminado`)
     onClose()
   }
 
