@@ -190,9 +190,9 @@ export function KpiTile({ label, value, delta, inverse, spark, sparkColor, hint,
           <span className="min-w-0 leading-snug line-clamp-2">{label}</span>
           {hint && <span onClick={(e) => e.preventDefault()}><InfoTip content={hint} /></span>}
         </span>
-        {(to || onClick) && <ArrowRight className="size-3.5 text-faint opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />}
+        {(to || onClick) && <ArrowRight className="size-3.5 shrink-0 max-sm:hidden text-faint opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />}
       </div>
-      <div className={cn('font-display mt-2 text-[clamp(15px,11cqi,24px)] leading-none font-semibold tracking-[-0.02em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
+      <div className={cn('font-display mt-2 text-[clamp(15px,11cqi,24px)] leading-none font-semibold tracking-[-0.02em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}><FitValue value={value} /></div>
       <div className="mt-3 flex items-end justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           {delta !== undefined && <span className="flex items-center gap-1.5" title="Comparado con el período anterior"><Delta value={delta} inverse={inverse} /></span>}

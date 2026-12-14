@@ -94,7 +94,7 @@ export function StockSimulator({ byProduct }: { byProduct: Map<string, number> }
               <div key={l} className={cn('rounded-xl border p-3', i === 3 ? (m >= 0 ? 'border-positive/30 bg-positive-soft/50' : 'border-negative/30 bg-negative-soft/50') : 'border-line')}>
                 <div className="text-[11.5px] text-muted">{l}</div>
                 <div className={cn('text-[17px] font-semibold tabular', i === 3 ? (m >= 0 ? 'text-positive' : 'text-negative') : 'text-ink')}>{v}</div>
-                <div className="text-[11px] text-faint truncate">{sub}</div>
+                <div className="text-[11px] text-faint leading-snug line-clamp-2">{sub}</div>
               </div>
             ))}
           </div>

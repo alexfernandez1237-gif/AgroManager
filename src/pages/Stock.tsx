@@ -99,9 +99,9 @@ export function Stock() {
               <LevelGauge value={v} max={maxLevel} min={p.minStockKg} color={isLow ? WARNING : POSITIVE} height={92} width={22} />
               <div className="min-w-0 flex-1 flex flex-col">
                 <div className="text-[12px] text-muted">{p.name}</div>
-                <div className="text-[13.5px] font-medium text-ink leading-tight truncate">{p.variety}</div>
+                <div className="text-[13.5px] font-medium text-ink leading-tight line-clamp-2 hyphens-auto">{p.variety}</div>
                 <div className={cn('text-[19px] font-semibold tabular mt-auto', isLow ? 'text-warning' : 'text-ink')}>{tons(v)}</div>
-                <div className="text-[11px] text-faint truncate">{isLow ? `Bajo mínimo (${tons(p.minStockKg)})` : plural(locs.length, 'ubicación', 'ubicaciones')}</div>
+                <div className="text-[11px] text-faint leading-snug line-clamp-2">{isLow ? `Bajo mínimo (${tons(p.minStockKg)})` : plural(locs.length, 'ubicación', 'ubicaciones')}</div>
               </div>
             </button>
           )
