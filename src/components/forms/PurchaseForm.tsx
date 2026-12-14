@@ -6,6 +6,7 @@ import { PAYMENT_METHODS, PAYMENT_TERMS, PURCHASE_CONDITIONS, type Currency, typ
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { formatQty } from '@/lib/units'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
+import { PartyForm } from './PartyForm'
 import { nextNo, productLabel, purchaseBalance, purchaseTotal, buildIndex, settledARS } from '@/data/selectors'
 import { applyOnAccount, onAccountOf } from '@/lib/commercial'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
@@ -21,6 +22,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
   const toast = useToast()
   const confirm = useConfirm()
   const overdraft = useOverdraftGuard()
+  const [newSupplier, setNewSupplier] = useState(false)
   const existing = id ? db.purchases.find((p) => p.id === id) : undefined
   const paidSoFar = existing ? idx.paid.get(existing.id) ?? 0 : 0
   const f = useForm({
@@ -202,9 +204,11 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           <div className={step === 0 ? 'contents' : 'hidden'}>
           <SectionTitle>Operación</SectionTitle>
           <Field label="Proveedor" required error={f.errors.supplierId} className="sm:col-span-2">
-            <Select value={v.supplierId} onChange={(e) => onSupplier(e.target.value)} placeholder="Seleccioná un proveedor" invalid={!!f.errors.supplierId}>
+            <Select value={v.supplierId} onChange={(e) => { if (e.target.value === '__new') { setNewSupplier(true); return } onSupplier(e.target.value) }} placeholder="Seleccioná un proveedor" invalid={!!f.errors.supplierId}>
               {db.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.type}</option>)}
+              <option value="__new">+ Nuevo proveedor…</option>
             </Select>
+            {newSupplier && <PartyForm kind="supplier" onClose={() => setNewSupplier(false)} onCreated={(sid) => onSupplier(sid)} />}
           </Field>
           {suggested && <div className="sm:col-span-2 flex items-start gap-2 rounded-xl bg-brand-50 text-brand-800 px-3 py-2 text-[12.5px]"><Sparkles className="size-4 shrink-0 mt-px" />{suggested}</div>}
           <Field label="Producto" required error={f.errors.productId}>

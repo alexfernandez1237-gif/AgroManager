@@ -2,6 +2,7 @@ import { AlertTriangle, Receipt, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
+import { PartyForm } from './PartyForm'
 import { cat, pickAccount, pickProduct } from '@/data/defaults'
 import { ACTIVITIES, PAYMENT_METHODS, SALE_STATUSES, SALE_TYPES, type Activity, type PackMarket, type SaleType, type Currency, type Movement, type PaymentMethod, type Sale, type SaleStatus, type UnitKey } from '@/data/types'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
@@ -21,6 +22,7 @@ import { cn, uid } from '@/lib/utils'
 export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: string; onClose: () => void }) {
   const { db, idx, today, transact, nextNumber } = useStore()
   const { open } = useUI()
+  const [newClient, setNewClient] = useState(false)
   const toast = useToast()
   const confirm = useConfirm()
   const existing = id ? db.sales.find((s) => s.id === id) : undefined
@@ -98,11 +100,11 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
 
   // Autocompletado: al elegir un cliente en una venta nueva se proponen los datos de su última venta
   const [suggested, setSuggested] = useState<string | null>(null)
-  const onClient = (cid: string) => {
+  const onClient = (cid: string, justCreated?: { type: string }) => {
     f.set('clientId', cid)
     if (existing || !cid) return
     const last = [...db.sales].filter((x) => x.clientId === cid && x.status !== 'Anulada').sort((a, b) => b.date.localeCompare(a.date))[0]
-    onType(last?.saleType ?? defaultSaleType(idx.byId.client.get(cid)?.type))
+    onType(last?.saleType ?? defaultSaleType((justCreated ?? idx.byId.client.get(cid))?.type))
     if (last?.consignment) f.set('commissionPct', last.consignment.commissionPct)
     if (last?.destination) f.set('destination', last.destination)
     if (!last) { setSuggested(null); return }
@@ -255,9 +257,11 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <div className={step === 0 ? 'contents' : 'hidden'}>
           <SectionTitle>Operación</SectionTitle>
           <Field label="Cliente" required error={f.errors.clientId} className="sm:col-span-2">
-            <Select value={v.clientId} onChange={(e) => onClient(e.target.value)} placeholder="Seleccioná un cliente" invalid={!!f.errors.clientId}>
-              {db.clients.map((c) => <option key={c.id} value={c.id}>{c.name} — {c.city}</option>)}
+            <Select value={v.clientId} onChange={(e) => { if (e.target.value === '__new') { setNewClient(true); return } onClient(e.target.value) }} placeholder="Seleccioná un cliente" invalid={!!f.errors.clientId}>
+              {db.clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.city ? ` — ${c.city}` : ''}</option>)}
+              <option value="__new">+ Nuevo cliente…</option>
             </Select>
+            {newClient && <PartyForm kind="client" onClose={() => setNewClient(false)} onCreated={(cid, c) => onClient(cid, c)} />}
           </Field>
           {suggested && <div className="sm:col-span-2 flex items-start gap-2 rounded-xl bg-brand-50 text-brand-800 px-3 py-2 text-[12.5px]"><Sparkles className="size-4 shrink-0 mt-px" />{suggested}</div>}
           <Field label="Tipo de venta" className="sm:col-span-2" hint={SALE_TYPES.find((t) => t.value === v.saleType)?.hint}>

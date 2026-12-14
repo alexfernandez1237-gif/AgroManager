@@ -8,7 +8,7 @@ import { uid } from '@/lib/utils'
 import { CLIENT_TYPES, SUPPLIER_TYPES, typeFromName } from '@/lib/commercial'
 
 
-export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | 'supplier'; id?: string; onClose: () => void; onCreated?: (id: string) => void }) {
+export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | 'supplier'; id?: string; onClose: () => void; onCreated?: (id: string, party: Party) => void }) {
   const { db, insert, update } = useStore()
   const toast = useToast()
   const list = kind === 'client' ? db.clients : db.suppliers
@@ -50,7 +50,7 @@ export function PartyForm({ kind, id, onClose, onCreated }: { kind: 'client' | '
     } else {
       const created = insert(key, { ...data, id: uid(kind === 'client' ? 'cl-' : 'pr-'), createdAt: new Date().toISOString() } as Party)
       toast({ tone: 'success', title: `${kind === 'client' ? 'Cliente' : 'Proveedor'} creado`, description: data.name })
-      onCreated?.(created.id)
+      onCreated?.(created.id, created as Party)
     }
     onClose()
   }
