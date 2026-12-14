@@ -68,3 +68,12 @@ Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia A
 - [x] Cargas: el error lleva al paso a corregir; confirma si un camión supera 32 t.
 - [x] Empaque: lotes ordenados por última cosecha; el stock baja exactamente la merma.
 - [x] Buscador accesible (diálogo + combobox); popover siempre dentro de la pantalla; botones del encabezado en dos líneas en el celular.
+
+## Usuario nuevo (empezar en blanco)
+Probado como un productor que arranca de cero desde el celular: asistente → cuentas propias → cliente → primera venta.
+- [x] "Empezar en blanco" (solo administradores) quita también personal, campañas, depósitos y usuarios de la demo; deja un "Galpón" y los saldos en cero.
+- [x] El asistente no propone la empresa de demostración, pide "Tu nombre" y en el celular deja cargar tipo y saldo de cada cuenta. Cerrar en el último paso guarda.
+- [x] Ningún formulario depende de ids de la demo: cuentas, productos, depósitos y categorías se eligen con respaldo (`src/data/defaults.ts`).
+- [x] Venta sin stock en ningún depósito: explica qué hacer y abre "Cargar existencia" encima de la venta.
+- [x] El tipo de cliente o proveedor se propone según el nombre.
+- [x] Gráficos de saldo en cero: eje sin negativos ni marcas repetidas.
