@@ -9,6 +9,7 @@ import { MenuItem, PageSkeleton, Popover, useToast } from '@/components/ui'
 import { when } from '@/lib/sync-status'
 import { BrandMark } from './Logo'
 import { OverlayHost } from './OverlayHost'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { useUI } from './ui-state'
 
 const SimpleHome = lazy(() => import('@/pages/Simple').then((m) => ({ default: m.SimpleHome })))
@@ -67,6 +68,7 @@ export function SimpleShell() {
             <Link to="/" className="inline-flex items-center gap-1 h-11 pr-3 -ml-1 rounded-xl text-[16px] font-medium text-ink hover:bg-ink/[0.05]"><ChevronLeft className="size-6" />Volver al resumen</Link>
           )}
           <div className="flex-1" />
+          <NotificationBell />
           <UserMenu />
         </div>
       </header>
