@@ -12,4 +12,11 @@ describe('niceTicks', () => {
   })
   it('un solo valor no rompe', () => { expect(niceTicks([5, 5])!.length).toBeGreaterThan(1) })
   it('sin datos', () => { expect(niceTicks([])).toBeUndefined() })
+  it('todo en cero: no inventa negativos ni repite marcas', () => { expect(niceTicks([0, 0, 0])).toEqual([0, 1]) })
+  it('valores chicos no positivos: pasos enteros sin repetir', () => {
+    const t = niceTicks([3, 4, 3])!
+    expect(t.every(Number.isInteger)).toBe(true)
+    expect(new Set(t).size).toBe(t.length)
+    expect(t[0]).toBeGreaterThanOrEqual(0)
+  })
 })

@@ -62,14 +62,16 @@ export function BarsChart({ data, xKey, series, height = 260, xFormat, yFormat =
 }
 
 /** Eje ajustado a los datos con pasos redondos (1, 2, 2,5 o 5 × 10ⁿ), unas 4 o 5 marcas. */
-export function niceTicks(values: number[], count = 4): number[] | undefined {
+export function niceTicks(values: number[], count = 4, minStep = 1): number[] | undefined {
   const v = values.filter((x) => Number.isFinite(x))
   if (!v.length) return undefined
   let min = Math.min(...v), max = Math.max(...v)
+  const nonNegative = min >= 0
   if (min === max) { min -= Math.abs(min) * 0.1 || 1; max += Math.abs(max) * 0.1 || 1 }
+  if (nonNegative) min = Math.max(0, min)
   const raw = (max - min) / count
   const mag = 10 ** Math.floor(Math.log10(raw))
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= raw)!
+  const step = Math.max(minStep, [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= raw)!)
   const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step
   const out: number[] = []
   for (let t = lo; t <= hi + step / 2; t += step) out.push(Math.round(t / step) * step)
