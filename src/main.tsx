@@ -5,14 +5,17 @@ import '@fontsource-variable/sora'
 import './index.css'
 import { applyTheme } from './lib/theme'
 
-applyTheme()
 import { App } from './App'
 import { StoreProvider } from './data/store'
 import { UIProvider } from './components/layout/ui-state'
 import { FeedbackProvider } from './components/ui'
+import { ErrorBoundary } from './components/ErrorBoundary'
+
+applyTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <ErrorBoundary>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <StoreProvider>
         <FeedbackProvider>
@@ -22,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
         </FeedbackProvider>
       </StoreProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 )
 
