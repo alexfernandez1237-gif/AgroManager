@@ -132,10 +132,16 @@ export function LeaseDeliveryForm({ lease, suggestedKg, onClose }: { lease: Leas
   const unit = lease.kindUnit ?? 'kg'
   const unitKg = lease.kindUnitKg || 1
   const out = lease.direction === 'tomado'
-  const f = useForm({ date: today, productId: lease.kindProductId ?? db.products[0]?.id ?? '', locationId: db.locations[0]?.id ?? '', qty: (Math.round((suggestedKg / unitKg) * 100) / 100 || '') as number | '' })
+  const levels = stockLevels(db)
+  // Entrega: el depósito con más de ese producto. Recepción: un galpón.
+  const locFor = (pid: string) => out
+    ? [...db.locations].sort((a, b) => (levels.get(`${pid}|${b.id}`) ?? 0) - (levels.get(`${pid}|${a.id}`) ?? 0))[0]?.id ?? ''
+    : db.locations.find((l) => l.kind === 'Galpón')?.id ?? db.locations[0]?.id ?? ''
+  const pid0 = lease.kindProductId ?? db.products[0]?.id ?? ''
+  const f = useForm({ date: today, productId: pid0, locationId: locFor(pid0), qty: (Math.round((suggestedKg / unitKg) * 100) / 100 || '') as number | '' })
   const v = f.values
-  const available = out ? (stockLevels(db).get(`${v.productId}|${v.locationId}`) ?? 0) : Infinity
-  const total = stockByProduct(stockLevels(db)).get(v.productId) ?? 0
+  const available = out ? (levels.get(`${v.productId}|${v.locationId}`) ?? 0) : Infinity
+  const total = stockByProduct(levels).get(v.productId) ?? 0
   const save = () => {
     if (!f.validate({ qty: (x) => positive('La cantidad')(x) || (out && num(x) * unitKg > available + 0.01 ? `En ese depósito hay ${formatQty(Math.max(0, available), unit, db.settings.units)}` : undefined) })) return
     transact((d) => {
@@ -151,7 +157,7 @@ export function LeaseDeliveryForm({ lease, suggestedKg, onClose }: { lease: Leas
           <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => f.set('date', e.target.value)} /></Field>
           <Field label={`Cantidad (${unit === 'kg' ? 'kg' : WEIGHT_UNITS.find((u) => u.key === unit)?.plural})`} required error={f.errors.qty}><NumberInput value={v.qty} onChange={(x) => f.set('qty', x)} invalid={!!f.errors.qty} /></Field>
         </div>
-        <Field label="Producto"><Select value={v.productId} onChange={(e) => f.set('productId', e.target.value)}>{db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
+        <Field label="Producto"><Select value={v.productId} onChange={(e) => { f.set('productId', e.target.value); if (out) f.set('locationId', locFor(e.target.value)) }}>{db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
         <Field label={out ? 'Sale del depósito' : 'Entra al depósito'} hint={out ? `Disponible ahí: ${formatQty(Math.max(0, available), unit, db.settings.units)} · total: ${formatQty(Math.max(0, total), unit, db.settings.units)}` : undefined}>
           <Select value={v.locationId} onChange={(e) => f.set('locationId', e.target.value)}>{db.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select>
         </Field>

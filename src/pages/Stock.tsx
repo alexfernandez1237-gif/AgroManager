@@ -20,7 +20,10 @@ function AdjustmentForm({ onClose }: { onClose: () => void }) {
   const { db, insert, today } = useStore()
   const toast = useToast()
   const levels = useMemo(() => stockLevels(db), [db])
-  const f = useForm({ productId: db.products[0]?.id ?? '', locationId: db.locations[0]?.id ?? '', direction: 'out' as 'in' | 'out', kg: '' as number | '', reason: '', date: today })
+  // Arranca en el producto y la ubicación con más stock; al cambiar de producto, va a donde más hay.
+  const locFor = (pid: string) => [...db.locations].sort((a, b) => stockAt(levels, pid, b.id) - stockAt(levels, pid, a.id))[0]?.id ?? ''
+  const pid0 = [...db.products].sort((a, b) => Math.max(...db.locations.map((l) => stockAt(levels, b.id, l.id)), 0) - Math.max(...db.locations.map((l) => stockAt(levels, a.id, l.id)), 0))[0]?.id ?? ''
+  const f = useForm({ productId: pid0, locationId: locFor(pid0), direction: 'out' as 'in' | 'out', kg: '' as number | '', reason: '', date: today })
   const v = f.values
   const available = stockAt(levels, v.productId, v.locationId)
   const save = () => {
@@ -37,7 +40,7 @@ function AdjustmentForm({ onClose }: { onClose: () => void }) {
     <Modal open onClose={onClose} title="Ajuste de stock" description="Registrá mermas, descartes o diferencias de inventario." icon={<SlidersHorizontal className="size-4.5" />}
       footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>Registrar ajuste</Button></>}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Producto"><Select value={v.productId} onChange={(e) => f.set('productId', e.target.value)}>{db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
+        <Field label="Producto"><Select value={v.productId} onChange={(e) => { f.set('productId', e.target.value); if (stockAt(levels, e.target.value, v.locationId) <= 0) f.set('locationId', locFor(e.target.value)) }}>{db.products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}</Select></Field>
         <Field label="Ubicación" hint={`Disponible: ${kg(available)}`}><Select value={v.locationId} onChange={(e) => f.set('locationId', e.target.value)}>{db.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
         <Field label="Tipo de ajuste">
           <Tabs value={v.direction} onChange={(x) => f.set('direction', x)} items={[{ value: 'out', label: 'Salida (merma)' }, { value: 'in', label: 'Entrada' }]} />
