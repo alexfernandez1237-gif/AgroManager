@@ -5,7 +5,7 @@ name: Publicar en GitHub Pages
 
 on:
   push:
-    branches: [main, claude/zealous-ramanujan-1kq5o3]
+    branches: [main, claude/zealous-ramanujan-1kq5o3, claude/bold-cerf-le1sor]
   workflow_dispatch:
 
 permissions:
