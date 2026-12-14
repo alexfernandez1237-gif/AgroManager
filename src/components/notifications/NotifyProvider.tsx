@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useStore } from '@/data/store'
 import type { Alert } from '@/data/selectors'
-import { buildSchedule, collectAlerts, DEFAULT_PREFS, type NotifyPrefs } from '@/lib/notify'
+import { DEFAULT_PREFS, type NotifyPrefs } from '@/lib/notify-core'
 import { deliver, readState, savePrefs, saveSchedule } from '@/lib/notify-device'
 import { alertsFor, useForecast, type WeatherAlert } from '@/lib/weather'
 
@@ -27,7 +27,10 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
   const loc = db.settings.location
   const { days } = useForecast(loc?.lat, loc?.lng)
   const weather = useMemo(() => alertsFor(days), [days])
-  const alerts = useMemo(() => collectAlerts(db, today), [db, today])
+  // El cálculo de avisos se carga aparte, después de mostrar la pantalla (no suma peso al abrir la app).
+  const [mod, setMod] = useState<typeof import('@/lib/notify') | null>(null)
+  useEffect(() => { import('@/lib/notify').then(setMod).catch(() => {}) }, [])
+  const alerts = useMemo(() => (mod ? mod.collectAlerts(db, today) : []), [mod, db, today])
   const [seen, setSeen] = useState(readSeen)
   const [prefs, setPrefsState] = useState<NotifyPrefs>(DEFAULT_PREFS)
 
@@ -35,11 +38,12 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
 
   // Guarda la agenda cada vez que cambian los datos y muestra lo que corresponda.
   useEffect(() => {
+    if (!mod) return
     const t = setTimeout(() => {
-      saveSchedule(buildSchedule(db, today, alerts, weather)).then(() => deliver(today)).catch(() => {})
+      saveSchedule(mod.buildSchedule(db, today, alerts, weather)).then(() => deliver(today)).catch(() => {})
     }, 1500)
     return () => clearTimeout(t)
-  }, [db, today, alerts, weather])
+  }, [mod, db, today, alerts, weather])
 
   // Al volver a la app y cada media hora con la app abierta.
   useEffect(() => {

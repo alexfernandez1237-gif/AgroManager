@@ -3,7 +3,7 @@
  * El estado vive en la caché del navegador para que el service worker lo pueda leer
  * cuando la app está cerrada (ver sw/sw.js, evento "periodicsync").
  */
-import { DEFAULT_PREFS, dueNow, pruneSent, toNotifications, type NotifyPrefs, type NotifyState, type Scheduled } from './notify'
+import { DEFAULT_PREFS, dueNow, pruneSent, toNotifications, type NotifyPrefs, type NotifyState, type Scheduled } from './notify-core'
 import { todayISO } from './format'
 
 const BASE = import.meta.env.BASE_URL
