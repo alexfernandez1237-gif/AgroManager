@@ -1,14 +1,22 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, ChevronDown, CloudOff, Eye, Menu, Search, Settings, Check } from 'lucide-react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { CalendarDays, Check, ChevronDown, CloudOff, Eye, Monitor, Moon, Search, Sun, LayoutList } from 'lucide-react'
 import { MediaAvatar } from '@/components/media'
-import { findNav, findSection } from './nav'
+import { findNav, matchPath, navFor, type NavSection } from './nav'
 import { useUI } from './ui-state'
+import { BrandMark } from './Logo'
+import { NewMenu } from './NewMenu'
+import { useNavBadges, type NavBadge } from './useNavBadges'
 import { useStore } from '@/data/store'
 import { PERIODS } from '@/data/selectors'
 import { MenuItem, Popover } from '@/components/ui'
-import { longToday } from '@/lib/format'
+import { getThemePref, setThemePref, type ThemePref } from '@/lib/theme'
 import { syncLabel } from '@/lib/sync-status'
+import { cn } from '@/lib/utils'
+
+const pill = 'h-9 inline-flex items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-medium whitespace-nowrap transition-colors cursor-pointer'
+const pillIdle = 'text-muted hover:text-ink hover:bg-ink/[0.045]'
+const pillActive = 'bg-ink text-canvas'
 
 function PeriodPicker() {
   const { period, setPeriod } = useUI()
@@ -19,15 +27,15 @@ function PeriodPicker() {
       open={open}
       onClose={() => setOpen(false)}
       anchor={
-        <button onClick={() => setOpen(!open)} className="h-9 inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-ink-2 hover:border-line-strong shadow-xs cursor-pointer">
+        <button type="button" onClick={() => setOpen(!open)} aria-label={`Período: ${current.label}`} className={cn(pill, 'border border-line text-ink-2 hover:border-line-strong')}>
           <CalendarDays className="size-4 text-muted" />
-          <span className="hidden sm:inline">{current.label}</span>
-          <span className="sm:hidden">{current.short}</span>
+          <span className="hidden 2xl:inline">{current.label}</span>
+          <span className="2xl:hidden">{current.short}</span>
           <ChevronDown className="size-3.5 text-faint" />
         </button>
       }
     >
-      <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Período</div>
+      <div className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-faint">Período</div>
       {PERIODS.map((p) => (
         <MenuItem key={p.key} onClick={() => { setPeriod(p.key); setOpen(false) }} icon={p.key === period ? <Check className="text-brand-600" /> : <span className="size-4" />}>
           {p.label}
@@ -37,72 +45,163 @@ function PeriodPicker() {
   )
 }
 
+function BadgeDot({ b }: { b: NavBadge }) {
+  const tone = b.tone === 'negative' ? 'bg-negative text-on-brand' : b.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-ink/[0.06] text-ink-2'
+  return <span title={b.title} className={cn('ml-auto min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold grid place-items-center tabular', tone)}>{b.count}</span>
+}
 
-
-/** Usuario activo (lleva a Usuarios y sincronización), con un punto de color que muestra el estado de la sincronización. */
-function Profile() {
-  const { user, sync, canWrite } = useStore()
+/** Una sección del menú: enlace directo si tiene un solo ítem; si no, un panel con sus pantallas. */
+function SectionPill({ sec, badges }: { sec: NavSection; badges: Record<string, NavBadge | undefined> }) {
+  const { pathname } = useLocation()
   const navigate = useNavigate()
-  const st = syncLabel(sync)
-  const dot = { positive: 'bg-positive', warning: 'bg-warning', negative: 'bg-negative', info: 'bg-info animate-pulse', neutral: 'bg-faint' }[st.tone]
+  const [open, setOpen] = useState(false)
+  const active = sec.items.some((i) => matchPath(i, pathname))
+  const alert = sec.items.some((i) => badges[i.to]?.tone === 'negative')
+  if (sec.items.length === 1) {
+    const it = sec.items[0]
+    return (
+      <NavLink to={it.to} end={it.to === '/'} viewTransition className={({ isActive }) => cn(pill, isActive ? pillActive : pillIdle)}>
+        {sec.section}
+      </NavLink>
+    )
+  }
   return (
-    <div className="flex items-center gap-1.5">
-      {!canWrite && (
-        <span className="inline-flex items-center gap-1 h-7 rounded-full bg-info-soft text-info px-2 text-[12px] font-medium" title="Tu usuario es de solo lectura: podés ver todo pero no cargar ni modificar.">
-          <Eye className="size-3.5" /><span className="hidden sm:inline">Modo consulta</span>
-        </span>
-      )}
-      <button onClick={() => navigate('/config/usuarios')} title={`${user?.name ?? 'Usuario'}${user ? ` · ${user.role}` : ''} — ${st.text}`} className="flex items-center gap-2 rounded-lg pl-1 pr-1.5 sm:pr-2 h-9 hover:bg-ink/[0.04] cursor-pointer" aria-label={`Usuario y sincronización: ${st.text}`}>
-        <span className="relative">
-          <MediaAvatar kind="user" refId={user?.id ?? ''} name={user?.name ?? 'Usuario'} className="size-7 text-[11px]" />
-          {sync.on && <span className={`absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-canvas ${dot}`} />}
-        </span>
-        <span className="hidden xl:flex flex-col items-start leading-tight">
-          <span className="text-[12.5px] font-medium text-ink">{user?.name}</span>
-          {sync.on && <span className="text-[11px] text-muted">{st.text}</span>}
-        </span>
-        {sync.on && (sync.phase === 'offline' || sync.phase === 'error' || sync.phase === 'expired') ? <CloudOff className="hidden sm:block xl:hidden size-3.5 text-warning" /> : <Settings className="hidden sm:block size-3.5 text-faint" />}
-      </button>
-    </div>
+    <Popover
+      open={open}
+      onClose={() => setOpen(false)}
+      align="left"
+      className="w-[min(560px,calc(100vw-24px))] p-2"
+      anchor={
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" className={cn(pill, active ? pillActive : pillIdle, 'relative')}>
+          {sec.section}
+          <ChevronDown className={cn('size-3.5 transition-transform', active ? 'opacity-70' : 'opacity-50', open && 'rotate-180')} />
+          {alert && !active && <span className="absolute top-1.5 right-2 size-1.5 rounded-full bg-negative" />}
+        </button>
+      }
+    >
+      <div role="menu" className={cn('grid gap-1', sec.items.length > 3 && 'sm:grid-cols-2')}>
+        {sec.items.map((it) => {
+          const on = matchPath(it, pathname)
+          return (
+            <button
+              key={it.to}
+              role="menuitem"
+              type="button"
+              onClick={() => { setOpen(false); navigate(it.to, { viewTransition: true }) }}
+              className={cn('flex items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition-colors cursor-pointer', on ? 'bg-brand-50' : 'hover:bg-ink/[0.04]')}
+            >
+              <span className={cn('size-9 rounded-full grid place-items-center shrink-0', on ? 'bg-brand-600 text-on-brand' : 'bg-canvas text-ink-2')}>
+                <it.icon className="size-[17px]" strokeWidth={1.9} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={cn('block text-[13.5px] font-medium leading-tight', on ? 'text-brand-700' : 'text-ink')}>{it.label}</span>
+                {it.hint && <span className="block text-[12px] text-muted truncate mt-0.5">{it.hint}</span>}
+              </span>
+              {badges[it.to] && <BadgeDot b={badges[it.to]!} />}
+            </button>
+          )
+        })}
+      </div>
+    </Popover>
   )
 }
 
+const THEMES: { key: ThemePref; label: string; icon: React.ReactNode }[] = [
+  { key: 'claro', label: 'Claro', icon: <Sun /> },
+  { key: 'oscuro', label: 'Oscuro', icon: <Moon /> },
+  { key: 'auto', label: 'Como el sistema', icon: <Monitor /> },
+]
+
+/** Usuario activo: estado de la sincronización, configuración, tema y vista simple. */
+function ProfileMenu() {
+  const { user, sync, canWrite, db } = useStore()
+  const { setSimple } = useUI()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [theme, setTheme] = useState<ThemePref>(getThemePref)
+  const st = syncLabel(sync)
+  const dot = { positive: 'bg-positive', warning: 'bg-warning', negative: 'bg-negative', info: 'bg-info animate-pulse', neutral: 'bg-faint' }[st.tone]
+  const bad = sync.on && (sync.phase === 'offline' || sync.phase === 'error' || sync.phase === 'expired')
+  const config = navFor(db.settings.businessRoles).find((s) => s.section === 'Configuración')?.items ?? []
+  const go = (to: string) => { setOpen(false); navigate(to, { viewTransition: true }) }
+  return (
+    <Popover
+      open={open}
+      onClose={() => setOpen(false)}
+      className="w-72 p-1.5"
+      anchor={
+        <button type="button" onClick={() => setOpen(!open)} aria-label={`${user?.name ?? 'Usuario'}: ${st.text}`} title={`${user?.name ?? 'Usuario'} — ${st.text}`} className="relative grid place-items-center size-9 rounded-full cursor-pointer hover:ring-4 hover:ring-ink/[0.05] transition-shadow">
+          <MediaAvatar kind="user" refId={user?.id ?? ''} name={user?.name ?? 'Usuario'} className="size-9 text-[12px] rounded-full" />
+          {sync.on && <span className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full ring-2 ring-surface ${dot}`} />}
+        </button>
+      }
+    >
+      <div className="px-2.5 pt-2 pb-2.5">
+        <div className="text-[14px] font-semibold text-ink leading-tight">{user?.name ?? 'Usuario'}</div>
+        <div className={cn('text-[12.5px] mt-0.5 flex items-center gap-1.5', bad ? 'text-warning' : 'text-muted')}>
+          {bad && <CloudOff className="size-3.5" />}
+          {user?.role}{sync.on ? ` · ${st.text}` : ''}
+        </div>
+        {!canWrite && <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-info-soft text-info px-2 py-0.5 text-[12px] font-medium"><Eye className="size-3.5" />Modo consulta</div>}
+      </div>
+      <div className="h-px bg-line mx-1 my-1" />
+      {config.map((it) => <MenuItem key={it.to} icon={<it.icon />} onClick={() => go(it.to)}>{it.label}</MenuItem>)}
+      <div className="h-px bg-line mx-1 my-1" />
+      <div className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-faint">Apariencia</div>
+      <div className="grid grid-cols-3 gap-1 px-1 pb-1">
+        {THEMES.map((t) => (
+          <button key={t.key} type="button" onClick={() => { setTheme(t.key); setThemePref(t.key) }} aria-pressed={theme === t.key}
+            className={cn('flex flex-col items-center gap-1 rounded-xl py-2 text-[11.5px] font-medium cursor-pointer [&>svg]:size-4 transition-colors', theme === t.key ? 'bg-ink text-canvas' : 'text-muted hover:bg-ink/[0.045]')}>
+            {t.icon}{t.label === 'Como el sistema' ? 'Sistema' : t.label}
+          </button>
+        ))}
+      </div>
+      <div className="h-px bg-line mx-1 my-1" />
+      <MenuItem icon={<LayoutList />} onClick={() => { setOpen(false); setSimple(true); navigate('/') }}>Vista simple</MenuItem>
+    </Popover>
+  )
+}
+
+function SearchButton({ compact }: { compact?: boolean }) {
+  const { setSearchOpen } = useUI()
+  return (
+    <button type="button" onClick={() => setSearchOpen(true)} aria-label="Buscar" title="Buscar (Ctrl K)"
+      className={cn(pill, 'border border-line text-muted hover:text-ink hover:border-line-strong', compact && 'w-9 px-0 justify-center')}>
+      <Search className="size-4" />
+      {!compact && <><span className="hidden xl:inline">Buscar</span><kbd className="hidden xl:inline text-[11px] font-sans text-faint">Ctrl K</kbd></>}
+    </button>
+  )
+}
+
+/** Barra flotante: en computadora, todo el menú en una isla centrada; en el celular, título de la pantalla y accesos. */
 export function Topbar() {
   const { pathname } = useLocation()
-  const { setMobileNav, setSearchOpen } = useUI()
+  const { db } = useStore()
+  const badges = useNavBadges()
   const nav = findNav(pathname)
-  const section = findSection(pathname)
-  const showPeriod = nav?.period
+  const sections = navFor(db.settings.businessRoles).filter((s) => s.section !== 'Configuración')
   return (
-    <header className="sticky top-0 z-30 h-[60px] bg-canvas/80 backdrop-blur-md border-b border-line/70">
-      <div className="h-full flex items-center gap-2 sm:gap-3 px-3 sm:px-6">
-        <button onClick={() => setMobileNav(true)} className="lg:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-ink/[0.04] cursor-pointer" aria-label="Abrir menú">
-          <Menu className="size-5" />
-        </button>
-        <div className="min-w-0 flex-1 md:flex-none">
-          <div className="flex items-center gap-1.5 text-[13.5px] truncate">
-            {section && section !== 'General' && <span className="hidden sm:inline text-muted">{section}<span className="mx-1.5 text-faint">/</span></span>}
-            <span className="font-semibold text-ink truncate">{nav?.label ?? 'AgroManager'}</span>
-          </div>
-          <div className="hidden md:block text-[11.5px] text-muted first-letter:uppercase leading-tight mt-0.5">{longToday()}</div>
-        </div>
-        <div className="hidden md:flex flex-1 justify-center px-4">
-          <button onClick={() => setSearchOpen(true)} className="w-full max-w-md h-9 flex items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-faint hover:border-line-strong shadow-xs cursor-pointer">
-            <Search className="size-4" />
-            <span className="flex-1 text-left">Buscar clientes, ventas, compras, movimientos…</span>
-            <kbd className="text-[11px] font-sans text-muted border border-line rounded px-1.5 py-0.5 bg-subtle">Ctrl K</kbd>
-          </button>
-        </div>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <button onClick={() => setSearchOpen(true)} className="md:hidden h-9 w-9 grid place-items-center rounded-lg hover:bg-ink/[0.04] cursor-pointer" aria-label="Buscar">
-            <Search className="size-[18px]" />
-          </button>
-          {showPeriod && <PeriodPicker />}
-          <div className="hidden sm:block h-6 w-px bg-line mx-1" />
-          <Profile />
-        </div>
+    <header className="sticky top-0 z-30 pt-3 px-3 sm:px-5 print:hidden">
+      {/* Computadora */}
+      <div className="hidden lg:flex justify-center">
+        <nav aria-label="Menú principal" className="flex items-center gap-1 p-1.5 rounded-full bg-surface/90 backdrop-blur-xl border border-line shadow-pop max-w-full">
+          <Link to="/" viewTransition aria-label="Inicio" className="shrink-0 mr-1"><BrandMark className="size-9" /></Link>
+          {sections.map((s) => <SectionPill key={s.section} sec={s} badges={badges} />)}
+          <span className="w-px h-6 bg-line mx-1.5" />
+          <SearchButton />
+          {nav?.period && <PeriodPicker />}
+          <NewMenu variant="pill" />
+          <span className="ml-1"><ProfileMenu /></span>
+        </nav>
+      </div>
+      {/* Celular y tableta */}
+      <div className="lg:hidden flex items-center gap-2 h-14 px-2 pl-3 rounded-full bg-surface/90 backdrop-blur-xl border border-line shadow-pop">
+        <Link to="/" viewTransition aria-label="Inicio" className="shrink-0"><BrandMark className="size-8" /></Link>
+        <div className="min-w-0 flex-1 text-[15px] font-semibold text-ink truncate">{nav?.label ?? 'AgroManager'}</div>
+        {nav?.period && <PeriodPicker />}
+        <SearchButton compact />
+        <ProfileMenu />
       </div>
     </header>
   )
 }
-

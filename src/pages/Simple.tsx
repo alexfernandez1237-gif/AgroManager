@@ -49,7 +49,7 @@ function Lines({ items, title }: { items: Line[]; title?: string }) {
   if (!items.length) return null
   return (
     <div>
-      {title && <div className="text-[13px] font-medium text-muted uppercase tracking-wide mt-2 mb-1">{title}</div>}
+      {title && <div className="text-[14px] font-medium text-muted mt-2 mb-1">{title}</div>}
       <ul>
         {items.map((x, i) => (
           <li key={`${x.label}-${i}`} className="flex items-baseline justify-between gap-3 py-2.5 border-t border-line first:border-t-0">
@@ -123,7 +123,7 @@ export function SimpleHome() {
         <div className="flex items-center gap-3">
           <span className={cn('size-12 rounded-full grid place-items-center shrink-0', t.dot)}><LightIcon className="size-6" /></span>
           <div>
-            <div className="text-[13px] font-medium uppercase tracking-wide text-muted">¿Cómo venimos?</div>
+            <div className="text-[14px] font-medium text-muted">¿Cómo venimos?</div>
             <div className={cn('text-[24px] font-semibold leading-tight', t.text)}>{s.light.title}</div>
           </div>
         </div>

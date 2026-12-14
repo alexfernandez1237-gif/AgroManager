@@ -32,8 +32,6 @@ export type Overlay =
 interface UIState {
   period: PeriodKey
   setPeriod: (p: PeriodKey) => void
-  collapsed: boolean
-  setCollapsed: (v: boolean) => void
   mobileNav: boolean
   setMobileNav: (v: boolean) => void
   overlays: Overlay[]
@@ -67,7 +65,6 @@ function usePersisted<T>(key: string, initial: T): [T, (v: T) => void] {
 
 export function UIProvider({ children }: { children: ReactNode }) {
   const [period, setPeriod] = usePersisted<PeriodKey>('agromanager:period', '30d')
-  const [collapsed, setCollapsed] = usePersisted<boolean>('agromanager:sidebar-collapsed', false)
   const [mobileNav, setMobileNav] = useState(false)
   const [overlays, setOverlays] = useState<Overlay[]>([])
   const [searchOpen, setSearchOpen] = useState(false)
@@ -92,9 +89,9 @@ export function UIProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ period, setPeriod, collapsed, setCollapsed, mobileNav, setMobileNav, overlays, open, close, closeAll, searchOpen, setSearchOpen, simple, setSimple }),
+    () => ({ period, setPeriod, mobileNav, setMobileNav, overlays, open, close, closeAll, searchOpen, setSearchOpen, simple, setSimple }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [period, collapsed, mobileNav, overlays, open, close, closeAll, searchOpen, simple],
+    [period, mobileNav, overlays, open, close, closeAll, searchOpen, simple],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

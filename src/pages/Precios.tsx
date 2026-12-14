@@ -166,7 +166,7 @@ export function Precios() {
             </div>
             <div className="hidden md:block border-t border-line">
               <table className="w-full text-[13px]">
-                <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted"><th className="text-left font-medium px-5 py-2.5">Fecha</th><th className="text-left font-medium px-3 py-2.5">Venta</th><th className="text-right font-medium px-3 py-2.5">Obtenido</th><th className="text-right font-medium px-3 py-2.5">Referencia</th><th className="text-right font-medium px-5 py-2.5">Diferencia</th></tr></thead>
+                <thead><tr className="bg-subtle text-[12px] text-muted"><th className="text-left font-medium px-5 py-2.5">Fecha</th><th className="text-left font-medium px-3 py-2.5">Venta</th><th className="text-right font-medium px-3 py-2.5">Obtenido</th><th className="text-right font-medium px-3 py-2.5">Referencia</th><th className="text-right font-medium px-5 py-2.5">Diferencia</th></tr></thead>
                 <tbody>
                   {shownSales.map(({ sale: s, ref }) => (
                     <tr key={s.id} className="border-t border-line/60 hover:bg-subtle cursor-pointer" onClick={() => open({ kind: 'view-sale', id: s.id })}>

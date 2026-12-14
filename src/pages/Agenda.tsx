@@ -11,8 +11,8 @@ const WEEK = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const kindStyle = {
   cobro: { dot: 'bg-positive', chip: 'bg-positive-soft text-positive', label: 'Cobro' },
   pago: { dot: 'bg-warning', chip: 'bg-warning-soft text-warning', label: 'Pago' },
-  jornal: { dot: 'bg-[#6250d6]', chip: 'bg-[#6250d6]/12 text-[#6250d6] dark:text-[#a99cf5]', label: 'Jornales' },
-  liquidacion: { dot: 'bg-[#3b82c4]', chip: 'bg-[#3b82c4]/12 text-[#3b82c4] dark:text-[#8fc0ec]', label: 'Liquidación' },
+  jornal: { dot: 'bg-brand-500', chip: 'bg-brand-50 text-brand-700', label: 'Jornales' },
+  liquidacion: { dot: 'bg-info', chip: 'bg-info-soft text-info', label: 'Liquidación' },
 }
 
 /** Agenda de vencimientos: qué hay que cobrar y pagar cada día. */
@@ -70,7 +70,7 @@ export function Agenda() {
               <Button size="icon-sm" aria-label="Mes siguiente" onClick={() => shift(1)}><ChevronRight className="size-4" /></Button>
             </div>
           </div>
-          <div className="grid grid-cols-7 text-[11px] font-semibold uppercase tracking-[0.05em] text-faint border-b border-line/70">
+          <div className="grid grid-cols-7 text-[12.5px] font-medium text-muted border-b border-line/70">
             {WEEK.map((w) => <div key={w} className="px-2 py-2 text-center">{w}</div>)}
           </div>
           <div className="grid grid-cols-7">

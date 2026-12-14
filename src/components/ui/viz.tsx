@@ -6,7 +6,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { POSITIVE, SERIES } from '@/lib/palette'
+import { mix, POSITIVE, SERIES } from '@/lib/palette'
 import { Delta } from './misc'
 
 // ───────────────────────── Sparkline ─────────────────────────
@@ -66,7 +66,7 @@ export function Tip({ content, children, className, side = 'top', style }: { con
       <span
         role="tooltip"
         className={cn(
-          'pointer-events-none absolute left-1/2 -translate-x-1/2 z-40 w-max max-w-[260px] rounded-lg bg-[#1b211c] px-2.5 py-1.5 text-[12px] leading-snug text-white/90 shadow-pop',
+          'pointer-events-none absolute left-1/2 -translate-x-1/2 z-40 w-max max-w-[260px] rounded-lg bg-[#161a2e] px-2.5 py-1.5 text-[12px] leading-snug text-white/90 shadow-pop',
           'opacity-0 translate-y-1 group-hover/tip:opacity-100 group-hover/tip:translate-y-0 group-focus-within/tip:opacity-100 transition-all duration-150',
           side === 'top' ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]',
         )}
@@ -139,9 +139,9 @@ export function PageSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Cargando">
       <div className="flex flex-col gap-2"><Skeleton className="h-7 w-56" /><Skeleton className="h-4 w-96 max-w-full" /></div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}</div>
-      <Skeleton className="h-72 rounded-2xl" />
-      <Skeleton className="h-64 rounded-2xl" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-3xl" />)}</div>
+      <Skeleton className="h-72 rounded-3xl" />
+      <Skeleton className="h-64 rounded-3xl" />
     </div>
   )
 }
@@ -158,7 +158,7 @@ const iconTones: Record<IconTone, string> = {
   neutral: 'bg-ink/[0.045] text-ink-2',
 }
 export function IconBox({ tone = 'neutral', children, size = 'md', className }: { tone?: IconTone; children: ReactNode; size?: 'sm' | 'md' | 'lg'; className?: string }) {
-  const s = size === 'sm' ? 'size-7 rounded-lg [&>svg]:size-3.5' : size === 'lg' ? 'size-11 rounded-xl [&>svg]:size-5' : 'size-9 rounded-xl [&>svg]:size-4'
+  const s = size === 'sm' ? 'size-7 rounded-full [&>svg]:size-3.5' : size === 'lg' ? 'size-11 rounded-full [&>svg]:size-5' : 'size-9 rounded-full [&>svg]:size-4'
   return <span className={cn('grid place-items-center shrink-0', s, iconTones[tone], className)}>{children}</span>
 }
 
@@ -200,7 +200,7 @@ export function KpiTile({ label, value, delta, inverse, spark, sparkColor, hint,
       </div>
     </>
   )
-  const cls = cn('group block bg-surface rounded-2xl border border-line/80 shadow-card px-4.5 py-4 min-w-0 text-left', (to || onClick) && 'lift cursor-pointer hover:border-line-strong', className)
+  const cls = cn('group block bg-surface rounded-3xl border border-line/70 shadow-card px-5 py-4.5 min-w-0 text-left', (to || onClick) && 'lift cursor-pointer hover:border-line-strong', className)
   if (to) return <Link to={to} className={cls}>{body}</Link>
   if (onClick) return <button type="button" onClick={onClick} className={cn(cls, 'w-full')}>{body}</button>
   return <div className={cls}>{body}</div>
@@ -229,7 +229,7 @@ export function Timeline({ items, dayLabel, dense }: { items: TimelineItem[]; da
     <div className="flex flex-col gap-4">
       {groups.map((g) => (
         <div key={g.day}>
-          <div className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint mb-1.5 pl-1">{dayLabel(g.day)}</div>
+          <div className="text-[12.5px] font-medium text-muted mb-1.5 pl-1">{dayLabel(g.day)}</div>
           <ol className="relative">
             <span className="absolute left-[17px] top-3 bottom-3 w-px bg-line" aria-hidden />
             {g.items.map((it) => (
@@ -262,7 +262,7 @@ export function LevelGauge({ value, max, min, color = POSITIVE, height = 96, wid
   const minPct = min && max ? Math.min(1, min / max) : 0
   return (
     <div className="relative rounded-[10px] bg-ink/[0.045] overflow-hidden shrink-0" style={{ width, height }}>
-      <div className="absolute inset-x-0 bottom-0 rounded-[10px] transition-[height] duration-700" style={{ height: `${pct * 100}%`, background: `linear-gradient(180deg, ${color}cc, ${color})` }} />
+      <div className="absolute inset-x-0 bottom-0 rounded-[10px] transition-[height] duration-700" style={{ height: `${pct * 100}%`, background: `linear-gradient(180deg, ${mix(color, 80)}, ${color})` }} />
       {minPct > 0 && <div className="absolute inset-x-0 border-t border-dashed border-negative/70" style={{ bottom: `${minPct * 100}%` }} title="Stock mínimo" />}
     </div>
   )

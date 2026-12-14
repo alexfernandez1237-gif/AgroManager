@@ -111,7 +111,7 @@ export function Cosecha() {
         {harvests.length === 0 ? <p className="px-5 pb-5 text-[13px] text-muted">Todavía no hay cosechas en esta campaña.</p> : (
           <div className="overflow-x-auto border-t border-line">
             <table className="w-full text-[13px] min-w-[600px]">
-              <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted"><th className="text-left font-medium px-4 py-2.5">Fecha</th><th className="text-left font-medium px-4 py-2.5">Lote</th><th className="text-left font-medium px-4 py-2.5">Forma</th><th className="text-right font-medium px-4 py-2.5">Cantidad</th><th className="text-left font-medium px-4 py-2.5">Calidad</th><th className="text-left font-medium px-4 py-2.5 hidden md:table-cell">Destino</th></tr></thead>
+              <thead><tr className="bg-subtle text-[12px] text-muted"><th className="text-left font-medium px-4 py-2.5">Fecha</th><th className="text-left font-medium px-4 py-2.5">Lote</th><th className="text-left font-medium px-4 py-2.5">Forma</th><th className="text-right font-medium px-4 py-2.5">Cantidad</th><th className="text-left font-medium px-4 py-2.5">Calidad</th><th className="text-left font-medium px-4 py-2.5 hidden md:table-cell">Destino</th></tr></thead>
               <tbody>
                 {(all ? harvests : harvests.slice(0, 15)).map((h) => (
                   <tr key={h.id} className="border-t border-line/60">

@@ -82,7 +82,7 @@ export function Campanas() {
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
               <thead>
-                <tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted">
+                <tr className="bg-subtle text-[12px] text-muted">
                   <th className="text-left font-medium px-5 py-2.5 border-y border-line">Indicador</th>
                   {db.campaigns.map((c) => <th key={c.id} className="text-right font-medium px-5 py-2.5 border-y border-line whitespace-nowrap">{c.name}</th>)}
                 </tr>

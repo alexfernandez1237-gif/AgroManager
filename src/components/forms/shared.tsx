@@ -18,7 +18,7 @@ export function SummaryBox({ rows }: { rows: { label: ReactNode; value: ReactNod
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <div className="sm:col-span-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint pt-1">{children}</div>
+  return <div className="sm:col-span-2 text-[12.5px] font-medium text-muted pt-1">{children}</div>
 }
 
 /** Indicador de etapas para formularios largos. Permite volver a etapas anteriores. */

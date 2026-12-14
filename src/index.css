@@ -1,58 +1,66 @@
 @import 'tailwindcss';
 
+/* El modo oscuro lo decide la app (data-theme), no sólo el sistema. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  /* Sora: geométrica y abierta; se instala con la app (funciona sin señal). */
+  --font-sans: 'Sora Variable', 'Sora', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Sora Variable', 'Sora', ui-sans-serif, system-ui, sans-serif;
 
-  --color-canvas: #f6f6f2;
-  --color-sidebar: #f1f1ec;
+  /* Claro: fondo lavanda grisáceo, paneles blancos, acento violeta y turquesa. */
+  --color-canvas: #eff0f7;
+  --color-sidebar: #eff0f7;
   --color-surface: #ffffff;
-  --color-subtle: #fafaf7;
-  --color-line: #ebebe6;
-  --color-line-strong: #dadad3;
+  --color-subtle: #f6f6fb;
+  --color-line: #e4e5ef;
+  --color-line-strong: #d2d4e3;
 
-  --color-ink: #151714;
-  --color-ink-2: #3c403b;
-  --color-muted: #6a6f68;
-  --color-faint: #9ca19a;
+  --color-ink: #161a2e;
+  --color-ink-2: #383d5a;
+  --color-muted: #676c8b;
+  --color-faint: #9599b4;
 
-  --color-brand-50: #eef6f1;
-  --color-brand-100: #d7ebdf;
-  --color-brand-200: #b0d6c0;
-  --color-brand-300: #7fbb98;
-  --color-brand-400: #4b9a6e;
-  --color-brand-500: #2a7d52;
-  --color-brand-600: #1f6b47;
-  --color-brand-700: #19573a;
-  --color-brand-800: #15452f;
-  --color-brand-900: #0f3322;
+  --color-brand-50: #f3f0ff;
+  --color-brand-100: #e8e1ff;
+  --color-brand-200: #d1c4ff;
+  --color-brand-300: #b19cff;
+  --color-brand-400: #9176ff;
+  --color-brand-500: #7c5cff;
+  --color-brand-600: #6d4af4;
+  --color-brand-700: #5a37d9;
+  --color-brand-800: #4729ad;
+  --color-brand-900: #321e7a;
   /* Texto sobre fondos de marca (botones principales) */
   --color-on-brand: #ffffff;
 
-  --color-positive: #1f8a5b;
-  --color-positive-soft: #e9f5ee;
-  --color-negative: #c8423b;
-  --color-negative-soft: #fbeceb;
-  --color-warning: #b86e14;
-  --color-warning-soft: #fdf3e5;
-  --color-info: #2a6fc2;
-  --color-info-soft: #ebf2fb;
-  --color-transfer: #4f63c9;
-  --color-transfer-soft: #eef0fb;
+  --color-accent: #00bfb0;
+  --color-accent-soft: #dcf8f5;
 
-  /* Series de gráficos (paleta validada para daltonismo) */
-  --color-s1: #1f8a5b;
-  --color-s2: #2a78d6;
-  --color-s3: #eb6834;
-  --color-s4: #6250d6;
-  --color-s5: #eda100;
-  --color-s6: #e87ba4;
+  --color-positive: #0b9c66;
+  --color-positive-soft: #e2f6ed;
+  --color-negative: #e03757;
+  --color-negative-soft: #fde8ec;
+  --color-warning: #c27206;
+  --color-warning-soft: #fdf1dd;
+  --color-info: #1f7bd1;
+  --color-info-soft: #e5f0fc;
+  --color-transfer: #4f5bd5;
+  --color-transfer-soft: #eceefc;
 
-  --shadow-xs: 0 1px 2px rgb(16 24 20 / 0.04);
-  --shadow-card: 0 1px 2px rgb(20 30 22 / 0.04), 0 0 0 1px rgb(20 30 22 / 0.02);
-  --shadow-lift: 0 8px 24px -12px rgb(20 30 22 / 0.18), 0 1px 3px rgb(20 30 22 / 0.06);
-  --shadow-pop: 0 10px 30px -10px rgb(16 24 20 / 0.18), 0 2px 6px rgb(16 24 20 / 0.06);
-  --shadow-modal: 0 24px 60px -12px rgb(16 24 20 / 0.28);
+  /* Series de gráficos */
+  --color-s1: #7c5cff;
+  --color-s2: #00b3a6;
+  --color-s3: #f0729f;
+  --color-s4: #f0a020;
+  --color-s5: #2e86de;
+  --color-s6: #0b9c66;
+
+  --shadow-xs: 0 1px 2px rgb(22 26 46 / 0.05);
+  --shadow-card: 0 1px 2px rgb(22 26 46 / 0.03), 0 10px 30px -18px rgb(22 26 46 / 0.12);
+  --shadow-lift: 0 14px 34px -16px rgb(22 26 46 / 0.22), 0 1px 3px rgb(22 26 46 / 0.06);
+  --shadow-pop: 0 18px 44px -14px rgb(22 26 46 / 0.24), 0 2px 6px rgb(22 26 46 / 0.06);
+  --shadow-modal: 0 30px 70px -16px rgb(22 26 46 / 0.32);
 
   --animate-fade-in: fade-in 160ms ease-out;
   --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -75,7 +83,6 @@
   html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
   body {
     @apply bg-canvas text-ink font-sans antialiased;
-    font-feature-settings: 'cv11', 'ss01', 'tnum' 0;
     font-size: 14px;
   }
   ::selection { background: var(--color-brand-100); }
@@ -84,7 +91,7 @@
 }
 
 @layer utilities {
-  .skeleton { background: linear-gradient(90deg, var(--color-line) 25%, var(--color-subtle) 37%, var(--color-line) 63%); background-size: 400% 100%; animation: var(--animate-shimmer); border-radius: 8px; }
+  .skeleton { background: linear-gradient(90deg, var(--color-line) 25%, var(--color-subtle) 37%, var(--color-line) 63%); background-size: 400% 100%; animation: var(--animate-shimmer); border-radius: 12px; }
   .stagger > * { animation: var(--animate-slide-up) both; }
   .stagger > *:nth-child(2) { animation-delay: 40ms } .stagger > *:nth-child(3) { animation-delay: 80ms }
   .stagger > *:nth-child(4) { animation-delay: 120ms } .stagger > *:nth-child(5) { animation-delay: 160ms }
@@ -107,52 +114,60 @@
    Se activa con data-theme="dark" en <html> (ver src/lib/theme.ts).
    Los componentes usan tokens, por eso basta con redefinirlos acá. */
 :root[data-theme='dark'] {
-  /* Estilo "oscuro premium": casi negro con acento verde lima. */
+  /* Oscuro: azul noche con paneles un poco más claros. */
   color-scheme: dark;
-  --color-canvas: #0d110e;
-  --color-sidebar: #0a0d0b;
-  --color-surface: #151a16;
-  --color-subtle: #1a201b;
-  --color-line: #242b25;
-  --color-line-strong: #323b33;
-  --color-ink: #eef2ec;
-  --color-ink-2: #c9d1c8;
-  --color-muted: #a3ada4;
-  --color-faint: #838d85;
-  --color-brand-50: #1a2112;
-  --color-brand-100: #232e15;
-  --color-brand-200: #3a4d20;
-  --color-brand-300: #5b7a30;
-  --color-brand-400: #86ad45;
-  --color-brand-500: #a3cf58;
-  --color-brand-600: #b8e06a;
-  --color-brand-700: #c6e889;
-  --color-brand-800: #d4f29a;
-  --color-brand-900: #e4f7c2;
-  --color-on-brand: #0d110e;
-  --color-positive: #8fd47a;
-  --color-positive-soft: #18240f;
-  --color-negative: #ff8a7a;
-  --color-negative-soft: #2d1714;
-  --color-warning: #f2c14e;
-  --color-warning-soft: #2b2311;
-  --color-info: #7cb6f2;
-  --color-info-soft: #132130;
-  --color-transfer: #a99cff;
-  --color-transfer-soft: #1d1b36;
+  --color-canvas: #0b0c1e;
+  --color-sidebar: #0b0c1e;
+  --color-surface: #15172e;
+  --color-subtle: #1b1d38;
+  --color-line: #262946;
+  --color-line-strong: #353960;
+  --color-ink: #f2f3ff;
+  --color-ink-2: #cbcee9;
+  --color-muted: #9a9ec2;
+  --color-faint: #73779d;
+  --color-brand-50: #1e1a45;
+  --color-brand-100: #29225c;
+  --color-brand-200: #3c3184;
+  --color-brand-300: #5d48c6;
+  --color-brand-400: #8f73ff;
+  --color-brand-500: #a28bff;
+  --color-brand-600: #7c5cff;
+  --color-brand-700: #b6a5ff;
+  --color-brand-800: #cbbfff;
+  --color-brand-900: #e3dcff;
+  --color-on-brand: #ffffff;
+  --color-accent: #2ee0d1;
+  --color-accent-soft: #0f2f35;
+  --color-positive: #5ee3a8;
+  --color-positive-soft: #10291f;
+  --color-negative: #ff7f93;
+  --color-negative-soft: #331524;
+  --color-warning: #f6c15a;
+  --color-warning-soft: #30260f;
+  --color-info: #7db8f5;
+  --color-info-soft: #12223a;
+  --color-transfer: #a7b0ff;
+  --color-transfer-soft: #1d2045;
+  --color-s1: #9a82ff;
+  --color-s2: #2ed3c4;
+  --color-s3: #ff8fb8;
+  --color-s4: #f6b445;
+  --color-s5: #6eb0f2;
+  --color-s6: #5ee3a8;
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.045);
-  --shadow-lift: 0 12px 30px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
-  --shadow-pop: 0 14px 36px -10px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.06);
-  --shadow-modal: 0 24px 60px -12px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.03);
+  --shadow-lift: 0 14px 34px -14px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.05);
+  --shadow-pop: 0 18px 44px -12px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-modal: 0 30px 70px -12px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.06);
 }
-/* Botón principal en oscuro: el lima pide texto oscuro y un brillo suave. */
-:root[data-theme='dark'] .bg-brand-600 { box-shadow: 0 0 0 1px rgb(184 224 106 / 0.25), 0 6px 18px -8px rgb(184 224 106 / 0.45); }
+/* Botón principal en oscuro: un brillo violeta suave. */
+:root[data-theme='dark'] .bg-brand-600 { box-shadow: 0 6px 20px -8px rgb(124 92 255 / 0.6); }
 :root[data-theme='dark'] [stroke='#fff'] { stroke: var(--color-surface); }
-:root[data-theme='dark'] .leaflet-container { background: #0d110e; }
+:root[data-theme='dark'] .leaflet-container { background: #0b0c1e; }
 
-/* Títulos y cifras grandes en Space Grotesk */
-h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.015em; }
+/* Títulos y cifras grandes: más ajustados */
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.025em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
@@ -166,9 +181,9 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 
 /* Mapa (Leaflet) */
 .leaflet-container { font-family: var(--font-sans); }
-.leaflet-tooltip.agm-tip { background: #1b211c; color: rgb(255 255 255 / 0.92); border: 0; border-radius: 8px; box-shadow: var(--shadow-pop); font-size: 12px; padding: 6px 9px; }
+.leaflet-tooltip.agm-tip { background: #161a2e; color: rgb(255 255 255 / 0.92); border: 0; border-radius: 8px; box-shadow: var(--shadow-pop); font-size: 12px; padding: 6px 9px; }
 .leaflet-tooltip.agm-tip::before { display: none; }
-.leaflet-tooltip.agm-field-label { background: rgb(15 20 17 / 0.72); color: #fff; border: 0; border-radius: 6px; box-shadow: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; }
+.leaflet-tooltip.agm-field-label { background: rgb(22 26 46 / 0.72); color: #fff; border: 0; border-radius: 6px; box-shadow: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; }
 .leaflet-tooltip.agm-field-label::before { display: none; }
 .leaflet-control-zoom a { color: var(--color-ink) !important; background: var(--color-surface) !important; border-color: var(--color-line) !important; }
 .leaflet-control-attribution { font-size: 10px; }
@@ -183,7 +198,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
   body.printing .print-target { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; box-shadow: none !important; border: 0 !important; margin: 0 !important; transform: none !important; }
   body.printing [data-layer] { position: static !important; overflow: visible !important; }
 }
-.doc-sheet { color-scheme: light; --color-ink: #151714; --color-muted: #5f645d; background: #fff; color: #151714; }
+.doc-sheet { color-scheme: light; --color-ink: #161a2e; --color-muted: #5f6380; background: #fff; color: #161a2e; }
 
 /* Transición suave entre pantallas (View Transitions API, navegadores compatibles) */
 ::view-transition-old(root) { animation: 140ms ease-out both vt-out; }

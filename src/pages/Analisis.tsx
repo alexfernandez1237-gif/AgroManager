@@ -139,7 +139,7 @@ function Costs() {
         <CardHeader title={by === 'lote' ? 'Por lote' : by === 'cultivo' ? 'Por cultivo' : 'Por campo'} subtitle={`${db.campaigns.find((c) => c.id === cid)?.name ?? ''} · precios por ${perUnitLabel(unit)}${estimated ? ' · * rinde esperado (sin cosecha todavía)' : ''}`} />
         <div className="hidden lg:block overflow-x-auto border-t border-line">
           <table className="w-full text-[13px]">
-            <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted">
+            <thead><tr className="bg-subtle text-[12px] text-muted">
               {['', 'Sup.', 'Costo/ha', 'Rinde', `Costo/${unit === 'kg' ? 'kg' : 'u.'}`, `Precio/${unit === 'kg' ? 'kg' : 'u.'}`, 'Margen', 'Margen/ha', 'Equilibrio'].map((h, i) => <th key={i} className={cn('font-medium px-3 py-2.5 whitespace-nowrap', i === 0 ? 'text-left px-5' : 'text-right')}>{h}</th>)}
             </tr></thead>
             <tbody>
@@ -189,7 +189,7 @@ function Costs() {
           <CardHeader title="Campaña contra campaña" subtitle="En dólares se ve sin la inflación" />
           <div className="overflow-x-auto border-t border-line">
             <table className="w-full text-[13px]">
-              <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted">{['Campaña', 'Sup.', 'Costo/ha', 'Costo/ha US$', 'Margen', 'Margen US$'].map((h, i) => <th key={h} className={cn('font-medium px-3 py-2.5 whitespace-nowrap', i === 0 ? 'text-left px-5' : 'text-right')}>{h}</th>)}</tr></thead>
+              <thead><tr className="bg-subtle text-[12px] text-muted">{['Campaña', 'Sup.', 'Costo/ha', 'Costo/ha US$', 'Margen', 'Margen US$'].map((h, i) => <th key={h} className={cn('font-medium px-3 py-2.5 whitespace-nowrap', i === 0 ? 'text-left px-5' : 'text-right')}>{h}</th>)}</tr></thead>
               <tbody>{camps.map((g) => (
                 <tr key={g.key} className="border-t border-line/60">
                   <td className="px-5 py-2 text-ink font-medium whitespace-nowrap">{g.label}{g.estimated && <span className="text-muted font-normal"> *</span>}</td>
@@ -496,7 +496,7 @@ function General() {
         <CardHeader title="Por actividad" subtitle="Lo cobrado y lo pagado en el período (sin transferencias entre cuentas propias)" />
         <div className="overflow-x-auto border-t border-line">
           <table className="w-full text-[13px]">
-            <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted">{['Actividad', 'Ingresos', 'Egresos', 'Resultado'].map((h, i) => <th key={h} className={cn('font-medium px-3 py-2.5', i === 0 ? 'text-left px-5' : 'text-right')}>{h}</th>)}</tr></thead>
+            <thead><tr className="bg-subtle text-[12px] text-muted">{['Actividad', 'Ingresos', 'Egresos', 'Resultado'].map((h, i) => <th key={h} className={cn('font-medium px-3 py-2.5', i === 0 ? 'text-left px-5' : 'text-right')}>{h}</th>)}</tr></thead>
             <tbody>
               {pnl.rows.map((x) => (
                 <tr key={x.activity} className="border-t border-line/60">

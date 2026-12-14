@@ -283,7 +283,7 @@ export function Finanzas() {
             {groups.map((g) => (
               <div key={g.day} className="mb-3">
                 <div className="flex items-center justify-between px-2 py-1.5 sticky top-[60px] bg-surface/95 backdrop-blur z-[1]">
-                  <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint">{label(g.day)}</span>
+                  <span className="text-[12.5px] font-medium text-muted">{label(g.day)}</span>
                   <span className={cn('text-[12px] tabular', g.net >= 0 ? 'text-positive' : 'text-muted')}>{g.net >= 0 ? '+' : '−'} {money(Math.abs(g.net))}</span>
                 </div>
                 {g.items.map((m) => {

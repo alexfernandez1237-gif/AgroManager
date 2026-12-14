@@ -61,7 +61,7 @@ export function GlobalSearch() {
   let lastGroup = ''
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:pt-[12vh]">
-      <div className="absolute inset-0 bg-[#0f1411]/35 backdrop-blur-[2px] animate-fade-in" onClick={() => setSearchOpen(false)} />
+      <div className="absolute inset-0 bg-[#161a2e]/35 backdrop-blur-[3px] animate-fade-in" onClick={() => setSearchOpen(false)} />
       <div className="relative w-full max-w-xl bg-surface rounded-2xl shadow-modal border border-line animate-pop-in overflow-hidden" onKeyDown={onKey}>
         <div className="flex items-center gap-3 px-4 h-13 border-b border-line">
           <Search className="size-4.5 text-muted" />
@@ -75,7 +75,7 @@ export function GlobalSearch() {
             lastGroup = h.group
             return (
               <div key={h.id + i}>
-                {header && <div className="px-4 pt-2.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{h.group}</div>}
+                {header && <div className="px-4 pt-2.5 pb-1 text-[12.5px] font-medium text-muted">{h.group}</div>}
                 <button
                   onMouseEnter={() => setSel(i)}
                   onClick={h.action}

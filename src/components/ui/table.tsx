@@ -67,7 +67,7 @@ export function DataTable<T extends { id: string }>({
                   key={c.key}
                   style={{ width: c.width }}
                   className={cn(
-                    'sticky top-0 bg-subtle text-[11.5px] font-medium uppercase tracking-[0.04em] text-muted border-b border-line whitespace-nowrap',
+                    'sticky top-0 bg-subtle text-[12px] font-medium text-muted border-b border-line whitespace-nowrap',
                     dense ? 'px-3 py-2' : 'px-4 py-2.5',
                     c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left',
                     c.hideBelow && hide[c.hideBelow],
@@ -75,7 +75,7 @@ export function DataTable<T extends { id: string }>({
                   )}
                 >
                   {c.sort ? (
-                    <button type="button" onClick={() => toggle(c.key)} className={cn('inline-flex items-center gap-1 uppercase hover:text-ink cursor-pointer', c.align === 'right' && 'flex-row-reverse')}>
+                    <button type="button" onClick={() => toggle(c.key)} className={cn('inline-flex items-center gap-1 hover:text-ink cursor-pointer', c.align === 'right' && 'flex-row-reverse')}>
                       {c.header}
                       {sort?.key === c.key ? (sort.dir === 'asc' ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />) : <ChevronsUpDown className="size-3 opacity-40" />}
                     </button>

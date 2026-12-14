@@ -164,14 +164,14 @@ export function Stock() {
               <StackBar height={10} format={kg} segments={[
                 { label: 'Cosechas', value: byKind('Cosecha', 'Entrada'), color: SERIES[0] },
                 { label: 'Compras', value: byKind('Compra', 'Entrada'), color: SERIES[1] },
-                { label: 'Ajustes (+)', value: byKind('Ajuste', 'Entrada'), color: '#b9bbbe' },
+                { label: 'Ajustes (+)', value: byKind('Ajuste', 'Entrada'), color: 'var(--color-faint)' },
               ].filter((x) => x.value > 0)} columns={1} />
             </div>
             <div>
               <div className="flex justify-between text-[12.5px] mb-2"><span className="text-muted">Salidas</span><span className="font-semibold tabular">− {kg(exits)}</span></div>
               <StackBar height={10} format={kg} segments={[
                 { label: 'Ventas', value: byKind('Venta', 'Salida'), color: SERIES[2] },
-                { label: 'Mermas y ajustes', value: byKind('Ajuste', 'Salida'), color: '#b9bbbe' },
+                { label: 'Mermas y ajustes', value: byKind('Ajuste', 'Salida'), color: 'var(--color-faint)' },
               ].filter((x) => x.value > 0)} columns={1} />
             </div>
             <div className="rounded-xl bg-subtle border border-line px-3 py-2.5 text-[12.5px] flex justify-between">
@@ -193,7 +193,7 @@ export function Stock() {
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
               <thead>
-                <tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted">
+                <tr className="bg-subtle text-[12px] text-muted">
                   <th className="text-left font-medium px-4 py-2.5 border-b border-line">Producto</th>
                   <th className="text-left font-medium px-4 py-2.5 border-b border-line">Variedad</th>
                   <th className="text-left font-medium px-4 py-2.5 border-b border-line hidden md:table-cell">Origen</th>

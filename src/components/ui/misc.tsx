@@ -5,14 +5,14 @@ import { pct } from '@/lib/format'
 import { Illustration, type Art } from './illustrations'
 
 export function Card({ children, className, padded = false, id }: { children: ReactNode; className?: string; padded?: boolean; id?: string }) {
-  return <div id={id} className={cn('bg-surface border border-line/80 rounded-2xl shadow-card min-w-0', padded && 'p-5', className)}>{children}</div>
+  return <div id={id} className={cn('bg-surface border border-line/70 rounded-3xl shadow-card min-w-0', padded && 'p-6', className)}>{children}</div>
 }
 
 export function CardHeader({ title, subtitle, actions, className }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex items-start justify-between gap-3 px-5 pt-4 pb-3', className)}>
+    <div className={cn('flex items-start justify-between gap-3 px-6 pt-5 pb-3', className)}>
       <div className="min-w-0">
-        <h3 className="text-[14px] font-semibold text-ink leading-tight">{title}</h3>
+        <h3 className="text-[15px] font-semibold text-ink leading-tight">{title}</h3>
         {subtitle && <p className="text-[12.5px] text-muted mt-1">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
@@ -31,7 +31,7 @@ const tones: Record<Tone, string> = {
 }
 export function Badge({ tone = 'neutral', children, dot, className }: { tone?: Tone; children: ReactNode; dot?: boolean; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium whitespace-nowrap', tones[tone], className)}>
+    <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium whitespace-nowrap', tones[tone], className)}>
       {dot && <span className="size-1.5 rounded-full bg-current" />}
       {children}
     </span>
@@ -43,7 +43,7 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
       <div className="min-w-0">
         {eyebrow && <div className="text-[12px] font-medium text-brand-700 mb-1.5 flex items-center gap-1.5">{eyebrow}</div>}
-        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-ink">{title}</h1>
+        <h1 className="text-[28px] sm:text-[32px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">{title}</h1>
         {description && <p className="text-[13.5px] text-muted mt-1.5 max-w-2xl leading-relaxed">{description}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
@@ -53,7 +53,7 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
 
 export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[]; className?: string }) {
   return (
-    <div role="tablist" className={cn('inline-flex items-center gap-0.5 rounded-lg bg-ink/[0.045] p-0.5 max-w-full overflow-x-auto no-scrollbar', className)}>
+    <div role="tablist" className={cn('inline-flex items-center gap-0.5 rounded-full bg-surface border border-line p-1 max-w-full overflow-x-auto no-scrollbar', className)}>
       {items.map((it) => (
         <button
           key={it.value}
@@ -62,12 +62,12 @@ export function Tabs<T extends string>({ value, onChange, items, className }: { 
           aria-selected={value === it.value}
           onClick={() => onChange(it.value)}
           className={cn(
-            'h-7.5 px-3 rounded-md text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5',
-            value === it.value ? 'bg-surface text-ink shadow-xs' : 'text-muted hover:text-ink',
+            'h-8 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5',
+            value === it.value ? 'bg-ink text-canvas' : 'text-muted hover:text-ink',
           )}
         >
           {it.label}
-          {it.count !== undefined && <span className={cn('text-[11px] tabular rounded px-1', value === it.value ? 'bg-ink/[0.05] text-ink-2' : 'text-faint')}>{it.count}</span>}
+          {it.count !== undefined && <span className={cn('text-[11px] tabular rounded px-1', value === it.value ? 'bg-canvas/15 text-canvas' : 'text-faint')}>{it.count}</span>}
         </button>
       ))}
     </div>
@@ -80,7 +80,7 @@ export function Delta({ value, inverse = false, className }: { value: number | n
   const good = inverse ? value < 0 : value > 0
   const Icon = flat ? Minus : value > 0 ? ArrowUpRight : ArrowDownRight
   return (
-    <span className={cn('inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium tabular', flat ? 'bg-ink/[0.045] text-muted' : good ? 'bg-positive-soft text-positive' : 'bg-negative-soft text-negative', className)}>
+    <span className={cn('inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[12px] font-medium tabular', flat ? 'bg-ink/[0.045] text-muted' : good ? 'bg-positive-soft text-positive' : 'bg-negative-soft text-negative', className)}>
       <Icon className="size-3.5" />
       {flat ? '0%' : pct(Math.abs(value) >= 1000 ? Math.round(value) : value, Math.abs(value) >= 100 ? 0 : 1).replace('+', '')}
     </span>
@@ -90,12 +90,12 @@ export function Delta({ value, inverse = false, className }: { value: number | n
 /** Indicador simple para encabezados de módulos. */
 export function Metric({ label, value, sub, tone, icon }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'positive' | 'negative' | 'warning'; icon?: ReactNode }) {
   return (
-    <div className="bg-surface border border-line/80 rounded-2xl shadow-card px-4 py-3.5 min-w-0">
+    <div className="bg-surface border border-line/70 rounded-3xl shadow-card px-5 py-4 min-w-0">
       <div className="flex items-center gap-2 text-[12.5px] text-muted">
         {icon && <span className="[&>svg]:size-3.5 text-faint">{icon}</span>}
         <span className="truncate">{label}</span>
       </div>
-      <div className={cn('font-display mt-1.5 text-[21px] font-semibold tracking-[-0.01em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
+      <div className={cn('font-display mt-1.5 text-[22px] font-semibold tracking-[-0.03em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
       {sub && <div className="text-[12px] text-muted mt-0.5 truncate">{sub}</div>}
     </div>
   )
@@ -105,7 +105,7 @@ export function EmptyState({ icon, title, description, action, art }: { icon?: R
   return (
     <div className="flex flex-col items-center text-center px-6 animate-fade-in">
       {art && <Illustration art={art} className="w-40 h-[104px] mb-2" />}
-      {icon && !art && <div className="size-11 rounded-xl bg-ink/[0.04] text-muted grid place-items-center mb-3 [&>svg]:size-5">{icon}</div>}
+      {icon && !art && <div className="size-11 rounded-2xl bg-ink/[0.04] text-muted grid place-items-center mb-3 [&>svg]:size-5">{icon}</div>}
       <div className="text-[14px] font-medium text-ink">{title}</div>
       {description && <p className="text-[13px] text-muted mt-1 max-w-sm">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -140,7 +140,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360
   return (
-    <span className={cn('inline-grid place-items-center size-8 rounded-lg text-[12px] font-semibold shrink-0', className)} style={{ background: `hsl(${h} 18% 18%)`, color: `hsl(${h} 45% 80%)` }}>
+    <span className={cn('inline-grid place-items-center size-8 rounded-full text-[12px] font-semibold shrink-0', className)} style={{ background: `hsl(${h} 70% 94%)`, color: `hsl(${h} 45% 38%)` }}>
       {initials}
     </span>
   )

@@ -72,20 +72,20 @@ export function Reportes() {
 // ───────────────────────── Documento (blanco, para imprimir o PDF) ─────────────────────────
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="break-inside-avoid">
-    <h3 className="text-[13px] font-bold uppercase tracking-[0.06em] text-[#3d4a2a] border-b border-[#d9d9d3] pb-1 mb-2">{title}</h3>
+    <h3 className="text-[14px] font-bold text-[#321e7a] border-b border-[#d9d9d3] pb-1 mb-2">{title}</h3>
     {children}
   </section>
 )
 const Row = ({ l, r, strong, tone }: { l: ReactNode; r: ReactNode; strong?: boolean; tone?: 'pos' | 'neg' }) => (
   <div className={`flex justify-between gap-3 py-[3px] ${strong ? 'font-semibold' : ''}`}>
-    <span>{l}</span><span className={`tabular whitespace-nowrap ${tone === 'pos' ? 'text-[#1f7a4c]' : tone === 'neg' ? 'text-[#b3261e]' : ''}`}>{r}</span>
+    <span>{l}</span><span className={`tabular whitespace-nowrap ${tone === 'pos' ? 'text-[#0b7a50]' : tone === 'neg' ? 'text-[#b3261e]' : ''}`}>{r}</span>
   </div>
 )
 function Delta({ a, b, inverse }: { a: number; b: number; inverse?: boolean }) {
   const d = pctDelta(a, b)
   if (d === null) return null
   const good = inverse ? d <= 0 : d >= 0
-  return <span className={`text-[11px] font-medium ${good ? 'text-[#1f7a4c]' : 'text-[#b3261e]'}`}>{d >= 0 ? '▲' : '▼'} {Math.abs(Math.round(d))}%</span>
+  return <span className={`text-[11px] font-medium ${good ? 'text-[#0b7a50]' : 'text-[#b3261e]'}`}>{d >= 0 ? '▲' : '▼'} {Math.abs(Math.round(d))}%</span>
 }
 
 function ReportDocument({ r }: { r: Report }) {
@@ -95,14 +95,14 @@ function ReportDocument({ r }: { r: Report }) {
     { l: 'Plata en caja y bancos', v: fm(r.cash), sub: `al ${date(r.range.to)}` },
     { l: 'Entró', v: fm(r.income), d: <Delta a={r.income} b={r.incomePrev} /> },
     { l: 'Salió', v: fm(r.expense), d: <Delta a={r.expense} b={r.expensePrev} inverse /> },
-    { l: r.result >= 0 ? 'Ganancia del período' : 'Pérdida del período', v: fm(Math.abs(r.result)), tone: r.result >= 0 ? 'text-[#1f7a4c]' : 'text-[#b3261e]', sub: 'ventas − compras − gastos' },
+    { l: r.result >= 0 ? 'Ganancia del período' : 'Pérdida del período', v: fm(Math.abs(r.result)), tone: r.result >= 0 ? 'text-[#0b7a50]' : 'text-[#b3261e]', sub: 'ventas − compras − gastos' },
   ]
   return (
     <div className="doc-sheet mx-auto w-full max-w-[794px] bg-white text-[#151714] text-[12.5px] leading-snug rounded-md border border-[#d9d9d3] p-6 sm:p-8 flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-[#151714] pb-3">
         <div>
           <div className="text-[20px] font-bold">{db.settings.companyName}</div>
-          <div className="text-[15px] font-semibold text-[#3d4a2a]">{r.title} · {r.range.label}{r.range.partial ? ' (hasta hoy)' : ''}</div>
+          <div className="text-[15px] font-semibold text-[#321e7a]">{r.title} · {r.range.label}{r.range.partial ? ' (hasta hoy)' : ''}</div>
         </div>
         <div className="text-[11px] text-[#5f645d] sm:text-right">Emitido el {date(todayISO())}<br />Comparado con {r.prevLabel}{r.currency === 'USD' && <><br />En dólares, al tipo de cambio de cada fecha</>}</div>
       </header>

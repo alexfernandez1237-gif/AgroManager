@@ -70,7 +70,7 @@ export function Insumos() {
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full text-[13px] min-w-[640px]">
-            <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted">
+            <thead><tr className="bg-subtle text-[12px] text-muted">
               <th className="text-left font-medium px-4 py-2.5">Insumo</th>
               <th className="text-right font-medium px-4 py-2.5">Stock</th>
               <th className="text-right font-medium px-4 py-2.5">Costo prom.</th>

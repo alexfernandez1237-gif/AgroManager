@@ -81,7 +81,7 @@ export function Tierras() {
                 ) : (
                   <div className="overflow-x-auto border-t border-line">
                     <table className="w-full text-[13px]">
-                      <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted">
+                      <thead><tr className="bg-subtle text-[12px] text-muted">
                         <th className="text-left font-medium px-4 py-2.5">Lote</th>
                         <th className="text-right font-medium px-4 py-2.5">Sup.</th>
                         <th className="text-left font-medium px-4 py-2.5 hidden md:table-cell">Suelo</th>

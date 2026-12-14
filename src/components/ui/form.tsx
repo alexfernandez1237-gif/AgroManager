@@ -3,7 +3,7 @@ import { ChevronDown, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const control =
-  'w-full h-9 rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink placeholder:text-faint shadow-xs ' +
+  'w-full h-10 rounded-xl border border-line bg-surface px-3.5 text-[13.5px] text-ink placeholder:text-faint shadow-xs ' +
   'transition-[border-color,box-shadow] duration-150 hover:border-line-strong ' +
   'focus:outline-none focus:border-brand-400 focus:ring-[3px] focus:ring-brand-500/15 disabled:bg-subtle disabled:text-muted'
 

@@ -81,7 +81,7 @@ export function Ganaderia() {
               </ul>
               <div className="hidden sm:block overflow-x-auto border-t border-line">
                 <table className="w-full text-[13px]">
-                  <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted"><th className="text-left font-medium px-4 py-2.5">Categoría</th>{fields.map((f) => <th key={f.id} className="text-right font-medium px-3 py-2.5 whitespace-nowrap">{f.name}</th>)}<th className="text-right font-medium px-4 py-2.5">Total</th></tr></thead>
+                  <thead><tr className="bg-subtle text-[12px] text-muted"><th className="text-left font-medium px-4 py-2.5">Categoría</th>{fields.map((f) => <th key={f.id} className="text-right font-medium px-3 py-2.5 whitespace-nowrap">{f.name}</th>)}<th className="text-right font-medium px-4 py-2.5">Total</th></tr></thead>
                   <tbody>
                     {cats.map((c) => (
                       <tr key={c.value} className="border-t border-line/60">

@@ -104,7 +104,7 @@ export function Empaque() {
                 </ul>
                 <div className="hidden md:block overflow-x-auto border-t border-line">
                   <table className="w-full text-[13px]">
-                    <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted"><th className="text-left font-medium px-4 py-2.5">Partida</th><th className="text-left font-medium px-4 py-2.5">Origen</th><th className="text-right font-medium px-4 py-2.5">Entró</th><th className="text-right font-medium px-4 py-2.5">Empacado</th><th className="text-right font-medium px-4 py-2.5">Descarte</th><th className="text-right font-medium px-4 py-2.5">Merma</th><th className="text-right font-medium px-4 py-2.5">Rendimiento</th></tr></thead>
+                    <thead><tr className="bg-subtle text-[12px] text-muted"><th className="text-left font-medium px-4 py-2.5">Partida</th><th className="text-left font-medium px-4 py-2.5">Origen</th><th className="text-right font-medium px-4 py-2.5">Entró</th><th className="text-right font-medium px-4 py-2.5">Empacado</th><th className="text-right font-medium px-4 py-2.5">Descarte</th><th className="text-right font-medium px-4 py-2.5">Merma</th><th className="text-right font-medium px-4 py-2.5">Rendimiento</th></tr></thead>
                     <tbody>
                       {(all ? runs : runs.slice(0, 15)).map((r) => {
                         const o = originInfo(db, r.origin)

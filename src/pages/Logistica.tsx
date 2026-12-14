@@ -75,7 +75,7 @@ export function Logistica() {
               </ul>
               <div className="hidden md:block overflow-x-auto border-t border-line">
                 <table className="w-full text-[13px]">
-                  <thead><tr className="bg-subtle text-[11.5px] uppercase tracking-[0.04em] text-muted"><th className="text-left font-medium px-4 py-2.5">Carga</th><th className="text-left font-medium px-4 py-2.5">Ruta</th><th className="text-left font-medium px-4 py-2.5">Camión</th><th className="text-right font-medium px-4 py-2.5">Kilos</th><th className="text-left font-medium px-4 py-2.5">Papeles</th><th className="text-right font-medium px-4 py-2.5">Flete</th><th className="text-left font-medium px-4 py-2.5">Estado</th></tr></thead>
+                  <thead><tr className="bg-subtle text-[12px] text-muted"><th className="text-left font-medium px-4 py-2.5">Carga</th><th className="text-left font-medium px-4 py-2.5">Ruta</th><th className="text-left font-medium px-4 py-2.5">Camión</th><th className="text-right font-medium px-4 py-2.5">Kilos</th><th className="text-left font-medium px-4 py-2.5">Papeles</th><th className="text-right font-medium px-4 py-2.5">Flete</th><th className="text-left font-medium px-4 py-2.5">Estado</th></tr></thead>
                   <tbody>
                     {shown.map((l) => {
                       const d = freightDue(db, l)

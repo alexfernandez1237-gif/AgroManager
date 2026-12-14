@@ -135,7 +135,7 @@ export function Cuadrillas() {
                   <div><div className="text-muted">A pagar</div><div className={cn('text-[14px] font-semibold tabular', owed.net > 0 ? 'text-warning' : 'text-ink')}>{moneyShort(Math.max(0, owed.net))}</div></div>
                 </div>
                 {owed.advances > 0 && <div className="mt-2 text-[11.5px] text-muted">{money(owed.advances)} de anticipos a descontar</div>}
-                <div className="mt-3"><Sparkline data={monthlySeries12(cr, today).map((m) => m.v)} color="#6250d6" height={28} width={240} /></div>
+                <div className="mt-3"><Sparkline data={monthlySeries12(cr, today).map((m) => m.v)} color="var(--color-s1)" height={28} width={240} /></div>
                 <div className="text-[11px] text-faint mt-1">Costo mensual · últimos 12 meses{last && ` · último trabajo ${date(last)}`}</div>
                 <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-line/70">
                   <Button size="sm" className="justify-center" icon={<Plus className="size-3.5" />} onClick={() => setForm({ k: 'job', crewId: c.id })}>Trabajo</Button>
@@ -275,7 +275,7 @@ export function Cuadrillas() {
         <Card padded className="xl:col-span-2">
           <h3 className="text-[15px] font-semibold text-ink">Costo de mano de obra</h3>
           <p className="text-[12.5px] text-muted mb-3">Por mes, últimos 12 meses (trabajos y sueldos)</p>
-          <BarsChart data={monthlySeries12(costRows, today)} xKey="key" xFormat={(v) => monthLabel(v)} series={[{ key: 'v', label: 'Mano de obra', color: '#6250d6' }]} height={150} />
+          <BarsChart data={monthlySeries12(costRows, today)} xKey="key" xFormat={(v) => monthLabel(v)} series={[{ key: 'v', label: 'Mano de obra', color: 'var(--color-s1)' }]} height={150} />
           <div className="mt-4"><StackBar format={moneyShort} columns={1} height={8} segments={[...byTask.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([label, value], i) => ({ label, value, color: SERIES[i] }))} /></div>
         </Card>
       </div>

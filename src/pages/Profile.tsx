@@ -227,7 +227,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
                 { label: 'A vencer', value: aging[0], color: SERIES[0] },
                 { label: '1 a 30 días vencido', value: aging[1], color: SERIES[4] },
                 { label: '31 a 60 días vencido', value: aging[2], color: SERIES[2] },
-                { label: 'Más de 60 días', value: aging[3], color: '#c8423b' },
+                { label: 'Más de 60 días', value: aging[3], color: 'var(--color-negative)' },
               ].filter((x) => x.value > 0)} />
             ) : <div className="flex items-center gap-2 text-[13px] text-positive"><CheckCircle2 className="size-4" /> Cuenta al día</div>}
           </Card>

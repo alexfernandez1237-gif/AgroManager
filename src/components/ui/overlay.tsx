@@ -33,12 +33,12 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' }[size]
   return createPortal(
     <div data-layer ref={layer} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6">
-      <div className="absolute inset-0 bg-[#0f1411]/40 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
-      <div role="dialog" aria-modal="true" className={cn('relative w-full bg-surface rounded-t-2xl sm:rounded-2xl shadow-modal border border-line animate-pop-in flex flex-col max-h-[94dvh] sm:max-h-[90dvh]', w)}>
+      <div className="absolute inset-0 bg-[#161a2e]/35 backdrop-blur-[3px] animate-fade-in" onClick={onClose} />
+      <div role="dialog" aria-modal="true" className={cn('relative w-full bg-surface rounded-t-3xl sm:rounded-3xl shadow-modal border border-line animate-pop-in flex flex-col max-h-[94dvh] sm:max-h-[90dvh]', w)}>
         <div className="flex items-start gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-line">
-          {icon && <div className="size-9 rounded-lg bg-brand-50 text-brand-700 grid place-items-center shrink-0">{icon}</div>}
+          {icon && <div className="size-10 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0">{icon}</div>}
           <div className="min-w-0 flex-1">
-            <h2 className="text-[15.5px] font-semibold text-ink leading-tight">{title}</h2>
+            <h2 className="text-[17px] font-semibold text-ink leading-tight">{title}</h2>
             {description && <p className="text-[13px] text-muted mt-1">{description}</p>}
           </div>
           <button onClick={onClose} aria-label="Cerrar" className="p-1.5 -m-1 rounded-md text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
@@ -46,7 +46,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
           </button>
         </div>
         <div className="overflow-y-auto scrollbar-thin px-5 sm:px-6 py-5 flex-1">{children}</div>
-        {footer && <div className="px-5 sm:px-6 py-3.5 border-t border-line bg-subtle rounded-b-2xl flex items-center justify-end gap-2 flex-wrap">{footer}</div>}
+        {footer && <div className="px-5 sm:px-6 py-3.5 border-t border-line bg-subtle rounded-b-3xl flex items-center justify-end gap-2 flex-wrap">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -60,7 +60,7 @@ export function Drawer({ open, onClose, title, subtitle, children, actions, widt
   if (!open) return null
   return createPortal(
     <div data-layer ref={layer} className="fixed inset-0 z-40 flex justify-end">
-      <div className="absolute inset-0 bg-[#0f1411]/30 animate-fade-in" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#161a2e]/30 animate-fade-in" onClick={onClose} />
       <div role="dialog" aria-modal="true" className={cn('relative h-full w-full bg-canvas shadow-modal border-l border-line animate-slide-in flex flex-col', width)}>
         <div className="flex items-start gap-3 px-5 sm:px-6 py-4 bg-surface border-b border-line">
           <div className="min-w-0 flex-1">
@@ -127,7 +127,7 @@ export function Popover({ open, onClose, anchor, children, align = 'right', clas
         <div
           ref={pop}
           style={{ position: 'fixed', top: pos.top, left: pos.left, right: pos.right, transform: pos.up ? 'translateY(-100%)' : undefined }}
-          className={cn('z-[45] min-w-[180px] rounded-xl border border-line bg-surface shadow-pop p-1 animate-fade-in', className)}
+          className={cn('z-[45] min-w-[180px] rounded-2xl border border-line bg-surface shadow-pop p-1.5 animate-fade-in', className)}
         >
           {children}
         </div>,
@@ -142,7 +142,7 @@ export function MenuItem({ icon, children, onClick, danger }: { icon?: ReactNode
     <button
       type="button"
       onClick={onClick}
-      className={cn('w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-left cursor-pointer', danger ? 'text-negative hover:bg-negative-soft' : 'text-ink-2 hover:bg-ink/[0.04]')}
+      className={cn('w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] text-left cursor-pointer', danger ? 'text-negative hover:bg-negative-soft' : 'text-ink-2 hover:bg-ink/[0.04]')}
     >
       {icon && <span className="[&>svg]:size-4 opacity-80">{icon}</span>}
       {children}

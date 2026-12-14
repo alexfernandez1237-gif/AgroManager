@@ -134,7 +134,7 @@ export function PriceForm({ group, onClose }: { group?: PriceGroupKey; onClose: 
 
       <div className="mt-4">
         <div className="flex items-center justify-between mb-2">
-          <div className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint">Precios por {unitL}</div>
+          <div className="text-[12.5px] font-medium text-muted">Precios por {unitL}</div>
           <Button size="sm" variant="ghost" icon={<Plus className="size-3.5" />} onClick={addRow}>Agregar calibre</Button>
         </div>
         <div className="hidden sm:grid grid-cols-[1.4fr_1fr_1.15fr_1fr_32px] gap-2 px-1 pb-1 text-[11.5px] text-muted">

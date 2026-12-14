@@ -12,7 +12,7 @@ import type { BusinessRole } from '@/data/types'
 import { useMemo, useState } from 'react'
 import { OnboardingWizard, useIsEmptyCompany } from '@/components/Onboarding'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Beef, Boxes, CalendarDays, CalendarRange, CheckCircle2, Eye, HandCoins, Info, Receipt, Scale, Rocket, ScrollText, ShoppingCart, Sprout, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Beef, Boxes, CalendarDays, CalendarRange, CheckCircle2, Eye, HandCoins, Receipt, Scale, Rocket, ScrollText, ShoppingCart, Sprout, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
@@ -197,70 +197,62 @@ export function Dashboard() {
 
   const W = {
     hero: (
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        <Card className="xl:col-span-2 overflow-hidden">
-          <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <Card className="lg:col-span-5 flex flex-col overflow-hidden">
+          <div className="px-6 pt-5 pb-2 flex items-center justify-between">
             <div>
-              <div className="text-[13px] text-muted flex items-center gap-1.5"><Banknote className="size-4 text-faint" /> Dinero disponible</div>
-              <div className="font-display mt-1.5 text-[40px] leading-none font-semibold tracking-[-0.03em] tabular text-ink"><CountUp value={cashNow} /></div>
-              <div className="mt-2 flex items-center gap-2 text-[12.5px]">
-                <span className={cn('inline-flex items-center gap-1 font-medium tabular', cashNow >= cashStart ? 'text-positive' : 'text-negative')}>
-                  {cashNow >= cashStart ? <ArrowUpRight className="size-3.5" /> : <ArrowDownLeft className="size-3.5" />}
-                  {money(Math.abs(cashNow - cashStart))}
-                </span>
-                <span className="text-muted">desde el {date(cash[0]?.date ?? today)}</span>
-              </div>
+              <h3 className="text-[15px] font-semibold text-ink">Para resolver hoy</h3>
+              <p className="text-[12.5px] text-muted mt-0.5">{urgent.length ? `${urgent.length} temas, del más urgente al menos` : 'Nada urgente'}</p>
             </div>
-            <div className="flex gap-6 text-[12.5px]">
-              <div><div className="text-muted">Ingresos</div><div className="text-[15px] font-semibold tabular text-positive mt-0.5">+ {moneyShort(k.income.value)}</div></div>
-              <div><div className="text-muted">Egresos</div><div className="text-[15px] font-semibold tabular text-ink mt-0.5">− {moneyShort(k.expense.value)}</div></div>
-            </div>
+            {urgent.length > 0 && <span className="min-w-8 h-8 px-2 rounded-full bg-negative-soft text-negative grid place-items-center text-[13px] font-semibold tabular">{urgent.length}</span>}
           </div>
-          <div className="px-2 mt-3">
-            <AreaTrend data={cash} xKey="date" xFormat={dateShort} labelFormat={(v) => date(v)} series={[{ key: 'saldo', label: 'Saldo total', color: SERIES[0] }]} height={230} fitDomain />
-          </div>
-          <div className="px-6 pb-5 pt-2 border-t border-line/70">
-            <div className="text-[12px] text-muted mb-2.5 mt-2">Distribución por cuenta</div>
-            <StackBar segments={accountSegs} format={money} height={8} />
-          </div>
-        </Card>
-
-        <div className="flex flex-col min-w-0">
-        <Card className="flex flex-col overflow-hidden flex-1">
-          <div className="px-5 pt-5 pb-3 flex items-center justify-between">
-            <div>
-              <h3 className="text-[15px] font-semibold text-ink">Requiere atención</h3>
-              <p className="text-[12.5px] text-muted mt-0.5">{urgent.length ? `${urgent.length} pendientes prioritarios` : 'Todo al día'}</p>
-            </div>
-            {urgent.length > 0 && <span className="size-8 rounded-full bg-negative-soft text-negative grid place-items-center text-[13px] font-semibold tabular">{urgent.length}</span>}
-          </div>
-          <div className="flex-1 overflow-y-auto scrollbar-thin max-h-[420px] px-2 pb-2">
+          <div className="flex-1 overflow-y-auto scrollbar-thin max-h-[440px] px-3 pb-3">
             {alerts.length === 0 && (
               <div className="flex flex-col items-center text-center py-12 text-muted text-[13px]">
-                <CheckCircle2 className="size-8 text-positive mb-2 animate-check" /> No hay pendientes. ¡Buen trabajo!
+                <CheckCircle2 className="size-8 text-positive mb-2 animate-check" /> No hay pendientes.
               </div>
             )}
-            {(allAlerts ? alerts : alerts.slice(0, 8)).map((a) => {
+            {(allAlerts ? alerts : alerts.slice(0, 7)).map((a) => {
               const act = alertAction(a)
+              const tone = a.severity === 'critical' ? 'bg-negative' : a.severity === 'warning' ? 'bg-warning' : 'bg-info'
               return (
-                <div key={a.id} className="group flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-ink/[0.03] transition-colors">
-                  <span className="mt-0.5">{a.severity === 'critical' ? <AlertCircle className="size-4 text-negative" /> : a.severity === 'warning' ? <AlertTriangle className="size-4 text-warning" /> : <Info className="size-4 text-info" />}</span>
+                <div key={a.id} className="group flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-ink/[0.035] transition-colors border-b border-line/60 last:border-0">
+                  <span className={cn('size-2 rounded-full shrink-0 ring-4', tone, a.severity === 'critical' ? 'ring-negative/15' : a.severity === 'warning' ? 'ring-warning/15' : 'ring-info/15')} aria-label={a.severity === 'critical' ? 'Urgente' : a.severity === 'warning' ? 'Atención' : 'Aviso'} />
                   <Link to={a.to} className="flex-1 min-w-0">
-                    <span className="block text-[13px] text-ink font-medium truncate">{a.title}</span>
-                    <span className="block text-[12px] text-muted">{a.detail}{a.amount !== undefined && <> · <span className="tabular text-ink-2 whitespace-nowrap">{money(a.amount)}</span></>}</span>
+                    <span className="block text-[13.5px] text-ink font-medium truncate">{a.title}</span>
+                    <span className="block text-[12px] text-muted truncate">{a.detail}{a.amount !== undefined && <> · <span className="tabular text-ink-2 whitespace-nowrap">{money(a.amount)}</span></>}</span>
                   </Link>
                   {act ? (
-                    <Button size="sm" variant="secondary" className="h-7 px-2 text-[12px] opacity-80 group-hover:opacity-100" onClick={act.run}>{act.label}</Button>
+                    <Button size="sm" variant="secondary" className="h-8 px-3 text-[12.5px]" onClick={act.run}>{act.label}</Button>
                   ) : (
-                    <Link to={a.to} aria-label="Ver" className="p-1 rounded-md text-faint hover:text-ink"><ArrowRight className="size-4" /></Link>
+                    <Link to={a.to} aria-label="Ver" className="size-8 grid place-items-center rounded-full text-faint hover:text-ink hover:bg-ink/[0.05]"><ArrowRight className="size-4" /></Link>
                   )}
                 </div>
               )
             })}
           </div>
-          {alerts.length > 8 && <div className="px-5 py-2 border-t border-line"><button className="text-[12.5px] text-brand-700 hover:underline cursor-pointer" onClick={() => setAllAlerts((x) => !x)}>{allAlerts ? 'Ver menos' : `Ver todos los avisos (${alerts.length})`}</button></div>}
+          {alerts.length > 7 && <div className="px-6 py-3 border-t border-line"><button type="button" className="text-[13px] font-medium text-brand-700 hover:underline cursor-pointer" onClick={() => setAllAlerts((x) => !x)}>{allAlerts ? 'Ver menos' : `Ver los ${alerts.length} avisos`}</button></div>}
         </Card>
-        </div>
+
+        <Card className="lg:col-span-7 overflow-hidden flex flex-col">
+          <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h3 className="text-[15px] font-semibold text-ink">Cómo se movió la plata</h3>
+              <p className="text-[12.5px] text-muted mt-0.5">Saldo total día por día, desde el {date(cash[0]?.date ?? today)}</p>
+            </div>
+            <span className={cn('inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[12.5px] font-semibold tabular', cashNow >= cashStart ? 'bg-positive-soft text-positive' : 'bg-negative-soft text-negative')}>
+              {cashNow >= cashStart ? <ArrowUpRight className="size-3.5" /> : <ArrowDownLeft className="size-3.5" />}
+              {cashNow >= cashStart ? '+' : '−'} {moneyShort(Math.abs(cashNow - cashStart))}
+            </span>
+          </div>
+          <div className="px-2 mt-3 flex-1">
+            <AreaTrend data={cash} xKey="date" xFormat={dateShort} labelFormat={(v) => date(v)} series={[{ key: 'saldo', label: 'Saldo total', color: SERIES[0] }]} height={230} fitDomain />
+          </div>
+          <div className="px-6 pb-5 pt-3 border-t border-line/70">
+            <div className="text-[12.5px] text-muted mb-2.5">Dónde está la plata</div>
+            <StackBar segments={accountSegs} format={money} height={10} />
+          </div>
+        </Card>
       </div>
     ),
     kpis: (
@@ -459,24 +451,39 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-7">
-      {/* Encabezado contextual */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 animate-slide-up">
-        <div className="max-w-3xl">
-          <div className="text-[12.5px] font-medium text-brand-700 mb-1.5 first-letter:uppercase">{parseDate(today).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] text-ink">{greeting}{user && `, ${user}`}
-            <button type="button" onClick={() => setSimple(true)} className="ml-3 align-middle inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-line text-[12px] font-medium text-muted hover:text-ink hover:border-line-strong cursor-pointer tracking-normal" title="Lo principal en una pantalla, con palabras: la que ve el dueño"><Eye className="size-3.5" />Vista simple</button>
-          </h1>
-          <p className="text-[14px] text-muted mt-2 leading-relaxed">
-            Tenés <Link to="/clientes" className="text-ink font-medium hover:underline">{money(k.receivables.value)} por cobrar</Link>
-            {overdueRec > 0 && <> (<span className="text-negative font-medium">{money(overdueRec)} vencido</span>)</>}, <Link to="/proveedores" className="text-ink font-medium hover:underline">{money(k.payables.value)} por pagar</Link> y{' '}
-            {urgent.length ? <span className="text-ink font-medium">{urgent.length} temas que requieren atención</span> : 'ningún tema urgente'}. Período: <span className="lowercase">{label}</span>.
-          </p>
+      {/* La cifra principal: la plata disponible, grande y centrada */}
+      <section className="text-center pt-2 sm:pt-4 animate-slide-up">
+        <p className="text-[14px] text-muted">
+          <span className="first-letter:uppercase inline-block">{greeting}{user && `, ${user}`}</span> · {parseDate(today).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}
+        </p>
+        <h1 className="sr-only">Inicio</h1>
+        <div className="mt-3 font-display font-semibold tabular leading-[1] tracking-[-0.055em] text-[clamp(44px,9vw,104px)] bg-gradient-to-b from-ink from-35% to-brand-600 bg-clip-text text-transparent">
+          <span className="text-[0.45em] align-[0.6em] mr-2 tracking-normal">$</span><CountUp value={cashNow} format={(v) => number(Math.round(v))} />
         </div>
-      </div>
+        <p className="mt-3 text-[15px] text-muted">disponibles entre caja, bancos y cheques en cartera</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+          {[
+            { l: 'Entró', v: `+ ${moneyShort(k.income.value)}`, c: 'text-positive', to: '/finanzas?tipo=ingreso' },
+            { l: 'Salió', v: `− ${moneyShort(k.expense.value)}`, c: 'text-ink', to: '/finanzas?tipo=egreso' },
+            { l: 'Nos deben', v: moneyShort(k.receivables.value), c: 'text-ink', to: '/clientes', note: overdueRec > 0 ? `${moneyShort(overdueRec)} vencido` : undefined },
+            { l: 'Debemos', v: moneyShort(k.payables.value), c: 'text-ink', to: '/proveedores' },
+          ].map((x) => (
+            <Link key={x.l} to={x.to} className="inline-flex items-baseline gap-2.5 h-12 px-5 rounded-full bg-surface border border-line/80 shadow-card hover:border-line-strong transition-colors">
+              <span className="text-[13px] text-muted self-center">{x.l}</span>
+              <span className={cn('text-[17px] font-semibold tabular self-center', x.c)}>{x.v}</span>
+              {x.note && <span className="text-[12px] font-medium text-negative self-center">{x.note}</span>}
+            </Link>
+          ))}
+        </div>
+        <p className="mt-4 text-[12.5px] text-faint">
+          Período: <span className="lowercase">{label}</span> ·{' '}
+          <button type="button" onClick={() => setSimple(true)} className="inline-flex items-center gap-1 text-muted hover:text-ink underline-offset-2 hover:underline cursor-pointer" title="Lo principal en una pantalla, con palabras: la que ve el dueño"><Eye className="size-3.5" />Vista simple</button>
+        </p>
+      </section>
 
       {views.length > 0 && (
-        <div className="-mt-3 flex items-center gap-3 overflow-x-auto scrollbar-thin">
-          <span className="text-[12px] text-muted shrink-0">Ver como</span>
+        <div className="flex items-center justify-center gap-3 overflow-x-auto scrollbar-thin">
+          <span className="text-[12.5px] text-muted shrink-0">Ver como</span>
           <Tabs value={view} onChange={pickView} items={views.map((v) => ({ value: v, label: VIEWS[v].label }))} />
         </div>
       )}
@@ -495,7 +502,7 @@ export function Dashboard() {
       )}
       {blocks}
 
-      <p className="text-[12px] text-faint">Datos de demostración · Los indicadores se recalculan automáticamente con cada operación registrada.</p>
+      <p className="text-[12px] text-faint text-center">Los números se recalculan con cada operación que se carga.</p>
       {wizard && <OnboardingWizard onClose={() => setWizard(false)} />}
     </div>
   )
