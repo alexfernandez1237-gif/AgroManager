@@ -172,7 +172,7 @@ function fase2(db: DB, today: string) {
     for (let d = new Date(START + 'T00:00:00'), i = 0; d.toISOString().slice(0, 10) <= addDays(today, 90); d.setMonth(d.getMonth() + 3), i++) {
       const due = d.toISOString().slice(0, 10)
       const amount = Math.round(ha * 38_000 * Math.pow(1.025, i) / 1000) * 1000
-      const c: CanonInstallment = { id: `cn-${f.id}-${i}`, waterRightId: w.id, period: `Trimestre ${i + 1}`, dueDate: due, amount, currency: 'ARS' }
+      const c: CanonInstallment = { id: `cn-${f.id}-${i}`, waterRightId: w.id, period: `${Math.floor(d.getMonth() / 3) + 1}º trimestre ${d.getFullYear()}`, dueDate: due, amount, currency: 'ARS' }
       db.canonInstallments.push(c)
       const isLastPast = due <= today && addDays(due, 90) > today
       if (due <= today && !isLastPast) {
