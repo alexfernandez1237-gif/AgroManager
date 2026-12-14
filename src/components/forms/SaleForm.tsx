@@ -7,7 +7,8 @@ import { formatQty } from '@/lib/units'
 import { RefPriceLine } from './prices'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
 import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
-import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
+import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
+import { perUnitLabel, referenceFor } from '@/lib/prices'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { SectionTitle, Steps, SummaryBox } from './shared'
@@ -18,6 +19,7 @@ import { cn, uid } from '@/lib/utils'
 export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: string; onClose: () => void }) {
   const { db, idx, today, transact, nextNumber } = useStore()
   const toast = useToast()
+  const confirm = useConfirm()
   const existing = id ? db.sales.find((s) => s.id === id) : undefined
   const collectedSoFar = existing ? idx.collected.get(existing.id) ?? 0 : 0
   const levels = useMemo(() => stockLevels(db, { excludeSaleId: existing?.id }), [db, existing?.id])
@@ -144,7 +146,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     }
     else toast({ tone: 'error', title: 'Completá los datos marcados para continuar' })
   }
-  const save = () => {
+  const save = async () => {
     // valida etapa por etapa y lleva al usuario a la primera con errores
     for (let i = 0; i < STEP_KEYS.length; i++) {
       if (!f.validate(pick(STEP_KEYS[i]))) { setStep(i); toast({ tone: 'error', title: 'Revisá los datos marcados', description: `Etapa ${i + 1}: ${STEPS[i]}` }); return }
@@ -162,6 +164,18 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       consignment: consig ? { charges: 0, ...existing?.consignment, commissionPct: settledConsig ? existing!.consignment!.commissionPct : num(v.commissionPct) } : undefined,
       destination: v.saleType === 'Exportación' ? v.destination.trim() || undefined : undefined,
       packLines: v.status !== 'Anulada' && packLines.length ? packLines : undefined,
+    }
+    // Precio muy lejos de la referencia del mercado: casi siempre es un error de unidad (por kg vs. por bolsa).
+    const priceChanged = !existing || existing.pricePerKg !== data.pricePerKg || existing.unit !== data.unit
+    const ref = priceChanged && v.status !== 'Anulada' ? referenceFor(db, { ...data, id: existing?.id ?? '', number: '', createdAt: '', status: 'Entregada' } as Sale) : undefined
+    if (ref && Math.abs(ref.diff) >= 0.5) {
+      const pct = Math.round(Math.abs(ref.diff) * 100)
+      const go = await confirm({
+        title: `El precio está ${pct} % ${ref.diff < 0 ? 'abajo' : 'arriba'} de la referencia`,
+        description: `Cargaste ${fm(num(v.pricePerKg))} por ${perUnitLabel(v.unit)} y la referencia del ${date(ref.date)} es ${fm(ref.perKg * w)}. Revisá que el precio sea por ${perUnitLabel(v.unit)} y no por otra unidad.`,
+        confirmLabel: 'Registrar igual',
+      })
+      if (!go) { setStep(1); return }
     }
     const cli = idx.byId.client.get(v.clientId)!
     const product = idx.byId.product.get(v.productId)!
