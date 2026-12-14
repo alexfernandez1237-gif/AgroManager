@@ -203,8 +203,8 @@ export function Dashboard() {
                 <div key={a.id} className="group flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-ink/[0.035] transition-colors border-b border-line/60 last:border-0">
                   <span className={cn('size-2 rounded-full shrink-0 ring-4', tone, a.severity === 'critical' ? 'ring-negative/15' : a.severity === 'warning' ? 'ring-warning/15' : 'ring-info/15')} role="img" aria-label={a.severity === 'critical' ? 'Urgente' : a.severity === 'warning' ? 'Atención' : 'Aviso'} />
                   <Link to={a.to} className="flex-1 min-w-0">
-                    <span className="block text-[13.5px] text-ink font-medium truncate">{a.title}</span>
-                    <span className="block text-[12px] text-muted truncate">{a.detail}{a.amount !== undefined && <> · <span className="tabular text-ink-2 whitespace-nowrap">{money(a.amount)}</span></>}</span>
+                    <span className="block text-[13.5px] text-ink font-medium leading-snug line-clamp-2">{a.title}</span>
+                    <span className="block text-[12px] text-muted leading-snug line-clamp-2">{a.detail}{a.amount !== undefined && <> · <span className="tabular text-ink-2 whitespace-nowrap">{money(a.amount)}</span></>}</span>
                   </Link>
                   {act ? (
                     <Button size="sm" variant="secondary" className="h-8 px-3 text-[12.5px]" onClick={act.run}>{act.label}</Button>
