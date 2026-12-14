@@ -5,7 +5,7 @@ import { buildIndex, stockByProduct, stockLevels } from '../data/selectors'
 import { lotStats } from '../data/production'
 import { migrateTo, asDB, type RawData } from '../data/migrations'
 import type { DB, FieldTask } from '../data/types'
-import { consumptionARS, contractorBalance, fieldStock, fieldworkAlerts, harvestRemovalProblem, inputAvgCost, inputStock, doseCheck, removeTask, saveTask, StockError, taskCost, transferStock, usualDose } from './fieldwork'
+import { adjustmentRemoval, consumptionARS, contractorBalance, fieldStock, fieldworkAlerts, harvestRemovalProblem, inputAvgCost, inputStock, doseCheck, removeTask, saveTask, StockError, taskCost, transferStock, usualDose } from './fieldwork'
 
 const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
@@ -156,5 +156,23 @@ describe('eliminar una cosecha', () => {
     d.sales.push({ ...structuredClone(d.sales[0]), id: 's-big', productId: h.productId, locationId: h.locationId, kg: 1e9, status: 'Entregada' })
     expect(harvestRemovalProblem(d, 'h-test')).toMatch(/ya se vendió/)
     expect(harvestRemovalProblem(d, 'nada')).toBeDefined()
+  })
+})
+
+describe('eliminar un ajuste de stock', () => {
+  it('borra los dos lados de un traslado y protege el stock', () => {
+    const d = createSeed('2026-12-10')
+    const p = d.products[0].id
+    const [l1, l2] = d.locations
+    d.adjustments.push(
+      { id: 'a-in', date: '2026-12-01', productId: p, locationId: l1.id, kg: 5000, reason: 'Existencia inicial' },
+      { id: 'a-t1', date: '2026-12-02', productId: p, locationId: l1.id, kg: -1000, reason: 'Traslado', kind: 'traslado', transferId: 'tr' },
+      { id: 'a-t2', date: '2026-12-02', productId: p, locationId: l2.id, kg: 1000, reason: 'Traslado', kind: 'traslado', transferId: 'tr' },
+      { id: 'a-pk', date: '2026-12-02', productId: p, locationId: l1.id, kg: -10, reason: 'Merma', ref: { kind: 'pack', id: 'x' } },
+    )
+    expect(adjustmentRemoval(d, 'a-t1').ids?.sort()).toEqual(['a-t1', 'a-t2'])
+    expect(adjustmentRemoval(d, 'a-pk').problem).toMatch(/empaque/)
+    d.sales.push({ ...structuredClone(d.sales[0]), id: 's-x', productId: p, locationId: l2.id, kg: 1e9, status: 'Entregada' })
+    expect(adjustmentRemoval(d, 'a-t2').problem).toMatch(/quedaría/)
   })
 })

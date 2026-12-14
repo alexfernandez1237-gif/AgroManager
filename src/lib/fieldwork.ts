@@ -202,3 +202,23 @@ export function harvestRemovalProblem(db: DB, id: ID): string | undefined {
     return `En ${loc} quedan ${Math.max(0, Math.round(left)).toLocaleString('es-AR')} kg de ${productLabel(db.products.find((p) => p.id === h.productId))} y la cosecha es de ${Math.round(h.kg).toLocaleString('es-AR')} kg: parte ya se vendió, se movió o se empacó. Si los kilos estaban mal, corregí el stock con un ajuste.`
   }
 }
+
+/**
+ * Ajustes de stock que se eliminan juntos (un traslado son dos) o por qué no se puede:
+ * los de un empaque o un arrendamiento se borran desde ahí, y no se puede dejar el stock en negativo.
+ */
+export function adjustmentRemoval(db: DB, id: ID): { ids: ID[]; problem?: undefined } | { ids?: undefined; problem: string } {
+  const a = db.adjustments.find((x) => x.id === id)
+  if (!a) return { problem: 'El ajuste ya no existe.' }
+  if (a.ref) return { problem: a.ref.kind === 'pack' ? 'Es parte de una partida de empaque: eliminá la partida desde Empaque.' : 'Es una entrega de un arrendamiento: corregila desde Arrendamientos.' }
+  const ids = a.transferId ? db.adjustments.filter((x) => x.transferId === a.transferId).map((x) => x.id) : [a.id]
+  const after = stockLevels({ ...db, adjustments: db.adjustments.filter((x) => !ids.includes(x.id)) })
+  for (const x of db.adjustments.filter((y) => ids.includes(y.id) && y.kg > 0)) {
+    const left = stockAt(after, x.productId, x.locationId)
+    if (left < -0.5) {
+      const loc = db.locations.find((l) => l.id === x.locationId)?.name ?? 'el depósito'
+      return { problem: `Esos kilos ya salieron de ${loc}: sin este ajuste el stock quedaría en ${Math.round(left).toLocaleString('es-AR')} kg.` }
+    }
+  }
+  return { ids }
+}

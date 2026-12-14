@@ -10,15 +10,35 @@ import { useUI } from '@/components/layout/ui-state'
 import { inRange, periodRange, productLabel, stockAt, stockByProduct, stockLevels, stockMoves, stockSeries, type StockMove } from '@/data/selectors'
 import {
   Badge, Button, Card, DataTable, EmptyState, FilterSelect, IconBox, LevelGauge, PageHeader, SearchInput,
-  StackBar, Tabs, Timeline, Toolbar, type Column, type IconTone, type TimelineItem,
+  StackBar, Tabs, Timeline, Toolbar, useConfirm, useToast, type Column, type IconTone, type TimelineItem,
 } from '@/components/ui'
 import { AreaTrend, SERIES } from '@/components/charts'
 import { date, dateShort, dayLabel, kg, number, tons, plural } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
+import { adjustmentRemoval } from '@/lib/fieldwork'
+import { useUndoableTransact } from '@/lib/useUndo'
 
 export function Stock() {
-  const { db, idx, today } = useStore()
+  const { db, idx, today, can } = useStore()
   const { period, open } = useUI()
+  const toast = useToast()
+  const confirm = useConfirm()
+  const undoTransact = useUndoableTransact()
+  // Tocar un ajuste manual ofrece eliminarlo (un traslado se elimina entero).
+  const onAdjust = async (m: StockMove) => {
+    if (!can('adjustments')) return
+    const r = adjustmentRemoval(db, m.id)
+    if (!r.ids) { toast({ tone: 'info', title: 'Este ajuste no se elimina acá', description: r.problem }); return }
+    const ids = r.ids
+    const a = db.adjustments.find((x) => x.id === m.id)!
+    const transfer = ids.length > 1
+    const ok = await confirm({
+      title: transfer ? 'Eliminar traslado' : 'Eliminar ajuste de stock', danger: true, confirmLabel: 'Eliminar',
+      description: <>{transfer ? 'Traslado' : a.reason || 'Ajuste'} del {date(a.date)}: {m.direction === 'Entrada' ? '+' : '−'} {kg(m.kg)} de {productLabel(idx.byId.product.get(a.productId))} en {idx.byId.location.get(a.locationId)?.name}.{transfer && ' Se eliminan la salida y la entrada.'} El stock se recalcula.</>,
+    })
+    if (ok) undoTransact((d) => { d.adjustments = d.adjustments.filter((x) => !ids.includes(x.id)) }, transfer ? 'Traslado eliminado' : 'Ajuste eliminado')
+  }
+  const rowClick = (m: StockMove) => (m.kind === 'Venta' ? open({ kind: 'view-sale', id: m.id }) : m.kind === 'Compra' ? open({ kind: 'view-purchase', id: m.id }) : m.kind === 'Ajuste' ? onAdjust(m) : undefined)
   const { current, label } = periodRange(period === 'all' ? '12m' : period, today)
   const [tab, setTab] = useState<'movimientos' | 'productos' | 'ubicaciones'>('movimientos')
   const [view, setView] = useState<'lista' | 'tabla'>('lista')
@@ -59,7 +79,7 @@ export function Stock() {
     title: <>{m.kind} <b className="font-medium">{m.ref !== m.kind ? m.ref : ''}</b> · {productLabel(idx.byId.product.get(m.productId))}</>,
     sub: `${m.detail} · ${idx.byId.location.get(m.locationId)?.name}`,
     amount: <span className={m.direction === 'Entrada' ? 'text-positive' : 'text-ink'}>{m.direction === 'Entrada' ? '+' : '−'} {kg(m.kg)}</span>,
-    onClick: m.kind === 'Venta' ? () => open({ kind: 'view-sale', id: m.id }) : m.kind === 'Compra' ? () => open({ kind: 'view-purchase', id: m.id }) : undefined,
+    onClick: m.kind === 'Venta' || m.kind === 'Compra' || (m.kind === 'Ajuste' && can('adjustments')) ? () => rowClick(m) : undefined,
   }))
 
   return (
@@ -225,7 +245,7 @@ export function Stock() {
             </Toolbar>
             {view === 'tabla' ? (
               <DataTable key={`${prod}${loc}${kind}${q}`} rows={moveRows} columns={moveCols} pageSize={15} defaultSort={{ key: 'date', dir: 'desc' }}
-                onRowClick={(m) => (m.kind === 'Venta' ? open({ kind: 'view-sale', id: m.id }) : m.kind === 'Compra' ? open({ kind: 'view-purchase', id: m.id }) : undefined)} />
+                onRowClick={rowClick} />
             ) : moveRows.length === 0 ? (
               <div className="py-14"><EmptyState art="empty" icon={<Boxes />} title="Sin movimientos" description="No hay movimientos con estos filtros." /></div>
             ) : (
