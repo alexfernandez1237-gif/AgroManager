@@ -10,6 +10,7 @@ import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, kg, money } from '@/lib/format'
 import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { useDuplicateGuard, useOverdraftGuard } from './guards'
+import { NeedsFirst } from './shared'
 import { cn, uid } from '@/lib/utils'
 
 interface OpenItem { id: string; number: string; label: string; date: string; currency: Currency; fxRate: number; total: number; balance: number }
@@ -23,7 +24,22 @@ interface OpenItem { id: string; number: string; label: string; date: string; cu
 /** Valor de `linkId` para un pago o cobro a cuenta (sin imputar a una operación). */
 const ON_ACCOUNT = '__a-cuenta'
 
-export function PaymentForm({ mode, partyId, linkId, crewJobId, settlementId, onAccount, onClose }: { mode: 'pago' | 'cobro'; partyId?: string; linkId?: string; crewJobId?: string; settlementId?: string; onAccount?: boolean; onClose: () => void }) {
+type PaymentProps = { mode: 'pago' | 'cobro'; partyId?: string; linkId?: string; crewJobId?: string; settlementId?: string; onAccount?: boolean; onClose: () => void }
+
+export function PaymentForm(props: PaymentProps) {
+  const { db } = useStore()
+  const icon = <HandCoins className="size-4.5" />
+  // Sin nadie a quien cobrarle o pagarle, el formulario quedaría vacío: se explica qué cargar primero.
+  if (props.mode === 'cobro' && !db.clients.length)
+    return <NeedsFirst title="Registrar cobro" icon={icon} onClose={props.onClose} to="/ventas" action="Ir a Ventas"
+      text="Un cobro se imputa a una venta (o queda a cuenta de un cliente). Primero registrá la venta: desde ahí podés crear el cliente y, si ya te pagó, marcarla como cobrada en el mismo paso." />
+  if (props.mode === 'pago' && !db.suppliers.length && !db.crewJobs.length && !db.settlements.length)
+    return <NeedsFirst title="Registrar pago" icon={icon} onClose={props.onClose} to="/compras" action="Ir a Compras"
+      text="Un pago se imputa a una compra, un trabajo de cuadrilla o una liquidación. Primero registrá la compra (desde ahí podés crear el proveedor). Para un gasto suelto, como luz o combustible, usá Registrar → Egreso." />
+  return <PaymentFormInner {...props} />
+}
+
+function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAccount, onClose }: PaymentProps) {
   const { db, idx, today, transact } = useStore()
   const { open: openO } = useUI()
   const toast = useToast()
