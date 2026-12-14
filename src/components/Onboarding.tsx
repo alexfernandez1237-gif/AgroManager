@@ -27,13 +27,14 @@ export function useIsEmptyCompany() {
  * Todo se guarda al final, en una sola operación.
  */
 export function OnboardingWizard({ onClose }: { onClose: () => void }) {
-  const { db, transact } = useStore()
+  const { db, transact, user, can } = useStore()
   const toast = useToast()
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
   // Si quedaron los datos de la empresa de demostración, el asistente arranca en blanco.
   const demoCompany = /\(demo\)/i.test(db.settings.companyName)
   const [company, setCompany] = useState({ companyName: demoCompany ? '' : db.settings.companyName, cuit: demoCompany ? '' : db.settings.cuit, address: demoCompany ? '' : db.settings.address, iva: (db.settings.fiscal?.ivaCondition ?? 'Responsable Inscripto') as IvaCondition })
+  const [myName, setMyName] = useState(user?.name ?? '')
   const used = (accId: string) => db.movements.some((m) => m.accountId === accId)
   const [accounts, setAccounts] = useState<Account[]>(db.accounts.map((a) => ({ ...a })))
   const [products, setProducts] = useState<Product[]>(db.products.map((p) => ({ ...p })))
@@ -43,6 +44,8 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
   const finish = (go?: string) => {
     transact((d) => {
       d.settings = { ...d.settings, companyName: company.companyName.trim(), cuit: company.cuit.trim(), address: company.address.trim(), fiscal: { ...(d.settings.fiscal ?? { ptoVta: 1, iibb: '', startDate: '' }), ivaCondition: company.iva === 'Monotributo' ? 'Monotributo' : 'Responsable Inscripto' } }
+      const me = user && d.users.find((u) => u.id === user.id)
+      if (me && can('users') && myName.trim() && myName.trim() !== me.name) me.name = myName.trim()
       const keepAcc = new Set(accounts.map((a) => a.id))
       d.accounts = [...d.accounts.filter((a) => !keepAcc.has(a.id) && used(a.id)), ...accounts.map((a) => ({ ...a, name: a.name.trim() }))]
       const keepProd = new Set(products.map((p) => p.id))
@@ -81,6 +84,7 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
           <Field label="Nombre o razón social" required className="sm:col-span-2"><Input autoFocus value={company.companyName} onChange={(e) => setCompany({ ...company, companyName: e.target.value })} placeholder="Ej.: Agropecuaria El Molino" /></Field>
           <Field label="CUIT"><Input value={company.cuit} onChange={(e) => setCompany({ ...company, cuit: e.target.value })} placeholder="30-12345678-9" /></Field>
           <Field label="Condición frente al IVA" hint="Define el tipo de factura que emitís."><Select value={company.iva} onChange={(e) => setCompany({ ...company, iva: e.target.value as IvaCondition })}><option>Responsable Inscripto</option><option>Monotributo</option></Select></Field>
+          {user && can('users') && <Field label="Tu nombre" hint="Para saludarte y para saber quién cargó cada cosa." className="sm:col-span-2"><Input value={myName} onChange={(e) => setMyName(e.target.value)} placeholder="Ej.: Pedro Martínez" autoComplete="name" /></Field>}
           <Field label="Domicilio" className="sm:col-span-2"><Input value={company.address} onChange={(e) => setCompany({ ...company, address: e.target.value })} placeholder="Ruta, localidad, provincia" /></Field>
         </div>
       )}

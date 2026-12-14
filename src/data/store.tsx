@@ -263,6 +263,8 @@ function LoadedStore({ initial, notice, readOnly, initialSync, children }: { ini
       crews: [], employees: [], campaigns: [],
       locations: [{ id: 'l-galpon', name: 'Galpón', kind: 'Galpón' }],
       accounts: p.accounts.map((a) => ({ ...a, openingBalance: 0 })),
+      // Usuarios de la demo afuera; el que usa este dispositivo queda como administrador sin nombre (lo pide el asistente).
+      users: ((keep) => keep.length ? keep : [{ ...(who.current.user ?? p.users[0]), name: '', email: '', role: 'Administrador' as const, active: true }])(p.users.filter((u) => !/demo/i.test(u.email))),
     }))
   }, [backupNow, commit, notSynced])
 

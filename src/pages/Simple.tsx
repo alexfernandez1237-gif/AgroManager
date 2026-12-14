@@ -80,7 +80,7 @@ export function SimpleHome() {
   const setKind = (k: ReportKind) => { setKindState(k); setOffset(0); try { localStorage.setItem(PERIOD_KEY, k) } catch { /* noop */ } }
   const s = useMemo(() => ownerSummary(db, kind, offset, today), [db, kind, offset, today])
   const hour = new Date().getHours()
-  const hello = `${hour < 13 ? 'Buen día' : hour < 20 ? 'Buenas tardes' : 'Buenas noches'}${user ? `, ${user.name.split(' ')[0]}` : ''}`
+  const hello = `${hour < 13 ? 'Buen día' : hour < 20 ? 'Buenas tardes' : 'Buenas noches'}${user?.name.trim() ? `, ${user.name.trim().split(' ')[0]}` : ''}`
   const t = TONE[s.light.tone]
   const LightIcon = s.light.tone === 'good' ? ThumbsUp : s.light.tone === 'calm' ? Scale : s.light.tone === 'warn' ? Scale : TrendingDown
   const log = useMemo(() => [...(db.changeLog ?? [])].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5), [db.changeLog])
