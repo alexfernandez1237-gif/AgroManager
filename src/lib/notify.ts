@@ -92,8 +92,8 @@ export function buildSchedule(db: DB, today: string, alerts: Alert[], weather: W
     if (c.dueDate < today || c.dueDate > horizon) continue
     const amount = money(arsOf(c.amount, c.currency, rate))
     const what = c.kind === 'Echeq' ? 'e-cheq' : 'cheque'
-    if (c.direction === 'recibido' && c.status === 'En cartera') out.push({ id: `c:${c.id}:${c.dueDate}`, on: c.dueDate, title: `Ya podés depositar el ${what} N° ${c.number}`, body: `${c.drawer} · ${amount}`, url: '/cheques', group: 'cheques', urgent: false })
-    if (c.direction === 'emitido' && c.status === 'Emitido') out.push({ id: `c:${c.id}:${c.dueDate}`, on: addDays(c.dueDate, -1), title: `Mañana se debita el ${what} N° ${c.number}`, body: `Revisá que haya fondos · ${amount}`, url: '/cheques', group: 'cheques', urgent: true })
+    if (c.direction === 'recibido' && c.status === 'En cartera') out.push({ id: `c:${c.id}:${c.dueDate}`, on: c.dueDate, title: `Ya podés depositar el ${what} N° ${c.number}`, body: `${c.drawer} · ${amount}`, url: `/cheques?id=${c.id}`, group: 'cheques', urgent: false })
+    if (c.direction === 'emitido' && c.status === 'Emitido') out.push({ id: `c:${c.id}:${c.dueDate}`, on: addDays(c.dueDate, -1), title: `Mañana se debita el ${what} N° ${c.number}`, body: `Revisá que haya fondos · ${amount}`, url: `/cheques?id=${c.id}`, group: 'cheques', urgent: true })
   }
   for (const w of weather) {
     if (w.date < today) continue

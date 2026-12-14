@@ -48,8 +48,9 @@ export function GlobalSearch() {
     const pat = (x?: string) => (x ?? '').replace(/\s+/g, '')
     for (const l of db.loads.filter((l) => matches(q, l.number, l.truck, pat(l.truck), l.trailer, pat(l.trailer), l.driver, l.destination, l.carrier, idx.byId.supplier.get(l.carrierId ?? '')?.name)).slice(-5).reverse())
       out.push({ id: l.id, group: 'Cargas', title: `${l.number} · ${l.destination}`, sub: `${date(l.date)} · ${l.truck}${l.driver ? ` · ${l.driver}` : ''}`, right: `${Math.round(l.kg).toLocaleString('es-AR')} kg`, action: go({ kind: 'view-load', id: l.id }) })
-    for (const c of db.cheques.filter((c) => matches(q, c.number, c.drawer, c.bank)).slice(-5).reverse())
-      out.push({ id: c.id, group: 'Cheques', title: `${c.kind} N° ${c.number} · ${c.drawer}`, sub: `${c.bank} · vence ${date(c.dueDate)} · ${c.status}`, right: formatMoney(c.amount, c.currency), action: to('/cheques') })
+    const chqParty = (c: (typeof db.cheques)[number]) => (c.partyId ? idx.byId.client.get(c.partyId)?.name ?? idx.byId.supplier.get(c.partyId)?.name : undefined) ?? c.drawer
+    for (const c of db.cheques.filter((c) => matches(q, c.number, c.drawer, chqParty(c), c.bank)).slice(-5).reverse())
+      out.push({ id: c.id, group: 'Cheques', title: `${c.kind} N° ${c.number} · ${c.direction === 'emitido' ? 'a ' : ''}${chqParty(c)}`, sub: `${c.bank} · vence ${date(c.dueDate)} · ${c.status}`, right: formatMoney(c.amount, c.currency), action: to(`/cheques?id=${c.id}`) })
     for (const r of db.packRuns.filter((r) => matches(q, r.number)).slice(-4).reverse())
       out.push({ id: r.id, group: 'Empaque', title: `Partida ${r.number}`, sub: `${date(r.date)} · ${productLabel(idx.byId.product.get(r.productId))}`, action: go({ kind: 'view-packRun', id: r.id }) })
     for (const i of db.invoices.filter((i) => matches(q, `${String(i.ptoVta).padStart(5, '0')}-${String(i.numero).padStart(8, '0')}`, String(i.numero), i.cae, idx.byId.client.get(i.clientId)?.name)).slice(-4).reverse())

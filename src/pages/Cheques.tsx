@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ExportButtons } from '@/components/ExportButtons'
 import { chequesDoc } from '@/lib/exports'
 import { Ban, Banknote, CheckCircle2, Landmark, ScrollText, Send } from 'lucide-react'
@@ -25,6 +26,15 @@ export function Cheques() {
   const [status, setStatus] = useState('')
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+  // ?id=… (desde el buscador o una alerta): abre ese cheque en su pestaña.
+  const linked = params.get('id')
+  useEffect(() => {
+    if (!linked) return
+    const c = db.cheques.find((x) => x.id === linked)
+    if (c) { setTab(c.direction); setStatus(''); setSel(c.id) }
+    setParams((p) => { p.delete('id'); return p }, { replace: true })
+  }, [linked, db.cheques, setParams])
   const [deposit, setDeposit] = useState<Cheque | null>(null)
   const [reject, setReject] = useState<Cheque | null>(null)
   const sum = useMemo(() => chequeSummary(db.cheques, today), [db.cheques, today])
