@@ -41,7 +41,7 @@ export function ChartTooltip({ active, payload, label, format = money, labelForm
 const axis = { tickLine: false, axisLine: false, tickMargin: 8 } as const
 
 export function BarsChart({ data, xKey, series, height = 260, xFormat, yFormat = moneyShort, valueFormat = money, stacked, allTicks, onBarClick }: {
-  data: Record<string, any>[]; xKey: string; series: { key: string; label: string; color: string }[]; height?: number
+  data: Record<string, any>[]; xKey: string; series: { key: string; label: string; color: string }[]; height?: number | `${number}%`
   xFormat?: (v: string) => string; yFormat?: (v: number) => string; valueFormat?: (v: number) => string; stacked?: boolean; allTicks?: boolean
   /** Al hacer clic en una barra recibe la fila (p. ej. para filtrar por ese mes). */
   onBarClick?: (row: Record<string, any>) => void
@@ -61,10 +61,26 @@ export function BarsChart({ data, xKey, series, height = 260, xFormat, yFormat =
   )
 }
 
+/** Eje ajustado a los datos con pasos redondos (1, 2, 2,5 o 5 × 10ⁿ), unas 4 o 5 marcas. */
+export function niceTicks(values: number[], count = 4): number[] | undefined {
+  const v = values.filter((x) => Number.isFinite(x))
+  if (!v.length) return undefined
+  let min = Math.min(...v), max = Math.max(...v)
+  if (min === max) { min -= Math.abs(min) * 0.1 || 1; max += Math.abs(max) * 0.1 || 1 }
+  const raw = (max - min) / count
+  const mag = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= raw)!
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step
+  const out: number[] = []
+  for (let t = lo; t <= hi + step / 2; t += step) out.push(Math.round(t / step) * step)
+  return out
+}
+
 export function AreaTrend({ data, xKey, series, height = 260, xFormat, yFormat = moneyShort, valueFormat = money, fitDomain, hideY, labelFormat }: {
-  data: Record<string, any>[]; xKey: string; series: { key: string; label: string; color: string }[]; height?: number
+  data: Record<string, any>[]; xKey: string; series: { key: string; label: string; color: string }[]; height?: number | `${number}%`
   xFormat?: (v: string) => string; yFormat?: (v: number) => string; valueFormat?: (v: number) => string; fitDomain?: boolean; hideY?: boolean; labelFormat?: (v: string) => string
 }) {
+  const ticks = fitDomain ? niceTicks(data.flatMap((d) => series.map((s) => Number(d[s.key])))) : undefined
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
@@ -78,7 +94,7 @@ export function AreaTrend({ data, xKey, series, height = 260, xFormat, yFormat =
         </defs>
         <CartesianGrid vertical={false} />
         <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={24} />
-        <YAxis {...axis} width={hideY ? 0 : 76} hide={hideY} tickFormatter={yFormat} domain={fitDomain ? [(min: number) => min - (Math.abs(min) * 0.08), (max: number) => max * 1.04] : undefined} />
+        <YAxis {...axis} width={hideY ? 0 : 76} hide={hideY} tickFormatter={yFormat} domain={ticks ? [ticks[0], ticks.at(-1)!] : undefined} ticks={ticks} />
         <Tooltip cursor={{ stroke: 'var(--color-line-strong)', strokeWidth: 1 }} content={<ChartTooltip format={valueFormat} labelFormat={labelFormat ?? xFormat} />} />
         {series.map((s) => (
           <Area baseValue={fitDomain ? 'dataMin' : undefined} key={s.key} isAnimationActive={animate()} animationDuration={500} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} fill={`url(#g-${s.key})`} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-surface)' }} />

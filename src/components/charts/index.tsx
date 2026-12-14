@@ -17,7 +17,7 @@ function deferred<K extends ChartName>(name: K, defaultHeight: number) {
   type P = ComponentProps<Charts[K]>
   const Inner = lazy(() => load().then((m) => ({ default: m[name] as unknown as ComponentType<object> })))
   function Chart(props: P) {
-    const h = (props as { height?: number }).height ?? defaultHeight
+    const h = (props as { height?: number | string }).height ?? defaultHeight
     return (
       <Suspense fallback={<div className="skeleton w-full" style={{ height: h }} aria-hidden />}>
         <Inner {...(props as object)} />

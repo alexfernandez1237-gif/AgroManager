@@ -156,7 +156,7 @@ export function Finanzas() {
 
       {/* Saldo y cuentas */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-5">
-        <Card className="xl:col-span-2 overflow-hidden">
+        <Card className="xl:col-span-2 overflow-hidden flex flex-col">
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="text-[13px] text-muted">{account ? idx.byId.account.get(account)?.name : 'Dinero disponible en todas las cuentas'}</div>
@@ -164,15 +164,18 @@ export function Finanzas() {
             </div>
             <Tabs value={chart} onChange={setChart} items={[{ value: 'saldo', label: 'Evolución del saldo' }, { value: 'flujo', label: 'Ingresos y egresos' }]} />
           </div>
-          <div className="px-2 pt-2 pb-3">
-            {chart === 'saldo' ? (
-              <AreaTrend data={cash} xKey="date" xFormat={dateShort} labelFormat={date} series={[{ key: 'saldo', label: 'Saldo', color: SERIES[0] }]} height={240} fitDomain />
-            ) : (
-              <>
-                <Legend className="px-4 mb-1" items={[{ label: 'Ingresos', color: INCOME }, { label: 'Egresos', color: EXPENSE }]} />
-                <BarsChart data={flowSeries.data} xKey="key" xFormat={(v) => (v.length === 7 ? v.slice(5) + '/' + v.slice(2, 4) : dateShort(v))} series={[{ key: 'ingresos', label: 'Ingresos', color: INCOME }, { key: 'egresos', label: 'Egresos', color: EXPENSE }]} height={224} />
-              </>
-            )}
+          {/* El gráfico ocupa todo el alto de la tarjeta (al lado está la lista de cuentas). */}
+          <div className="px-2 pt-2 pb-3 flex-1 flex flex-col min-h-[260px]">
+            {chart === 'flujo' && <Legend className="px-4 mb-1" items={[{ label: 'Ingresos', color: INCOME }, { label: 'Egresos', color: EXPENSE }]} />}
+            <div className="relative flex-1 min-h-[224px]">
+              <div className="absolute inset-0">
+                {chart === 'saldo' ? (
+                  <AreaTrend data={cash} xKey="date" xFormat={dateShort} labelFormat={date} series={[{ key: 'saldo', label: 'Saldo', color: SERIES[0] }]} height="100%" fitDomain />
+                ) : (
+                  <BarsChart data={flowSeries.data} xKey="key" xFormat={(v) => (v.length === 7 ? v.slice(5) + '/' + v.slice(2, 4) : dateShort(v))} series={[{ key: 'ingresos', label: 'Ingresos', color: INCOME }, { key: 'egresos', label: 'Egresos', color: EXPENSE }]} height="100%" />
+                )}
+              </div>
+            </div>
           </div>
         </Card>
         <div className="flex flex-col gap-2.5">
