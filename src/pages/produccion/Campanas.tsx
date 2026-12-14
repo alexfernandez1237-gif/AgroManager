@@ -5,7 +5,7 @@ import { lotStats } from '@/data/production'
 import { Badge, Button, Card, CardHeader, DataTable, Metric, PageHeader, Progress, Tip, type Column } from '@/components/ui'
 import { CampaignForm } from '@/components/forms/production'
 import { BarsChart, SERIES } from '@/components/charts'
-import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
+import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { lotTone } from './Campos'
 import { CampaignBudget } from '@/components/production/CampaignBudget'
@@ -117,7 +117,7 @@ export function Campanas() {
             <Button size="sm" icon={<Pencil className="size-3.5" />} onClick={() => setForm({ id: camp.id })}>Editar campaña</Button>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-            <Metric label="Superficie sembrada" value={`${number(s.ha)} ha`} sub={`${s.ls.length} lotes`} />
+            <Metric label="Superficie sembrada" value={`${number(s.ha)} ha`} sub={`${plural(s.ls.length, 'lote', 'lotes')}`} />
             <Metric label="Costo total imputado" value={money(s.cost)} sub={`${money(s.ha ? s.cost / s.ha : 0)} por ha`} />
             <Metric label={s.harvested ? 'Producción cosechada' : 'Producción esperada'} value={tons(s.harvested || s.expected)} sub={s.harvested ? `Rinde prom. ${number(s.harvested / s.ha)} kg/ha` : 'Según rinde esperado'} />
             <Metric label="Resultado estimado" value={money(s.revenue - s.cost)} tone={s.revenue - s.cost >= 0 ? 'positive' : 'negative'} sub={`Ingreso est. ${moneyShort(s.revenue)}`} />

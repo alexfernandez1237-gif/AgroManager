@@ -9,6 +9,7 @@ import { Badge, Button, Card, CardHeader, Checkbox, Field, Input, Modal, PageHea
 import { MediaAvatar } from '@/components/media'
 import { useForm } from '@/lib/useForm'
 import { uid } from '@/lib/utils'
+import { plural } from '@/lib/format'
 import { useUI } from '@/components/layout/ui-state'
 
 const ROLE_TONE: Record<Role, 'brand' | 'info' | 'warning' | 'neutral'> = { Administrador: 'brand', Administrativo: 'info', Encargado: 'warning', 'Solo lectura': 'neutral' }
@@ -116,7 +117,7 @@ function SyncCard() {
     if (!user || user.role !== 'Administrador') { toast({ tone: 'error', title: 'Solo un administrador puede activar la sincronización' }); return }
     if (!isEmail(user.email)) { toast({ tone: 'error', title: 'Te falta el email', description: 'Cargá tu email en tu usuario (abajo) para poder entrar desde otros dispositivos.' }); return }
     if (!f.validate({ password: (x) => (String(x).length < 8 ? 'Al menos 8 caracteres' : undefined), repeat: (x, all) => (x !== all.password ? 'No coincide' : undefined) })) return
-    if (!await confirm({ title: 'Activar la sincronización', description: `Se suben todos los datos de este dispositivo (${db.sales.length} ventas, ${db.movements.length} movimientos…) al servidor. Desde ahí los ven los usuarios que entren con su contraseña. Las fotos y adjuntos quedan sólo en este dispositivo.`, confirmLabel: 'Activar' })) return
+    if (!await confirm({ title: 'Activar la sincronización', description: `Se suben todos los datos de este dispositivo (${plural(db.sales.length, 'venta', 'ventas')}, ${plural(db.movements.length, 'movimiento', 'movimientos')}…) al servidor. Desde ahí los ven los usuarios que entren con su contraseña. Las fotos y adjuntos quedan sólo en este dispositivo.`, confirmLabel: 'Activar' })) return
     setBusy(true)
     try {
       await syncSetup(url, user, f.values.password)

@@ -8,7 +8,7 @@ import { HarvestForm } from '@/components/forms/production'
 import { FieldLocationForm, ShrinkForm, StockMoveForm } from '@/components/forms/fieldwork'
 import { fieldStock } from '@/lib/fieldwork'
 import { formatQty } from '@/lib/units'
-import { date, kg, number } from '@/lib/format'
+import { date, kg, number, plural } from '@/lib/format'
 
 /** Cosecha: rinde de cada lote, cosechas cargadas y mercadería que quedó en el campo. */
 export function Cosecha() {
@@ -48,7 +48,7 @@ export function Cosecha() {
         actions={<><Button icon={<Warehouse className="size-4" />} onClick={() => setForm({ k: 'loc' })}>Nueva pila o big bags</Button><Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({ k: 'harvest' })}>Registrar cosecha</Button></>} />
       <Tabs className="mb-4" value={campaign} onChange={setCampaign} items={db.campaigns.map((c) => ({ value: c.id, label: c.name }))} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-        <Metric label="Cosechado en la campaña" value={`${number(Math.round(total / 100) / 10)} t`} sub={`${harvests.length} cargas`} />
+        <Metric label="Cosechado en la campaña" value={`${number(Math.round(total / 100) / 10)} t`} sub={`${plural(harvests.length, 'carga', 'cargas')}`} />
         <Metric label="Rinde de cebolla" value={onionHa ? `${kg(onionKg / onionHa)}/ha` : '—'} sub={onionHa ? `${formatQty(onionKg / onionHa, 'bolsa25', cfg)}/ha` : 'sin cosecha todavía'} />
         <Metric label="Cosecha manual" value={total ? `${Math.round((manual / total) * 100)} %` : '—'} sub={total ? `mecánica ${100 - Math.round((manual / total) * 100)} %` : undefined} />
         <Metric label="Stock en el campo" value={`${number(Math.round(inField / 100) / 10)} t`} sub={(() => { const n = stock.filter((s) => s.kg > 0).length; return `${n} ${n === 1 ? 'ubicación' : 'ubicaciones'} con mercadería` })()} />

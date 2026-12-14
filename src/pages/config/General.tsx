@@ -10,6 +10,7 @@ import { BackupsSection } from './Backups'
 import { UnitsCurrencySection, BusinessRolesSection, ProductsSection } from './Business'
 import { SinglePhoto } from '@/components/media'
 import { FiscalSection, LocationSection } from './Adapt'
+import { plural } from '@/lib/format'
 import { useLocation } from 'react-router-dom'
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
@@ -45,7 +46,7 @@ export function General() {
   const restore = async (file: File) => {
     try {
       const next = await importData(JSON.parse(await file.text()), `Antes de restaurar el archivo ${file.name}`)
-      toast({ tone: 'success', title: 'Copia restaurada', description: `${next.movements.length} movimientos. Los datos anteriores quedaron en las copias de seguridad.` })
+      toast({ tone: 'success', title: 'Copia restaurada', description: `${plural(next.movements.length, 'movimiento', 'movimientos')}. Los datos anteriores quedaron en las copias de seguridad.` })
     } catch (e) {
       toast({ tone: 'error', title: 'No se pudo restaurar', description: e instanceof SyntaxError ? 'El archivo no es una copia de AgroManager.' : e instanceof Error ? e.message : 'Archivo inválido.' })
     }

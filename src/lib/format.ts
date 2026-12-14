@@ -69,3 +69,6 @@ export function dayLabel(today: string) {
     return parseDate(iso).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
   }
 }
+
+/** "1 venta", "3 ventas", "1.250 bolsas". */
+export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('es-AR')} ${n === 1 ? one : many}`

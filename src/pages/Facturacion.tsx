@@ -6,7 +6,7 @@ import { inRange, periodRange, productLabel, saleTotal } from '@/data/selectors'
 import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, SearchInput, StatStrip, Tabs, Toolbar } from '@/components/ui'
 import { CBTE, cbteNumber } from '@/lib/fiscal'
 import { arcaStatus, ENV_LABEL, IS_ONLINE_DEMO, type ArcaStatus } from '@/lib/arca'
-import { date, kg, money } from '@/lib/format'
+import { date, kg, money, plural } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 
 export function Facturacion() {
@@ -57,7 +57,7 @@ export function Facturacion() {
 
       <Card padded className="mb-6">
         <StatStrip items={[
-          { label: `Facturado · ${label.toLowerCase()}`, value: money(billed), sub: `${inPer.length} comprobantes` },
+          { label: `Facturado · ${label.toLowerCase()}`, value: money(billed), sub: `${plural(inPer.length, 'comprobante', 'comprobantes')}` },
           { label: 'IVA débito fiscal', value: money(ivaDebito), sub: 'Facturas menos notas de crédito' },
           { label: 'Ventas sin facturar', value: pending.length, tone: pending.length ? 'warning' : undefined, sub: pending.length ? money(pending.reduce((s, x) => s + saleTotal(x), 0)) : 'Todo facturado' },
           { label: 'Punto de venta', value: String(db.settings.fiscal?.ptoVta ?? 1).padStart(5, '0'), sub: db.settings.fiscal?.ivaCondition ?? '' },

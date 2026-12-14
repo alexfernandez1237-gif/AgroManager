@@ -17,7 +17,7 @@ import { WeatherCard } from '@/components/Weather'
 import { CountUp } from '@/components/charts/money'
 import { Badge, Button, Card, IconBox, KpiTile, Ring, StackBar, Tabs, Timeline, Tip, type TimelineItem } from '@/components/ui'
 import { AreaTrend, EXPENSE, INCOME, MirrorBars, OTHER, SERIES } from '@/components/charts'
-import { addDays, date, dateShort, dayLabel, diffDays, kg, money, money2, monthLabel, moneyShort, number, parseDate, tons } from '@/lib/format'
+import { addDays, date, dateShort, dayLabel, diffDays, kg, money, money2, monthLabel, moneyShort, number, parseDate, tons, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { cn, pctChange } from '@/lib/utils'
 
@@ -186,7 +186,7 @@ export function Dashboard() {
           <div className="px-6 pt-5 pb-2 flex items-center justify-between">
             <div>
               <h2 className="text-[15px] font-semibold text-ink">Para resolver hoy</h2>
-              <p className="text-[12.5px] text-muted mt-0.5">{urgent.length ? `${urgent.length} temas, del más urgente al menos` : 'Nada urgente'}</p>
+              <p className="text-[12.5px] text-muted mt-0.5">{urgent.length ? `${plural(urgent.length, 'tema', 'temas')}, del más urgente al menos` : 'Nada urgente'}</p>
             </div>
             {urgent.length > 0 && <span className="min-w-8 h-8 px-2 rounded-full bg-negative-soft text-negative grid place-items-center text-[13px] font-semibold tabular">{urgent.length}</span>}
           </div>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Camera, ChevronLeft, ChevronRight, Download, FileText, ImagePlus, Trash2, X } from 'lucide-react'
 import { deleteMedia, fileToMedia, putMedia, useMedia, useObjectUrl, type Media, type MediaKind } from '@/lib/media'
 import { Avatar, Button, useConfirm, useToast } from '@/components/ui'
+import { plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 /** Botón que abre el selector de archivos (o la cámara en el celular) y guarda los archivos. */
@@ -24,7 +25,7 @@ export function UploadButton({ kind, refId, label = 'Agregar fotos', accept = 'i
         await putMedia(m)
         done.push(m)
       }
-      toast({ tone: 'success', title: done.length > 1 ? `${done.length} archivos guardados` : 'Archivo guardado', description: 'Se guardan en este navegador (demo).' })
+      toast({ tone: 'success', title: done.length > 1 ? `${plural(done.length, 'archivo', 'archivos')} guardados` : 'Archivo guardado', description: 'Se guardan en este navegador (demo).' })
       onDone?.(done)
     } catch (e) {
       toast({ tone: 'error', title: 'No se pudo guardar el archivo', description: e instanceof Error ? e.message : undefined })

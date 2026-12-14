@@ -7,7 +7,7 @@ import { CanonForm, TurnForm, WaterRightForm } from '@/components/forms/land'
 import { QuickPayment } from '@/components/forms/QuickPayment'
 import { canonStatus, type CanonStatus } from '@/lib/land'
 import { formatMoney } from '@/lib/currency'
-import { addDays, date, number } from '@/lib/format'
+import { addDays, date, number, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const TONE: Record<CanonStatus, 'positive' | 'warning' | 'neutral' | 'negative'> = { Pagada: 'positive', Parcial: 'warning', Pendiente: 'neutral', Vencida: 'negative' }
@@ -47,7 +47,7 @@ export function Riego() {
         description="Derechos de riego, canon del consorcio y turnos de agua por lote."
         actions={<><Button icon={<Plus className="size-4" />} onClick={() => setCanonForm({})} disabled={!db.waterRights.length}>Cuotas de canon</Button><Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setTurn({})}>Turno de riego</Button></>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-        <Metric label="Hectáreas con derecho" value={`${number(db.waterRights.reduce((s, w) => s + w.rightHa, 0))} ha`} sub={`${db.waterRights.length} derechos`} />
+        <Metric label="Hectáreas con derecho" value={`${number(db.waterRights.reduce((s, w) => s + w.rightHa, 0))} ha`} sub={`${plural(db.waterRights.length, 'derecho', 'derechos')}`} />
         <Metric label="Canon adeudado" value={formatMoney(owed, 'ARS')} />
         <Metric label="Cuotas vencidas" value={overdue.length} tone={overdue.length ? 'negative' : undefined} sub={overdue.length ? formatMoney(overdue.reduce((s, x) => s + x.balance, 0), 'ARS') : undefined} />
         <Metric label="Horas de riego (30 días)" value={`${number(hours30)} h`} />

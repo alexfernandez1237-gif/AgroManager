@@ -7,7 +7,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Field, Metric, Modal, Page
 import { LinesChart, SERIES } from '@/components/charts'
 import { useUI } from '@/components/layout/ui-state'
 import { diffText, diffTone, fmtPrice } from '@/components/forms/prices'
-import { addDays, date, monthLabel } from '@/lib/format'
+import { addDays, date, monthLabel, plural } from '@/lib/format'
 import { kgPerUnit, WEIGHT_UNITS } from '@/lib/units'
 import { cn } from '@/lib/utils'
 import { signedPct, DEFAULT_REFS, marketOptions, MONTH_NAMES, MONTH_SHORT, perUnitLabel, priceGroups, priceRefs, priceSeries, priceStats, salesVsReference, seasonality, sortCalibers, sortMarkets, storeGain } from '@/lib/prices'
@@ -199,7 +199,7 @@ export function Precios() {
       </Card>
 
       <Card>
-        <CardHeader title="Precios cargados" subtitle={`${groups.length} días de mercado`} />
+        <CardHeader title="Precios cargados" subtitle={`${plural(groups.length, 'día', 'días')} de mercado`} />
         <ul className="divide-y divide-line/60 border-t border-line">
           {shownGroups.map((g) => {
             const p = g.prices[0]

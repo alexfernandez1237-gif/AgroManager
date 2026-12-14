@@ -10,7 +10,7 @@ import { Badge, Button, Card, CardHeader, Checkbox, Field, Metric, NumberInput, 
 import { BarsChart, EXPENSE, HBarList, INCOME, SERIES } from '@/components/charts'
 import { activityPnL, adminShare, around, breakevenPrice, breakevenYield, cashProjection, COST_GROUPS, groupResults, lotResults, marginGrid, pick, sellSim, storeSim, storeSimDefaults, type GroupResult, type LotResult, type Money } from '@/lib/analysis'
 import { MONTH_NAMES, perUnitLabel, signedPct, fmtPct } from '@/lib/prices'
-import { addDays, monthLabel, number } from '@/lib/format'
+import { addDays, monthLabel, number, plural } from '@/lib/format'
 import { kgPerUnit, unitInfo, WEIGHT_UNITS } from '@/lib/units'
 import { cn } from '@/lib/utils'
 
@@ -36,7 +36,7 @@ const GROUP_COLOR = [SERIES[0], SERIES[1], SERIES[2], SERIES[3]]
 const unitFor = (p?: Product): UnitKey => (p?.crop === 'Cereal' || p?.crop === 'Oleaginosa' || p?.crop === 'Forrajera' ? 't' : 'bolsa25')
 /** Redondea un importe por unidad: con centavos solo si es chico. */
 const r2 = (n: number) => (Math.abs(n) < 100 ? Math.round(n * 100) / 100 : Math.round(n))
-const plural = (u: UnitKey) => (u === 't' ? 'toneladas' : unitInfo(u).plural)
+const unitPlural = (u: UnitKey) => (u === 't' ? 'toneladas' : unitInfo(u).plural)
 
 /** Finanzas y análisis: costos y márgenes, punto de equilibrio, simuladores, flujo de caja proyectado e ingresos y egresos del establecimiento. */
 export function Analisis() {
@@ -256,7 +256,7 @@ function Breakeven() {
             <div className="rounded-xl border border-line bg-subtle px-4 py-3">
               <div className="text-[12px] text-muted">Rinde necesario a {fu(pKg * w, 'ARS')} por {perUnitLabel(unit)}</div>
               <div className="text-[20px] font-semibold text-ink tabular">{isFinite(needY) ? `${number(Math.round(needY))} kg/ha` : 'No se cubre: el precio no paga los gastos de venta'}</div>
-              {isFinite(needY) && w > 1 && <div className="text-[12px] text-muted">{number(Math.round(needY / w))} {plural(unit)} por ha{yHa ? ` · ${needY <= yHa ? `con ${number(yHa)} kg/ha sobra ${fmtPct(yHa / needY - 1)}` : `con ${number(yHa)} kg/ha falta ${fmtPct(needY / yHa - 1)}`}` : ''}</div>}
+              {isFinite(needY) && w > 1 && <div className="text-[12px] text-muted">{number(Math.round(needY / w))} {unitPlural(unit)} por ha{yHa ? ` · ${needY <= yHa ? `con ${number(yHa)} kg/ha sobra ${fmtPct(yHa / needY - 1)}` : `con ${number(yHa)} kg/ha falta ${fmtPct(needY / yHa - 1)}`}` : ''}</div>}
             </div>
             <div className="rounded-xl border border-line bg-subtle px-4 py-3">
               <div className="text-[12px] text-muted">Precio necesario con {number(yHa)} kg/ha</div>
@@ -338,7 +338,7 @@ function Simulator() {
           <h2 className="text-[14px] font-semibold text-ink">Si vendo ahora</h2>
           <p className="text-[12px] text-muted mb-3">Cuánto queda limpio y cuánto se gana sobre el costo de producirlo.</p>
           <div className="grid sm:grid-cols-2 gap-x-4 gap-y-3">
-            <Field label={`Cantidad (${plural(unit)})`} hint={`Hay ${number(Math.round(have / w))} en stock`}><NumberInput value={qty === '' ? q : qty} onChange={setQty} /></Field>
+            <Field label={`Cantidad (${unitPlural(unit)})`} hint={`Hay ${number(Math.round(have / w))} en stock`}><NumberInput value={qty === '' ? q : qty} onChange={setQty} /></Field>
             <Field label={`Precio por ${perUnitLabel(unit)}`} hint={refKg ? `Referencia: ${fu(refKg * w, 'ARS')} (${defs.market})` : undefined}><NumberInput value={price === '' ? pUnit : price} onChange={setPrice} prefix="$" /></Field>
             <Field label="Comisión"><NumberInput value={comm} onChange={setComm} suffix="%" /></Field>
             <Field label={`Flete y gastos por ${perUnitLabel(unit)}`}><NumberInput value={freight} onChange={setFreight} prefix="$" /></Field>
@@ -440,7 +440,7 @@ function CashFlow() {
         </div>
       </Card>
       <Card>
-        <CardHeader title="Qué entra y qué sale" subtitle={`${p.items.length} movimientos esperados`} />
+        <CardHeader title="Qué entra y qué sale" subtitle={`${plural(p.items.length, 'movimiento', 'movimientos')} esperados`} />
         <ul className="divide-y divide-line/60 border-t border-line">
           {p.months.map((m) => {
             const its = p.items.filter((i) => i.date.slice(0, 7) === m.key)

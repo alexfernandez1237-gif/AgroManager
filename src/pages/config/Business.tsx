@@ -8,7 +8,7 @@ import { uid } from '@/lib/utils'
 import { Button, Card, CardHeader, Checkbox, Field, Input, NumberInput, useToast } from '@/components/ui'
 import { formatQty, validateUnits } from '@/lib/units'
 import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
-import { date } from '@/lib/format'
+import { date, plural } from '@/lib/format'
 
 /** Roles del negocio: qué hace la empresa. Define qué módulos se muestran a medida que se agreguen. */
 export function BusinessRolesSection() {
@@ -117,7 +117,7 @@ export function ProductsSection() {
     transact((d) => {
       for (const c of missing) d.products.push({ id: uid('p-'), name: c.name, variety: c.variety, crop: c.crop, line: c.crop === 'Cebolla' ? 'Cebolla' : 'Otros', own: true, minStockKg: 0, ivaRate: 10.5 })
     })
-    toast({ tone: 'success', title: `${missing.length} cultivos agregados`, description: missing.map((c) => `${c.name} ${c.variety}`).join(', ') })
+    toast({ tone: 'success', title: `${plural(missing.length, 'cultivo', 'cultivos')} agregados`, description: missing.map((c) => `${c.name} ${c.variety}`).join(', ') })
   }
   return (
     <Card id="productos" className="scroll-mt-20">

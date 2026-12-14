@@ -7,7 +7,7 @@ import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, u
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { setTenancy, splitInstallments } from '@/lib/land'
 import { formatQty, kgPerUnit, WEIGHT_UNITS } from '@/lib/units'
-import { addDays } from '@/lib/format'
+import { addDays, plural } from '@/lib/format'
 import { uid } from '@/lib/utils'
 
 const footer = (onClose: () => void, save: () => void, label: string) => <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
@@ -204,7 +204,7 @@ export function CanonForm({ waterRightId, onClose }: { waterRightId?: string; on
         d.canonInstallments.push({ id: uid('cn-'), waterRightId: v.waterRightId, period: n > 1 ? `${v.label} · ${i + 1}/${n}` : v.label, dueDate: dt.toISOString().slice(0, 10), amount: num(v.amount), currency: v.currency })
       }
     })
-    toast({ tone: 'success', title: n > 1 ? `${n} cuotas de canon cargadas` : 'Cuota de canon cargada' })
+    toast({ tone: 'success', title: n > 1 ? `${plural(n, 'cuota', 'cuotas')} de canon cargadas` : 'Cuota de canon cargada' })
     onClose()
   }
   return (

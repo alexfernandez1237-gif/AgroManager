@@ -7,7 +7,7 @@ import { Button, Card, Field, Input, PageHeader, Tabs } from '@/components/ui'
 import { ReportTables } from '@/components/ReportTables'
 import { buildReport, pctDelta, REPORT_KINDS, reportText, type Report, type ReportKind } from '@/lib/report'
 import { printDocument, shareWhatsApp } from '@/lib/print'
-import { date, kg, todayISO } from '@/lib/format'
+import { date, kg, todayISO, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import type { Currency } from '@/data/types'
 
@@ -119,7 +119,7 @@ function ReportDocument({ r }: { r: Report }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <Section title="Ventas">
-          <Row l={`${r.sales.count} ventas`} r={fm(r.sales.amount)} strong />
+          <Row l={`${plural(r.sales.count, 'venta', 'ventas')}`} r={fm(r.sales.amount)} strong />
           <Row l="Kilos vendidos" r={kg(r.sales.kg)} />
           {r.sales.kg > 0 && <Row l="Precio promedio" r={`${r.currency === 'USD' ? `US$ ${r.sales.avg.toFixed(3)}` : fm(r.sales.avg)}/kg`} />}
           <Row l="Comparado con el anterior" r={<Delta a={r.sales.amount} b={r.sales.amountPrev} />} />
@@ -129,7 +129,7 @@ function ReportDocument({ r }: { r: Report }) {
           {r.sales.top.map((c) => <Row key={c.name} l={c.name} r={fm(c.amount)} />)}
         </Section>
         <Section title="Compras y producción">
-          <Row l={`${r.purchases.count} compras`} r={fm(r.purchases.amount)} strong />
+          <Row l={`${plural(r.purchases.count, 'compra', 'compras')}`} r={fm(r.purchases.amount)} strong />
           <Row l="Kilos comprados" r={kg(r.purchases.kg)} />
           {r.purchases.kg > 0 && <Row l="Costo promedio (con flete)" r={`${r.currency === 'USD' ? `US$ ${r.purchases.avg.toFixed(3)}` : fm(r.purchases.avg)}/kg`} />}
           <Row l="Cosechado" r={kg(r.harvestKg)} />

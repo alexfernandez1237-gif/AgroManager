@@ -4,7 +4,7 @@ import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { upcomingDues, type Due } from '@/data/selectors'
 import { Badge, Button, Card, EmptyState, PageHeader, StatStrip, Tabs } from '@/components/ui'
-import { addDays, date, diffDays, money, moneyShort, parseDate, toISO } from '@/lib/format'
+import { addDays, date, diffDays, money, moneyShort, parseDate, toISO, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const WEEK = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
@@ -53,8 +53,8 @@ export function Agenda() {
       />
       <Card padded className="mb-5">
         <StatStrip items={[
-          { label: `A cobrar en ${monthName.split(' ')[0]}`, value: money(inMonth('cobro')), tone: 'positive', sub: `${monthDues.filter((d) => d.kind === 'cobro').length} vencimientos` },
-          { label: `A pagar en ${monthName.split(' ')[0]}`, value: money(inMonth('out')), sub: `${monthDues.filter((d) => d.kind !== 'cobro').length} vencimientos` },
+          { label: `A cobrar en ${monthName.split(' ')[0]}`, value: money(inMonth('cobro')), tone: 'positive', sub: `${plural(monthDues.filter((d) => d.kind === 'cobro').length, 'vencimiento', 'vencimientos')}` },
+          { label: `A pagar en ${monthName.split(' ')[0]}`, value: money(inMonth('out')), sub: `${plural(monthDues.filter((d) => d.kind !== 'cobro').length, 'vencimiento', 'vencimientos')}` },
           { label: 'Próximos 7 días', value: next7.length, sub: next7.length ? `${moneyShort(next7.filter((d) => d.kind === 'cobro').reduce((s, d) => s + d.balance, 0))} a cobrar` : 'Sin vencimientos' },
           { label: 'Vencidos', value: overdue.length, tone: overdue.length ? 'negative' : undefined, sub: overdue.length ? moneyShort(overdue.reduce((s, d) => s + d.balance, 0)) + ' pendientes' : 'Nada vencido' },
         ]} />

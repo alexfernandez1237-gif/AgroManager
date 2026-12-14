@@ -7,7 +7,7 @@ import { Badge, Button, Card, Drawer, EmptyState, Field, Input, Metric, Modal, P
 import { MediaGallery } from '@/components/media'
 import { chequeSummary, daysToDue, depositCheque, markDebited, rejectCheque } from '@/lib/cheques'
 import { formatMoney } from '@/lib/currency'
-import { date, money } from '@/lib/format'
+import { date, money, plural } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 
 const TONE: Record<ChequeStatus, 'neutral' | 'positive' | 'negative' | 'warning' | 'info'> = {
@@ -49,9 +49,9 @@ export function Cheques() {
         description="Cartera de cheques recibidos y seguimiento de los emitidos. Se cargan al registrar un cobro o un pago con medio Cheque o Echeq."
         actions={<><Button icon={<Banknote className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'cobro' })}>Registrar cobro</Button><Button variant="primary" icon={<Send className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'pago' })}>Pagar / endosar</Button></>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-        <Metric label="En cartera" value={money(sum.walletTotal)} sub={`${sum.inWallet.length} cheques`} />
+        <Metric label="En cartera" value={money(sum.walletTotal)} sub={`${plural(sum.inWallet.length, 'cheque', 'cheques')}`} />
         <Metric label="Para depositar hoy" value={String(sum.toDeposit.length)} tone={sum.toDeposit.length ? 'warning' : undefined} sub={sum.dueSoonIn.length ? `${sum.dueSoonIn.length} más en 7 días` : 'Ninguno en 7 días'} />
-        <Metric label="Emitidos sin debitar" value={money(sum.issuedTotal)} sub={sum.dueSoonOut.length ? `${sum.dueSoonOut.length} vencen en 7 días: tené fondos` : `${sum.issued.length} cheques`} tone={sum.dueSoonOut.length ? 'warning' : undefined} />
+        <Metric label="Emitidos sin debitar" value={money(sum.issuedTotal)} sub={sum.dueSoonOut.length ? `${sum.dueSoonOut.length} vencen en 7 días: tené fondos` : `${plural(sum.issued.length, 'cheque', 'cheques')}`} tone={sum.dueSoonOut.length ? 'warning' : undefined} />
         <Metric label="Rechazados" value={String(sum.rejected.length)} tone={sum.rejected.length ? 'negative' : undefined} />
       </div>
       <Card className="overflow-hidden">
@@ -86,7 +86,10 @@ export function Cheques() {
                   <div className="w-36 text-right text-[14px] font-semibold tabular">{formatMoney(c.amount, c.currency)}</div>
                   <Badge tone={TONE[c.status]} dot>{c.status}</Badge>
                   <div className="flex gap-1.5 w-full sm:w-auto justify-end">
-                    {c.direction === 'recibido' && c.status === 'En cartera' && <Button size="sm" icon={<Landmark className="size-3.5" />} disabled={d > 0} title={d > 0 ? 'Todavía no llegó la fecha de pago' : undefined} onClick={() => setDeposit(c)}>Depositar</Button>}
+                    {c.direction === 'recibido' && c.status === 'En cartera' && (d > 0
+                      // Antes de la fecha de pago no se puede depositar: se dice desde cuándo (un botón gris sin explicación no sirve en el celular).
+                      ? <span className="h-8 inline-flex items-center gap-1.5 rounded-full bg-ink/[0.04] px-3 text-[12.5px] text-muted whitespace-nowrap"><Landmark className="size-3.5" />Se deposita desde el {date(c.dueDate).slice(0, 5)}</span>
+                      : <Button size="sm" icon={<Landmark className="size-3.5" />} onClick={() => setDeposit(c)}>Depositar</Button>)}
                     {c.direction === 'recibido' && ['En cartera', 'Acreditado'].includes(c.status) && <Button size="sm" variant="ghost" className="text-negative" icon={<Ban className="size-3.5" />} onClick={() => setReject(c)}>Rechazado</Button>}
                     {c.direction === 'emitido' && c.status === 'Emitido' && <Button size="sm" icon={<CheckCircle2 className="size-3.5" />} onClick={() => run((d) => markDebited(d, c.id, today), 'Cheque marcado como debitado')}>Debitado</Button>}
                   </div>

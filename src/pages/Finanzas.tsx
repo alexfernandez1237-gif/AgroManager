@@ -9,7 +9,7 @@ import { accountBalance, cashSeries, isInternal, periodRange, totalCash as total
 import { Badge, Button, Card, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Toolbar, useConfirm, type IconTone } from '@/components/ui'
 import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/components/charts'
 import { CountUp, MoneySankey } from '@/components/charts/money'
-import { date, dateShort, dayLabel, diffDays, money, moneyShort } from '@/lib/format'
+import { date, dateShort, dayLabel, diffDays, money, moneyShort, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { cn, downloadFile, matches, toCSV } from '@/lib/utils'
 
@@ -199,8 +199,8 @@ export function Finanzas() {
 
       <Card padded className="mb-5">
         <StatStrip items={[
-          { label: 'Ingresos', value: money(income), sub: `${real.filter((m) => m.type === 'ingreso').length} movimientos`, tone: 'positive' },
-          { label: 'Egresos', value: money(expense), sub: `${real.filter((m) => m.type === 'egreso').length} movimientos` },
+          { label: 'Ingresos', value: money(income), sub: `${plural(real.filter((m) => m.type === 'ingreso').length, 'movimiento', 'movimientos')}`, tone: 'positive' },
+          { label: 'Egresos', value: money(expense), sub: `${plural(real.filter((m) => m.type === 'egreso').length, 'movimiento', 'movimientos')}` },
           { label: 'Resultado del período', value: money(income - expense), sub: 'Ingresos − egresos', tone: income - expense >= 0 ? 'positive' : 'negative' },
           { label: 'Transferencias internas', value: transfers.length, sub: transfers.length ? moneyShort(transfers.reduce((s, m) => s + m.amount, 0)) + ' movidos' : 'No afectan el resultado' },
         ]} />

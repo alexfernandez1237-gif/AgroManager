@@ -9,7 +9,7 @@ import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, Search
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { OperationRow } from '@/components/operations'
-import { date, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
+import { date, kg, money, money2, monthLabel, moneyShort, number, tons, plural } from '@/lib/format'
 import { downloadFile, matches, toCSV } from '@/lib/utils'
 
 type Row = Purchase & { total: number; paid: number; balance: number; status: PayStatus; supplier: string; product: string }
@@ -81,7 +81,7 @@ export function Compras() {
         <Card className="xl:col-span-2 overflow-hidden">
           <div className="px-5 pt-5 pb-4 border-b border-line/70">
             <StatStrip items={[
-              { label: `Comprado · ${label.toLowerCase()}`, value: money(totalAmount), sub: `${inPeriod.length} compras` },
+              { label: `Comprado · ${label.toLowerCase()}`, value: money(totalAmount), sub: `${plural(inPeriod.length, 'compra', 'compras')}` },
               { label: 'Kilos comprados', value: tons(totalKg), sub: `${number(totalKg)} kg` },
               { label: 'Costo promedio', value: money2(totalKg ? totalAmount / totalKg : 0), sub: 'por kg, con flete y gastos' },
               { label: 'Fletes y gastos', value: moneyShort(freight), sub: totalAmount ? `${Math.round((freight / totalAmount) * 100)}% del total` : '—' },

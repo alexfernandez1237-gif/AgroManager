@@ -12,7 +12,7 @@ import { CalendarHeatmap } from '@/components/charts/money'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { InlineSelect, OperationRow } from '@/components/operations'
-import { diffDays, kg, money, money2, monthLabel, moneyShort, number, tons } from '@/lib/format'
+import { diffDays, kg, money, money2, monthLabel, moneyShort, number, tons, plural } from '@/lib/format'
 import { matches } from '@/lib/utils'
 
 type Row = Sale & { total: number; collected: number; balance: number; consig: boolean; pay: PayStatus; client: string; product: string }
@@ -80,7 +80,7 @@ export function Ventas() {
   const topClients = useMemo(() => {
     const m = new Map<string, { v: number; kg: number; n: number }>()
     for (const r of inPeriod) { const x = m.get(r.clientId) ?? { v: 0, kg: 0, n: 0 }; x.v += r.total; x.kg += r.kg; x.n++; m.set(r.clientId, x) }
-    return [...m.entries()].sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([id, x]) => ({ key: id, label: <Link to={`/clientes/${id}`} className="hover:underline">{idx.byId.client.get(id)?.name}</Link>, value: x.v, sub: `${x.n} ventas · ${tons(x.kg)}` }))
+    return [...m.entries()].sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([id, x]) => ({ key: id, label: <Link to={`/clientes/${id}`} className="hover:underline">{idx.byId.client.get(id)?.name}</Link>, value: x.v, sub: `${plural(x.n, 'venta', 'ventas')} · ${tons(x.kg)}` }))
   }, [inPeriod, idx])
 
 
@@ -110,7 +110,7 @@ export function Ventas() {
         <Card className="xl:col-span-2 overflow-hidden">
           <div className="px-5 pt-5 pb-4 border-b border-line/70">
             <StatStrip items={[
-              { label: `Vendido · ${label.toLowerCase()}`, value: money(totalAmount), sub: `${inPeriod.length} ventas` },
+              { label: `Vendido · ${label.toLowerCase()}`, value: money(totalAmount), sub: `${plural(inPeriod.length, 'venta', 'ventas')}` },
               { label: 'Kilos vendidos', value: tons(totalKg), sub: `${number(totalKg)} kg` },
               { label: 'Precio promedio', value: `${money2(totalKg ? totalAmount / totalKg : 0)}`, sub: 'por kg, todos los productos' },
               { label: 'Pendiente de entrega', value: pendingDelivery, sub: pendingDelivery ? 'ventas sin entregar' : 'Todo entregado', tone: pendingDelivery ? 'warning' : undefined },

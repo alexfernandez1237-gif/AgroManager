@@ -10,7 +10,7 @@ import { MediaAvatar } from '@/components/media'
 import { CrewForm } from '@/components/forms/production'
 import { AdvanceForm, CrewJobForm, EmployeeForm, SettlementDoc, SettlementForm, jobDetail } from '@/components/forms/labor'
 import { monthName, owedTo, pendingSalaryMonths, settlementsOf } from '@/lib/labor'
-import { date, dayLabel, diffDays, money, moneyShort, monthLabel, number } from '@/lib/format'
+import { date, dayLabel, diffDays, money, moneyShort, monthLabel, number, plural } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 
 type Row = CrewJob & { total: number; balance: number; who: string; whoKey: string; lot: string }
@@ -84,7 +84,7 @@ export function Cuadrillas() {
       />
       <Card padded className="mb-5">
         <StatStrip items={[
-          { label: 'Personal activo', value: activeCrews.reduce((s, c) => s + c.members, 0) + activeEmp.length, sub: `${activeCrews.length} cuadrillas · ${activeEmp.length} empleados` },
+          { label: 'Personal activo', value: activeCrews.reduce((s, c) => s + c.members, 0) + activeEmp.length, sub: `${plural(activeCrews.length, 'cuadrilla', 'cuadrillas')} · ${plural(activeEmp.length, 'empleado', 'empleados')}` },
           { label: 'Costo este mes', value: money(monthCost), sub: `${number(jornales)} jornales · ${plural(monthRows.length, 'trabajo', 'trabajos')}` },
           { label: 'A pagar', value: money(pending), tone: pending ? 'warning' : undefined, sub: `${plural(pendingJobs.length, 'trabajo', 'trabajos')} · ${plural(unpaidSett.length, 'liquidación', 'liquidaciones')}` },
           { label: 'Anticipos sin descontar', value: money(advTotal), sub: advances.length ? plural(advances.length, 'anticipo', 'anticipos') : 'Ninguno' },
@@ -244,7 +244,7 @@ export function Cuadrillas() {
         <Card className="xl:col-span-3">
           <div className="px-5 pt-5 pb-3">
             <h2 className="text-[15px] font-semibold text-ink">Pendiente de pago</h2>
-            <p className="text-[12.5px] text-muted mt-0.5">{pending ? `${pendingJobs.length + unpaidSett.length} pendientes · ${money(pending)}` : 'Todo pagado'}</p>
+            <p className="text-[12.5px] text-muted mt-0.5">{pending ? `${plural(pendingJobs.length + unpaidSett.length, 'pendiente', 'pendientes')} · ${money(pending)}` : 'Todo pagado'}</p>
           </div>
           <div className="px-3 pb-3 flex flex-col gap-1 max-h-[300px] overflow-y-auto scrollbar-thin">
             {unpaidSett.map((s) => (
@@ -311,7 +311,6 @@ export function Cuadrillas() {
   )
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 function monthlySeries12(rows: { date: string; total: number }[], today: string) {
   const t = new Date(today + 'T00:00:00')

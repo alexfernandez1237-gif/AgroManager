@@ -16,7 +16,7 @@ import { Avatar, Badge, Button, ButtonLink, buttonClass, Card, EmptyState, MenuI
 import { BarsChart, Legend, SERIES } from '@/components/charts'
 import { OperationRow } from '@/components/operations'
 import { MediaGallery } from '@/components/media'
-import { date, dayLabel, diffDays, kg, money, monthLabel, moneyShort, parseDate, tons } from '@/lib/format'
+import { date, dayLabel, diffDays, kg, money, monthLabel, moneyShort, parseDate, tons, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
@@ -96,7 +96,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
 
   const del = async () => {
     if (ops.length || movs.length) {
-      toast({ tone: 'error', title: 'No se puede eliminar', description: `Tiene ${ops.length} operaciones y ${movs.length} movimientos registrados.` })
+      toast({ tone: 'error', title: 'No se puede eliminar', description: `Tiene ${plural(ops.length, 'operación', 'operaciones')} y ${plural(movs.length, 'movimiento', 'movimientos')} registrados.` })
       return
     }
     if (await confirm({ title: `Eliminar ${isC ? 'cliente' : 'proveedor'}`, description: <>Se eliminará <b>{party.name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) {
@@ -145,9 +145,9 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
 
       <Card padded className="mb-5">
         <StatStrip items={[
-          { label: isC ? 'Total vendido' : 'Total comprado', value: money(total), sub: `${valid.length} operaciones${otherSpend ? ` · + ${moneyShort(otherSpend)} en otros gastos` : ''}` },
+          { label: isC ? 'Total vendido' : 'Total comprado', value: money(total), sub: `${plural(valid.length, 'operación', 'operaciones')}${otherSpend ? ` · + ${moneyShort(otherSpend)} en otros gastos` : ''}` },
           { label: 'Kilos', value: tons(kgs), sub: valid.length ? `${kg(kgs / valid.length)} por operación` : '—' },
-          { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${valid.filter((o) => o.balance > 0).length} operaciones abiertas` : 'Sin saldo' },
+          { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${plural(valid.filter((o) => o.balance > 0).length, 'operación', 'operaciones')} abiertas` : 'Sin saldo' },
           { label: 'Vencido', value: money(overdue), tone: overdue > 0 ? 'negative' : undefined, sub: overdue ? 'Requiere seguimiento' : 'Nada vencido' },
         ]} />
       </Card>

@@ -4,7 +4,7 @@ import { useStore } from '@/data/store'
 import { ACTIVITIES, IVA_CONDITIONS, PAYMENT_METHODS, type Activity, type DB, type IvaCondition, type Movement, type Party, type PaymentMethod } from '@/data/types'
 import { Badge, Button, Card, CardHeader, Select, Tabs, Textarea, useToast } from '@/components/ui'
 import { norm, parseCSV, parseDateAR, parseNumber } from '@/lib/csv'
-import { money } from '@/lib/format'
+import { money, plural } from '@/lib/format'
 import { cn, downloadFile, uid } from '@/lib/utils'
 import { rateOn } from '@/lib/currency'
 
@@ -146,7 +146,7 @@ export function ImportSection() {
     const num = () => `M-${String(seq++).padStart(5, '0')}`
     const changes = transact((d) => { for (const r of okRows) r.build!(d, num) })
     const what = target === 'clients' ? 'clientes' : target === 'suppliers' ? 'proveedores' : 'movimientos'
-    toast({ tone: 'success', title: `${okRows.length} ${what} importados`, description: rows.length > okRows.length ? `${rows.length - okRows.length} filas se omitieron (errores o duplicados).` : undefined, action: { label: 'Deshacer', run: () => restore(snapshot, changes) } })
+    toast({ tone: 'success', title: `${okRows.length} ${what} importados`, description: rows.length > okRows.length ? `${plural(rows.length - okRows.length, 'fila', 'filas')} se omitieron (errores o duplicados).` : undefined, action: { label: 'Deshacer', run: () => restore(snapshot, changes) } })
     setText(''); setFileName('')
   }
 

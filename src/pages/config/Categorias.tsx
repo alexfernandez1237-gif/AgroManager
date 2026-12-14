@@ -4,7 +4,7 @@ import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import type { MovementType } from '@/data/types'
 import { Button, Card, CardHeader, Field, Input, Modal, PageHeader, Select, useConfirm, useToast } from '@/components/ui'
-import { money } from '@/lib/format'
+import { money, plural } from '@/lib/format'
 import { cn, uid } from '@/lib/utils'
 import { useForm } from '@/lib/useForm'
 
@@ -39,7 +39,7 @@ export function Categorias() {
   const usage = (id: string) => db.movements.filter((m) => m.categoryId === id)
   const del = async (id: string, name: string) => {
     const n = usage(id).length
-    if (n) { toast({ tone: 'error', title: 'No se puede eliminar', description: `"${name}" tiene ${n} movimientos asociados.` }); return }
+    if (n) { toast({ tone: 'error', title: 'No se puede eliminar', description: `"${name}" tiene ${plural(n, 'movimiento', 'movimientos')} asociados.` }); return }
     if (await confirm({ title: 'Eliminar categoría', description: <>Se eliminará <b>{name}</b>.</>, danger: true, confirmLabel: 'Eliminar' })) { undoRemove('categories', id, 'Categoría eliminada') }
   }
   return (

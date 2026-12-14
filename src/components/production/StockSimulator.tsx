@@ -7,7 +7,7 @@ import { lotStats } from '@/data/production'
 import type { DB } from '@/data/types'
 import { Card, CardHeader, FilterSelect, NumberInput } from '@/components/ui'
 import { ChartTooltip } from '@/components/charts/recharts'
-import { addDays, kg, money, money2, moneyShort, number } from '@/lib/format'
+import { addDays, kg, money, money2, moneyShort, number, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { DOT, NEGATIVE, POSITIVE } from '@/lib/palette'
 
@@ -16,10 +16,10 @@ function costBasis(db: DB, idx: Index, productId: string, today: string) {
   const from = addDays(today, -180)
   const ps = db.purchases.filter((p) => p.productId === productId && p.date >= from)
   const pk = ps.reduce((s, p) => s + p.kg, 0)
-  if (pk) return { value: ps.reduce((s, p) => s + purchaseTotal(p), 0) / pk, source: `promedio de ${ps.length} compras de los últimos 6 meses (con flete)` }
+  if (pk) return { value: ps.reduce((s, p) => s + purchaseTotal(p), 0) / pk, source: `promedio de ${plural(ps.length, 'compra', 'compras')} de los últimos 6 meses (con flete)` }
   const ls = lotStats(db, idx).filter((l) => l.lot.productId === productId && l.harvestedKg > 0)
   const hk = ls.reduce((s, l) => s + l.harvestedKg, 0)
-  if (hk) return { value: ls.reduce((s, l) => s + l.cost, 0) / hk, source: `costo de producción propia (${ls.length} lotes cosechados)` }
+  if (hk) return { value: ls.reduce((s, l) => s + l.cost, 0) / hk, source: `costo de producción propia (${plural(ls.length, 'lote', 'lotes')} cosechados)` }
   return { value: 0, source: 'sin compras ni cosechas con costo: cargalo a mano' }
 }
 

@@ -6,7 +6,7 @@ import { formatMoney } from '@/lib/currency'
 import type { Account, Currency } from '@/data/types'
 import { Button, Card, Field, Input, Metric, Modal, NumberInput, PageHeader, Select, useToast } from '@/components/ui'
 import { useForm, num } from '@/lib/useForm'
-import { date, money } from '@/lib/format'
+import { date, money, plural } from '@/lib/format'
 import { uid } from '@/lib/utils'
 import { useNavigate } from 'react-router-dom'
 
@@ -49,7 +49,7 @@ export function Cuentas() {
     <div>
       <PageHeader title="Cuentas" description="Caja, cuentas bancarias y billeteras virtuales. Los saldos se calculan con los movimientos registrados." actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({})}>Nueva cuenta</Button>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <Metric label="Saldo total en pesos" value={money(total)} sub={db.accounts.some((a) => a.currency === 'USD') ? `Dólares al ${rate ? money(rate) : 'tipo de cambio sin cargar'}` : `${db.accounts.length} cuentas`} />
+        <Metric label="Saldo total en pesos" value={money(total)} sub={db.accounts.some((a) => a.currency === 'USD') ? `Dólares al ${rate ? money(rate) : 'tipo de cambio sin cargar'}` : `${plural(db.accounts.length, 'cuenta', 'cuentas')}`} />
         <Metric label="Bancos" value={money(db.accounts.filter((a) => a.kind === 'Banco').reduce((s, a) => s + ars(a), 0))} />
         <Metric label="Caja" value={money(db.accounts.filter((a) => a.kind === 'Caja').reduce((s, a) => s + ars(a), 0))} />
         <Metric label="Cheques en cartera" value={money(db.accounts.filter((a) => a.kind === 'Valores').reduce((s, a) => s + ars(a), 0))} />

@@ -7,7 +7,7 @@ import { Badge, Button, Card, EmptyState, FilterSelect, Metric, PageHeader, Sele
 import { FieldForm, PlotForm } from '@/components/forms/production'
 import { MediaGallery } from '@/components/media'
 import { plotRotation, setTenancy, tenancyOf, waterSummary } from '@/lib/land'
-import { money, number } from '@/lib/format'
+import { money, number, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const TENURE_TONE: Record<TenureKind, 'neutral' | 'info' | 'warning' | 'positive'> = { propio: 'positive', arrendado: 'warning', cedido: 'info', medieria: 'neutral' }
@@ -39,7 +39,7 @@ export function Tierras() {
         description="Establecimientos y lotes físicos: superficie, suelo, riego, rotación de cultivos y tenencia en cada campaña."
         actions={<><Button icon={<Plus className="size-4" />} onClick={() => setForm({ k: 'field' })}>Nuevo establecimiento</Button><Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({ k: 'plot' })}>Nuevo lote físico</Button></>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-        <Metric label="Superficie total" value={`${number(totals.ha)} ha`} sub={`${db.fields.length} establecimientos · ${db.plots.length} lotes`} />
+        <Metric label="Superficie total" value={`${number(totals.ha)} ha`} sub={`${plural(db.fields.length, 'establecimiento', 'establecimientos')} · ${plural(db.plots.length, 'lote', 'lotes')}`} />
         <Metric label="Regable" value={`${number(totals.irr)} ha`} sub={totals.ha ? `${Math.round((totals.irr / totals.ha) * 100)}% del total` : undefined} />
         <Metric label="Propio en la campaña" value={`${number(totals.own)} ha`} />
         <Metric label="Arrendado / cedido" value={`${number(totals.rented)} / ${number(totals.ceded)} ha`} />

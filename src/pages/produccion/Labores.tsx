@@ -8,7 +8,7 @@ import { TaskForm } from '@/components/forms/fieldwork'
 import { QuickPayment } from '@/components/forms/QuickPayment'
 import { MediaGallery } from '@/components/media'
 import { contractorBalance, CONTRACTOR_CATEGORY, INPUT_UNIT_SHORT, removeTask, taskCost } from '@/lib/fieldwork'
-import { date, money, number } from '@/lib/format'
+import { date, money, number, plural } from '@/lib/format'
 import { matches } from '@/lib/utils'
 
 const nf = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n)
@@ -52,7 +52,7 @@ export function Labores() {
         description="Cuaderno de campo: qué se hizo en cada lote, quién lo hizo y qué insumos se usaron. El costo se imputa al lote."
         actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({ lotId: lotId || undefined })}>Registrar labor</Button>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-        <Metric label="Labores" value={rows.length} sub={`${number(ha)} ha en ${lots.length} lotes`} />
+        <Metric label="Labores" value={rows.length} sub={`${number(ha)} ha en ${plural(lots.length, 'lote', 'lotes')}`} />
         <Metric label="Insumos aplicados" value={money(totals.inputs)} sub={ha ? `${money(totals.inputs / ha)}/ha` : undefined} />
         <Metric label="Contratistas" value={money(totals.contractor)} sub={ha ? `${money(totals.contractor / ha)}/ha` : undefined} />
         <Metric label="Saldo a contratistas" value={money(totals.owed)} tone={totals.owed > 0.5 ? 'negative' : undefined} />

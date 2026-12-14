@@ -7,7 +7,7 @@ import { buildIndex, upcomingDues } from '@/data/selectors'
 import { lotStats } from '@/data/production'
 import { groupResults, lotResults } from '@/lib/analysis'
 import { herdTotals } from '@/lib/herd'
-import { diffDays, parseDate } from '@/lib/format'
+import { diffDays, parseDate, plural } from '@/lib/format'
 import { buildReport, pctDelta, type ReportKind } from '@/lib/report'
 
 // ───────────────────────── Números en palabras ─────────────────────────
@@ -98,7 +98,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
   // Ventas
   const d = pctDelta(r.sales.amount, r.sales.amountPrev)
   const salesText = r.sales.count
-    ? `${cap(w.now)} se ${r.sales.count === 1 ? 'hizo 1 venta' : `hicieron ${r.sales.count} ventas`}: ${plainKg(r.sales.kg)} por ${plainMoney(r.sales.amount)}.`
+    ? `${cap(w.now)} se ${r.sales.count === 1 ? 'hizo 1 venta' : `hicieron ${plural(r.sales.count, 'venta', 'ventas')}`}: ${plainKg(r.sales.kg)} por ${plainMoney(r.sales.amount)}.`
     : `${cap(w.now)} no hubo ventas.`
   // "el mes pasado" → "lo del mes pasado"; "ayer" → "lo de ayer".
   const of = (x: string) => (x.startsWith('el ') ? `lo del ${x.slice(3)}` : `lo de ${x}`)

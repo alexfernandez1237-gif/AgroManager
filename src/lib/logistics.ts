@@ -6,7 +6,7 @@
 import { FREIGHT_PAYERS, LOAD_DOCS, type Currency, type DB, type FreightPayer, type ID, type Load, type LoadDoc, type LoadDocKey, type Sale, type UnitKey } from '@/data/types'
 import { nextNo, type Alert } from '@/data/selectors'
 import { convert, formatMoney, validateRate } from '@/lib/currency'
-import { addDays, date, diffDays } from '@/lib/format'
+import { addDays, date, diffDays, plural } from '@/lib/format'
 import { uid } from '@/lib/utils'
 
 export class LoadError extends Error {
@@ -209,7 +209,7 @@ export function logisticsAlerts(db: DB, today: string): Alert[] {
   if (gone.length) {
     const l = gone[0]
     out.push({ id: 'load-gone', severity: 'critical', kind: 'logistica', to: '/logistica',
-      title: gone.length === 1 ? `La carga ${l.number} salió sin ${listOf(missingDocs(db, l).map(docLabel))}` : `${gone.length} cargas despachadas con papeles faltantes`,
+      title: gone.length === 1 ? `La carga ${l.number} salió sin ${listOf(missingDocs(db, l).map(docLabel))}` : `${plural(gone.length, 'carga', 'cargas')} despachadas con papeles faltantes`,
       detail: gone.length === 1 ? `${date(l.dispatchedAt ?? l.date)} · ${l.destination}. Cargá el número y el adjunto.` : gone.slice(0, 3).map((x) => x.number).join(', ') + (gone.length > 3 ? '…' : '') })
   }
   const soon = db.loads.filter((l) => l.status === 'Programada' && l.date <= addDays(today, 1) && missingDocs(db, l).length)

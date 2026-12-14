@@ -12,7 +12,7 @@ import {
   StackBar, Tabs, Timeline, Toolbar, useToast, type Column, type IconTone, type TimelineItem,
 } from '@/components/ui'
 import { AreaTrend, SERIES } from '@/components/charts'
-import { date, dateShort, dayLabel, kg, number, tons } from '@/lib/format'
+import { date, dateShort, dayLabel, kg, number, tons, plural } from '@/lib/format'
 import { cn, matches, uid } from '@/lib/utils'
 import { useForm, num, required } from '@/lib/useForm'
 
@@ -135,7 +135,7 @@ export function Stock() {
                 <div className="text-[12px] text-muted">{p.name}</div>
                 <div className="text-[13.5px] font-medium text-ink leading-tight truncate">{p.variety}</div>
                 <div className={cn('text-[19px] font-semibold tabular mt-auto', isLow ? 'text-warning' : 'text-ink')}>{tons(v)}</div>
-                <div className="text-[11px] text-faint truncate">{isLow ? `Bajo mínimo (${tons(p.minStockKg)})` : locs.length === 1 ? '1 ubicación' : `${locs.length} ubicaciones`}</div>
+                <div className="text-[11px] text-faint truncate">{isLow ? `Bajo mínimo (${tons(p.minStockKg)})` : plural(locs.length, 'ubicación', 'ubicaciones')}</div>
               </div>
             </button>
           )
