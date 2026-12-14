@@ -6,7 +6,7 @@
  * Así el costo de semillas, fertilizantes y fitosanitarios llega al lote donde se usaron.
  */
 import type { DB, FieldTask, ID, InputKind, InputMove, InputUnit } from '@/data/types'
-import { arsOf, mvARS, productLabel, stockLevels, type Alert } from '@/data/selectors'
+import { arsOf, mvARS, productLabel, stockAt, stockLevels, type Alert } from '@/data/selectors'
 import { uid } from '@/lib/utils'
 
 export const INPUT_UNIT_LABEL: Record<InputUnit, string> = { kg: 'kg', l: 'litros', unidad: 'unidades' }
@@ -187,4 +187,18 @@ export function fieldworkAlerts(db: DB, today: string): Alert[] {
     out.push({ id: 'contractors', severity: 'info', kind: 'pago', title: `${unpaid.length} labor${unpaid.length > 1 ? 'es' : ''} de contratista sin pagar`, detail: 'Pagá desde Labores', amount, to: '/produccion/labores' })
   }
   return out
+}
+
+/**
+ * Por qué no se puede eliminar una cosecha (o undefined si se puede): si esos kilos ya salieron del depósito
+ * (se vendieron, se movieron o se empacaron), borrarla dejaría el stock en negativo.
+ */
+export function harvestRemovalProblem(db: DB, id: ID): string | undefined {
+  const h = db.harvests.find((x) => x.id === id)
+  if (!h) return 'La cosecha ya no existe.'
+  const left = stockAt(stockLevels(db), h.productId, h.locationId)
+  if (left - h.kg < -0.5) {
+    const loc = db.locations.find((l) => l.id === h.locationId)?.name ?? 'el depósito'
+    return `En ${loc} quedan ${Math.max(0, Math.round(left)).toLocaleString('es-AR')} kg de ${productLabel(db.products.find((p) => p.id === h.productId))} y la cosecha es de ${Math.round(h.kg).toLocaleString('es-AR')} kg: parte ya se vendió, se movió o se empacó. Si los kilos estaban mal, corregí el stock con un ajuste.`
+  }
 }

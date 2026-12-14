@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react'
-import { ArrowRightLeft, PackageMinus, Plus, Tractor, Warehouse } from 'lucide-react'
+import { ArrowRightLeft, PackageMinus, Plus, Tractor, Trash2, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { productLabel } from '@/data/selectors'
 import type { Harvest, UnitKey } from '@/data/types'
-import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, Progress, Tabs } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, Progress, Tabs, useConfirm, useToast } from '@/components/ui'
 import { HarvestForm } from '@/components/forms/production'
 import { FieldLocationForm, ShrinkForm, StockMoveForm } from '@/components/forms/fieldwork'
-import { fieldStock } from '@/lib/fieldwork'
+import { fieldStock, harvestRemovalProblem } from '@/lib/fieldwork'
+import { useUndoableRemove } from '@/lib/useUndo'
 import { formatQty } from '@/lib/units'
 import { date, kg, number, plural } from '@/lib/format'
 
 /** Cosecha: rinde de cada lote, cosechas cargadas y mercadería que quedó en el campo. */
 export function Cosecha() {
-  const { db, today } = useStore()
+  const { db, today, can } = useStore()
+  const toast = useToast()
+  const confirm = useConfirm()
+  const undoRemove = useUndoableRemove()
   const cfg = db.settings.units
   const current = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns.at(-1)
   const [campaign, setCampaign] = useState(current?.id ?? '')
@@ -21,6 +25,13 @@ export function Cosecha() {
   const unitFor = (productId: string): UnitKey => (db.products.find((p) => p.id === productId)?.crop === 'Cebolla' ? 'bolsa25' : 't')
 
   const lots = db.lots.filter((l) => l.campaignId === campaign)
+  const editable = can('harvests')
+  const delHarvest = async (h: Harvest) => {
+    const problem = harvestRemovalProblem(db, h.id)
+    if (problem) { toast({ tone: 'error', title: 'No se puede eliminar la cosecha', description: problem }); return }
+    if (await confirm({ title: 'Eliminar cosecha', danger: true, confirmLabel: 'Eliminar', description: <>{kg(h.kg)} del {date(h.date)} en <b>{lotName(h.lotId)}</b>. Se descuentan del stock de {db.locations.find((l) => l.id === h.locationId)?.name ?? 'el depósito'}.</> }))
+      undoRemove('harvests', h.id, 'Cosecha eliminada', 'El stock se recalculó.')
+  }
   const lotIds = new Set(lots.map((l) => l.id))
   const harvests = useMemo(() => db.harvests.filter((h) => lotIds.has(h.lotId)).sort((a, b) => b.date.localeCompare(a.date)), [db.harvests, campaign]) // eslint-disable-line
   const byLot = new Map<string, number>()
@@ -111,7 +122,7 @@ export function Cosecha() {
         {harvests.length === 0 ? <p className="px-5 pb-5 text-[13px] text-muted">Todavía no hay cosechas en esta campaña.</p> : (
           <div className="overflow-x-auto border-t border-line">
             <table className="w-full text-[13px] min-w-[600px]">
-              <thead><tr className="bg-subtle text-[12px] text-muted"><th className="text-left font-medium px-4 py-2.5">Fecha</th><th className="text-left font-medium px-4 py-2.5">Lote</th><th className="text-left font-medium px-4 py-2.5">Forma</th><th className="text-right font-medium px-4 py-2.5">Cantidad</th><th className="text-left font-medium px-4 py-2.5">Calidad</th><th className="text-left font-medium px-4 py-2.5 hidden md:table-cell">Destino</th></tr></thead>
+              <thead><tr className="bg-subtle text-[12px] text-muted"><th className="text-left font-medium px-4 py-2.5">Fecha</th><th className="text-left font-medium px-4 py-2.5">Lote</th><th className="text-left font-medium px-4 py-2.5">Forma</th><th className="text-right font-medium px-4 py-2.5">Cantidad</th><th className="text-left font-medium px-4 py-2.5">Calidad</th><th className="text-left font-medium px-4 py-2.5 hidden md:table-cell">Destino</th>{editable && <th className="w-10"><span className="sr-only">Acciones</span></th>}</tr></thead>
               <tbody>
                 {(all ? harvests : harvests.slice(0, 15)).map((h) => (
                   <tr key={h.id} className="border-t border-line/60">
@@ -121,6 +132,7 @@ export function Cosecha() {
                     <td className="px-4 py-2 text-right tabular whitespace-nowrap">{qty(h)}{(h.unit ?? 'kg') !== 'kg' && <div className="text-[11.5px] text-muted">{kg(h.kg)}</div>}</td>
                     <td className="px-4 py-2">{h.quality ? <Badge tone={h.quality === 'Primera' ? 'positive' : h.quality === 'Descarte' ? 'negative' : 'warning'}>{h.quality}</Badge> : '—'}</td>
                     <td className="px-4 py-2 hidden md:table-cell text-ink-2">{db.locations.find((l) => l.id === h.locationId)?.name}</td>
+                    {editable && <td className="px-2 py-2"><Button size="icon-sm" variant="ghost" aria-label={`Eliminar la cosecha del ${date(h.date)}`} onClick={() => delHarvest(h)}><Trash2 className="size-3.5" /></Button></td>}
                   </tr>
                 ))}
               </tbody>

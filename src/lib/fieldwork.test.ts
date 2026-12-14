@@ -5,7 +5,7 @@ import { buildIndex, stockByProduct, stockLevels } from '../data/selectors'
 import { lotStats } from '../data/production'
 import { migrateTo, asDB, type RawData } from '../data/migrations'
 import type { DB, FieldTask } from '../data/types'
-import { consumptionARS, contractorBalance, fieldStock, fieldworkAlerts, inputAvgCost, inputStock, doseCheck, removeTask, saveTask, StockError, taskCost, transferStock, usualDose } from './fieldwork'
+import { consumptionARS, contractorBalance, fieldStock, fieldworkAlerts, harvestRemovalProblem, inputAvgCost, inputStock, doseCheck, removeTask, saveTask, StockError, taskCost, transferStock, usualDose } from './fieldwork'
 
 const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
@@ -143,5 +143,18 @@ describe('dosis habitual', () => {
     expect(doseCheck(d, 'urea', 12)).toBeUndefined()
     expect(doseCheck(d, 'urea', 110)).toMatchObject({ usual: 11, ratio: 10 })
     expect(doseCheck(d, 'urea', 1.1)?.ratio).toBeCloseTo(0.1)
+  })
+})
+
+describe('eliminar una cosecha', () => {
+  it('se puede si el stock la cubre; si ya salió, explica por qué no', () => {
+    const d = createSeed('2026-12-10')
+    const h = d.harvests.at(-1)!
+    const big = { ...h, id: 'h-test', kg: 1e9 }
+    d.harvests.push(big)
+    expect(harvestRemovalProblem(d, 'h-test')).toBeUndefined()
+    d.sales.push({ ...structuredClone(d.sales[0]), id: 's-big', productId: h.productId, locationId: h.locationId, kg: 1e9, status: 'Entregada' })
+    expect(harvestRemovalProblem(d, 'h-test')).toMatch(/ya se vendió/)
+    expect(harvestRemovalProblem(d, 'nada')).toBeDefined()
   })
 })
