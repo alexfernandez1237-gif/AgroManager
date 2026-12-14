@@ -8,7 +8,8 @@
   --font-sans: 'Sora Variable', 'Sora', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Sora Variable', 'Sora', ui-sans-serif, system-ui, sans-serif;
 
-  /* Claro: fondo lavanda grisáceo, paneles blancos, acento violeta y turquesa. */
+  /* Claro: fondo lavanda grisáceo, paneles blancos, acento violeta y turquesa.
+     Los colores de texto (muted, faint y estados) cumplen contraste 4,5:1 sobre blanco. */
   --color-canvas: #eff0f7;
   --color-sidebar: #eff0f7;
   --color-surface: #ffffff;
@@ -18,8 +19,8 @@
 
   --color-ink: #161a2e;
   --color-ink-2: #383d5a;
-  --color-muted: #676c8b;
-  --color-faint: #9599b4;
+  --color-muted: #585d7b;
+  --color-faint: #737792;
 
   --color-brand-50: #f3f0ff;
   --color-brand-100: #e8e1ff;
@@ -37,11 +38,11 @@
   --color-accent: #00bfb0;
   --color-accent-soft: #dcf8f5;
 
-  --color-positive: #0b9c66;
+  --color-positive: #087f54;
   --color-positive-soft: #e2f6ed;
-  --color-negative: #e03757;
+  --color-negative: #cc2a4a;
   --color-negative-soft: #fde8ec;
-  --color-warning: #c27206;
+  --color-warning: #9c5a03;
   --color-warning-soft: #fdf1dd;
   --color-info: #1f7bd1;
   --color-info-soft: #e5f0fc;
@@ -131,7 +132,7 @@
   --color-ink: #f2f3ff;
   --color-ink-2: #cbcee9;
   --color-muted: #9a9ec2;
-  --color-faint: #73779d;
+  --color-faint: #8286ab;
   --color-brand-50: #1e1a45;
   --color-brand-100: #29225c;
   --color-brand-200: #3c3184;

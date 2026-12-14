@@ -152,8 +152,8 @@ export function MirrorBars({ data, xKey, up, down, height = 220, xFormat, yForma
         <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={8} />
         <YAxis {...axis} width={56} tickFormatter={(v: number) => yFormat(Math.abs(v))} />
         <Tooltip cursor={{ fill: 'rgba(0,0,0,0.035)' }} content={<ChartTooltip format={(n) => valueFormat(Math.abs(n))} labelFormat={xFormat} />} />
-        <Bar dataKey={up.key} name={up.label} fill={up.color} stackId="m" radius={[6, 6, 6, 6]} maxBarSize={26} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'up') : undefined} />
-        <Bar dataKey={`__${down.key}`} name={down.label} fill={down.color} stackId="m" radius={[6, 6, 6, 6]} maxBarSize={26} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'down') : undefined} />
+        <Bar dataKey={up.key} name={up.label} fill={up.color} stackId="m" radius={[6, 6, 0, 0]} maxBarSize={26} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'up') : undefined} />
+        <Bar dataKey={`__${down.key}`} name={down.label} fill={down.color} stackId="m" radius={[6, 6, 0, 0]} maxBarSize={26} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'down') : undefined} />
       </BarChart>
     </ResponsiveContainer>
   )

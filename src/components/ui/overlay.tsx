@@ -105,7 +105,20 @@ export function Popover({ open, onClose, anchor, children, align = 'right', clas
       if (ref.current?.contains(t) || pop.current?.contains(t)) return
       onClose()
     }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    // Teclado: Escape cierra y devuelve el foco al botón; las flechas recorren las opciones.
+    const opener = document.activeElement as HTMLElement | null
+    const items = () => Array.from(pop.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [role="menuitem"]') ?? [])
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); opener?.focus?.(); return }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return
+      const list = items()
+      const el = document.activeElement
+      if (!list.length || (el instanceof HTMLElement && el.matches('input, select, textarea, [contenteditable]'))) return
+      e.preventDefault()
+      const i = list.indexOf(document.activeElement as HTMLElement)
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : e.key === 'ArrowDown' ? (i + 1) % list.length : (i - 1 + list.length) % list.length
+      list[next].focus()
+    }
     const openedAt = Date.now()
     // Ignora el desplazamiento residual justo al abrir (p. ej. al tocar un botón cerca del borde)
     const onScroll = (e: Event) => { if (Date.now() - openedAt > 250 && !pop.current?.contains(e.target as Node)) onClose() }
