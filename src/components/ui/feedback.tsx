@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 type ToastTone = 'success' | 'error' | 'info' | 'warning'
 interface Toast { id: number; tone: ToastTone; title: string; description?: string; action?: { label: string; run: () => void }; /** No se cierra solo. */ sticky?: boolean }
 
-interface ConfirmOpts { title: string; description?: ReactNode; confirmLabel?: string; danger?: boolean }
+interface ConfirmOpts { title: string; description?: ReactNode; confirmLabel?: string; danger?: boolean; /** Solo informa: un único botón. */ notice?: boolean }
 
 const ToastCtx = createContext<{ toast: (t: Omit<Toast, 'id'>) => void } | null>(null)
 const ConfirmCtx = createContext<((o: ConfirmOpts) => Promise<boolean>) | null>(null)
@@ -72,7 +72,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           icon={confirmState?.danger ? <AlertTriangle className="size-4.5 text-negative" /> : <Info className="size-4.5" />}
           footer={
             <>
-              <Button onClick={() => close(false)}>Cancelar</Button>
+              {!confirmState?.notice && <Button onClick={() => close(false)}>Cancelar</Button>}
               <Button variant={confirmState?.danger ? 'danger' : 'primary'} onClick={() => close(true)} autoFocus>
                 {confirmState?.confirmLabel ?? 'Confirmar'}
               </Button>

@@ -200,7 +200,10 @@ function LoadedStore({ initial, notice, readOnly, initialSync, children }: { ini
       }
       // Borrado en cascada de movimientos vinculados
       if (key === 'purchases' || key === 'sales' || key === 'crewJobs') {
-        next.movements = prev.movements.filter((m: Movement) => m.link?.id !== id)
+        const gone = new Set(prev.movements.filter((m: Movement) => m.link?.id === id).map((m) => m.id))
+        next.movements = prev.movements.filter((m: Movement) => !gone.has(m.id))
+        // Los cheques de esos cobros o pagos (todavía en cartera o sin debitar) se van con ellos.
+        if (gone.size) next.cheques = prev.cheques.filter((c) => !(c.movementId && gone.has(c.movementId)))
       }
       return next
     })

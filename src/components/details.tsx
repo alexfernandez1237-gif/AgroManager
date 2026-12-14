@@ -10,7 +10,7 @@ import {
 import {
   payStatus, productLabel, purchaseBalance, purchaseGoods, purchaseTotal, saleBalance, saleTotal, balanceInOpCurrency, type Index, } from '@/data/selectors'
 import type { DB, Movement, Purchase, Sale } from '@/data/types'
-import { date, kg, money, money2 } from '@/lib/format'
+import { date, kg, money, money2, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { consignmentInfo, pendingConsignment } from '@/data/selectors'
 import { diffDays } from '@/lib/format'
@@ -171,9 +171,25 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
       ]
 
   const del = async () => {
+    // Lo que no se puede deshacer borrando: una factura electrónica emitida o un cheque que ya se movió.
+    const inv = !isP ? db.invoices.find((x) => x.saleId === op.id && x.env !== 'simulacion') : undefined
+    const movIds = new Set(movs.map((m) => m.id))
+    const usedCheque = db.cheques.find((c) => c.movementId && movIds.has(c.movementId) && c.status !== 'En cartera' && c.status !== 'Emitido')
+    if (inv || usedCheque) {
+      await confirm({
+        title: `No se puede eliminar la ${isP ? 'compra' : 'venta'} ${op.number}`,
+        description: inv
+          ? <>Tiene la factura <b>{String(inv.ptoVta).padStart(5, '0')}-{String(inv.numero).padStart(8, '0')}</b> emitida en ARCA. Anulá la venta y emití una nota de crédito desde Facturación.</>
+          : <>El cheque <b>N° {usedCheque!.number}</b> de un {isP ? 'pago' : 'cobro'} ya está <b>{usedCheque!.status.toLowerCase()}</b>. {isP ? 'Corregí la compra editándola.' : 'Si la venta no va, anulala: los cobros se mantienen.'}</>,
+        confirmLabel: 'Entendido',
+        notice: true,
+      })
+      return
+    }
+    const chq = db.cheques.filter((c) => c.movementId && movIds.has(c.movementId)).length
     const ok = await confirm({
       title: `Eliminar ${isP ? 'compra' : 'venta'} ${op.number}`,
-      description: <>Se eliminará la operación, {movs.length > 0 ? <>sus <b>{movs.length} movimientos</b> de {isP ? 'pago' : 'cobro'} vinculados</> : 'sin movimientos vinculados'} y se {isP ? 'descontarán' : 'devolverán'} <b>{kg(op.kg)}</b> {isP ? 'del' : 'al'} stock.</>,
+      description: <>Se eliminará la operación{movs.length > 0 ? <> junto con <b>{[plural(movs.length, `${isP ? 'pago' : 'cobro'} vinculado`, `${isP ? 'pagos' : 'cobros'} vinculados`), chq > 0 ? plural(chq, 'cheque', 'cheques') : ''].filter(Boolean).join(' y ')}</b></> : null}. Se {isP ? 'descontarán' : 'devolverán'} <b>{kg(op.kg)}</b> {isP ? 'del' : 'al'} stock.</>,
       danger: true,
       confirmLabel: 'Eliminar',
     })

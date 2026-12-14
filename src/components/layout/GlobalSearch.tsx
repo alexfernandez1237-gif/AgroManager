@@ -62,21 +62,25 @@ export function GlobalSearch() {
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:pt-[12vh]">
       <div className="absolute inset-0 bg-[#161a2e]/35 backdrop-blur-[3px] animate-fade-in" onClick={() => setSearchOpen(false)} />
-      <div className="relative w-full max-w-xl bg-surface rounded-2xl shadow-modal border border-line animate-pop-in overflow-hidden" onKeyDown={onKey}>
+      <div role="dialog" aria-modal="true" aria-label="Buscar" className="relative w-full max-w-xl bg-surface rounded-2xl shadow-modal border border-line animate-pop-in overflow-hidden" onKeyDown={onKey}>
         <div className="flex items-center gap-3 px-4 h-13 border-b border-line">
-          <Search className="size-4.5 text-muted" />
-          <input ref={inputRef} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en AgroManager…" className="flex-1 h-12 bg-transparent outline-none text-[14.5px] placeholder:text-faint" />
-          <kbd className="text-[11px] text-muted border border-line rounded px-1.5 py-0.5">Esc</kbd>
+          <Search aria-hidden className="size-4.5 text-muted" />
+          <input ref={inputRef} autoFocus value={q} aria-label="Buscar en AgroManager" role="combobox" aria-expanded={hits.length > 0} aria-controls="busqueda-resultados" aria-autocomplete="list" aria-activedescendant={hits[sel] ? `busqueda-${sel}` : undefined} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en AgroManager…" className="flex-1 h-12 bg-transparent outline-none text-[14.5px] placeholder:text-faint" />
+          <kbd aria-hidden className="text-[11px] text-muted border border-line rounded-md px-1.5 py-0.5">Esc</kbd>
         </div>
-        <div className="max-h-[60vh] overflow-y-auto scrollbar-thin py-2">
-          {hits.length === 0 && <div className="px-4 py-10 text-center text-[13px] text-muted">Sin resultados para “{q}”.</div>}
+        <div id="busqueda-resultados" role="listbox" aria-label="Resultados" className="max-h-[60vh] overflow-y-auto scrollbar-thin py-2">
+          {hits.length === 0 && <div role="status" className="px-4 py-10 text-center text-[13px] text-muted">Sin resultados para “{q}”.</div>}
           {hits.map((h, i) => {
             const header = h.group !== lastGroup
             lastGroup = h.group
             return (
-              <div key={h.id + i}>
-                {header && <div className="px-4 pt-2.5 pb-1 text-[12.5px] font-medium text-muted">{h.group}</div>}
+              <div key={h.id + i} role="presentation">
+                {header && <div role="presentation" className="px-4 pt-2.5 pb-1 text-[12.5px] font-medium text-muted">{h.group}</div>}
                 <button
+                  id={`busqueda-${i}`}
+                  role="option"
+                  aria-selected={sel === i}
+                  tabIndex={-1}
                   onMouseEnter={() => setSel(i)}
                   onClick={h.action}
                   className={cn('w-[calc(100%-16px)] mx-2 flex items-center gap-3 rounded-xl px-2.5 py-2 text-left cursor-pointer', sel === i ? 'bg-brand-50' : '')}
@@ -86,7 +90,7 @@ export function GlobalSearch() {
                     <div className="text-[12px] text-muted truncate">{h.sub}</div>
                   </div>
                   {h.right && <span className="text-[12.5px] tabular text-ink-2">{h.right}</span>}
-                  {sel === i ? <CornerDownLeft className="size-3.5 text-muted" /> : <ArrowRight className="size-3.5 text-transparent" />}
+                  {sel === i ? <CornerDownLeft aria-hidden className="size-3.5 text-muted" /> : <ArrowRight aria-hidden className="size-3.5 text-transparent" />}
                 </button>
               </div>
             )
