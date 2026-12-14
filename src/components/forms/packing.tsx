@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, FileText, Package, Pencil, Plus, Store, Tractor, Trash2, Truck, Warehouse, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { productLabel, stockLevels } from '@/data/selectors'
@@ -65,7 +65,11 @@ export function PackRunForm({ id, onClose, onSaved }: { id?: string; onClose: ()
   const yieldP = kgIn ? packed / kgIn : 0
   const byMarket = (m: PackMarket) => rows.filter((r) => r.market === m).reduce((t, r) => t + rowKg(r), 0)
 
-  const lots = db.lots.filter((l) => l.productId === v.productId).sort((a, b) => (b.sowingDate ?? '').localeCompare(a.sowingDate ?? ''))
+  // Primero los lotes cosechados más recientemente: son los que entran al galpón.
+  const lastHarvest = new Map<string, string>()
+  for (const h of db.harvests) if (h.date > (lastHarvest.get(h.lotId) ?? '')) lastHarvest.set(h.lotId, h.date)
+  const lots = db.lots.filter((l) => l.productId === v.productId)
+    .sort((a, b) => (lastHarvest.get(b.id) ?? '').localeCompare(lastHarvest.get(a.id) ?? '') || (b.sowingDate ?? '').localeCompare(a.sowingDate ?? ''))
   const purchases = db.purchases.filter((p) => p.productId === v.productId && p.date <= v.date).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40)
   const lotName = (lid: string) => { const l = db.lots.find((x) => x.id === lid); const fl = db.fields.find((x) => x.id === l?.fieldId); return l ? `${fl?.name ?? ''} · ${l.name} — ${db.campaigns.find((c) => c.id === l.campaignId)?.name ?? ''}` : '' }
   const origin: PackOrigin = v.originKind === 'lot' ? { kind: 'lot', lotId: v.lotId } : v.originKind === 'purchase' ? { kind: 'purchase', purchaseId: v.purchaseId } : { kind: 'other', producer: v.producer.trim(), renspa: v.renspa.trim() || undefined, place: v.place.trim() || undefined }
@@ -79,6 +83,13 @@ export function PackRunForm({ id, onClose, onSaved }: { id?: string; onClose: ()
     const best = [...byLoc.entries()].filter(([l]) => avail(l) > 0).sort((a, b) => b[1] - a[1])[0]?.[0]
     if (best) f.set('fromLocationId', best)
   }
+  // Partida nueva de lote propio: se propone el último lote cosechado de ese producto.
+  useEffect(() => {
+    if (ex || v.originKind !== 'lot' || v.lotId) return
+    const recent = lots.find((l) => lastHarvest.has(l.id))
+    if (recent) pickLot(recent.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v.productId, v.originKind])
   const pickPurchase = (pid: string) => {
     f.set('purchaseId', pid)
     const p = db.purchases.find((x) => x.id === pid)
