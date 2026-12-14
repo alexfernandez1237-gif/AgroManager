@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AgroManager — propuesta de diseño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --pulpa: #f4f2f6;      /* fondo: pulpa de cebolla, blanco frío */
+    --hoja: #ffffff;
+    --veta: #e4dfe8;       /* líneas */
+    --morado: #4a1d3f;     /* cebolla morada: marca */
+    --morado-2: #6b3260;
+    --cascara: #b8822f;    /* cáscara dorada: acento */
+    --cascara-soft: #f5ead8;
+    --verdeo: #3d7a37;     /* positivo */
+    --verdeo-soft: #e6f0e3;
+    --frambuesa: #b8304a;  /* negativo */
+    --frambuesa-soft: #f7e4e8;
+    --tinta: #241a2a;
+    --tinta-2: #4b3f52;
+    --gris: #7a6f80;
+    --r-lg: 22px; --r-sm: 8px;
+  }
+  .dark {
+    --pulpa: #1a1120; --hoja: #241829; --veta: #382a3e;
+    --morado: #2c1530; --morado-2: #e2b4d6;
+    --cascara: #e3ad55; --cascara-soft: #3a2a17;
+    --verdeo: #8cc97f; --verdeo-soft: #1d2a1a;
+    --frambuesa: #ff8d9f; --frambuesa-soft: #3a1a24;
+    --tinta: #f3ecf5; --tinta-2: #d3c6d8; --gris: #a594ab;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Archivo', system-ui, sans-serif; font-variation-settings: 'wdth' 100; background: #ddd; color: var(--tinta); font-size: 14px; }
+  .frame { display: flex; background: var(--pulpa); min-height: 900px; width: 1440px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .wide { font-variation-settings: 'wdth' 125; }
+  .narrow { font-variation-settings: 'wdth' 75; }
+
+  /* Navegación: lista de texto sobre la pulpa, sin caja; el activo lleva una vaina dorada */
+  nav { width: 236px; padding: 22px 14px; display: flex; flex-direction: column; gap: 2px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 22px; }
+  .brand b { font-size: 17px; letter-spacing: -0.01em; font-variation-settings: 'wdth' 118; font-weight: 750; color: var(--morado); }
+  .dark .brand b { color: var(--tinta); } .dark .brand svg path:first-child { fill: #e2b4d6; }
+  .new { margin: 0 4px 18px; height: 40px; border-radius: 999px; border: 0; background: var(--morado); color: #fff; font: inherit; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .dark .new { background: var(--cascara); color: #1a1120; }
+  .grp { margin: 16px 10px 6px; font-size: 12.5px; color: var(--gris); font-weight: 500; }
+  .it { height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 10px; color: var(--tinta-2); font-size: 14px; }
+  .it.on { color: var(--tinta); font-weight: 650; background: var(--hoja); box-shadow: inset 3px 0 0 var(--cascara); border-radius: 4px 10px 10px 4px; }
+  .it i { width: 17px; height: 17px; border: 1.7px solid currentColor; border-radius: 5px; opacity: .55; }
+  .it .n { margin-left: auto; font-size: 12px; color: var(--frambuesa); font-weight: 650; }
+
+  main { flex: 1; padding: 22px 32px 40px 8px; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .search { flex: 1; max-width: 460px; height: 40px; border-radius: 999px; background: var(--hoja); border: 1px solid var(--veta); display: flex; align-items: center; padding: 0 16px; color: var(--gris); }
+  .pill { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--veta); background: var(--hoja); display: flex; align-items: center; gap: 8px; color: var(--tinta-2); }
+  .spacer { flex: 1; }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: var(--cascara-soft); color: var(--cascara); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+
+  /* Banda principal: el único gesto fuerte de la pantalla */
+  .band { background: var(--morado); color: #fff; border-radius: var(--r-lg); padding: 30px 34px; display: grid; grid-template-columns: 1fr 330px; gap: 28px; position: relative; overflow: hidden; }
+  .band h1 { font-size: 15px; font-weight: 500; opacity: .78; }
+  .band .money { font-size: 64px; line-height: 1; font-weight: 780; letter-spacing: -0.02em; margin: 14px 0 10px; }
+  .band .money small { font-size: 30px; opacity: .6; font-weight: 600; margin-right: 6px; }
+  .band p { max-width: 560px; line-height: 1.5; font-size: 15px; opacity: .86; }
+  .band p b { color: #f2c98a; font-weight: 650; }
+  .flows { display: flex; gap: 36px; margin-top: 26px; }
+  .flows div span { display: block; font-size: 12.5px; opacity: .65; margin-bottom: 4px; }
+  .flows div strong { font-size: 22px; font-weight: 700; }
+  .rings { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .legend { font-size: 12.5px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; opacity: .9; }
+  .legend em { font-style: normal; opacity: .6; margin-left: 6px; }
+
+  .row { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; margin-top: 20px; }
+  .sheet { background: var(--hoja); border-radius: var(--r-lg); padding: 22px 24px; border: 1px solid var(--veta); }
+  .sheet h2 { font-size: 17px; font-weight: 700; font-variation-settings: 'wdth' 110; letter-spacing: -0.01em; }
+  .sheet .sub { color: var(--gris); font-size: 13px; margin-top: 3px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 18px; border-top: 1px solid var(--veta); }
+  .kpis > div { padding: 16px 16px 4px 0; }
+  .kpis > div + div { padding-left: 16px; border-left: 1px solid var(--veta); }
+  .kpis span { font-size: 12.5px; color: var(--gris); }
+  .kpis strong { display: block; font-size: 25px; font-weight: 720; margin-top: 6px; letter-spacing: -0.01em; }
+  .kpis em { font-style: normal; font-size: 12px; font-weight: 600; }
+  .up { color: var(--verdeo); } .down { color: var(--frambuesa); }
+  .chart { margin-top: 18px; }
+
+  .todo { list-style: none; padding: 0; margin-top: 14px; }
+  .todo li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--veta); }
+  .todo li b { font-weight: 600; font-size: 14px; }
+  .todo li small { color: var(--gris); font-size: 12.5px; grid-column: 1; }
+  .todo li .amt { font-weight: 650; }
+  .todo li button { grid-row: 1 / 3; grid-column: 2; height: 32px; border-radius: 999px; border: 1px solid var(--veta); background: transparent; color: var(--tinta); font: inherit; font-weight: 600; padding: 0 14px; }
+  .late { display: inline-block; font-size: 11.5px; font-weight: 650; color: var(--frambuesa); background: var(--frambuesa-soft); border-radius: 4px; padding: 1px 6px; margin-left: 6px; }
+
+  .stock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+  .bag { background: var(--hoja); border-radius: 12px; border: 1px solid var(--veta); padding: 18px 20px; position: relative; }
+  .bag::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c); }
+  .bag span { font-size: 13px; color: var(--gris); }
+  .bag strong { display: block; font-size: 30px; font-weight: 760; margin: 6px 0 2px; }
+  .bag small { font-size: 12.5px; color: var(--tinta-2); }
+  .mesh { height: 8px; border-radius: 4px; margin-top: 14px; background: repeating-linear-gradient(135deg, var(--c) 0 2px, transparent 2px 6px), var(--pulpa); position: relative; overflow: hidden; }
+  .mesh i { position: absolute; inset: 0 auto 0 0; background: var(--c); border-radius: 4px; }
+
+  .caption { font: 600 13px Archivo, sans-serif; color: #444; padding: 18px 4px 8px; }
+  .phone { width: 390px; height: 844px; background: var(--pulpa); overflow: hidden; border-radius: 0; }
+  .phone .band { grid-template-columns: 1fr; border-radius: 0 0 26px 26px; padding: 22px 20px 24px; }
+  .phone .band .money { font-size: 44px; }
+  .phone .band .money small { font-size: 22px; }
+</style>
+</head>
+<body>
+<div style="padding:24px 24px 0">
+
+<div class="frame" id="desk">
+  <nav>
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c1.5 3 1 5 0 6 7 2 11 7 11 12a11 9 0 0 1-22 0c0-5 4-10 11-12-1-1-1.5-3 0-6Z" fill="var(--morado)"/><path d="M16 11c-4 3-5 7-5 10M16 11c4 3 5 7 5 10M16 11v16" stroke="#f2c98a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      <b>AgroManager</b>
+    </div>
+    <button class="new">+ Nuevo registro</button>
+    <div class="it on"><i></i>Inicio</div>
+    <div class="it"><i></i>Reportes</div>
+    <div class="grp">Plata</div>
+    <div class="it"><i></i>Finanzas</div>
+    <div class="it"><i></i>Cheques</div>
+    <div class="it"><i></i>Agenda<span class="n" style="color:var(--gris)">7</span></div>
+    <div class="grp">Comercial</div>
+    <div class="it"><i></i>Ventas</div>
+    <div class="it"><i></i>Compras</div>
+    <div class="it"><i></i>Clientes<span class="n">4</span></div>
+    <div class="it"><i></i>Proveedores<span class="n">1</span></div>
+    <div class="it"><i></i>Precios</div>
+    <div class="grp">Campo y galpón</div>
+    <div class="it"><i></i>Mapa y siembras</div>
+    <div class="it"><i></i>Cosecha</div>
+    <div class="it"><i></i>Empaque</div>
+    <div class="it"><i></i>Stock</div>
+  </nav>
+
+  <main>
+    <div class="top">
+      <div class="search">Buscar clientes, ventas, compras…</div>
+      <div class="spacer"></div>
+      <div class="pill">Últimos 30 días ▾</div>
+      <div class="av">MF</div>
+    </div>
+
+    <section class="band">
+      <div>
+        <h1>Buenas tardes, Martín. Lunes 14 de diciembre.</h1>
+        <div class="money wide num"><small>$</small>299.702.105</div>
+        <p>Es la plata disponible entre caja, bancos y cheques en cartera. Te deben <b>$ 78,3 M</b> y de eso <b>$ 12,3 M</b> ya está vencido; vos debés $ 22 M.</p>
+        <div class="flows num">
+          <div><span>Entró en 30 días</span><strong class="wide">+ 73,3 M</strong></div>
+          <div><span>Salió</span><strong class="wide">− 109 M</strong></div>
+          <div><span>Resultado</span><strong class="wide" style="color:#ffb3bf">− 17,3 M</strong></div>
+        </div>
+      </div>
+      <div class="rings">
+        <svg viewBox="0 0 260 260" width="210" height="210" aria-label="Plata por cuenta">
+          <!-- anillos concéntricos: cada cuenta es una capa de la cebolla -->
+          <g transform="translate(130 130)" fill="none" stroke-linecap="round">
+            <circle r="112" stroke="rgba(255,255,255,.08)" stroke-width="12"/>
+            <circle r="112" stroke="#f2c98a" stroke-width="12" stroke-dasharray="429 704" transform="rotate(-90)"/>
+            <circle r="94" stroke="rgba(255,255,255,.08)" stroke-width="12"/>
+            <circle r="94" stroke="#e7a3d2" stroke-width="12" stroke-dasharray="183 591" transform="rotate(-90)"/>
+            <circle r="76" stroke="rgba(255,255,255,.08)" stroke-width="12"/>
+            <circle r="76" stroke="#b9dca9" stroke-width="12" stroke-dasharray="29 478" transform="rotate(-90)"/>
+            <circle r="58" stroke="rgba(255,255,255,.08)" stroke-width="12"/>
+            <circle r="58" stroke="#fff" stroke-width="12" stroke-dasharray="7 364" transform="rotate(-90)"/>
+          </g>
+        </svg>
+        <div class="legend num">
+          <div><span style="color:#f2c98a">●</span> Banco Nación <em>61%</em></div>
+          <div><span style="color:#e7a3d2">●</span> Cheques en cartera <em>31%</em></div>
+          <div><span style="color:#b9dca9">●</span> Caja dólares <em>6%</em></div>
+          <div><span>●</span> Otras <em>2%</em></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="row">
+      <section class="sheet">
+        <h2>Cómo viene el mes</h2>
+        <div class="sub">Comparado con los 30 días anteriores</div>
+        <div class="kpis num">
+          <div><span>Ventas</span><strong>$ 92,2 M</strong><em class="up">+ 14%</em></div>
+          <div><span>Kilos vendidos</span><strong>189,9 t</strong><em class="up">+ 8%</em></div>
+          <div><span>Precio promedio</span><strong>$ 486/kg</strong><em class="down">− 3%</em></div>
+          <div><span>Compras</span><strong>$ 41,8 M</strong><em class="down">+ 22%</em></div>
+        </div>
+        <svg class="chart" viewBox="0 0 720 150" width="100%" height="150" aria-hidden="true">
+          <g stroke="var(--veta)"><line x1="0" x2="720" y1="140" y2="140"/><line x1="0" x2="720" y1="75" y2="75" stroke-dasharray="2 5"/><line x1="0" x2="720" y1="10" y2="10" stroke-dasharray="2 5"/></g>
+          <g fill="var(--morado-2)">
+            <rect x="8" y="98" width="34" height="42" rx="4"/><rect x="68" y="96" width="34" height="44" rx="4"/><rect x="128" y="42" width="34" height="98" rx="4"/><rect x="188" y="20" width="34" height="120" rx="4"/><rect x="248" y="44" width="34" height="96" rx="4"/><rect x="308" y="82" width="34" height="58" rx="4"/><rect x="368" y="100" width="34" height="40" rx="4"/><rect x="428" y="80" width="34" height="60" rx="4"/><rect x="488" y="76" width="34" height="64" rx="4"/><rect x="548" y="84" width="34" height="56" rx="4"/><rect x="608" y="82" width="34" height="58" rx="4"/>
+          </g>
+          <rect x="668" y="96" width="34" height="44" rx="4" fill="var(--cascara)"/>
+        </svg>
+        <div class="num" style="display:flex;justify-content:space-between;color:var(--gris);font-size:11.5px;padding:0 6px"><span>ene</span><span>feb</span><span>mar</span><span>abr</span><span>may</span><span>jun</span><span>jul</span><span>ago</span><span>sep</span><span>oct</span><span>nov</span><span style="color:var(--cascara);font-weight:650">dic</span></div>
+      </section>
+
+      <section class="sheet">
+        <h2>Para resolver hoy</h2>
+        <div class="sub">10 temas, ordenados por urgencia</div>
+        <ul class="todo num">
+          <li><b>Papas del Sudeste S.A.</b><small>Le debemos <span class="amt">$ 11.541.500</span><span class="late">vencido</span></small><button>Pagar</button></li>
+          <li><b>Canon de riego</b><small>3 cuotas, <span class="amt">$ 10.277.000</span><span class="late">vencido</span></small><button>Ver</button></li>
+          <li><b>Frutihortícola Avellaneda</b><small>Nos debe <span class="amt">$ 6.580.000</span> hace 15 días</small><button>Cobrar</button></li>
+          <li><b>Distribuidora Del Sur</b><small>Nos debe <span class="amt">$ 3.156.000</span> hace 29 días</small><button>Cobrar</button></li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="stock num">
+      <div class="bag" style="--c:var(--cascara)"><span>Cebolla valenciana en galpón</span><strong class="wide">412 t</strong><small>16.480 bolsas de 25 kg</small><div class="mesh"><i style="width:68%"></i></div></div>
+      <div class="bag" style="--c:var(--morado-2)"><span>Cebolla morada</span><strong class="wide">58 t</strong><small>2.320 bolsas</small><div class="mesh"><i style="width:24%"></i></div></div>
+      <div class="bag" style="--c:var(--verdeo)"><span>Cosecha de la campaña</span><strong class="wide">71%</strong><small>186 de 262 hectáreas levantadas</small><div class="mesh"><i style="width:71%"></i></div></div>
+    </div>
+  </main>
+</div>
+
+</div>
+</body>
+</html>
