@@ -7,7 +7,7 @@ import { IconBox, Popover, type IconTone } from '@/components/ui'
 
 export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: IconTone; o: Overlay; key: string; coll: CollectionKey; roles?: BusinessRole[] }[] = [
   { key: 'v', coll: 'sales', label: 'Venta', hint: 'Descuenta stock', icon: <Receipt />, tone: 'brand', o: { kind: 'sale' } },
-  { key: 'f', coll: 'invoices', label: 'Factura', hint: 'Electrónica con ARCA', icon: <FileCheck2 />, tone: 'brand', o: { kind: 'invoice' } },
+  { key: 'f', coll: 'invoices', label: 'Factura', hint: 'Electrónica, ARCA', icon: <FileCheck2 />, tone: 'brand', o: { kind: 'invoice' } },
   { key: 'c', coll: 'purchases', label: 'Compra', hint: 'Suma stock', icon: <ShoppingCart />, tone: 'info', o: { kind: 'purchase' } },
   { key: 'i', coll: 'movements', label: 'Ingreso', hint: 'Entrada de dinero', icon: <ArrowDownLeft />, tone: 'positive', o: { kind: 'movement', type: 'ingreso' } },
   { key: 'e', coll: 'movements', label: 'Egreso', hint: 'Salida de dinero', icon: <ArrowUpRight />, tone: 'warning', o: { kind: 'movement', type: 'egreso' } },
@@ -16,10 +16,10 @@ export const ITEMS: { label: string; hint: string; icon: React.ReactNode; tone: 
   { key: 'pg', coll: 'movements', label: 'Pago', hint: 'A un proveedor', icon: <Wallet />, tone: 'warning', o: { kind: 'payment', mode: 'pago' } },
   { key: 'co', coll: 'harvests', label: 'Cosecha', hint: 'Kilos al depósito', icon: <Tractor />, tone: 'brand', o: { kind: 'harvest' }, roles: ['productor'] },
   { key: 'em', coll: 'packRuns', label: 'Empaque', hint: 'Partida del galpón', icon: <Package />, tone: 'info', o: { kind: 'packRun' }, roles: ['empacador'] },
-  { key: 'hc', coll: 'herdMoves', label: 'Hacienda', hint: 'Nacimientos, ventas, muertes', icon: <Beef />, tone: 'warning', o: { kind: 'herd' }, roles: ['ganadero'] },
-  { key: 'cg', coll: 'loads', label: 'Carga', hint: 'Camión, flete y papeles', icon: <Container />, tone: 'neutral', o: { kind: 'load' } },
-  { key: 'pm', coll: 'marketPrices', label: 'Precios', hint: 'Precio del día por calibre', icon: <LineChart />, tone: 'info', o: { kind: 'price' } },
-  { key: 'j', coll: 'crewJobs', label: 'Jornales', hint: 'Trabajo de cuadrilla o empleado', icon: <Hammer />, tone: 'info', o: { kind: 'crewJob' } },
+  { key: 'hc', coll: 'herdMoves', label: 'Hacienda', hint: 'Altas, bajas, ventas', icon: <Beef />, tone: 'warning', o: { kind: 'herd' }, roles: ['ganadero'] },
+  { key: 'cg', coll: 'loads', label: 'Carga', hint: 'Camión y papeles', icon: <Container />, tone: 'neutral', o: { kind: 'load' } },
+  { key: 'pm', coll: 'marketPrices', label: 'Precios', hint: 'Precio del día', icon: <LineChart />, tone: 'info', o: { kind: 'price' } },
+  { key: 'j', coll: 'crewJobs', label: 'Jornales', hint: 'Cuadrilla o empleado', icon: <Hammer />, tone: 'info', o: { kind: 'crewJob' } },
   { key: 'cl', coll: 'clients', label: 'Cliente', hint: 'Nuevo registro', icon: <UserPlus />, tone: 'neutral', o: { kind: 'client' } },
 ]
 /** Accesos de "Nuevo registro" según los roles del negocio (como el menú) y lo que el usuario puede cargar. */
