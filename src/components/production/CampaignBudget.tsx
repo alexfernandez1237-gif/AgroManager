@@ -77,7 +77,7 @@ export function CampaignBudget({ camp, lots, progress }: { camp: Campaign; lots:
         </div>
         {options.length > 0 && (
           <div className="flex gap-2 mt-3 max-w-md">
-            <Select value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="Agregar rubro…">{options.map((o) => <option key={o} value={o}>{o}</option>)}</Select>
+            <Select aria-label="Agregar rubro" value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="Agregar rubro…">{options.map((o) => <option key={o} value={o}>{o}</option>)}</Select>
             <Button size="sm" icon={<Plus className="size-3.5" />} disabled={!adding} onClick={() => { set(adding, 0); setAdding('') }}>Agregar</Button>
           </div>
         )}

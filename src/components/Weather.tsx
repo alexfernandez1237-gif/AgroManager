@@ -21,7 +21,7 @@ export function WeatherCard({ compact = false }: { compact?: boolean }) {
     <Card padded>
       <div className="flex items-start justify-between gap-2 mb-3">
         <div>
-          <h3 className="text-[15px] font-semibold text-ink flex items-center gap-2"><CloudSun className="size-4 text-info" />Clima en el campo</h3>
+          <h2 className="text-[15px] font-semibold text-ink flex items-center gap-2"><CloudSun className="size-4 text-info" />Clima en el campo</h2>
           <p className="text-[12px] text-muted mt-0.5">{loc?.label ?? 'Sin ubicación'} · próximos 7 días</p>
         </div>
         <div className="flex gap-1">

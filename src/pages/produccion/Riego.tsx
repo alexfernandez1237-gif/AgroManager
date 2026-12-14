@@ -104,7 +104,7 @@ export function Riego() {
         {turns.length > 0 && (
           <div className="overflow-x-auto border-t border-line">
             <table className="w-full text-[13px]">
-              <thead><tr className="bg-subtle text-[12px] text-muted"><th className="text-left font-medium px-4 py-2.5">Fecha</th><th className="text-left font-medium px-4 py-2.5">Lote</th><th className="text-right font-medium px-4 py-2.5">Horas</th><th className="text-left font-medium px-4 py-2.5 hidden sm:table-cell">Observaciones</th><th /></tr></thead>
+              <thead><tr className="bg-subtle text-[12px] text-muted"><th className="text-left font-medium px-4 py-2.5">Fecha</th><th className="text-left font-medium px-4 py-2.5">Lote</th><th className="text-right font-medium px-4 py-2.5">Horas</th><th className="text-left font-medium px-4 py-2.5 hidden sm:table-cell">Observaciones</th><th><span className="sr-only">Acciones</span></th></tr></thead>
               <tbody>
                 {(allTurns ? turns : turns.slice(0, 12)).map((t) => (
                   <tr key={t.id} className="border-t border-line/60">

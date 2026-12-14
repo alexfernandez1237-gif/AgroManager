@@ -134,7 +134,7 @@ export function InvoiceForm({ saleId, creditFor, onClose }: { saleId?: string; c
                 <span>· {receptorDoc(client).docTipo === 80 ? `CUIT ${client.cuit}` : 'sin CUIT'}</span>
                 {!original && (
                   <span className="flex items-center gap-1.5">· Comprobante:
-                    <select value={cbteTipo} onChange={(e) => setTipoOverride(Number(e.target.value))} className="rounded-md bg-brand-50 text-brand-800 font-semibold px-1.5 py-0.5 cursor-pointer">
+                    <select aria-label="Tipo de comprobante" value={cbteTipo} onChange={(e) => setTipoOverride(Number(e.target.value))} className="rounded-lg bg-brand-50 text-brand-800 font-semibold px-1.5 py-0.5 cursor-pointer">
                       {[1, 6, 11].map((t) => <option key={t} value={t}>Factura {CBTE[t].letra}</option>)}
                     </select>
                     {tipoOverride !== null && tipoOverride !== autoTipo && <Badge tone="warning">Sugerido: {CBTE[autoTipo].letra}</Badge>}

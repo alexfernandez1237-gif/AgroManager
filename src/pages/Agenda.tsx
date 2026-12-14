@@ -111,7 +111,7 @@ export function Agenda() {
         <Card className="flex flex-col">
           <div className="px-5 pt-5 pb-3 border-b border-line/70">
             <div className="text-[12px] text-muted">{selected === today ? 'Hoy' : selected < today ? 'Día pasado' : `En ${diffDays(selected, today)} días`}</div>
-            <h3 className="text-[16px] font-semibold text-ink first-letter:uppercase">{parseDate(selected).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+            <h2 className="text-[16px] font-semibold text-ink first-letter:uppercase">{parseDate(selected).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
           </div>
           <div className="flex-1 p-3 flex flex-col gap-2 overflow-y-auto scrollbar-thin max-h-[560px]">
             {dayItems.map((d) => (

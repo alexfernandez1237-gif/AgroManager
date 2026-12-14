@@ -1,4 +1,4 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, useId, useLayoutEffect, useRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { ChevronDown, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -10,16 +10,35 @@ const control =
 export function Field({ label, hint, error, required, children, className, htmlFor }: {
   label?: string; hint?: ReactNode; error?: string; required?: boolean; children: ReactNode; className?: string; htmlFor?: string
 }) {
+  const auto = useId()
+  const box = useRef<HTMLDivElement>(null)
+  const lbl = useRef<HTMLLabelElement>(null)
+  const msgId = `${auto}-msg`
+  const hasMsg = Boolean(error || hint)
+  // Sin htmlFor, la etiqueta se vincula sola con el primer campo de adentro (lectores de pantalla y clic en la etiqueta).
+  // El mensaje de ayuda o de error queda asociado al campo con aria-describedby.
+  useLayoutEffect(() => {
+    const el = htmlFor ? document.getElementById(htmlFor) : box.current?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')
+    if (!el) return
+    if (!htmlFor && lbl.current) {
+      if (!el.id) el.id = `${auto}-ctl`
+      lbl.current.htmlFor = el.id
+    }
+    if (hasMsg) el.setAttribute('aria-describedby', msgId)
+    else if (el.getAttribute('aria-describedby') === msgId) el.removeAttribute('aria-describedby')
+    if (error) el.setAttribute('aria-invalid', 'true')
+    else el.removeAttribute('aria-invalid')
+  })
   return (
-    <div className={cn('flex flex-col gap-1.5 min-w-0', className)}>
+    <div ref={box} className={cn('flex flex-col gap-1.5 min-w-0', className)}>
       {label && (
-        <label htmlFor={htmlFor} className="text-[12.5px] font-medium text-ink-2">
+        <label ref={lbl} htmlFor={htmlFor} className="text-[12.5px] font-medium text-ink-2">
           {label}
-          {required && <span className="text-negative ml-0.5">*</span>}
+          {required && <span className="text-negative ml-0.5" aria-hidden>*</span>}
         </label>
       )}
       {children}
-      {error ? <p className="text-[12px] text-negative">{error}</p> : hint ? <p className="text-[12px] text-muted">{hint}</p> : null}
+      {error ? <p id={msgId} role="alert" className="text-[12px] text-negative">{error}</p> : hint ? <p id={msgId} className="text-[12px] text-muted">{hint}</p> : null}
     </div>
   )
 }

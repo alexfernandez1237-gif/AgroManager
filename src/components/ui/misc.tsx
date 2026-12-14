@@ -12,7 +12,7 @@ export function CardHeader({ title, subtitle, actions, className }: { title: Rea
   return (
     <div className={cn('flex items-start justify-between gap-3 px-6 pt-5 pb-3', className)}>
       <div className="min-w-0">
-        <h3 className="text-[15px] font-semibold text-ink leading-tight">{title}</h3>
+        <h2 className="text-[15px] font-semibold text-ink leading-tight">{title}</h2>
         {subtitle && <p className="text-[12.5px] text-muted mt-1">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}

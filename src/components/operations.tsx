@@ -18,15 +18,16 @@ export function OperationRow({ number, date: d, party, product, kgs, price, tota
   const pct = total ? Math.min(100, (settled / total) * 100) : 0
   const barColor = status === 'Vencido' ? 'bg-negative' : pct >= 100 ? 'bg-positive' : 'bg-brand-500'
   return (
-    <div role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onClick() }} className={cn('group w-full text-left grid grid-cols-[auto_1fr_auto] md:grid-cols-[36px_minmax(0,2fr)_minmax(0,1fr)_150px_170px] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-ink/[0.025] transition-colors cursor-pointer', voided && 'opacity-55')}>
+    <div className={cn('group relative w-full text-left grid grid-cols-[auto_1fr_auto] md:grid-cols-[36px_minmax(0,2fr)_minmax(0,1fr)_150px_170px] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-ink/[0.025] transition-colors has-[button:focus-visible]:bg-ink/[0.025]', voided && 'opacity-55')}>
       <IconBox tone={tone}>{icon}</IconBox>
       <div className="min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[13.5px] font-medium text-ink truncate">{party}</span>
+          {/* El botón cubre toda la fila (::after): un solo control enfocable, sin anidar el selector de estado. */}
+          <button type="button" onClick={onClick} className="text-[13.5px] font-medium text-ink truncate text-left cursor-pointer outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand-400/60">{party}</button>
           <span className="text-[12px] text-faint shrink-0">{number}</span>
         </div>
         <div className="text-[12px] text-muted truncate">{date(d)} · {product}</div>
-        {inline && <div className="mt-1" onClick={(e) => e.stopPropagation()}>{inline}</div>}
+        {inline && <div className="mt-1 relative z-10 w-fit">{inline}</div>}
       </div>
       <div className="hidden md:block min-w-0">
         <div className="text-[13px] text-ink-2 tabular">{op && op.unit !== 'kg' ? qtyText(op) : kg(kgs)}</div>
@@ -34,8 +35,8 @@ export function OperationRow({ number, date: d, party, product, kgs, price, tota
       </div>
       <div className="hidden md:block">
         {voided ? <span className="text-[12px] text-muted">Anulada</span> : (
-          <Tip className="w-full" content={<>{settledLabel}: {money(settled)} de {money(total)}{balance > 0 && <> · saldo {money(balance)}</>}</>}>
-            <div className="w-full">
+          <Tip className="w-full relative z-10" content={<>{settledLabel}: {money(settled)} de {money(total)}{balance > 0 && <> · saldo {money(balance)}</>}</>}>
+            <div className="w-full cursor-pointer" onClick={onClick}>
               <div className="flex justify-between text-[11.5px] mb-1"><span className="text-muted">{settledLabel}</span><span className="tabular text-ink-2">{Math.round(pct)}%</span></div>
               <div className="h-1.5 rounded-full bg-ink/[0.06] overflow-hidden"><div className={cn('h-full rounded-full transition-[width] duration-500', barColor)} style={{ width: `${pct}%` }} /></div>
             </div>
@@ -63,7 +64,7 @@ export function InlineSelect<T extends string>({ value, options, onChange, tone 
       value={value}
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => onChange(e.target.value as T)}
-      className={cn('h-6 rounded-md pl-1.5 pr-5 text-[11.5px] font-medium cursor-pointer appearance-none outline-none focus:ring-2 focus:ring-brand-400/40 bg-[length:12px] bg-[right_4px_center] bg-no-repeat', tones[tone])}
+      className={cn('h-6 rounded-full pl-2 pr-5 text-[11.5px] font-medium cursor-pointer appearance-none outline-none focus:ring-2 focus:ring-brand-400/40 bg-[length:12px] bg-[right_4px_center] bg-no-repeat', tones[tone])}
       style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca19a' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}
     >
       {options.map((o) => <option key={o} value={o}>{o}</option>)}

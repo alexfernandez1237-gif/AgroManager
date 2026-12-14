@@ -12,7 +12,7 @@ import { useUI } from '@/components/layout/ui-state'
 import { monthlyBy, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
 import { onAccountOf, partyLedger } from '@/lib/commercial'
 import { ApplyOnAccountForm } from '@/components/forms/commercial'
-import { Avatar, Badge, Button, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
+import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
 import { BarsChart, Legend, SERIES } from '@/components/charts'
 import { OperationRow } from '@/components/operations'
 import { MediaGallery } from '@/components/media'
@@ -53,7 +53,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   if (!party) {
     return (
       <div className="py-24">
-        <EmptyState art="search" icon={<UserX />} title={isC ? 'Cliente no encontrado' : 'Proveedor no encontrado'} description="Puede haber sido eliminado." action={<Link to={listPath}><Button variant="primary">Volver al listado</Button></Link>} />
+        <EmptyState art="search" icon={<UserX />} title={isC ? 'Cliente no encontrado' : 'Proveedor no encontrado'} description="Puede haber sido eliminado." action={<ButtonLink to={listPath} variant="primary">Volver al listado</ButtonLink>} />
       </div>
     )
   }
@@ -155,7 +155,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           <Card>
             <div className="px-5 pt-5 flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h3 className="text-[15px] font-semibold text-ink">Actividad de los últimos 12 meses</h3>
+                <h2 className="text-[15px] font-semibold text-ink">Actividad de los últimos 12 meses</h2>
                 <p className="text-[12.5px] text-muted mt-0.5">{isC ? 'Ventas facturadas y cobros recibidos' : 'Compras y pagos realizados'}</p>
               </div>
               <Legend items={[{ label: isC ? 'Ventas' : 'Compras', color: isC ? SERIES[0] : SERIES[1] }, { label: isC ? 'Cobros' : 'Pagos', color: SERIES[4] }]} />
@@ -193,7 +193,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
         <div className="flex flex-col gap-5">
           {onAcc.length > 0 && (
             <Card padded>
-              <h3 className="text-[15px] font-semibold text-ink">{isC ? 'Cobrado a cuenta' : 'Anticipos a cuenta'}</h3>
+              <h2 className="text-[15px] font-semibold text-ink">{isC ? 'Cobrado a cuenta' : 'Anticipos a cuenta'}</h2>
               <p className="text-[12.5px] text-muted mb-3">{money(ledger.onAccount)} sin imputar a {isC ? 'una venta' : 'una compra'}</p>
               <ul className="flex flex-col divide-y divide-line/70">
                 {onAcc.map((m) => (
@@ -209,7 +209,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
             </Card>
           )}
           <Card padded>
-            <h3 className="text-[15px] font-semibold text-ink mb-3">Datos de contacto</h3>
+            <h2 className="text-[15px] font-semibold text-ink mb-3">Datos de contacto</h2>
             <dl className="flex flex-col gap-2.5 text-[13px]">
               <div className="flex gap-2.5"><Phone className="size-4 text-faint mt-0.5" /><dd>{party.phone ? <a className="text-ink hover:underline" href={`tel:${party.phone.replace(/[^\d+]/g, '')}`}>{party.phone}</a> : <span className="text-muted">Sin teléfono</span>}</dd></div>
               <div className="flex gap-2.5"><Mail className="size-4 text-faint mt-0.5" /><dd className="min-w-0 truncate">{party.email ? <a className="text-ink hover:underline" href={`mailto:${party.email}`}>{party.email}</a> : <span className="text-muted">Sin email</span>}</dd></div>
@@ -220,7 +220,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           </Card>
 
           <Card padded>
-            <h3 className="text-[15px] font-semibold text-ink">Antigüedad del saldo</h3>
+            <h2 className="text-[15px] font-semibold text-ink">Antigüedad del saldo</h2>
             <p className="text-[12.5px] text-muted mb-4">{balance ? money(balance) : 'Sin saldo pendiente'}</p>
             {balance > 0 ? (
               <StackBar format={money} columns={1} height={10} segments={[
@@ -234,7 +234,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
 
           {byProduct.size > 0 && (
             <Card padded>
-              <h3 className="text-[15px] font-semibold text-ink">Productos</h3>
+              <h2 className="text-[15px] font-semibold text-ink">Productos</h2>
               <p className="text-[12.5px] text-muted mb-4">Kilos {isC ? 'vendidos' : 'comprados'} por producto</p>
               <StackBar format={kg} columns={1} height={10} segments={[...byProduct.entries()].sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color: SERIES[i % SERIES.length] }))} />
             </Card>

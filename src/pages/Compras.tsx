@@ -91,7 +91,7 @@ export function Compras() {
         </Card>
         <div className="flex flex-col gap-5">
           <Card padded>
-            <h3 className="text-[15px] font-semibold text-ink mb-4">Pagos a proveedores</h3>
+            <h2 className="text-[15px] font-semibold text-ink mb-4">Pagos a proveedores</h2>
             <div className="flex items-center gap-4">
               <Ring value={paidPct} size={88} stroke={8} color={SERIES[1]}>
                 <div><div className="text-[17px] font-semibold tabular">{Math.round(paidPct)}%</div><div className="text-[10px] text-muted -mt-0.5">pagado</div></div>
@@ -105,7 +105,7 @@ export function Compras() {
             <Button className="w-full justify-center mt-4" icon={<HandCoins className="size-4" />} onClick={() => setTab('pendientes')}>Ver compras por pagar</Button>
           </Card>
           <Card padded className="flex-1">
-            <h3 className="text-[15px] font-semibold text-ink">Proveedores principales</h3>
+            <h2 className="text-[15px] font-semibold text-ink">Proveedores principales</h2>
             <p className="text-[12.5px] text-muted mb-4">{label}</p>
             {topSuppliers.length ? <HBarList items={topSuppliers} color={SERIES[1]} /> : <p className="text-muted text-[13px] py-8 text-center">Sin compras en el período.</p>}
           </Card>

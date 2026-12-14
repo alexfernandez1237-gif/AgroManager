@@ -120,7 +120,7 @@ export function Ventas() {
         </Card>
         <div className="flex flex-col gap-5">
           <Card padded>
-            <h3 className="text-[15px] font-semibold text-ink mb-4">Cobranza</h3>
+            <h2 className="text-[15px] font-semibold text-ink mb-4">Cobranza</h2>
             <div className="flex items-center gap-4">
               <Ring value={cobradoPct} size={88} stroke={8} color={SERIES[0]}>
                 <div><div className="text-[17px] font-semibold tabular">{Math.round(cobradoPct)}%</div><div className="text-[10px] text-muted -mt-0.5">cobrado</div></div>
@@ -135,7 +135,7 @@ export function Ventas() {
             <Button className="w-full justify-center mt-4" icon={<HandCoins className="size-4" />} onClick={() => setTab('pendientes')}>Ver ventas por cobrar</Button>
           </Card>
           <Card padded className="flex-1">
-            <h3 className="text-[15px] font-semibold text-ink">Principales clientes</h3>
+            <h2 className="text-[15px] font-semibold text-ink">Principales clientes</h2>
             <p className="text-[12.5px] text-muted mb-4">{label}</p>
             {topClients.length ? <HBarList items={topClients} /> : <p className="text-muted text-[13px] py-8 text-center">Sin ventas en el período.</p>}
           </Card>
@@ -145,7 +145,7 @@ export function Ventas() {
       <Card padded className="mb-7">
         <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
           <div>
-            <h3 className="text-[15px] font-semibold text-ink">Calendario de ventas</h3>
+            <h2 className="text-[15px] font-semibold text-ink">Calendario de ventas</h2>
             <p className="text-[12.5px] text-muted mt-0.5">Cada cuadrado es un día; más oscuro, más facturación. Tocá un día para ver las ventas de ese mes.</p>
           </div>
           <span className="text-[12.5px] text-muted">Últimos 12 meses · {money(heat.total)}</span>

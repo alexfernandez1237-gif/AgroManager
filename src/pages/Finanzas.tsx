@@ -206,7 +206,7 @@ export function Finanzas() {
       <Card className="mb-5 overflow-hidden">
         <div className="px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-[15px] font-semibold text-ink">¿De dónde viene y a dónde va el dinero?</h3>
+            <h2 className="text-[15px] font-semibold text-ink">¿De dónde viene y a dónde va el dinero?</h2>
             <p className="text-[12.5px] text-muted mt-0.5">Ingresos que entran a caja y bancos, y en qué se usan. Pasá el cursor por cada flujo.{from && ` · ${date(from)} al ${date(to)}`}</p>
           </div>
         </div>
@@ -218,14 +218,14 @@ export function Finanzas() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-7">
         <Card padded>
           <div className="flex items-center justify-between mb-1">
-            <h3 className="text-[15px] font-semibold text-ink">Distribución de egresos</h3>
+            <h2 className="text-[15px] font-semibold text-ink">Distribución de egresos</h2>
             <span className="text-[13px] font-semibold tabular">{money(expense)}</span>
           </div>
           <p className="text-[12.5px] text-muted mb-4">Tocá una categoría para ver sus movimientos.</p>
           {catSegs.length ? <StackBar segments={catSegs} format={moneyShort} height={12} columns={1} /> : <p className="text-muted text-[13px] py-8 text-center">Sin egresos con estos filtros.</p>}
         </Card>
         <Card padded className="flex flex-col">
-          <div className="flex items-center gap-2 mb-1"><CalendarClock className="size-4 text-muted" /><h3 className="text-[15px] font-semibold text-ink">Cobros y pagos pendientes</h3></div>
+          <div className="flex items-center gap-2 mb-1"><CalendarClock className="size-4 text-muted" /><h2 className="text-[15px] font-semibold text-ink">Cobros y pagos pendientes</h2></div>
           <p className="text-[12.5px] text-muted mb-4">El detalle día por día está en la Agenda.</p>
           <div className="grid grid-cols-2 gap-3 flex-1">
             <div className="rounded-xl border border-line p-3.5">

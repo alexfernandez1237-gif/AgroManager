@@ -20,7 +20,7 @@
   --color-ink: #161a2e;
   --color-ink-2: #383d5a;
   --color-muted: #585d7b;
-  --color-faint: #737792;
+  --color-faint: #65698a;
 
   --color-brand-50: #f3f0ff;
   --color-brand-100: #e8e1ff;
@@ -38,13 +38,13 @@
   --color-accent: #00bfb0;
   --color-accent-soft: #dcf8f5;
 
-  --color-positive: #087f54;
+  --color-positive: #07714a;
   --color-positive-soft: #e2f6ed;
-  --color-negative: #cc2a4a;
+  --color-negative: #b8223d;
   --color-negative-soft: #fde8ec;
   --color-warning: #9c5a03;
   --color-warning-soft: #fdf1dd;
-  --color-info: #1f7bd1;
+  --color-info: #1a68b0;
   --color-info-soft: #e5f0fc;
   --color-transfer: #4f5bd5;
   --color-transfer-soft: #eceefc;
@@ -93,7 +93,7 @@
 
 @layer components {
   /* Avatar con iniciales: el tono sale del nombre; claro u oscuro según el tema. */
-  .avatar { background: hsl(var(--h) 70% 94%); color: hsl(var(--h) 45% 36%); }
+  .avatar { background: hsl(var(--h) 70% 94%); color: hsl(var(--h) 50% 29%); }
   :root[data-theme='dark'] .avatar { background: hsl(var(--h) 35% 22%); color: hsl(var(--h) 70% 82%); }
 }
 
@@ -139,7 +139,7 @@
   --color-brand-300: #5d48c6;
   --color-brand-400: #8f73ff;
   --color-brand-500: #a28bff;
-  --color-brand-600: #7c5cff;
+  --color-brand-600: #7655fb;
   --color-brand-700: #b6a5ff;
   --color-brand-800: #cbbfff;
   --color-brand-900: #e3dcff;

@@ -114,13 +114,13 @@ function Costs() {
 
       <div className="grid gap-5 xl:grid-cols-[1fr_1.4fr] items-start mb-5">
         <Card padded>
-          <h3 className="text-[14px] font-semibold text-ink mb-3">De qué está hecho el costo</h3>
+          <h2 className="text-[14px] font-semibold text-ink mb-3">De qué está hecho el costo</h2>
           <StackBar segments={COST_GROUPS.map((g, i) => ({ label: g, value: Math.max(0, p(tot.groups[g])!), color: GROUP_COLOR[i] }))} format={(n) => short(n, cur)} columns={1} />
           <div className="mt-4 text-[12px] text-muted mb-2">Rubros principales (en pesos)</div>
           <HBarList items={[...cats].sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => ({ key: k, label: k, value: v }))} format={(n) => short(n, 'ARS')} />
         </Card>
         <Card padded>
-          <h3 className="text-[14px] font-semibold text-ink">Cómo se calcula</h3>
+          <h2 className="text-[14px] font-semibold text-ink">Cómo se calcula</h2>
           <ul className="mt-2 text-[12.5px] text-ink-2 flex flex-col gap-1.5 list-disc pl-4">
             <li><b>Directos</b>: gastos imputados al lote, insumos usados (a costo promedio), labores contratadas, jornales y sueldos de la campaña.</li>
             <li><b>Arrendamiento</b>: lo pactado en el contrato, repartido entre los lotes sembrados en esa tierra. En especie o a porcentaje, valuado al precio esperado.</li>
@@ -140,7 +140,7 @@ function Costs() {
         <div className="hidden lg:block overflow-x-auto border-t border-line">
           <table className="w-full text-[13px]">
             <thead><tr className="bg-subtle text-[12px] text-muted">
-              {['', 'Sup.', 'Costo/ha', 'Rinde', `Costo/${unit === 'kg' ? 'kg' : 'u.'}`, `Precio/${unit === 'kg' ? 'kg' : 'u.'}`, 'Margen', 'Margen/ha', 'Equilibrio'].map((h, i) => <th key={i} className={cn('font-medium px-3 py-2.5 whitespace-nowrap', i === 0 ? 'text-left px-5' : 'text-right')}>{h}</th>)}
+              {[by === 'lote' ? 'Lote' : by === 'cultivo' ? 'Cultivo' : 'Campo', 'Sup.', 'Costo/ha', 'Rinde', `Costo/${unit === 'kg' ? 'kg' : 'u.'}`, `Precio/${unit === 'kg' ? 'kg' : 'u.'}`, 'Margen', 'Margen/ha', 'Equilibrio'].map((h, i) => <th key={i} className={cn('font-medium px-3 py-2.5 whitespace-nowrap', i === 0 ? 'text-left px-5' : 'text-right')}>{h}</th>)}
             </tr></thead>
             <tbody>
               {list.map((r) => {
@@ -245,7 +245,7 @@ function Breakeven() {
       </div>
       <div className="grid gap-5 xl:grid-cols-[1fr_1.3fr] items-start">
         <Card padded>
-          <h3 className="text-[14px] font-semibold text-ink mb-3">Datos</h3>
+          <h2 className="text-[14px] font-semibold text-ink mb-3">Datos</h2>
           <div className="grid sm:grid-cols-2 gap-x-4 gap-y-3">
             <Field label="Costo por hectárea" hint={`Del análisis: ${fm(o.ha ? o.cost / o.ha : 0, 'ARS')}`}><NumberInput value={costHa === '' ? cHa : costHa} onChange={setCostHa} prefix="$" /></Field>
             <Field label={`Precio por ${perUnitLabel(unit)}`} hint={o.price ? `Esperado: ${fu(o.price * w, 'ARS')}` : 'Sin precio: cargalo'}><NumberInput value={price === '' ? r2(pKg * w) : price} onChange={setPrice} prefix="$" /></Field>
@@ -335,7 +335,7 @@ function Simulator() {
       </div>
       <div className="grid gap-5 xl:grid-cols-2 items-start">
         <Card padded>
-          <h3 className="text-[14px] font-semibold text-ink">Si vendo ahora</h3>
+          <h2 className="text-[14px] font-semibold text-ink">Si vendo ahora</h2>
           <p className="text-[12px] text-muted mb-3">Cuánto queda limpio y cuánto se gana sobre el costo de producirlo.</p>
           <div className="grid sm:grid-cols-2 gap-x-4 gap-y-3">
             <Field label={`Cantidad (${plural(unit)})`} hint={`Hay ${number(Math.round(have / w))} en stock`}><NumberInput value={qty === '' ? q : qty} onChange={setQty} /></Field>
@@ -355,7 +355,7 @@ function Simulator() {
         </Card>
 
         <Card padded>
-          <h3 className="text-[14px] font-semibold text-ink">Si guardo y vendo más adelante</h3>
+          <h2 className="text-[14px] font-semibold text-ink">Si guardo y vendo más adelante</h2>
           <p className="text-[12px] text-muted mb-3">Precio esperado con la estacionalidad de {defs.market} (en dólares), menos la merma, el costo de guardar y lo que rinde la plata si vendés hoy.</p>
           {!defs.season.enough || !refKg ? <p className="text-[13px] text-muted">Hacen falta al menos 8 meses de precios de {defs.market} para este producto (Gestión → Precios).</p> : (
             <>
@@ -415,7 +415,7 @@ function CashFlow() {
         <Metric label={`Saldo en ${monthLabel(end.key, true)}`} value={short(end.closing, 'ARS')} sub={`el más bajo: ${short(p.low.closing, 'ARS')} en ${monthLabel(p.low.key)}`} tone={end.closing < 0 ? 'negative' : undefined} />
       </div>
       <Card className="mb-5" padded>
-        <h3 className="text-[14px] font-semibold text-ink mb-2">Cobros y pagos por mes</h3>
+        <h2 className="text-[14px] font-semibold text-ink mb-2">Cobros y pagos por mes</h2>
         <BarsChart data={p.months.map((m) => ({ key: m.key, Cobros: m.inflow, Pagos: m.outflow }))} xKey="key" xFormat={(k) => monthLabel(k)} series={[{ key: 'Cobros', label: 'Cobros', color: INCOME }, { key: 'Pagos', label: 'Pagos', color: EXPENSE }]} height={220} allTicks />
       </Card>
       <Card className="mb-5">

@@ -130,8 +130,8 @@ function ProfileMenu() {
       onClose={() => setOpen(false)}
       className="w-72 p-1.5"
       anchor={
-        <button type="button" onClick={() => setOpen(!open)} aria-label={`${user?.name ?? 'Usuario'}: ${st.text}`} title={`${user?.name ?? 'Usuario'} — ${st.text}`} className="relative grid place-items-center size-9 rounded-full cursor-pointer hover:ring-4 hover:ring-ink/[0.05] transition-shadow">
-          <MediaAvatar kind="user" refId={user?.id ?? ''} name={user?.name ?? 'Usuario'} className="size-9 text-[12px] rounded-full" />
+        <button type="button" onClick={() => setOpen(!open)} title={`${user?.name ?? 'Usuario'} — ${st.text}`} className="relative grid place-items-center size-9 rounded-full cursor-pointer hover:ring-4 hover:ring-ink/[0.05] transition-shadow">
+          <span className="sr-only">{`${user?.name ?? 'Usuario'}: ${st.text}`}</span><span aria-hidden className="contents"><MediaAvatar kind="user" refId={user?.id ?? ''} name={user?.name ?? 'Usuario'} className="size-9 text-[12px] rounded-full" /></span>
           {sync.on && <span className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full ring-2 ring-surface ${dot}`} />}
         </button>
       }
@@ -165,10 +165,10 @@ function ProfileMenu() {
 function SearchButton({ compact }: { compact?: boolean }) {
   const { setSearchOpen } = useUI()
   return (
-    <button type="button" onClick={() => setSearchOpen(true)} aria-label="Buscar" title="Buscar (Ctrl K)"
+    <button type="button" onClick={() => setSearchOpen(true)} aria-label={compact ? 'Buscar' : undefined} title="Buscar (Ctrl K)"
       className={cn(compact ? 'size-9 grid place-items-center rounded-full cursor-pointer transition-colors' : pill, 'border border-line text-muted hover:text-ink hover:border-line-strong')}>
       <Search className="size-[17px] shrink-0" />
-      {!compact && <><span className="hidden xl:inline">Buscar</span><kbd className="hidden xl:inline text-[11px] font-sans text-faint">Ctrl K</kbd></>}
+      {!compact && <><span className="hidden xl:inline">Buscar</span><kbd aria-hidden className="hidden xl:inline text-[11px] font-sans text-faint">Ctrl K</kbd></>}
     </button>
   )
 }

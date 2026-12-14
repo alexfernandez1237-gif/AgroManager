@@ -87,7 +87,7 @@ export function Tierras() {
                         <th className="text-left font-medium px-4 py-2.5 hidden md:table-cell">Suelo</th>
                         <th className="text-left font-medium px-4 py-2.5">Rotación (campañas)</th>
                         <th className="text-left font-medium px-4 py-2.5">Tenencia</th>
-                        <th />
+                        <th><span className="sr-only">Acciones</span></th>
                       </tr></thead>
                       <tbody>
                         {plots.map((p) => {

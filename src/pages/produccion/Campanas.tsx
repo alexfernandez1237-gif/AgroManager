@@ -76,7 +76,7 @@ export function Campanas() {
       {db.campaigns.length > 1 && (
         <Card className="mb-6 overflow-hidden">
           <div className="px-5 pt-5 pb-3">
-            <h3 className="text-[15px] font-semibold text-ink">Comparación entre campañas</h3>
+            <h2 className="text-[15px] font-semibold text-ink">Comparación entre campañas</h2>
             <p className="text-[12.5px] text-muted mt-0.5">Producción real cuando hay cosecha; esperada cuando la campaña está en curso.</p>
           </div>
           <div className="overflow-x-auto">
@@ -126,7 +126,7 @@ export function Campanas() {
           <Card className="mb-5 overflow-hidden">
             <div className="px-5 pt-5 pb-2 flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-[15px] font-semibold text-ink">Cronograma de lotes</h3>
+                <h2 className="text-[15px] font-semibold text-ink">Cronograma de lotes</h2>
                 <p className="text-[12.5px] text-muted mt-0.5">Desde la siembra hasta la cosecha (o el cierre previsto de la campaña)</p>
               </div>
               <div className="hidden sm:flex gap-3 text-[12px] text-muted">

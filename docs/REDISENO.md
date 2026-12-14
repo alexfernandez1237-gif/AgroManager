@@ -36,3 +36,11 @@ Dirección elegida por el usuario: la opción E de `docs/propuesta-e-cristal.htm
 - [x] Recorrida de todas las pantallas en celular: montos que se adaptan al ancho de la tarjeta, barra del mapa, categorías, rotación en Tierras, reportes
 - [x] Ortografía: plurales "ubicaciones" y "operaciones"
 - [x] Tablas anchas en celular (Insumos, Riego): pasar a tarjetas
+
+## Accesibilidad (auditoría con axe en las 27 pantallas)
+- [x] Contraste AA en ambos temas: faint, positive, negative, info, avatares y botón primario en oscuro
+- [x] Cada etiqueta de formulario se vincula sola con su campo; ayuda y error quedan asociados (aria-describedby, aria-invalid)
+- [x] Orden de títulos: tarjetas con h2 debajo del h1 de la página
+- [x] Filas de ventas/compras sin controles anidados (botón que cubre la fila)
+- [x] `ButtonLink` en vez de botón dentro de enlace
+- [x] Encabezados de tabla vacíos, selectores sin nombre, botón de perfil y buscador

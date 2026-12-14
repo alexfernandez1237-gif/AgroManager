@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { FileCheck2, FilePlus2, Plug, Receipt, Settings2 } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, periodRange, productLabel, saleTotal } from '@/data/selectors'
-import { Badge, Button, Card, EmptyState, PageHeader, SearchInput, StatStrip, Tabs, Toolbar } from '@/components/ui'
+import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, SearchInput, StatStrip, Tabs, Toolbar } from '@/components/ui'
 import { CBTE, cbteNumber } from '@/lib/fiscal'
 import { arcaStatus, ENV_LABEL, type ArcaStatus } from '@/lib/arca'
 import { date, kg, money } from '@/lib/format'
@@ -40,7 +39,7 @@ export function Facturacion() {
         title="Facturación electrónica"
         description="Comprobantes A, B y C con CAE de ARCA, a partir de tus ventas o en forma manual. Se pueden imprimir, guardar en PDF y enviar por WhatsApp."
         actions={<>
-          <Link to="/config/general#facturacion"><Button icon={<Settings2 className="size-4" />}>Configurar ARCA</Button></Link>
+          <ButtonLink to="/config/general#facturacion" icon={<Settings2 className="size-4" />}>Configurar ARCA</ButtonLink>
           <Button variant="primary" icon={<FilePlus2 className="size-4" />} onClick={() => open({ kind: 'invoice' })}>Nueva factura</Button>
         </>}
       />

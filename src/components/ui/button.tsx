@@ -1,4 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { Link, type LinkProps } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle'
@@ -18,6 +19,12 @@ const sizes: Record<Size, string> = {
   'icon-sm': 'h-8 w-8 rounded-full justify-center',
 }
 
+const base =
+  'inline-flex items-center font-medium whitespace-nowrap transition-[color,background-color,border-color,filter,transform] duration-150 select-none active:scale-[0.98] ' +
+  'disabled:opacity-50 disabled:pointer-events-none cursor-pointer'
+
+export const buttonClass = (variant: Variant = 'secondary', size: Size = 'md', className?: string) => cn(base, variants[variant], sizes[size], className)
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
   size?: Size
@@ -29,20 +36,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   return (
-    <button
-      ref={ref}
-      type={type}
-      className={cn(
-        'inline-flex items-center font-medium whitespace-nowrap transition-[color,background-color,border-color,filter,transform] duration-150 select-none active:scale-[0.98]',
-        'disabled:opacity-50 disabled:pointer-events-none cursor-pointer',
-        variants[variant],
-        sizes[size],
-        className,
-      )}
-      {...rest}
-    >
+    <button ref={ref} type={type} className={buttonClass(variant, size, className)} {...rest}>
       {icon}
       {children}
     </button>
   )
 })
+
+/** Enlace con aspecto de botón (en vez de anidar un <button> dentro de un <a>, que no es válido). */
+export function ButtonLink({ variant = 'secondary', size = 'md', icon, className, children, ...rest }: LinkProps & { variant?: Variant; size?: Size; icon?: ReactNode }) {
+  return <Link className={buttonClass(variant, size, className)} {...rest}>{icon}{children}</Link>
+}

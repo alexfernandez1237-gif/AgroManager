@@ -201,7 +201,7 @@ export function Dashboard() {
         <Card className="lg:col-span-5 flex flex-col overflow-hidden">
           <div className="px-6 pt-5 pb-2 flex items-center justify-between">
             <div>
-              <h3 className="text-[15px] font-semibold text-ink">Para resolver hoy</h3>
+              <h2 className="text-[15px] font-semibold text-ink">Para resolver hoy</h2>
               <p className="text-[12.5px] text-muted mt-0.5">{urgent.length ? `${urgent.length} temas, del más urgente al menos` : 'Nada urgente'}</p>
             </div>
             {urgent.length > 0 && <span className="min-w-8 h-8 px-2 rounded-full bg-negative-soft text-negative grid place-items-center text-[13px] font-semibold tabular">{urgent.length}</span>}
@@ -217,7 +217,7 @@ export function Dashboard() {
               const tone = a.severity === 'critical' ? 'bg-negative' : a.severity === 'warning' ? 'bg-warning' : 'bg-info'
               return (
                 <div key={a.id} className="group flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-ink/[0.035] transition-colors border-b border-line/60 last:border-0">
-                  <span className={cn('size-2 rounded-full shrink-0 ring-4', tone, a.severity === 'critical' ? 'ring-negative/15' : a.severity === 'warning' ? 'ring-warning/15' : 'ring-info/15')} aria-label={a.severity === 'critical' ? 'Urgente' : a.severity === 'warning' ? 'Atención' : 'Aviso'} />
+                  <span className={cn('size-2 rounded-full shrink-0 ring-4', tone, a.severity === 'critical' ? 'ring-negative/15' : a.severity === 'warning' ? 'ring-warning/15' : 'ring-info/15')} role="img" aria-label={a.severity === 'critical' ? 'Urgente' : a.severity === 'warning' ? 'Atención' : 'Aviso'} />
                   <Link to={a.to} className="flex-1 min-w-0">
                     <span className="block text-[13.5px] text-ink font-medium truncate">{a.title}</span>
                     <span className="block text-[12px] text-muted truncate">{a.detail}{a.amount !== undefined && <> · <span className="tabular text-ink-2 whitespace-nowrap">{money(a.amount)}</span></>}</span>
@@ -237,7 +237,7 @@ export function Dashboard() {
         <Card className="lg:col-span-7 overflow-hidden flex flex-col">
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h3 className="text-[15px] font-semibold text-ink">Cómo se movió la plata</h3>
+              <h2 className="text-[15px] font-semibold text-ink">Cómo se movió la plata</h2>
               <p className="text-[12.5px] text-muted mt-0.5">Saldo total día por día, desde el {date(cash[0]?.date ?? today)}</p>
             </div>
             <span className={cn('inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[12.5px] font-semibold tabular', cashNow >= cashStart ? 'bg-positive-soft text-positive' : 'bg-negative-soft text-negative')}>
@@ -269,7 +269,7 @@ export function Dashboard() {
         <Card className="xl:col-span-2">
           <div className="px-6 pt-5 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="text-[15px] font-semibold text-ink">Actividad comercial</h3>
+              <h2 className="text-[15px] font-semibold text-ink">Actividad comercial</h2>
               <p className="text-[12.5px] text-muted mt-0.5">Kilos vendidos y comprados por mes</p>
             </div>
             <Tabs value={comRange} onChange={setComRange} items={[{ value: '6', label: '6 meses' }, { value: '12', label: '12 meses' }]} />
@@ -298,7 +298,7 @@ export function Dashboard() {
         <Card className="flex flex-col">
           <div className="px-5 pt-5 pb-2 flex items-center justify-between">
             <div>
-              <h3 className="text-[15px] font-semibold text-ink">Actividad reciente</h3>
+              <h2 className="text-[15px] font-semibold text-ink">Actividad reciente</h2>
               <p className="text-[12.5px] text-muted mt-0.5">Últimas operaciones registradas</p>
             </div>
             <Link to="/finanzas" className="text-[12.5px] text-brand-700 hover:underline">Ver todo</Link>
@@ -313,7 +313,7 @@ export function Dashboard() {
     stock: (
         <Card padded>
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2.5"><IconBox tone="brand" size="sm"><Boxes /></IconBox><h3 className="text-[15px] font-semibold text-ink">Stock por ubicación</h3></div>
+            <div className="flex items-center gap-2.5"><IconBox tone="brand" size="sm"><Boxes /></IconBox><h2 className="text-[15px] font-semibold text-ink">Stock por ubicación</h2></div>
             <Link to="/stock" className="text-[12.5px] text-brand-700 hover:underline">Ver stock</Link>
           </div>
           {byLoc.length === 0 ? <p className="text-[13px] text-muted py-8 text-center">Sin mercadería en stock.</p> : (
@@ -339,7 +339,7 @@ export function Dashboard() {
     month: (
         <Card padded>
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2.5"><IconBox tone="info" size="sm"><CalendarDays /></IconBox><h3 className="text-[15px] font-semibold text-ink capitalize">{monthLabel(monthKey, true)}</h3></div>
+            <div className="flex items-center gap-2.5"><IconBox tone="info" size="sm"><CalendarDays /></IconBox><h2 className="text-[15px] font-semibold text-ink capitalize">{monthLabel(monthKey, true)}</h2></div>
             <span className="text-[12px] text-muted">contra {monthLabel(prevKey)}</span>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -361,7 +361,7 @@ export function Dashboard() {
     cheques: (
         <Card padded>
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ScrollText /></IconBox><h3 className="text-[15px] font-semibold text-ink">Cheques próximos</h3></div>
+            <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ScrollText /></IconBox><h2 className="text-[15px] font-semibold text-ink">Cheques próximos</h2></div>
             <Link to="/cheques" className="text-[12.5px] text-brand-700 hover:underline">Ver cheques</Link>
           </div>
           <div className="grid grid-cols-2 gap-3 mb-3">
@@ -384,7 +384,7 @@ export function Dashboard() {
     herd: herd.total > 0 ? (
         <Card padded>
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><Beef /></IconBox><h3 className="text-[15px] font-semibold text-ink">Hacienda</h3></div>
+            <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><Beef /></IconBox><h2 className="text-[15px] font-semibold text-ink">Hacienda</h2></div>
             <Link to="/produccion/ganaderia" className="text-[12.5px] text-brand-700 hover:underline">Ver rodeo</Link>
           </div>
           <div className="text-[28px] font-semibold tabular text-ink leading-none">{number(herd.total)} <span className="text-[14px] text-muted font-normal">cabezas</span></div>
@@ -397,7 +397,7 @@ export function Dashboard() {
     campaign: (
         <Card padded>
           <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><Sprout /></IconBox><h3 className="text-[15px] font-semibold text-ink">{camp ? camp.name : 'Campaña en curso'}</h3></div>
+            <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><Sprout /></IconBox><h2 className="text-[15px] font-semibold text-ink">{camp ? camp.name : 'Campaña en curso'}</h2></div>
             <Link to="/produccion/campanas" className="text-[12.5px] text-brand-700 hover:underline">Ver campaña</Link>
           </div>
           {camp ? (
@@ -433,7 +433,7 @@ export function Dashboard() {
     expenses: (
         <Card padded>
           <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ArrowUpRight /></IconBox><h3 className="text-[15px] font-semibold text-ink">¿En qué se fue el dinero?</h3></div>
+            <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ArrowUpRight /></IconBox><h2 className="text-[15px] font-semibold text-ink">¿En qué se fue el dinero?</h2></div>
           </div>
           <p className="text-[12.5px] text-muted mb-4 ml-[38px]">Egresos de {label.toLowerCase()} · {money(cats.reduce((s, c) => s + c.value, 0))}</p>
           {catSegs.length ? <StackBar segments={catSegs} format={moneyShort} height={12} columns={1} /> : <p className="text-[13px] text-muted py-8 text-center">Sin egresos en el período.</p>}
@@ -491,7 +491,7 @@ export function Dashboard() {
         <Card className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 border-brand-200 bg-gradient-to-br from-brand-50/80 to-surface">
           <IconBox tone="brand" size="lg"><Rocket /></IconBox>
           <div className="flex-1">
-            <h3 className="text-[16px] font-semibold text-ink">Tu empresa está lista para empezar</h3>
+            <h2 className="text-[16px] font-semibold text-ink">Tu empresa está lista para empezar</h2>
             <p className="text-[13px] text-muted mt-0.5">No hay operaciones cargadas todavía. Configurá empresa, cuentas y productos en 4 pasos, o importá tus clientes desde una planilla.</p>
           </div>
           <div className="flex gap-2">

@@ -71,7 +71,7 @@ export function Empaque() {
             </Card>
             <div className="flex flex-col gap-5">
               <Card padded>
-                <h3 className="text-[14px] font-semibold text-ink">Calibres</h3>
+                <h2 className="text-[14px] font-semibold text-ink">Calibres</h2>
                 <p className="text-[12px] text-muted mb-3">{exportKg ? `${pct(exportKg / (st.packed || 1))} para exportación` : 'Todo para mercado interno'}</p>
                 {segments.length ? <StackBar segments={segments} format={kg} columns={1} /> : <p className="text-[12.5px] text-muted">Sin partidas en el período.</p>}
               </Card>

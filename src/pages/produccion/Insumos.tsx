@@ -103,7 +103,7 @@ export function Insumos() {
               <th className="text-right font-medium px-4 py-2.5">Costo prom.</th>
               <th className="text-right font-medium px-4 py-2.5">Valor</th>
               <th className="text-right font-medium px-4 py-2.5 hidden md:table-cell">Usado en la campaña</th>
-              <th />
+              <th><span className="sr-only">Acciones</span></th>
             </tr></thead>
             <tbody>
               {list.map((i) => {

@@ -193,7 +193,7 @@ export function Cuadrillas() {
       {section === 'liquidaciones' && (
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-6">
           <Card className="xl:col-span-2 overflow-hidden">
-            <div className="px-5 pt-5 pb-3"><h3 className="text-[15px] font-semibold text-ink">Liquidaciones</h3><p className="text-[12.5px] text-muted mt-0.5">Tocá una para ver el recibo, imprimirlo o mandarlo por WhatsApp.</p></div>
+            <div className="px-5 pt-5 pb-3"><h2 className="text-[15px] font-semibold text-ink">Liquidaciones</h2><p className="text-[12.5px] text-muted mt-0.5">Tocá una para ver el recibo, imprimirlo o mandarlo por WhatsApp.</p></div>
             {db.settlements.length === 0 ? <div className="pb-8"><EmptyState art="empty" icon={<FileText />} title="Todavía no liquidaste" description="Una liquidación junta los trabajos y el sueldo del período y descuenta los anticipos." action={<Button variant="primary" onClick={() => setForm({ k: 'settle' })}>Liquidar</Button>} /></div> : (
               <div className="overflow-x-auto">
                 <table className="w-full text-[13px]">
@@ -219,7 +219,7 @@ export function Cuadrillas() {
             )}
           </Card>
           <Card padded>
-            <h3 className="text-[15px] font-semibold text-ink">Anticipos sin descontar</h3>
+            <h2 className="text-[15px] font-semibold text-ink">Anticipos sin descontar</h2>
             <p className="text-[12.5px] text-muted mb-3">Se descuentan al liquidar.</p>
             {advances.length === 0 ? <p className="text-[13px] text-muted py-6 text-center">No hay anticipos pendientes.</p> : (
               <div className="flex flex-col gap-1">
@@ -243,7 +243,7 @@ export function Cuadrillas() {
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-5 mb-7">
         <Card className="xl:col-span-3">
           <div className="px-5 pt-5 pb-3">
-            <h3 className="text-[15px] font-semibold text-ink">Pendiente de pago</h3>
+            <h2 className="text-[15px] font-semibold text-ink">Pendiente de pago</h2>
             <p className="text-[12.5px] text-muted mt-0.5">{pending ? `${pendingJobs.length + unpaidSett.length} pendientes · ${money(pending)}` : 'Todo pagado'}</p>
           </div>
           <div className="px-3 pb-3 flex flex-col gap-1 max-h-[300px] overflow-y-auto scrollbar-thin">
@@ -273,7 +273,7 @@ export function Cuadrillas() {
           </div>
         </Card>
         <Card padded className="xl:col-span-2">
-          <h3 className="text-[15px] font-semibold text-ink">Costo de mano de obra</h3>
+          <h2 className="text-[15px] font-semibold text-ink">Costo de mano de obra</h2>
           <p className="text-[12.5px] text-muted mb-3">Por mes, últimos 12 meses (trabajos y sueldos)</p>
           <BarsChart data={monthlySeries12(costRows, today)} xKey="key" xFormat={(v) => monthLabel(v)} series={[{ key: 'v', label: 'Mano de obra', color: 'var(--color-s1)' }]} height={150} />
           <div className="mt-4"><StackBar format={moneyShort} columns={1} height={8} segments={[...byTask.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([label, value], i) => ({ label, value, color: SERIES[i] }))} /></div>

@@ -126,7 +126,7 @@ export function Precios() {
         </Card>
 
         <Card padded>
-          <h3 className="text-[14px] font-semibold text-ink">Estacionalidad</h3>
+          <h2 className="text-[14px] font-semibold text-ink">Estacionalidad</h2>
           <p className="text-[12px] text-muted mb-3">{market}{focusCal ? ` · ${focusCal}` : ''} · cuánto vale cada mes contra el promedio (100), en dólares para sacar la inflación</p>
           {season.enough ? (
             <>

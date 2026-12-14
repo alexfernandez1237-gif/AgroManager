@@ -101,7 +101,7 @@ function ReportDocument({ r }: { r: Report }) {
     <div className="doc-sheet mx-auto w-full max-w-[794px] bg-white text-[#151714] text-[12.5px] leading-snug rounded-md border border-[#d9d9d3] p-6 sm:p-8 flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-[#151714] pb-3">
         <div>
-          <div className="text-[20px] font-bold">{db.settings.companyName}</div>
+          <h2 className="text-[20px] font-bold">{db.settings.companyName}</h2>
           <div className="text-[15px] font-semibold text-[#321e7a]">{r.title} · {r.range.label}{r.range.partial ? ' (hasta hoy)' : ''}</div>
         </div>
         <div className="text-[11px] text-[#5f645d] sm:text-right">Emitido el {date(todayISO())}<br />Comparado con {r.prevLabel}{r.currency === 'USD' && <><br />En dólares, al tipo de cambio de cada fecha</>}</div>

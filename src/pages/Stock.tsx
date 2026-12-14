@@ -146,7 +146,7 @@ export function Stock() {
         <Card className="xl:col-span-2 overflow-hidden">
           <div className="px-5 pt-5 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="text-[15px] font-semibold text-ink">Evolución del stock</h3>
+              <h2 className="text-[15px] font-semibold text-ink">Evolución del stock</h2>
               <p className="text-[12.5px] text-muted mt-0.5">Existencias al cierre de cada semana · últimos 6 meses</p>
             </div>
             <FilterSelect label="Producto" value={trendProd} onChange={setTrendProd} options={db.products.map((p) => ({ value: p.id, label: productLabel(p) }))} />
@@ -156,7 +156,7 @@ export function Stock() {
           </div>
         </Card>
         <Card padded>
-          <h3 className="text-[15px] font-semibold text-ink">Entradas y salidas</h3>
+          <h2 className="text-[15px] font-semibold text-ink">Entradas y salidas</h2>
           <p className="text-[12.5px] text-muted mb-4">{label}</p>
           <div className="flex flex-col gap-5">
             <div>

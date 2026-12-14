@@ -97,11 +97,11 @@ export function Ganaderia() {
             </Card>
             <div className="flex flex-col gap-5">
               <Card padded>
-                <h3 className="text-[14px] font-semibold text-ink mb-3">Composición</h3>
+                <h2 className="text-[14px] font-semibold text-ink mb-3">Composición</h2>
                 <StackBar segments={segments} format={(n) => `${number(n)} cab.`} columns={1} />
               </Card>
               <Card padded>
-                <h3 className="text-[14px] font-semibold text-ink">Evolución</h3>
+                <h2 className="text-[14px] font-semibold text-ink">Evolución</h2>
                 <p className="text-[12px] text-muted mb-2">Cabezas a fin de cada mes</p>
                 <AreaTrend data={series} xKey="month" xFormat={(m) => monthLabel(m)} labelFormat={(m) => monthLabel(m, true)} yFormat={(n) => number(n)} valueFormat={(n) => `${number(n)} cab.`} series={[{ key: 'total', label: 'Cabezas', color: SERIES[0] }]} height={150} fitDomain />
               </Card>

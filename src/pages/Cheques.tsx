@@ -60,7 +60,7 @@ export function Cheques() {
             { value: 'recibido', label: 'Recibidos', count: db.cheques.filter((c) => c.direction === 'recibido').length },
             { value: 'emitido', label: 'Emitidos', count: db.cheques.filter((c) => c.direction === 'emitido').length },
           ]} />
-          <Select value={status} onChange={(e) => setStatus(e.target.value)} className="w-auto">
+          <Select aria-label="Estado" value={status} onChange={(e) => setStatus(e.target.value)} className="w-auto">
             <option value="">Todos los estados</option>
             {statuses.map((s) => <option key={s}>{s}</option>)}
           </Select>
