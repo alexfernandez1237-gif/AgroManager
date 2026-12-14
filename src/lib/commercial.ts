@@ -46,6 +46,14 @@ export function typeFromName(kind: 'client' | 'supplier', name: string): string 
   return NAME_HINTS[kind].find(([re]) => re.test(name))?.[1]
 }
 
+/** Kilos de una operación nueva muy por encima de lo habitual (10 veces la mayor de las últimas 10, o más de 1.000 t sin historial): suele ser un error de unidad. */
+export function unusualKg(past: number[], kg: number): { max?: number } | undefined {
+  const recent = past.filter((x) => x > 0).slice(0, 10)
+  if (!recent.length) return kg > 1_000_000 ? {} : undefined
+  const max = Math.max(...recent)
+  return kg >= max * 10 && kg > 50_000 ? { max } : undefined
+}
+
 export function defaultSaleType(clientType?: string): SaleType {
   const t = clientType ?? ''
   if (/concentrador|consignat/i.test(t)) return 'Consignación'

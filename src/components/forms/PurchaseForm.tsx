@@ -8,7 +8,7 @@ import { formatQty } from '@/lib/units'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
 import { PartyForm } from './PartyForm'
 import { nextNo, productLabel, purchaseBalance, purchaseTotal, buildIndex, settledARS } from '@/data/selectors'
-import { applyOnAccount, onAccountOf } from '@/lib/commercial'
+import { applyOnAccount, onAccountOf, unusualKg } from '@/lib/commercial'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { mixupHint, perUnitLabel, purchasePriceCheck } from '@/lib/prices'
 import { useForm, num, positive, required } from '@/lib/useForm'
@@ -114,6 +114,19 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     if (!ok) {
       toast({ tone: 'error', title: 'Revisá los datos de la compra' })
       return
+    }
+    // Cantidad desproporcionada: típico de cargar kilos con la unidad en bolsas o toneladas.
+    if (!existing || existing.kg !== kgV) {
+      const past = db.purchases.filter((x) => x.id !== existing?.id && x.productId === v.productId).sort((a, b) => b.date.localeCompare(a.date)).map((x) => x.kg)
+      const odd = unusualKg(past, kgV)
+      if (odd) {
+        const go = await confirm({
+          title: `¿Son ${kg(kgV)}?`,
+          description: `Cargaste ${formatQty(kgV, v.unit, db.settings.units)}${v.unit === 'kg' ? '' : `, que son ${kg(kgV)}`}${odd.max ? `: más de 10 veces tu mayor compra reciente de este producto (${kg(odd.max)})` : ''}. Revisá la cantidad y la unidad.`,
+          confirmLabel: 'Registrar igual',
+        })
+        if (!go) { setStep(1); return }
+      }
     }
     // Precio muy lejos de lo normal: casi siempre es un error de unidad (por kg vs. por bin o bolsa).
     const priceChanged = !existing || existing.pricePerKg !== ppk || existing.unit !== v.unit
