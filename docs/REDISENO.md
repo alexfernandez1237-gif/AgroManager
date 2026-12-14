@@ -55,7 +55,7 @@ Dirección elegida por el usuario: la opción E de `docs/propuesta-e-cristal.htm
 - [ ] Push desde servidor (llegan siempre, también en iPhone): requiere el mismo servidor que ARCA.
 
 ## Controles de carga y pruebas de punta a punta (dic 2026)
-Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia ARS→USD, cosecha, egreso, borrado de venta.
+Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia ARS→USD, cosecha, egreso, borrado de venta, empaque, labores, anticipos, liquidaciones y cargas.
 - [x] Venta: confirma si el precio se aleja ±50 % de la referencia del mercado.
 - [x] Compra: confirma si el costo por kg es 3× mayor o menor que el mercado o las últimas compras.
 - [x] Cosecha: confirma si el rinde supera 2,5× el esperado; muestra t/ha mientras se carga; método según cultivo.
@@ -63,4 +63,8 @@ Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia A
 - [x] Pagos y cobros: proponen la operación más vieja con saldo. Egresos: actividad propuesta según la categoría.
 - [x] Borrar venta/compra/movimiento borra sus cheques; no deja borrar con factura electrónica emitida o cheque ya movido.
 - [x] Avisos (toasts) arriba y sin duplicados; plurales correctos en toda la app (`plural()`).
+- [x] Labores: propone la dosis habitual del insumo (redondeada) y confirma si se aleja 3× o más.
+- [x] Anticipos, liquidaciones, pagos rápidos, compras de insumos y de hacienda: aviso de cuenta en negativo. Sueldos mensuales se pagan por transferencia.
+- [x] Cargas: el error lleva al paso a corregir; confirma si un camión supera 32 t.
+- [x] Empaque: lotes ordenados por última cosecha; el stock baja exactamente la merma.
 - [x] Buscador accesible (diálogo + combobox); popover siempre dentro de la pantalla; botones del encabezado en dos líneas en el celular.
