@@ -8,12 +8,16 @@ import { OverlayHost } from './OverlayHost'
 import { BottomNav } from './BottomNav'
 import { SimpleShell } from './SimpleShell'
 import { useUI } from './ui-state'
+import { NotifyProvider } from '../notifications/NotifyProvider'
 
 export function AppLayout() {
   const { pathname } = useLocation()
   const { simple } = useUI()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
-  if (simple) return <SimpleShell />
+  return <NotifyProvider>{simple ? <SimpleShell /> : <FullShell pathname={pathname} />}</NotifyProvider>
+}
+
+function FullShell({ pathname }: { pathname: string }) {
   return (
     <div className="min-h-dvh flex flex-col overflow-x-clip">
       <Topbar />

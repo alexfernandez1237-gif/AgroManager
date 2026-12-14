@@ -1,11 +1,4 @@
-import { landAlerts } from '@/lib/land'
-import { fieldworkAlerts } from '@/lib/fieldwork'
-import { laborAlerts } from '@/lib/labor'
-import { commercialAlerts } from '@/lib/commercial'
-import { packAlerts } from '@/lib/packing'
-import { logisticsAlerts } from '@/lib/logistics'
-import { herdAlerts } from '@/lib/herd'
-import { priceAlerts } from '@/lib/prices'
+import { collectAlerts, type AlertSource } from '@/lib/notify'
 import { groupResults, lotResults } from '@/lib/analysis'
 import { herdTotals } from '@/lib/herd'
 import type { BusinessRole } from '@/data/types'
@@ -16,7 +9,7 @@ import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight,
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
-  cashSeries, computeAlerts, expensesByCategory, inRange, kpis, monthlySeries, payStatus, payablesAt, periodRange,
+  cashSeries, expensesByCategory, inRange, kpis, monthlySeries, payStatus, payablesAt, periodRange,
   latestRate, productLabel, purchaseTotal, receivablesAt, saleTotal, stockAt, stockByProduct, stockLevels, type Alert,
 } from '@/data/selectors'
 import { lotStats } from '@/data/production'
@@ -42,7 +35,6 @@ function monthEnds(today: string, n: number) {
 /** Vistas del inicio según el rol del negocio: qué bloques y qué avisos se muestran. */
 type View = 'general' | BusinessRole
 type Block = 'kpis' | 'commercial' | 'month' | 'stock' | 'campaign' | 'cheques' | 'herd' | 'weather' | 'expenses'
-type AlertSource = 'base' | 'land' | 'field' | 'labor' | 'com' | 'pack' | 'log' | 'herd' | 'price'
 const VIEWS: Record<View, { label: string; blocks: Block[]; alerts: AlertSource[] | 'all' }> = {
   general: { label: 'General', blocks: ['kpis', 'commercial', 'month', 'stock', 'campaign', 'cheques', 'herd', 'weather', 'expenses'], alerts: 'all' },
   propietario: { label: 'Propietario', blocks: ['kpis', 'campaign', 'cheques', 'weather', 'expenses'], alerts: ['base', 'land', 'price'] },
@@ -87,15 +79,7 @@ export function Dashboard() {
   const pickView = (v: View) => { setPickedView(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* sin almacenamiento */ } }
   const cfg = VIEWS[view]
 
-  const alerts = useMemo(() => {
-    const order = { critical: 0, warning: 1, info: 2 }
-    const src: Record<AlertSource, () => Alert[]> = {
-      base: () => computeAlerts(db, today), land: () => landAlerts(db, today), field: () => fieldworkAlerts(db, today), labor: () => laborAlerts(db, today),
-      com: () => commercialAlerts(db, today), pack: () => packAlerts(db, today), log: () => logisticsAlerts(db, today), herd: () => herdAlerts(db, today), price: () => priceAlerts(db, today),
-    }
-    const pick = cfg.alerts === 'all' ? (Object.keys(src) as AlertSource[]) : cfg.alerts
-    return pick.flatMap((k) => src[k]()).sort((a, b) => order[a.severity] - order[b.severity] || (b.amount ?? 0) - (a.amount ?? 0))
-  }, [db, today, cfg])
+  const alerts = useMemo(() => collectAlerts(db, today, cfg.alerts === 'all' ? undefined : cfg.alerts), [db, today, cfg])
   const urgent = alerts.filter((a) => a.severity !== 'info')
   const [allAlerts, setAllAlerts] = useState(false)
   const overdueRec = useMemo(() => db.sales.filter((s) => s.dueDate < today).reduce((t, s) => t + Math.max(0, saleTotal(s) - (idx.collected.get(s.id) ?? 0)) * (s.status === 'Anulada' ? 0 : 1), 0), [db.sales, idx, today])

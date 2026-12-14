@@ -6,6 +6,7 @@ import { findNav, matchPath, navFor, type NavSection } from './nav'
 import { useUI } from './ui-state'
 import { BrandMark } from './Logo'
 import { NewMenu } from './NewMenu'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { useNavBadges, type NavBadge } from './useNavBadges'
 import { useStore } from '@/data/store'
 import { PERIODS } from '@/data/selectors'
@@ -190,6 +191,7 @@ export function Topbar() {
           <span className="w-px h-6 bg-line mx-1.5" />
           <SearchButton />
           {nav?.period && <PeriodPicker />}
+          <NotificationBell />
           <NewMenu variant="pill" />
           <span className="ml-1"><ProfileMenu /></span>
         </nav>
@@ -200,6 +202,7 @@ export function Topbar() {
         <div className="min-w-0 flex-1 text-[15px] font-semibold text-ink truncate">{nav?.label ?? 'AgroManager'}</div>
         {nav?.period && <PeriodPicker />}
         <SearchButton compact />
+        <NotificationBell />
         <ProfileMenu />
       </div>
     </header>

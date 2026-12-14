@@ -46,3 +46,10 @@ Dirección elegida por el usuario: la opción E de `docs/propuesta-e-cristal.htm
 - [x] Encabezados de tabla vacíos, selectores sin nombre, botón de perfil y buscador
 - [x] Diálogos: nombre accesible, foco inicial adentro, Tab encerrado y foco devuelto al cerrar
 - [x] Error boundary en pantallas y formularios: mensaje claro, recargar si hay versión nueva o falta conexión
+
+## Notificaciones (dic 2026)
+- [x] `src/lib/notify.ts`: avisos de todas las áreas en un lugar (`collectAlerts`), categorías y agenda con fecha (`buildSchedule`): lo urgente el mismo día, cobros/pagos/cheques emitidos el día anterior, cheques recibidos el día que se pueden depositar, clima el día anterior. Más de 3 juntas → un resumen ("2 cobros, 1 pago y 1 de campo").
+- [x] Campanita en la barra (computadora y celular) con contador de avisos nuevos.
+- [x] Configuración → Notificaciones: activar por dispositivo, elegir temas, probar y ver los próximos avisos.
+- [x] Service worker: avisos con la app cerrada (Periodic Background Sync, Android con la app instalada), abrir la pantalla al tocar, y evento `push` listo para cuando haya servidor.
+- [ ] Push desde servidor (llegan siempre, también en iPhone): requiere el mismo servidor que ARCA.

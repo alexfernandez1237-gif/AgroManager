@@ -1,4 +1,4 @@
-import { Beef, Boxes, Calculator, Container, LineChart, Package, ClipboardList, Droplets, FileSignature, FileText, FlaskConical, LandPlot, Tractor, ScrollText, CalendarDays, FileCheck2, CalendarRange, Coins, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCheck, UserCog, Users, Wallet } from 'lucide-react'
+import { Beef, Boxes, Calculator, Container, LineChart, Package, ClipboardList, Droplets, FileSignature, FileText, FlaskConical, LandPlot, Tractor, ScrollText, CalendarDays, FileCheck2, CalendarRange, Coins, LayoutDashboard, Map, Receipt, Settings, ShoppingCart, Tags, Truck, UserCheck, UserCog, Users, Wallet, BellRing } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { BusinessRole } from '@/data/types'
 
@@ -62,6 +62,7 @@ export const NAV: NavSection[] = [
     section: 'Configuración',
     items: [
       { to: '/config/usuarios', label: 'Usuarios', icon: UserCheck, hint: 'Permisos y sincronización' },
+      { to: '/config/notificaciones', label: 'Notificaciones', icon: BellRing, hint: 'Avisos en el celular' },
       { to: '/config/cuentas', label: 'Cuentas', icon: Coins, hint: 'Caja, bancos y billeteras' },
       { to: '/config/categorias', label: 'Categorías', icon: Tags, hint: 'Ingresos y gastos' },
       { to: '/config/general', label: 'Configuración general', icon: Settings, hint: 'Empresa, productos y más' },

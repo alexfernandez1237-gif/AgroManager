@@ -124,6 +124,15 @@ export function Popover({ open, onClose, anchor, children, align = 'right', clas
       up,
     })
   }, [open, align])
+  // Si el panel no entra (p. ej. un botón que no está en el borde del celular), se corre para quedar dentro de la pantalla.
+  useLayoutEffect(() => {
+    const el = pop.current
+    if (!pos || !el) return
+    const b = el.getBoundingClientRect()
+    const W = window.innerWidth
+    if (b.left < 8 && pos.right !== undefined) setPos({ ...pos, right: Math.max(8, W - 8 - b.width) })
+    else if (b.right > W - 8 && pos.left !== undefined) setPos({ ...pos, left: Math.max(8, W - 8 - b.width) })
+  }, [pos])
   useEffect(() => {
     if (!open) return
     const onDoc = (e: MouseEvent) => {
