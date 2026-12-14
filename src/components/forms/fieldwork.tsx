@@ -7,6 +7,7 @@ import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, u
 import { CurrencyFields, QtyField, unitWeight } from './trade-inputs'
 import { ensureCategory } from './QuickPayment'
 import { useOverdraftGuard } from './guards'
+import { NeedsFirst } from './shared'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { doseCheck, INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputAvgCost, inputStock, saveTask, StockError, transferStock, usualDose } from '@/lib/fieldwork'
 import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
@@ -22,7 +23,14 @@ const roundDose = (d: number) => (d >= 10 ? Math.round(d) : d >= 1 ? Math.round(
 type Use = { key: string; inputId: string; dose: number | ''; total: number | '' }
 
 /** Labor del cuaderno de campo: qué se hizo, en qué lote, quién (propio o contratista) y qué insumos se usaron. */
-export function TaskForm({ id, lotId, onClose }: { id?: string; lotId?: string; onClose: () => void }) {
+export function TaskForm(props: { id?: string; lotId?: string; onClose: () => void }) {
+  const { db } = useStore()
+  if (!props.id && !db.lots.length) return <NeedsFirst title="Registrar labor" icon={<ClipboardList className="size-4.5" />} onClose={props.onClose} to="/produccion/campos" action="Cargar campos y lotes"
+    text="Las labores se registran por lote (siembra, riego, pulverización…) y su costo se imputa al lote. Primero cargá el campo y sus lotes." />
+  return <TaskFormInner {...props} />
+}
+
+function TaskFormInner({ id, lotId, onClose }: { id?: string; lotId?: string; onClose: () => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
   const confirm = useConfirm()
