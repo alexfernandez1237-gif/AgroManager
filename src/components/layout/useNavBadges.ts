@@ -5,7 +5,7 @@ import { diffDays } from '@/lib/format'
 
 export interface NavBadge { count: number; tone: 'negative' | 'warning' | 'neutral'; title: string }
 
-/** Contadores de pendientes reales para la barra lateral. */
+/** Contadores de pendientes reales para la navegación. */
 export function useNavBadges(): Record<string, NavBadge | undefined> {
   const { db, idx, today } = useStore()
   return useMemo(() => {

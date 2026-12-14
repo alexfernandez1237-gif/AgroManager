@@ -68,7 +68,7 @@ export function General() {
             <Field label="Domicilio" className="sm:col-span-2"><Input value={v.address} onChange={(e) => f.set('address', e.target.value)} /></Field>
             <Field label="Inicio del ejercicio"><Select value={v.fiscalYearStartMonth} onChange={(e) => f.set('fiscalYearStartMonth', Number(e.target.value))}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</Select></Field>
             <Field label="Moneda"><Input value="Peso argentino (ARS)" disabled /></Field>
-            <Field label="Logo" className="sm:col-span-2" hint="Se muestra en la barra lateral. Ideal: imagen cuadrada PNG con fondo transparente."><SinglePhoto kind="logo" refId="company" name={v.companyName || 'Empresa'} label="Cambiar logo" className="rounded-xl" /></Field>
+            <Field label="Logo" className="sm:col-span-2" hint="Reemplaza al logo de AgroManager en la barra de arriba. Ideal: imagen cuadrada PNG con fondo transparente."><SinglePhoto kind="logo" refId="company" name={v.companyName || 'Empresa'} label="Cambiar logo" className="rounded-xl" /></Field>
           </div>
         </Card>
         <Card>

@@ -171,16 +171,16 @@ export default function FieldMap({ lots: rawLots, onLotClick, height = 420 }: { 
       <div ref={el} className="absolute inset-0" />
 
       {/* Barra de herramientas */}
-      <div className="absolute top-3 right-3 z-[500] flex flex-col items-end gap-2">
+      <div className="absolute top-3 right-3 left-14 sm:left-auto z-[500] flex flex-col items-end gap-2">
         {mode.kind === 'view' && (
-          <div className="flex gap-1.5 bg-surface/95 backdrop-blur rounded-xl p-1 shadow-pop">
-            <Select aria-label="Dibujar contorno" value="" onChange={(e) => e.target.value && setMode({ kind: 'draw', lotId: e.target.value, pts: [] })} placeholder="Dibujar contorno de…" className="h-8 text-[12.5px] w-[200px]">
+          <div className="flex gap-1.5 bg-surface/95 backdrop-blur rounded-xl p-1 shadow-pop w-full sm:w-auto [&>div]:flex-1 [&>div]:min-w-0 sm:[&>div]:flex-none">
+            <Select aria-label="Dibujar contorno" value="" onChange={(e) => e.target.value && setMode({ kind: 'draw', lotId: e.target.value, pts: [] })} placeholder="Dibujar contorno de…" className="h-8 text-[12.5px] w-full sm:w-[200px]">
               {lotOptions.map((l) => <option key={l.id} value={l.id}>{idx.byId.field.get(l.fieldId)?.name} · {l.name}</option>)}
             </Select>
-            <Select aria-label="Ubicar campo" value="" onChange={(e) => e.target.value && setMode({ kind: 'locate', fieldId: e.target.value })} placeholder="Ubicar campo…" className="h-8 text-[12.5px] w-[150px]">
+            <Select aria-label="Ubicar campo" value="" onChange={(e) => e.target.value && setMode({ kind: 'locate', fieldId: e.target.value })} placeholder="Ubicar campo…" className="h-8 text-[12.5px] w-full sm:w-[150px]">
               {db.fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </Select>
-            <button onClick={() => setLabels(!labels)} title="Mostrar/ocultar nombres de lugares" className={cn('h-8 w-8 grid place-items-center rounded-xl cursor-pointer', labels ? 'bg-brand-50 text-brand-700' : 'text-muted hover:bg-ink/[0.05]')}><Layers className="size-4" /></button>
+            <button onClick={() => setLabels(!labels)} title="Mostrar/ocultar nombres de lugares" className={cn('h-8 w-8 shrink-0 grid place-items-center rounded-xl cursor-pointer', labels ? 'bg-brand-50 text-brand-700' : 'text-muted hover:bg-ink/[0.05]')}><Layers className="size-4" /></button>
           </div>
         )}
       </div>

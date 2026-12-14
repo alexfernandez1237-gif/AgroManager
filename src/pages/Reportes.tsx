@@ -111,7 +111,7 @@ function ReportDocument({ r }: { r: Report }) {
         {big.map((b) => (
           <div key={b.l} className="rounded-xl border border-[#d9d9d3] p-3">
             <div className="text-[11px] text-[#5f645d]">{b.l}</div>
-            <div className={`text-[17px] font-bold tabular ${b.tone ?? ''}`}>{b.v}</div>
+            <div className={`text-[15px] sm:text-[17px] font-bold tabular whitespace-nowrap ${b.tone ?? ''}`}>{b.v}</div>
             <div className="text-[11px] text-[#5f645d]">{b.d ?? b.sub}</div>
           </div>
         ))}

@@ -54,9 +54,11 @@ export function Categorias() {
                 const u = usage(c.id)
                 return (
                   <li key={c.id} className="group flex items-center gap-3 px-5 py-2.5 hover:bg-subtle">
-                    <span className={cn('size-2 rounded-full', t === 'ingreso' ? 'bg-positive' : 'bg-warning')} />
-                    <span className="flex-1 text-[13.5px] text-ink">{c.name}</span>
-                    <span className="text-[12px] text-muted tabular">{u.length} mov. · {money(u.reduce((s, m) => s + m.amount, 0))}</span>
+                    <span className={cn('size-2 shrink-0 rounded-full', t === 'ingreso' ? 'bg-positive' : 'bg-warning')} />
+                    <span className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-3">
+                      <span className="flex-1 text-[13.5px] text-ink">{c.name}</span>
+                      <span className="text-[12px] text-muted tabular">{u.length} mov. · {money(u.reduce((s, m) => s + m.amount, 0))}</span>
+                    </span>
                     <Button size="icon-sm" variant="ghost" aria-label="Editar" onClick={() => setForm({ id: c.id })}><Pencil className="size-3.5" /></Button>
                     <Button size="icon-sm" variant="ghost" aria-label="Eliminar" onClick={() => del(c.id, c.name)}><Trash2 className="size-3.5 text-negative" /></Button>
                   </li>

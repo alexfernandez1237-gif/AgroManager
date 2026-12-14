@@ -102,7 +102,7 @@ export function Tierras() {
                                 <div className="flex flex-wrap gap-1">
                                   {campaigns.map((c) => {
                                     const l = rot.find((x) => x.campaignId === c.id)
-                                    return <span key={c.id} title={c.name} className={cn('text-[11.5px] px-2 py-0.5 rounded-full border', l ? 'border-brand-300 text-ink-2 bg-brand-50' : 'border-dashed border-line text-faint')}>{c.name.replace('Campaña ', '')}: {l ? productLabel(db.products.find((x) => x.id === l.productId)).replace('Cebolla ', 'Ceb. ') : 'sin siembra'}</span>
+                                    return <span key={c.id} title={c.name} className={cn('text-[11.5px] px-2 py-0.5 rounded-full border whitespace-nowrap', l ? 'border-brand-300 text-ink-2 bg-brand-50' : 'border-dashed border-line text-faint')}>{c.name.replace('Campaña ', '')}: {l ? productLabel(db.products.find((x) => x.id === l.productId)).replace('Cebolla ', 'Ceb. ') : 'sin siembra'}</span>
                                   })}
                                 </div>
                               </td>

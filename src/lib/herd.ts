@@ -223,7 +223,7 @@ export function herdAlerts(db: DB, today: string): Alert[] {
     const oldest = due.reduce((a, m) => ((m.dueDate ?? m.date) < a ? m.dueDate ?? m.date : a), today)
     out.push({ id: `herd-${kind}`, severity: 'warning', kind: kind === 'Venta' ? 'cobro' : 'pago', amount: Math.round(ars), to: '/produccion/ganaderia',
       title: kind === 'Venta' ? `Hacienda vendida sin cobrar: ${formatMoney(ars, 'ARS')}` : `Hacienda comprada sin pagar: ${formatMoney(ars, 'ARS')}`,
-      detail: `${due.length} operación${due.length > 1 ? 'es' : ''}, vencida${due.length > 1 ? 's' : ''} hace ${diffDays(today, oldest)} días.` })
+      detail: `${due.length} ${due.length > 1 ? 'operaciones' : 'operación'}, vencida${due.length > 1 ? 's' : ''} hace ${diffDays(today, oldest)} días.` })
   }
   return out
 }

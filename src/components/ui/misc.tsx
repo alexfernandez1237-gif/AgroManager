@@ -90,12 +90,12 @@ export function Delta({ value, inverse = false, className }: { value: number | n
 /** Indicador simple para encabezados de módulos. */
 export function Metric({ label, value, sub, tone, icon }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'positive' | 'negative' | 'warning'; icon?: ReactNode }) {
   return (
-    <div className="bg-surface border border-line/70 rounded-3xl shadow-card px-5 py-4 min-w-0">
+    <div className="@container bg-surface border border-line/70 rounded-3xl shadow-card px-4 sm:px-5 py-4 min-w-0">
       <div className="flex items-center gap-2 text-[12.5px] text-muted">
         {icon && <span className="[&>svg]:size-3.5 text-faint">{icon}</span>}
         <span className="truncate">{label}</span>
       </div>
-      <div className={cn('font-display mt-1.5 text-[22px] font-semibold tracking-[-0.03em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
+      <div className={cn('font-display mt-1.5 text-[clamp(15px,10.5cqi,22px)] font-semibold tracking-[-0.03em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}>{value}</div>
       {sub && <div className="text-[12px] text-muted mt-0.5 truncate">{sub}</div>}
     </div>
   )

@@ -135,7 +135,7 @@ export function Stock() {
                 <div className="text-[12px] text-muted">{p.name}</div>
                 <div className="text-[13.5px] font-medium text-ink leading-tight truncate">{p.variety}</div>
                 <div className={cn('text-[19px] font-semibold tabular mt-auto', isLow ? 'text-warning' : 'text-ink')}>{tons(v)}</div>
-                <div className="text-[11px] text-faint truncate">{isLow ? `Bajo mínimo (${tons(p.minStockKg)})` : `${locs.length} ubicación${locs.length === 1 ? '' : 'es'}`}</div>
+                <div className="text-[11px] text-faint truncate">{isLow ? `Bajo mínimo (${tons(p.minStockKg)})` : locs.length === 1 ? '1 ubicación' : `${locs.length} ubicaciones`}</div>
               </div>
             </button>
           )
