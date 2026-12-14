@@ -4,7 +4,7 @@ import { createSeed } from '../data/seed'
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Sale } from '../data/types'
 import { addDays } from './format'
-import { perKg, priceAlerts, purchasePriceCheck, PriceError, priceSeries, priceStats, priceWarning, rateFinder, referenceFor, removePriceGroup, salesVsReference, savePriceGroup, seasonality, storeGain, type PriceGroupInput } from './prices'
+import { mixupHint, perKg, unitMixup, priceAlerts, purchasePriceCheck, PriceError, priceSeries, priceStats, priceWarning, rateFinder, referenceFor, removePriceGroup, salesVsReference, savePriceGroup, seasonality, storeGain, type PriceGroupInput } from './prices'
 
 const TODAY = '2026-12-10'
 const demo = createSeed(TODAY)
@@ -209,5 +209,18 @@ describe('purchasePriceCheck', () => {
     const r = purchasePriceCheck(e, { productId: 'p-val', date: T, pricePerKg: 100_000, currency: 'ARS', kg: 1 })
     if (med) expect(r?.source).toBe('compras')
     else expect(r).toBeUndefined()
+  })
+})
+
+describe('error de unidad', () => {
+  it('reconoce el precio por kg cargado como bolsa y viceversa', () => {
+    const d = base()
+    expect(unitMixup(d, 1 / 25, 'bolsa25')).toBe('kg')
+    expect(unitMixup(d, 25, 'kg')).toBe('bolsa25')
+    expect(unitMixup(d, 1000, 'kg')).toBe('t')
+    expect(unitMixup(d, 1.6, 'kg')).toBeUndefined()
+    expect(unitMixup(d, 0, 'kg')).toBeUndefined()
+    expect(mixupHint(d, 1 / 25, 'bolsa25')).toContain('por kg')
+    expect(mixupHint(d, 3, 'kg')).toBe('')
   })
 })

@@ -11,7 +11,7 @@ import { RefPriceLine } from './prices'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
 import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
-import { perUnitLabel, referenceFor } from '@/lib/prices'
+import { mixupHint, perUnitLabel, referenceFor } from '@/lib/prices'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { SectionTitle, Steps, SummaryBox } from './shared'
@@ -179,7 +179,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       const pct = Math.round(Math.abs(ref.diff) * 100)
       const go = await confirm({
         title: `El precio está ${pct} % ${ref.diff < 0 ? 'abajo' : 'arriba'} de la referencia`,
-        description: `Cargaste ${fm(num(v.pricePerKg))} por ${perUnitLabel(v.unit)} y la referencia del ${date(ref.date)} es ${fm(ref.perKg * w)}. Revisá que el precio sea por ${perUnitLabel(v.unit)} y no por otra unidad.`,
+        description: `Cargaste ${fm(num(v.pricePerKg))} por ${perUnitLabel(v.unit)} y la referencia del ${date(ref.date)} es ${fm(ref.perKg * w)}.${mixupHint(db, 1 + ref.diff, v.unit) || ` Revisá que el precio sea por ${perUnitLabel(v.unit)} y no por otra unidad.`}`,
         confirmLabel: 'Registrar igual',
       })
       if (!go) { setStep(1); return }

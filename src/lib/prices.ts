@@ -158,13 +158,32 @@ export function priceWarning(db: DB, k: { market: string; productId: ID; caliber
   const prevUnit = prevKg * w
   const fmt = (n: number) => (k.currency === 'USD' ? `US$ ${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })}` : `$ ${Math.round(n).toLocaleString('es-AR')}`)
   // Si la diferencia es justo el peso de otra unidad, casi seguro se cargó el precio de esa unidad.
-  const other = WEIGHT_UNITS.find((u) => {
-    if (u.key === k.unit) return false
-    const w2 = kgPerUnit(u.key, db.settings.units)
-    return !!w2 && Math.abs(ratio / (w2 / w) - 1) < 0.25
-  })
+  const other = unitMixup(db, ratio, k.unit)
   const base = `Es ${ratio > 2 ? 'más del doble' : 'menos de la mitad'} del anterior (${fmt(prevUnit)} el ${date(prev.date)}).`
-  return other ? `${base} Parece el precio por ${perUnitLabel(other.key)}: revisá la unidad.` : `${base} Revisá si está bien.`
+  return other ? `${base} Parece el precio por ${perUnitLabel(other)}: revisá la unidad.` : `${base} Revisá si está bien.`
+}
+
+/**
+ * Si un precio cargado es `ratio` veces el esperado y ese número coincide (±25 %) con el peso de otra unidad
+ * dividido el de la elegida, devuelve esa otra unidad: casi seguro se cargó el precio de esa unidad.
+ */
+export function unitMixup(db: DB, ratio: number, unit: UnitKey): UnitKey | undefined {
+  const w = kgPerUnit(unit, db.settings.units)
+  if (!w || !(ratio > 0)) return
+  let best: { key: UnitKey; off: number } | undefined
+  for (const u of WEIGHT_UNITS) {
+    const w2 = u.key === unit ? null : kgPerUnit(u.key, db.settings.units)
+    if (!w2) continue
+    const off = Math.abs(ratio / (w2 / w) - 1)
+    if (off < 0.25 && (!best || off < best.off)) best = { key: u.key, off }
+  }
+  return best?.key
+}
+
+/** Frase para sumar a un aviso de precio cuando parece un error de unidad ('' si no). */
+export const mixupHint = (db: DB, ratio: number, unit: UnitKey) => {
+  const u = unitMixup(db, ratio, unit)
+  return u ? ` Parece el precio por ${perUnitLabel(u)}: revisá la unidad.` : ''
 }
 
 // ───────────────────────── Histórico ─────────────────────────

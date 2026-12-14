@@ -10,7 +10,7 @@ import { PartyForm } from './PartyForm'
 import { nextNo, productLabel, purchaseBalance, purchaseTotal, buildIndex, settledARS } from '@/data/selectors'
 import { applyOnAccount, onAccountOf } from '@/lib/commercial'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
-import { perUnitLabel, purchasePriceCheck } from '@/lib/prices'
+import { mixupHint, perUnitLabel, purchasePriceCheck } from '@/lib/prices'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { uid } from '@/lib/utils'
@@ -122,7 +122,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       const times = chk.ratio >= 1 ? chk.ratio : 1 / chk.ratio
       const go = await confirm({
         title: `El costo es ${times >= 10 ? Math.round(times) : times.toFixed(1).replace('.', ',')} veces ${chk.ratio < 1 ? 'más bajo' : 'más alto'} de lo normal`,
-        description: `Cargaste ${fm(num(v.pricePerKg))} por ${perUnitLabel(v.unit)} (${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg) y ${chk.source === 'mercado' ? `la referencia del mercado del ${date(chk.date!)}` : 'tus últimas compras de este producto'} ${chk.source === 'mercado' ? 'es' : 'rondan'} ${usd ? `US$ ${chk.perKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(chk.perKg)} por kg. Revisá la unidad (${perUnitLabel(v.unit)}) y el precio.`,
+        description: `Cargaste ${fm(num(v.pricePerKg))} por ${perUnitLabel(v.unit)} (${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg) y ${chk.source === 'mercado' ? `la referencia del mercado del ${date(chk.date!)}` : 'tus últimas compras de este producto'} ${chk.source === 'mercado' ? 'es' : 'rondan'} ${usd ? `US$ ${chk.perKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(chk.perKg)} por kg.${mixupHint(db, chk.ratio, v.unit) || ` Revisá la unidad (${perUnitLabel(v.unit)}) y el precio.`}`,
         confirmLabel: 'Registrar igual',
       })
       if (!go) { setStep(1); return }
