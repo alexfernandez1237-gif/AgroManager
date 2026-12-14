@@ -9,13 +9,15 @@ import { canonStatus, type CanonStatus } from '@/lib/land'
 import { formatMoney } from '@/lib/currency'
 import { addDays, date, number, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useUndoableRemove } from '@/lib/useUndo'
 
 const TONE: Record<CanonStatus, 'positive' | 'warning' | 'neutral' | 'negative'> = { Pagada: 'positive', Parcial: 'warning', Pendiente: 'neutral', Vencida: 'negative' }
 
 /** Riego: derechos por establecimiento, canon (cuotas y pagos) y turnos de riego por lote. */
 export function Riego() {
-  const { db, today, remove } = useStore()
+  const { db, today } = useStore()
   const toast = useToast()
+  const undoRemove = useUndoableRemove()
   const confirm = useConfirm()
   const [rightForm, setRightForm] = useState<{ id?: string } | null>(null)
   const [canonForm, setCanonForm] = useState<{ waterRightId?: string } | null>(null)
@@ -38,7 +40,7 @@ export function Riego() {
 
   const delCanon = async (c: CanonInstallment, paid: number) => {
     if (paid > 0) return toast({ tone: 'warning', title: 'La cuota tiene pagos', description: 'Primero eliminá el pago en Finanzas.' })
-    if (await confirm({ title: 'Eliminar cuota', description: <>{c.period} · vence {date(c.dueDate)}</>, danger: true, confirmLabel: 'Eliminar' })) remove('canonInstallments', c.id)
+    if (await confirm({ title: 'Eliminar cuota', description: <>{c.period} · vence {date(c.dueDate)}</>, danger: true, confirmLabel: 'Eliminar' })) undoRemove('canonInstallments', c.id, 'Cuota eliminada')
   }
 
   return (
@@ -112,7 +114,7 @@ export function Riego() {
                     <td className="px-4 py-2">{plotName(t.plotId)}</td>
                     <td className="px-4 py-2 text-right tabular">{number(t.hours)} h</td>
                     <td className="px-4 py-2 text-muted hidden sm:table-cell">{t.notes}</td>
-                    <td className="px-2 py-2"><Button size="icon-sm" variant="ghost" aria-label="Eliminar turno" onClick={() => remove('irrigationTurns', t.id)}><Trash2 className="size-3.5" /></Button></td>
+                    <td className="px-2 py-2"><Button size="icon-sm" variant="ghost" aria-label="Eliminar turno" onClick={() => undoRemove('irrigationTurns', t.id, 'Turno eliminado')}><Trash2 className="size-3.5" /></Button></td>
                   </tr>
                 ))}
               </tbody>

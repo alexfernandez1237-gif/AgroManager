@@ -37,6 +37,33 @@ export function diffDB(base: DB | null, cur: DB, colls: string[] = SYNC_COLLECTI
 }
 
 /** Aplica registros (del servidor o propios) sobre los datos, sin modificar el original. */
+/**
+ * Vuelve a poner los registros restaurados ("Deshacer") en el lugar que tenían en `snapshot`, en vez de al final:
+ * así una lista ordenada por fecha muestra el registro donde estaba (a igual fecha manda el orden original).
+ */
+export function restoreOrder(db: DB, snapshot: DB, recs: Change[]): DB {
+  const next = { ...db } as unknown as Record<string, unknown>
+  const snap = snapshot as unknown as Record<string, unknown>
+  const colls = new Set(recs.filter((r) => r.data !== null && r.coll !== SETTINGS).map((r) => r.coll))
+  for (const coll of colls) {
+    const before = snap[coll] as Rec[] | undefined
+    const cur = next[coll] as Rec[] | undefined
+    if (!before || !cur) continue
+    const rank = new Map(before.map((r, i) => [r.id, i]))
+    const ids = new Set(recs.filter((r) => r.coll === coll && r.data !== null).map((r) => r.id))
+    const moved = cur.filter((r) => ids.has(r.id))
+    let arr = cur.filter((r) => !ids.has(r.id))
+    for (const r of moved.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))) {
+      const k = rank.get(r.id)
+      if (k === undefined) { arr.push(r); continue }
+      const at = arr.findIndex((x) => (rank.get(x.id) ?? Infinity) > k)
+      arr = at < 0 ? [...arr, r] : [...arr.slice(0, at), r, ...arr.slice(at)]
+    }
+    next[coll] = arr
+  }
+  return next as unknown as DB
+}
+
 export function applyRecords(db: DB, recs: Change[]): DB {
   if (!recs.length) return db
   const next = { ...db } as unknown as Record<string, unknown>

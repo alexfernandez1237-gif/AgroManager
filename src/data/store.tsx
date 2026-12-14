@@ -12,7 +12,7 @@ import type { CollectionKey, DB, ID, Movement, Settings, User } from './types'
 import { fillDefaults, normalize } from './normalize'
 import { buildIndex, type Index } from './selectors'
 import { addBackup, getBackup, loadDatabase, prepareImport, writeState, type SyncSaved } from './persist'
-import { applyRecords, checkChange, diffDB, recordOf, withLog, type Change } from './sync'
+import { applyRecords, checkChange, diffDB, recordOf, restoreOrder, withLog, type Change } from './sync'
 import { canEdit, canWrite as roleCanWrite } from './permissions'
 import { useSyncEngine, type SyncActions, type SyncInfo } from './sync-engine'
 import { todayISO } from '@/lib/format'
@@ -236,7 +236,11 @@ function LoadedStore({ initial, notice, readOnly, initialSync, children }: { ini
     put(next)
   }, [backupNow, notSynced, put])
   const restore = useCallback((snapshot: DB, changes?: Change[]) => {
-    commit((prev) => (changes ? applyRecords(prev, changes.filter((c) => c.coll !== 'changeLog').map((c) => ({ coll: c.coll, id: c.id, data: recordOf(snapshot, c.coll, c.id) }))) : snapshot))
+    commit((prev) => {
+      if (!changes) return snapshot
+      const recs = changes.filter((c) => c.coll !== 'changeLog').map((c) => ({ coll: c.coll, id: c.id, data: recordOf(snapshot, c.coll, c.id) }))
+      return restoreOrder(applyRecords(prev, recs), snapshot, recs)
+    })
   }, [commit])
   const importData = useCallback(async (raw: unknown, reason: string) => {
     const next = prepareImport(raw) // valida y migra antes de tocar nada

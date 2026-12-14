@@ -10,13 +10,15 @@ import { inCurrency } from '@/lib/land'
 import { formatMoney } from '@/lib/currency'
 import { date, money } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
+import { useUndoableTransact } from '@/lib/useUndo'
 
 const nf = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n)
 
 /** Insumos: stock, costo promedio, compras y consumos en las labores. */
 export function Insumos() {
-  const { db, transact } = useStore()
+  const { db } = useStore()
   const toast = useToast()
+  const undoTransact = useUndoableTransact()
   const confirm = useConfirm()
   const current = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns.at(-1)
   const [kind, setKind] = useState('')
@@ -37,15 +39,15 @@ export function Insumos() {
   const delInput = async (id: string) => {
     const i = db.inputs.find((x) => x.id === id)!
     if (db.inputMoves.some((m) => m.inputId === id)) return toast({ tone: 'warning', title: 'El insumo tiene movimientos', description: 'No se puede borrar porque ya se compró o se usó.' })
-    if (await confirm({ title: 'Eliminar insumo', description: i.name, danger: true, confirmLabel: 'Eliminar' })) transact((d) => { d.inputs = d.inputs.filter((x) => x.id !== id) })
+    if (await confirm({ title: 'Eliminar insumo', description: i.name, danger: true, confirmLabel: 'Eliminar' })) undoTransact((d) => { d.inputs = d.inputs.filter((x) => x.id !== id) }, 'Insumo eliminado')
   }
   const delMove = async (m: InputMove) => {
     if (m.taskId) return toast({ tone: 'info', title: 'Es un consumo de una labor', description: 'Editalo o borralo desde Labores.' })
     if (await confirm({ title: 'Eliminar movimiento', description: `${m.qty > 0 ? 'Entrada' : 'Salida'} de ${nf(Math.abs(m.qty))} del ${date(m.date)}. Si tenía un pago, queda en Finanzas sin vínculo.`, danger: true, confirmLabel: 'Eliminar' })) {
-      transact((d) => {
+      undoTransact((d) => {
         d.inputMoves = d.inputMoves.filter((x) => x.id !== m.id)
         for (const x of d.movements) if (x.link?.kind === 'input' && x.link.id === m.id) x.link = undefined
-      })
+      }, 'Movimiento eliminado')
     }
   }
   const open = db.inputs.find((i) => i.id === hist)

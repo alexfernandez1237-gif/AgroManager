@@ -9,6 +9,7 @@ import { Button, Card, CardHeader, Checkbox, Field, Input, NumberInput, useToast
 import { formatQty, validateUnits } from '@/lib/units'
 import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { date, plural } from '@/lib/format'
+import { useUndoableRemove } from '@/lib/useUndo'
 
 /** Roles del negocio: qué hace la empresa. Define qué módulos se muestran a medida que se agreguen. */
 export function BusinessRolesSection() {
@@ -33,8 +34,9 @@ export function BusinessRolesSection() {
 
 /** Peso de cada envase y tipos de cambio ARS/USD. */
 export function UnitsCurrencySection() {
-  const { db, updateSettings, insert, remove, today } = useStore()
+  const { db, updateSettings, insert, today } = useStore()
   const toast = useToast()
+  const undoRemove = useUndoableRemove()
   const [units, setUnits] = useState<Record<keyof UnitSettings, number | ''>>({ ...db.settings.units })
   const unitErrors = validateUnits({ bolsa20Kg: Number(units.bolsa20Kg) || 0, bolsa25Kg: Number(units.bolsa25Kg) || 0, bigBagKg: Number(units.bigBagKg) || 0 })
   const saveUnits = () => {
@@ -94,7 +96,7 @@ export function UnitsCurrencySection() {
                   <span className="w-24 tabular text-ink-2">{date(r.date)}</span>
                   <span className="font-medium tabular text-ink">{formatMoney(r.rate, 'ARS')}</span>
                   <span className="text-muted truncate flex-1">{r.source}</span>
-                  <Button size="icon-sm" variant="ghost" aria-label={`Eliminar el tipo de cambio del ${date(r.date)}`} onClick={() => remove('fxRates', r.id)}><Trash2 className="size-3.5" /></Button>
+                  <Button size="icon-sm" variant="ghost" aria-label={`Eliminar el tipo de cambio del ${date(r.date)}`} onClick={() => undoRemove('fxRates', r.id, `Tipo de cambio del ${date(r.date)} eliminado`)}><Trash2 className="size-3.5" /></Button>
                 </li>
               ))}
               {rates.length > 6 && <li className="px-3.5 py-2"><button className="text-[12.5px] text-brand-700 hover:underline cursor-pointer" onClick={() => setShowAll(!showAll)}>{showAll ? 'Ver menos' : `Ver los ${rates.length}`}</button></li>}

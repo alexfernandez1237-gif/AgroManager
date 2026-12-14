@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createSeed } from './seed'
 import type { DB } from './types'
 import { AREA_OF, ROLES, SYNC_COLLECTIONS, canEdit, canWrite, deniedChange } from './permissions'
-import { applyRecords, checkChange, dbFromRecords, diffDB, mergeResponse, recordOf, summarize, withLog, MAX_LOG } from './sync'
+import { applyRecords, checkChange, dbFromRecords, diffDB, mergeResponse, recordOf, restoreOrder, summarize, withLog, MAX_LOG } from './sync'
 import { CURRENT_VERSION } from './migrations'
 import { localUser } from './store'
 import { uniqueIds } from './normalize'
@@ -176,5 +176,16 @@ describe('usuario de este dispositivo', () => {
     const ro = demo.users.find((u) => u.role === 'Solo lectura')!
     expect(localUser(demo.users, ro.id)?.id).toBe(ro.id)
     expect(localUser(demo.users.map((u) => (u.id === ro.id ? { ...u, active: false } : u)), ro.id)?.role).toBe('Administrador')
+  })
+})
+
+describe('deshacer', () => {
+  it('vuelve a poner los registros restaurados en su lugar', () => {
+    const base = structuredClone(createSeed('2026-12-10'))
+    const victim = base.irrigationTurns[1]
+    const removed = { ...base, irrigationTurns: base.irrigationTurns.filter((t) => t.id !== victim.id) }
+    const recs = [{ coll: 'irrigationTurns', id: victim.id, data: recordOf(base, 'irrigationTurns', victim.id) }]
+    const back = restoreOrder(applyRecords(removed, recs), base, recs)
+    expect(back.irrigationTurns.map((t) => t.id)).toEqual(base.irrigationTurns.map((t) => t.id))
   })
 })
