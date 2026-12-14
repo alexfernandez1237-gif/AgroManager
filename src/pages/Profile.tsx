@@ -12,7 +12,7 @@ import { useUI } from '@/components/layout/ui-state'
 import { monthlyBy, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
 import { onAccountOf, partyLedger } from '@/lib/commercial'
 import { ApplyOnAccountForm } from '@/components/forms/commercial'
-import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
+import { Avatar, Badge, Button, ButtonLink, buttonClass, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
 import { BarsChart, Legend, SERIES } from '@/components/charts'
 import { OperationRow } from '@/components/operations'
 import { MediaGallery } from '@/components/media'
@@ -110,8 +110,9 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
       <Link to={listPath} className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-ink mb-4"><ArrowLeft className="size-4" /> {isC ? 'Clientes' : 'Proveedores'}</Link>
 
       {/* Cabecera del perfil */}
-      <div className="flex flex-col lg:flex-row lg:items-center gap-5 mb-6 animate-slide-up">
-        <Avatar name={party.name} className="size-16 text-[20px] rounded-2xl" />
+      <div className="flex flex-col 2xl:flex-row 2xl:items-center gap-5 mb-6 animate-slide-up">
+        <div className="flex items-start gap-4 sm:gap-5 flex-1 min-w-0">
+        <Avatar name={party.name} className="size-14 sm:size-16 text-[18px] sm:text-[20px]" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.035em] text-ink leading-tight">{party.name}</h1>
@@ -122,13 +123,14 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
             <span>CUIT {party.cuit || '—'}</span>
             {last && <span>Última operación {date(last)}</span>}
           </div>
-          <div className={cn('inline-flex items-center gap-1.5 mt-3 rounded-xl px-2.5 py-1 text-[12.5px] font-medium', situation.tone === 'negative' ? 'bg-negative-soft text-negative' : situation.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-positive-soft text-positive')}>
+          <div className={cn('inline-flex items-center gap-1.5 mt-3 rounded-full px-3 py-1 text-[12.5px] font-medium', situation.tone === 'negative' ? 'bg-negative-soft text-negative' : situation.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-positive-soft text-positive')}>
             {situation.icon}{situation.text}
           </div>
         </div>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          {party.phone && <a href={`tel:${party.phone.replace(/[^\d+]/g, '')}`}><Button icon={<Phone className="size-4" />}>Llamar</Button></a>}
-          {party.email && <a href={`mailto:${party.email}`}><Button icon={<Mail className="size-4" />}>Email</Button></a>}
+          {party.phone && <a href={`tel:${party.phone.replace(/[^\d+]/g, '')}`} className={buttonClass()}><Phone className="size-4" />Llamar</a>}
+          {party.email && <a href={`mailto:${party.email}`} className={buttonClass()}><Mail className="size-4" />Email</a>}
           {balance > 0 && <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: party.id })}>{isC ? 'Registrar cobro' : 'Registrar pago'}</Button>}
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>
           <Button icon={<FileText className="size-4" />} onClick={() => open({ kind: 'doc', doc: isC ? 'estado-cliente' : 'estado-proveedor', id: party.id })}>Estado de cuenta</Button>
