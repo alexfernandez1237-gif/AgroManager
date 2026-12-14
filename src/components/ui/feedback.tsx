@@ -18,7 +18,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const seq = useRef(0)
   const toast = useCallback((t: Omit<Toast, 'id'>) => {
     const id = ++seq.current
-    setToasts((xs) => [...xs.slice(-3), { ...t, id }])
+    // El mismo aviso repetido (p. ej. tocar dos veces "Siguiente" con datos faltantes) reemplaza al anterior.
+    setToasts((xs) => [...xs.filter((x) => x.title !== t.title || x.tone !== t.tone).slice(-3), { ...t, id }])
     if (!t.sticky) setTimeout(() => setToasts((xs) => xs.filter((x) => x.id !== id)), t.action ? 8000 : t.tone === 'error' ? 6000 : 4000)
   }, [])
 
@@ -41,9 +42,10 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       <ConfirmCtx.Provider value={confirm}>
         {children}
         {createPortal(
-          <div className="fixed z-[60] bottom-[calc(72px+env(safe-area-inset-bottom))] lg:bottom-4 right-4 left-4 sm:left-auto flex flex-col gap-2 sm:w-[360px] pointer-events-none" aria-live="polite">
+          // Arriba, debajo de la barra: abajo tapaban los botones de los formularios y la barra del celular.
+          <div className="fixed z-[60] top-[calc(76px+env(safe-area-inset-top))] right-4 left-4 sm:left-auto flex flex-col gap-2 sm:w-[360px] pointer-events-none" aria-live="polite">
             {toasts.map((t) => (
-              <div key={t.id} className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-line bg-surface shadow-pop px-4 py-3 animate-slide-up">
+              <div key={t.id} className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-line bg-surface shadow-pop px-4 py-3 animate-fade-in">
                 <div className="mt-px">{icons[t.tone]}</div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[13.5px] font-medium text-ink">{t.title}</div>

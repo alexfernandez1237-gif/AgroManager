@@ -70,7 +70,7 @@ export function CampaignBudget({ camp, lots, progress }: { camp: Campaign; lots:
                   {bar(b, s)}
                   <div className="flex justify-between text-[11.5px] mt-1 text-muted tabular"><span>{money(s)} gastado</span><span className={cn(b > 0 && s > b && 'text-negative font-medium')}>{b ? (s > b ? `excedido ${moneyShort(s - b)}` : `quedan ${moneyShort(b - s)}`) : ''}</span></div>
                 </div>
-                <button type="button" onClick={() => set(k, null)} disabled={!(k in budget)} aria-label={`Quitar presupuesto de ${k}`} className="row-start-1 col-start-2 sm:row-auto sm:col-auto size-7 grid place-items-center rounded-md text-faint hover:text-ink hover:bg-ink/[0.05] disabled:opacity-0 cursor-pointer"><X className="size-3.5" /></button>
+                <button type="button" onClick={() => set(k, null)} disabled={!(k in budget)} aria-label={`Quitar presupuesto de ${k}`} className="row-start-1 col-start-2 sm:row-auto sm:col-auto size-7 grid place-items-center rounded-full text-faint hover:text-ink hover:bg-ink/[0.05] disabled:opacity-0 cursor-pointer"><X className="size-3.5" /></button>
               </div>
             )
           })}

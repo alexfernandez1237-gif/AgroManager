@@ -117,7 +117,7 @@ export function StackBar({ segments, format, height = 10, className, legend = tr
               onClick={s.onClick}
               onMouseEnter={() => setHover(i)}
               onMouseLeave={() => setHover(null)}
-              className={cn('flex items-center gap-2 text-[12.5px] text-left rounded-md -mx-1 px-1 py-0.5 transition-colors', s.onClick ? 'hover:bg-ink/[0.035] cursor-pointer' : 'cursor-default', hover === i && 'bg-ink/[0.035]')}
+              className={cn('flex items-center gap-2 text-[12.5px] text-left rounded-lg -mx-1.5 px-1.5 py-0.5 transition-colors', s.onClick ? 'hover:bg-ink/[0.035] cursor-pointer' : 'cursor-default', hover === i && 'bg-ink/[0.035]')}
             >
               <span className="size-2 rounded-full shrink-0" style={{ background: s.color }} />
               <span className="text-ink-2 truncate flex-1">{s.label}</span>

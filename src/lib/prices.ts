@@ -368,3 +368,24 @@ export function priceAlerts(db: DB, today: string): Alert[] {
   }
   return out
 }
+
+/** Contra qué se comparó un precio de compra. */
+export interface PurchaseRef { perKg: number; ratio: number; source: 'mercado' | 'compras'; date?: string }
+
+/**
+ * Control de un precio de compra (por kg, en la moneda de la compra): primero contra la referencia
+ * del mercado; si no hay, contra la mediana de las últimas 5 compras del producto en esa moneda.
+ * Devuelve la referencia solo si el precio está 3 veces arriba o abajo (típico error de unidad).
+ */
+export function purchasePriceCheck(db: DB, p: { productId: ID; date: string; pricePerKg: number; currency: Currency; kg: number }, excludeId?: ID): PurchaseRef | undefined {
+  if (!(p.pricePerKg > 0)) return
+  const m = referenceFor(db, { ...p, id: '', number: '', createdAt: '', status: 'Entregada', clientId: '', locationId: '', expenses: 0, dueDate: p.date, notes: '', unit: 'kg', unitKg: 1 } as unknown as Sale, 15)
+  let ref: PurchaseRef | undefined
+  if (m) ref = { perKg: m.perKg, ratio: p.pricePerKg / m.perKg, source: 'mercado', date: m.date }
+  else {
+    const past = db.purchases.filter((x) => x.id !== excludeId && x.productId === p.productId && (x.currency ?? 'ARS') === p.currency && x.pricePerKg > 0 && x.date <= p.date)
+      .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map((x) => x.pricePerKg).sort((a, b) => a - b)
+    if (past.length) { const med = past[Math.floor(past.length / 2)]; ref = { perKg: med, ratio: p.pricePerKg / med, source: 'compras' } }
+  }
+  return ref && (ref.ratio >= 3 || ref.ratio <= 1 / 3) ? ref : undefined
+}

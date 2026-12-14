@@ -4,7 +4,7 @@ import { createSeed } from '../data/seed'
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Sale } from '../data/types'
 import { addDays } from './format'
-import { perKg, priceAlerts, PriceError, priceSeries, priceStats, priceWarning, rateFinder, referenceFor, removePriceGroup, salesVsReference, savePriceGroup, seasonality, storeGain, type PriceGroupInput } from './prices'
+import { perKg, priceAlerts, purchasePriceCheck, PriceError, priceSeries, priceStats, priceWarning, rateFinder, referenceFor, removePriceGroup, salesVsReference, savePriceGroup, seasonality, storeGain, type PriceGroupInput } from './prices'
 
 const TODAY = '2026-12-10'
 const demo = createSeed(TODAY)
@@ -185,5 +185,26 @@ describe('avisos y datos', () => {
     expect('priceRefs' in (v12.settings as object)).toBe(false)
     const { data: up } = migrateTo(v12, 13)
     expect(up.marketPrices).toEqual([])
+  })
+})
+
+describe('purchasePriceCheck', () => {
+  const T = '2026-12-09'
+  const d = createSeed(T)
+  const ref = referenceFor(d, { id: '', number: '', createdAt: '', status: 'Entregada', productId: 'p-val', date: T, pricePerKg: 1, currency: 'ARS', kg: 1 } as unknown as Sale, 15)!
+  it('avisa un costo por kg absurdamente bajo (precio por bin cargado como si fuera por kg)', () => {
+    const r = purchasePriceCheck(d, { productId: 'p-val', date: T, pricePerKg: 0.6, currency: 'ARS', kg: 1000 })
+    expect(r?.source).toBe('mercado')
+    expect(r!.ratio).toBeLessThan(1 / 3)
+  })
+  it('no molesta con un precio razonable (aunque esté por debajo del mercado)', () => {
+    expect(purchasePriceCheck(d, { productId: 'p-val', date: T, pricePerKg: ref.perKg * 0.6, currency: 'ARS', kg: 1000 })).toBeUndefined()
+  })
+  it('sin referencia de mercado compara con las últimas compras', () => {
+    const e = structuredClone(d); e.marketPrices = []
+    const med = e.purchases.filter((p) => p.productId === 'p-val').length
+    const r = purchasePriceCheck(e, { productId: 'p-val', date: T, pricePerKg: 100_000, currency: 'ARS', kg: 1 })
+    if (med) expect(r?.source).toBe('compras')
+    else expect(r).toBeUndefined()
   })
 })

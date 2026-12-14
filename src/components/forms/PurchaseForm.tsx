@@ -7,7 +7,8 @@ import { formatQty } from '@/lib/units'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
 import { nextNo, productLabel, purchaseBalance, purchaseTotal, buildIndex, settledARS } from '@/data/selectors'
 import { applyOnAccount, onAccountOf } from '@/lib/commercial'
-import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useToast } from '@/components/ui'
+import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
+import { perUnitLabel, purchasePriceCheck } from '@/lib/prices'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { addDays, date, diffDays, kg, money, money2 } from '@/lib/format'
 import { uid } from '@/lib/utils'
@@ -16,6 +17,7 @@ import { SectionTitle, Steps, SummaryBox } from './shared'
 export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplierId?: string; onClose: () => void }) {
   const { db, idx, today, transact, nextNumber } = useStore()
   const toast = useToast()
+  const confirm = useConfirm()
   const existing = id ? db.purchases.find((p) => p.id === id) : undefined
   const paidSoFar = existing ? idx.paid.get(existing.id) ?? 0 : 0
   const f = useForm({
@@ -98,7 +100,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     setSuggested(`Completado según la última compra a este proveedor (${last.number}, ${date(last.date)}): producto, destino, precio, condiciones y plazo. Podés cambiar cualquier dato.`)
   }
 
-  const save = () => {
+  const save = async () => {
     // valida etapa por etapa y lleva al usuario a la primera con errores
     for (let i = 0; i < STEP_KEYS.length; i++) {
       if (!f.validate(pick(STEP_KEYS[i]))) { setStep(i); toast({ tone: 'error', title: 'Revisá los datos marcados', description: `Etapa ${i + 1}: ${STEPS[i]}` }); return }
@@ -107,6 +109,18 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
     if (!ok) {
       toast({ tone: 'error', title: 'Revisá los datos de la compra' })
       return
+    }
+    // Precio muy lejos de lo normal: casi siempre es un error de unidad (por kg vs. por bin o bolsa).
+    const priceChanged = !existing || existing.pricePerKg !== ppk || existing.unit !== v.unit
+    const chk = priceChanged ? purchasePriceCheck(db, { productId: v.productId, date: v.date, pricePerKg: ppk, currency: v.currency, kg: kgV }, existing?.id) : undefined
+    if (chk) {
+      const times = chk.ratio >= 1 ? chk.ratio : 1 / chk.ratio
+      const go = await confirm({
+        title: `El costo es ${times >= 10 ? Math.round(times) : times.toFixed(1).replace('.', ',')} veces ${chk.ratio < 1 ? 'más bajo' : 'más alto'} de lo normal`,
+        description: `Cargaste ${fm(num(v.pricePerKg))} por ${perUnitLabel(v.unit)} (${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg) y ${chk.source === 'mercado' ? `la referencia del mercado del ${date(chk.date!)}` : 'tus últimas compras de este producto'} ${chk.source === 'mercado' ? 'es' : 'rondan'} ${usd ? `US$ ${chk.perKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(chk.perKg)} por kg. Revisá la unidad (${perUnitLabel(v.unit)}) y el precio.`,
+        confirmLabel: 'Registrar igual',
+      })
+      if (!go) { setStep(1); return }
     }
     const data = {
       supplierId: v.supplierId, productId: v.productId, locationId: v.locationId, date: v.date, kg: kgV, pricePerKg: ppk,
