@@ -3,9 +3,9 @@
  * Cada función arma un documento con una o más tablas; el mismo documento se baja como planilla (una hoja por
  * tabla) o se imprime como PDF (solo las columnas marcadas para el papel).
  */
-import type { DB, ID, Sale } from '@/data/types'
+import type { Cheque, DB, ID, Movement, Purchase, Sale } from '@/data/types'
 import { LOAD_DOCS } from '@/data/types'
-import { buildIndex, payStatus, productLabel, purchaseBalance, purchaseTotal, saleAmount, saleBalance, saleTotal, stockLevels } from '@/data/selectors'
+import { buildIndex, mvARS, payStatus, productLabel, purchaseBalance, purchaseTotal, saleAmount, saleBalance, saleTotal, stockLevels } from '@/data/selectors'
 import { COST_GROUPS, groupResults, lotResults, adminShare, usdConverter, type GroupResult, type LotResult } from '@/lib/analysis'
 import { partyLedger } from '@/lib/commercial'
 import { inputRows } from '@/lib/fieldwork'
@@ -214,6 +214,93 @@ export function salesDoc(db: DB, today: string, sales: Sale[], label = 'Ventas')
       rows,
       total: ['Total', '', '', '', '', '', sum(rows, (r) => (r[17] === 'Anulada' ? 0 : (r[6] as number))), null, '', '', null, null, sum(rows, (r) => r[12] as number), r2(sum(rows, (r) => (r[17] === 'Anulada' ? 0 : (r[13] as number)))), sum(rows, (r) => r[14] as number), sum(rows, (r) => r[15] as number), sum(rows, (r) => r[16] as number), '', '', ''],
       note: 'Total en pesos: las ventas en dólares van al tipo de cambio de la operación. Las anuladas no suman.',
+    }],
+  }
+}
+
+// ───────────────────────── Compras ─────────────────────────
+export function purchasesDoc(db: DB, today: string, purchases: Purchase[], label = 'Compras'): ExportDoc {
+  const idx = buildIndex(db)
+  const list = [...purchases].sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number))
+  const rows = list.map((p): XCell[] => {
+    const total = Math.round(purchaseTotal(p))
+    const bal = Math.round(purchaseBalance(p, idx))
+    const st = payStatus(total, total - bal, p.dueDate, today)
+    return [
+      p.date, p.number, idx.byId.supplier.get(p.supplierId)?.name ?? '', productLabel(idx.byId.product.get(p.productId)), idx.byId.location.get(p.locationId)?.name ?? '',
+      p.condition ?? '', p.origin?.renspa ?? '', Math.round(p.kg), r2(p.pricePerKg), r0(p.freight), r0(p.extraCosts), total, total - bal, bal,
+      st === 'Pagado' ? 'Pagada' : st, p.dueDate,
+    ]
+  })
+  return {
+    title: label, fileName: `${slug(label)}_${today}`, date: today,
+    sheets: [{
+      name: 'Compras', title: label,
+      info: [['Compras', String(list.length)], ['Kilos', sum(list, (p) => p.kg).toLocaleString('es-AR')]],
+      columns: [
+        { label: 'Fecha', type: 'date' }, { label: 'Número' }, { label: 'Proveedor' }, { label: 'Producto' }, { label: 'Depósito', pdf: false },
+        { label: 'Condición', pdf: false }, { label: 'RENSPA', pdf: false }, { label: 'Kg', type: 'int' }, { label: 'Precio por kg', type: 'dec', pdf: false },
+        { label: 'Flete $', type: 'int', pdf: false }, { label: 'Gastos $', type: 'int', pdf: false }, { label: 'Total $', type: 'int' }, { label: 'Pagado $', type: 'int' }, { label: 'Saldo $', type: 'int' },
+        { label: 'Estado' }, { label: 'Vence', type: 'date', pdf: false },
+      ],
+      rows,
+      total: ['Total', '', '', '', '', '', '', sum(rows, (r) => r[7] as number), null, sum(rows, (r) => r[9] as number), sum(rows, (r) => r[10] as number), sum(rows, (r) => r[11] as number), sum(rows, (r) => r[12] as number), sum(rows, (r) => r[13] as number), '', ''],
+      note: 'Importes en pesos. El total incluye flete y gastos.',
+    }],
+  }
+}
+
+// ───────────────────────── Movimientos de dinero ─────────────────────────
+export function movementsDoc(db: DB, today: string, movements: Movement[], label = 'Movimientos'): ExportDoc {
+  const idx = buildIndex(db)
+  const list = [...movements].sort((a, b) => a.date.localeCompare(b.date) || a.number.localeCompare(b.number))
+  const party = (m: Movement) => (m.partyId ? idx.byId.client.get(m.partyId)?.name ?? idx.byId.supplier.get(m.partyId)?.name ?? '' : '')
+  const rows = list.map((m): XCell[] => {
+    const sign = m.type === 'ingreso' ? 1 : -1
+    return [
+      m.date, m.number, m.transferId ? 'Transferencia' : m.type === 'ingreso' ? 'Ingreso' : 'Egreso', idx.byId.account.get(m.accountId)?.name ?? '',
+      db.categories.find((c) => c.id === m.categoryId)?.name ?? '', m.activity, m.description, party(m), m.method, m.receipt,
+      m.currency, r2(sign * m.amount), r0(sign * mvARS(m)),
+    ]
+  })
+  const ars = (t: Movement['type']) => Math.round(sum(list.filter((m) => m.type === t && !m.transferId), mvARS))
+  return {
+    title: label, fileName: `${slug(label)}_${today}`, date: today,
+    sheets: [{
+      name: 'Movimientos', title: label,
+      info: [['Movimientos', String(list.length)], ['Ingresos', formatMoney(ars('ingreso'), 'ARS')], ['Egresos', formatMoney(ars('egreso'), 'ARS')]],
+      columns: [
+        { label: 'Fecha', type: 'date' }, { label: 'Número', pdf: false }, { label: 'Tipo' }, { label: 'Cuenta' }, { label: 'Categoría' }, { label: 'Actividad', pdf: false },
+        { label: 'Descripción' }, { label: 'Cliente o proveedor', pdf: false }, { label: 'Medio', pdf: false }, { label: 'Comprobante', pdf: false },
+        { label: 'Moneda', pdf: false }, { label: 'Importe', type: 'dec', pdf: false }, { label: 'Importe $', type: 'int' },
+      ],
+      rows,
+      total: ['Neto', '', '', '', '', '', '', '', '', '', '', null, sum(rows, (r) => r[12] as number)],
+      note: 'Egresos en negativo. Importe $: en pesos, los movimientos en dólares al tipo de cambio del día. Las transferencias entre cuentas propias se compensan.',
+    }],
+  }
+}
+
+// ───────────────────────── Cheques ─────────────────────────
+export function chequesDoc(db: DB, today: string, cheques: Cheque[], label = 'Cheques'): ExportDoc {
+  const idx = buildIndex(db)
+  const list = [...cheques].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number))
+  const party = (c: Cheque) => (c.partyId ? idx.byId.client.get(c.partyId)?.name ?? idx.byId.supplier.get(c.partyId)?.name ?? '' : '')
+  const rows = list.map((c): XCell[] => [
+    c.dueDate, c.number, c.direction === 'recibido' ? 'Recibido' : 'Emitido', c.kind, c.bank, c.drawer, party(c), c.issueDate, c.currency, r2(c.amount), c.status,
+  ])
+  return {
+    title: label, fileName: `${slug(label)}_${today}`, date: today,
+    sheets: [{
+      name: 'Cheques', title: label,
+      info: [['Cheques', String(list.length)]],
+      columns: [
+        { label: 'Vence', type: 'date' }, { label: 'Número' }, { label: 'Dirección' }, { label: 'Tipo', pdf: false }, { label: 'Banco' }, { label: 'Librador', pdf: false },
+        { label: 'Cliente o proveedor' }, { label: 'Emisión', type: 'date', pdf: false }, { label: 'Moneda', pdf: false }, { label: 'Importe', type: 'dec' }, { label: 'Estado' },
+      ],
+      rows,
+      total: ['Total', '', '', '', '', '', '', '', '', r2(sum(rows, (r) => r[9] as number)), ''],
+      note: 'Ordenados por fecha de pago.',
     }],
   }
 }

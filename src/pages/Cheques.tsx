@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { ExportButtons } from '@/components/ExportButtons'
+import { chequesDoc } from '@/lib/exports'
 import { Ban, Banknote, CheckCircle2, Landmark, ScrollText, Send } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
@@ -47,7 +49,7 @@ export function Cheques() {
     <div>
       <PageHeader eyebrow={<><ScrollText className="size-3.5" /> Gestión</>} title="Cheques y e-cheq"
         description="Cartera de cheques recibidos y seguimiento de los emitidos. Se cargan al registrar un cobro o un pago con medio Cheque o Echeq."
-        actions={<><Button icon={<Banknote className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'cobro' })}>Registrar cobro</Button><Button variant="primary" icon={<Send className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'pago' })}>Pagar / endosar</Button></>} />
+        actions={<><ExportButtons size="md" build={() => chequesDoc(db, today, rows, tab === 'recibido' ? 'Cheques recibidos' : 'Cheques emitidos')} /><Button icon={<Banknote className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'cobro' })}>Registrar cobro</Button><Button variant="primary" icon={<Send className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'pago' })}>Pagar / endosar</Button></>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Metric label="En cartera" value={money(sum.walletTotal)} sub={`${plural(sum.inWallet.length, 'cheque', 'cheques')}`} />
         <Metric label="Para depositar hoy" value={String(sum.toDeposit.length)} tone={sum.toDeposit.length ? 'warning' : undefined} sub={sum.dueSoonIn.length ? `${sum.dueSoonIn.length} más en 7 días` : 'Ninguno en 7 días'} />

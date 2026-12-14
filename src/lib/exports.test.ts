@@ -1,10 +1,10 @@
 /** Fase 11: planillas de Excel y documentos de exportación (resultado por campaña, cuenta corriente, stock, ventas y trazabilidad). */
 import { describe, expect, it } from 'vitest'
 import { createSeed } from '../data/seed'
-import { buildIndex, saleBalance, saleTotal, stockByProduct, stockLevels } from '../data/selectors'
+import { buildIndex, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels } from '../data/selectors'
 import { partyLedger } from './commercial'
 import { buildXlsx, crc32, excelDate, sheetNames, sheetXml } from './xlsx'
-import { campaignResultDoc, ledgerDoc, loadTraceDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
+import { campaignResultDoc, chequesDoc, ledgerDoc, loadTraceDoc, movementsDoc, purchasesDoc, salesDoc, slug, stockDoc, toXSheets } from './exports'
 
 const TODAY = '2026-12-10'
 const demo = createSeed(TODAY)
@@ -134,5 +134,33 @@ describe('documentos de exportación', () => {
     }
     expect(doc.sheets[3].rows.every((r) => r[7])).toBe(true) // siempre hay productor u origen
     expect(loadTraceDoc(demo, 'no-existe', TODAY)).toBeNull()
+  })
+})
+
+describe('compras, movimientos y cheques', () => {
+  const idx = buildIndex(demo)
+  it('compras: una fila por compra y totales que cierran', () => {
+    const doc = purchasesDoc(demo, TODAY, demo.purchases)
+    const sh = doc.sheets[0]
+    expect(sh.rows.length).toBe(demo.purchases.length)
+    const col = (l: string) => sh.columns.findIndex((c) => c.label === l)
+    expect(sh.total![col('Total $')]).toBe(Math.round(demo.purchases.reduce((t, p) => t + purchaseTotal(p), 0)))
+    expect(sh.total![col('Saldo $')]).toBe(Math.round(demo.purchases.reduce((t, p) => t + purchaseBalance(p, idx), 0)))
+    expect(doc.fileName).toMatch(/^compras_2026-12-10$/)
+  })
+  it('movimientos: egresos en negativo y el neto en pesos cierra', () => {
+    const list = demo.movements.slice(0, 40)
+    const sh = movementsDoc(demo, TODAY, list, 'Movimientos').sheets[0]
+    expect(sh.rows.length).toBe(40)
+    const net = list.reduce((t, m) => t + (m.type === 'ingreso' ? 1 : -1) * mvARS(m), 0)
+    const col = sh.columns.findIndex((c) => c.label === 'Importe $')
+    expect(Math.abs((sh.total![col] as number) - Math.round(net))).toBeLessThanOrEqual(1)
+    const eg = list.findIndex((m) => m.type === 'egreso')
+    expect(sh.rows[eg >= 0 ? sh.rows.findIndex((r) => r[2] === 'Egreso') : 0][col] as number).toBeLessThan(0)
+  })
+  it('cheques: recibidos y emitidos con su estado', () => {
+    const sh = chequesDoc(demo, TODAY, demo.cheques).sheets[0]
+    expect(sh.rows.length).toBe(demo.cheques.length)
+    expect(new Set(sh.rows.map((r) => r[2]))).toEqual(new Set(demo.cheques.map((c) => (c.direction === 'recibido' ? 'Recibido' : 'Emitido'))))
   })
 })

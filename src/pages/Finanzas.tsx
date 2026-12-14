@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarClock, Download, Eye, FileWarning, Link2, MoreHorizontal, Paperclip, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarClock, Eye, FileWarning, Link2, MoreHorizontal, Paperclip, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
@@ -11,7 +11,9 @@ import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/
 import { CountUp, MoneySankey } from '@/components/charts/money'
 import { date, dateShort, dayLabel, diffDays, money, moneyShort, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
-import { cn, downloadFile, matches, toCSV } from '@/lib/utils'
+import { cn, matches } from '@/lib/utils'
+import { ExportButtons } from '@/components/ExportButtons'
+import { movementsDoc } from '@/lib/exports'
 
 type TypeFilter = 'todos' | 'ingreso' | 'egreso' | 'transferencia'
 
@@ -118,12 +120,6 @@ export function Finanzas() {
   const activeFilters = [cat, act, method, account].filter(Boolean).length + (noReceipt ? 1 : 0)
   const clear = () => { setCat(''); setAct(''); setMethod(''); setAccount(''); setQ(''); setType('todos'); setParams({}) }
 
-  const exportCSV = () => {
-    downloadFile(`movimientos_${from || 'inicio'}_${to}.csv`, toCSV(rows.map((m) => ({
-      Número: m.number, Fecha: date(m.date), Tipo: m.transferId ? 'transferencia' : m.type, Descripción: m.description, Categoría: idx.byId.category.get(m.categoryId)?.name ?? '', Actividad: m.activity,
-      Cuenta: idx.byId.account.get(m.accountId)?.name ?? '', 'Medio de pago': m.method, Importe: m.type === 'ingreso' ? m.amount : -m.amount, Comprobante: m.receipt,
-    }))))
-  }
 
 
 
@@ -147,7 +143,7 @@ export function Finanzas() {
         description="Tu dinero en un solo lugar: saldos, ingresos, egresos, transferencias y lo que está por cobrar o pagar."
         actions={
           <>
-            <Button icon={<Download className="size-4" />} onClick={exportCSV}>Exportar</Button>
+            <ExportButtons size="md" build={() => ({ ...movementsDoc(db, today, rows), subtitle: `${from ? `Del ${date(from)}` : 'Desde el inicio'} al ${date(to)}` })} />
             <Button icon={<ArrowLeftRight className="size-4" />} onClick={() => open({ kind: 'movement', type: 'transferencia' })}>Transferir</Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'movement' })}>Nuevo movimiento</Button>
           </>

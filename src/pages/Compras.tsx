@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Download, HandCoins, Plus, ShoppingCart, Wallet, X } from 'lucide-react'
+import { HandCoins, Plus, ShoppingCart, Wallet, X } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, payStatus, periodRange, productLabel, purchaseBalance, purchaseTotal, opRate, type PayStatus } from '@/data/selectors'
@@ -9,8 +9,10 @@ import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, Search
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { OperationRow } from '@/components/operations'
-import { date, kg, money, money2, monthLabel, moneyShort, number, tons, plural } from '@/lib/format'
-import { downloadFile, matches, toCSV } from '@/lib/utils'
+import { kg, money, money2, monthLabel, moneyShort, number, tons, plural } from '@/lib/format'
+import { matches } from '@/lib/utils'
+import { ExportButtons } from '@/components/ExportButtons'
+import { purchasesDoc } from '@/lib/exports'
 
 type Row = Purchase & { total: number; paid: number; balance: number; status: PayStatus; supplier: string; product: string }
 
@@ -70,7 +72,7 @@ export function Compras() {
         description="Compras de cebolla y otros productos a terceros. Cada compra suma stock en el depósito de destino."
         actions={
           <>
-            <Button icon={<Download className="size-4" />} onClick={() => downloadFile('compras.csv', toCSV(rows.map((r) => ({ Número: r.number, Fecha: date(r.date), Proveedor: r.supplier, Producto: r.product, Condición: r.condition ?? '', 'Cond. de pago': r.terms ?? '', RENSPA: r.origin?.renspa ?? '', Origen: r.origin?.place ?? '', Kg: r.kg, 'Precio/kg': r.pricePerKg, Flete: r.freight, Gastos: r.extraCosts, Total: r.total, Pagado: r.paid, Saldo: r.balance, Estado: r.status }))))}>Exportar</Button>
+            <ExportButtons size="md" build={() => purchasesDoc(db, today, rows)} />
             <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'pago' })}>Registrar pago</Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'purchase' })}>Nueva compra</Button>
           </>
