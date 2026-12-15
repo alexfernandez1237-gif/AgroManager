@@ -86,8 +86,9 @@ export function NumberInput({ value, onChange, invalid, prefix, suffix, placehol
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean; placeholder?: string }>(
   function Select({ className, invalid, children, placeholder, ...rest }, ref) {
+    // Con ancho automático (p. ej. dentro de una celda) el contenedor se ajusta al select, así la flecha queda pegada a él.
     return (
-      <div className="relative">
+      <div className="relative has-[>select.w-auto]:w-fit">
         <select ref={ref} className={cn(control, 'appearance-none pr-8 cursor-pointer', invalid && 'border-negative/60', !rest.value && placeholder && 'text-faint', className)} {...rest}>
           {placeholder !== undefined && <option value="">{placeholder}</option>}
           {children}

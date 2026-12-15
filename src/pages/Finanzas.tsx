@@ -6,6 +6,7 @@ import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { ACTIVITIES, PAYMENT_METHODS, type Movement } from '@/data/types'
 import { accountBalance, cashSeries, isInternal, periodRange, totalCash as totalCashARS, upcomingDues } from '@/data/selectors'
+import { FitValue } from '@/components/ui/FitValue'
 import { Badge, Button, Card, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Toolbar, useConfirm, type IconTone } from '@/components/ui'
 import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/components/charts'
 import { CountUp, MoneySankey } from '@/components/charts/money'
@@ -227,14 +228,14 @@ export function Finanzas() {
           <div className="flex items-center gap-2 mb-1"><CalendarClock className="size-4 text-muted" /><h2 className="text-[15px] font-semibold text-ink">Cobros y pagos pendientes</h2></div>
           <p className="text-[12.5px] text-muted mb-4">El detalle día por día está en la Agenda.</p>
           <div className="grid grid-cols-2 gap-3 flex-1">
-            <div className="rounded-xl border border-line p-3.5">
+            <div className="min-w-0 rounded-xl border border-line p-3.5">
               <div className="text-[12.5px] text-muted">A cobrar</div>
-              <div className="text-[18px] font-semibold tabular text-ink">{money(duesIn.reduce((s, d) => s + d.balance, 0))}</div>
+              <div className="text-[18px] font-semibold tabular text-ink"><FitValue value={money(duesIn.reduce((s, d) => s + d.balance, 0))} /></div>
               <div className="text-[12px] text-negative">{moneyShort(duesIn.filter((d) => d.overdue).reduce((s, d) => s + d.balance, 0))} vencido</div>
             </div>
-            <div className="rounded-xl border border-line p-3.5">
+            <div className="min-w-0 rounded-xl border border-line p-3.5">
               <div className="text-[12.5px] text-muted">A pagar</div>
-              <div className="text-[18px] font-semibold tabular text-ink">{money(duesOut.reduce((s, d) => s + d.balance, 0))}</div>
+              <div className="text-[18px] font-semibold tabular text-ink"><FitValue value={money(duesOut.reduce((s, d) => s + d.balance, 0))} /></div>
               <div className="text-[12px] text-muted">{duesOut.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7).length} vencen esta semana</div>
             </div>
           </div>
@@ -261,10 +262,10 @@ export function Finanzas() {
         </Toolbar>
         {(
           <Toolbar className="bg-subtle/60">
-            <div className="flex items-center gap-1.5">
-              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-[150px] h-9" aria-label="Desde" />
+            <div className="flex items-center gap-1.5 max-sm:w-full">
+              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-[150px] h-9 max-sm:w-auto max-sm:flex-1 max-sm:min-w-0" aria-label="Desde" />
               <span className="text-muted text-[12px]">a</span>
-              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-[150px] h-9" aria-label="Hasta" />
+              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-[150px] h-9 max-sm:w-auto max-sm:flex-1 max-sm:min-w-0" aria-label="Hasta" />
             </div>
             <FilterSelect label="Categoría" value={cat} onChange={setCat} options={db.categories.filter((c) => type === 'todos' || c.type === type).map((c) => ({ value: c.id, label: c.name }))} />
             <FilterSelect label="Actividad" value={act} onChange={setAct} options={ACTIVITIES.map((a) => ({ value: a, label: a }))} />

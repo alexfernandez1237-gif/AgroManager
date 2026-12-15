@@ -129,7 +129,7 @@ export function FiscalSection() {
           <summary className="cursor-pointer font-medium text-ink">Cómo habilitar la factura electrónica (paso a paso)</summary>
           <ol className="list-decimal pl-5 mt-3 flex flex-col gap-2 leading-relaxed">
             <li><b>Generá el pedido de certificado</b> con el botón de abajo. Se descarga <code>agromanager.csr</code>; la clave privada queda sólo en el servidor (<code>data/arca/private.key</code>).
-              <div className="mt-2"><Button size="sm" icon={<KeyRound className="size-3.5" />} onClick={genCsr}>Generar pedido de certificado (CSR)</Button></div>
+              <div className="mt-2"><Button size="sm" className="max-w-full whitespace-normal h-auto min-h-8 py-1.5 text-left" icon={<KeyRound className="size-3.5 shrink-0" />} onClick={genCsr}>Generar pedido de certificado (CSR)</Button></div>
               {csr && <pre className="mt-2 max-h-28 overflow-auto rounded-xl bg-surface border border-line p-2 text-[10.5px]">{csr}</pre>}
             </li>
             <li><b>Para probar (homologación):</b> ingresá a ARCA con clave fiscal y adherí el servicio <i>“WSASS - Autogestión Certificados Homologación”</i>. Creá un certificado pegando el contenido del CSR, descargalo y guardalo como <code>data/arca/cert.crt</code>. En el mismo servicio, creá la autorización para el servicio <code>wsfe</code>.</li>

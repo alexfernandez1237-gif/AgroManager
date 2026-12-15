@@ -63,7 +63,7 @@ export function Tierras() {
                     <div className="flex items-center gap-2"><h2 className="text-[17px] font-semibold text-ink">{f.name}</h2><Badge tone={f.tenure === 'Propio' ? 'positive' : 'warning'}>{f.tenure}</Badge></div>
                     <div className="text-[12.5px] text-muted mt-0.5">{f.location} · RENSPA {f.renspa || <span className="text-warning">sin cargar</span>}</div>
                   </div>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     <Button size="sm" variant="ghost" onClick={() => setDocs(docs === f.id ? null : f.id)}>Documentos</Button>
                     <Button size="sm" icon={<Pencil className="size-3.5" />} onClick={() => setForm({ k: 'field', id: f.id })}>Editar</Button>
                     <Button size="sm" icon={<Plus className="size-3.5" />} onClick={() => setForm({ k: 'plot', fieldId: f.id })}>Lote</Button>

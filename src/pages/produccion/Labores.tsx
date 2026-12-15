@@ -89,8 +89,8 @@ export function Labores() {
                     )}
                     {t.notes && <p className="text-[12.5px] text-muted mt-1">{t.notes}</p>}
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <div className="text-right mr-1">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 max-sm:w-full">
+                    <div className="text-right mr-1 max-sm:basis-full max-sm:mr-0 max-sm:text-left">
                       <div className="text-[14px] font-semibold tabular text-ink">{money(cost.total)}</div>
                       <div className="text-[11.5px] text-muted">{t.hectares ? `${money(cost.total / t.hectares)}/ha` : ''}</div>
                     </div>
