@@ -42,9 +42,15 @@ export function Cosecha() {
   for (const h of harvests) byLot.set(h.lotId, (byLot.get(h.lotId) ?? 0) + h.kg)
   const total = harvests.reduce((s, h) => s + h.kg, 0)
   const manual = harvests.filter((h) => h.method === 'Manual').reduce((s, h) => s + h.kg, 0)
-  const onion = lots.filter((l) => db.products.find((p) => p.id === l.productId)?.crop === 'Cebolla' && byLot.get(l.id))
+  // Rinde del cultivo más cosechado de la campaña (o el de más hectáreas si todavía no se cosechó nada).
+  const cropOf = (l: (typeof lots)[number]) => db.products.find((p) => p.id === l.productId)?.name ?? 'Otros'
+  const cropKg = new Map<string, number>(), cropHa = new Map<string, number>()
+  for (const l of lots) { const c = cropOf(l); cropHa.set(c, (cropHa.get(c) ?? 0) + l.hectares); if (byLot.get(l.id)) cropKg.set(c, (cropKg.get(c) ?? 0) + byLot.get(l.id)!) }
+  const mainCrop = [...cropKg].sort((a, b) => b[1] - a[1])[0]?.[0] ?? [...cropHa].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Cebolla'
+  const onion = lots.filter((l) => cropOf(l) === mainCrop && byLot.get(l.id))
   const onionHa = onion.reduce((s, l) => s + l.hectares, 0)
   const onionKg = onion.reduce((s, l) => s + (byLot.get(l.id) ?? 0), 0)
+  const bagged = onion.some((l) => db.products.find((p) => p.id === l.productId)?.crop === 'Cebolla')
   const stock = fieldStock(db)
   const inField = stock.reduce((s, x) => s + x.kg, 0)
   const lotName = (id: string) => { const l = db.lots.find((x) => x.id === id); return l ? `${db.fields.find((f) => f.id === l.fieldId)?.name} · ${l.name}` : '—' }
@@ -64,7 +70,7 @@ export function Cosecha() {
       <Tabs className="mb-4" value={campaign} onChange={setCampaign} items={db.campaigns.map((c) => ({ value: c.id, label: c.name }))} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Metric label="Cosechado en la campaña" value={`${number(Math.round(total / 100) / 10)} t`} sub={`${plural(harvests.length, 'carga', 'cargas')}`} />
-        <Metric label="Rinde de cebolla" value={onionHa ? `${kg(onionKg / onionHa)}/ha` : '—'} sub={onionHa ? `${formatQty(onionKg / onionHa, 'bolsa25', cfg)}/ha` : 'sin cosecha todavía'} />
+        <Metric label={`Rinde de ${mainCrop.toLowerCase()}`} value={onionHa ? `${kg(onionKg / onionHa)}/ha` : '—'} sub={!onionHa ? 'sin cosecha todavía' : bagged ? `${formatQty(onionKg / onionHa, 'bolsa25', cfg)}/ha` : `${(onionKg / onionHa / 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} qq/ha en ${number(onionHa)} ha`} />
         <Metric label="Cosecha manual" value={total ? `${Math.round((manual / total) * 100)} %` : '—'} sub={total ? `mecánica ${100 - Math.round((manual / total) * 100)} %` : undefined} />
         <Metric label="Stock en el campo" value={`${number(Math.round(inField / 100) / 10)} t`} sub={(() => { const n = stock.filter((s) => s.kg > 0).length; return `${n} ${n === 1 ? 'ubicación' : 'ubicaciones'} con mercadería` })()} />
       </div>
