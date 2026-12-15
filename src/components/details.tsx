@@ -361,9 +361,9 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
       <Card padded className="mb-4">
         <MediaGallery kind={kind} refId={op.id} title={isP ? 'Remitos y facturas' : 'Remitos y comprobantes'} hint="Foto del remito firmado, factura o carta de porte." accept="image/*,application/pdf" emptyText="Sin archivos adjuntos." />
       </Card>
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-2">
         <h4 className="text-[13px] font-semibold text-ink">Movimientos vinculados</h4>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap justify-end gap-1">
           {!isP && s.status !== 'Anulada' && (saleInvoice
             ? <Button size="sm" variant="ghost" icon={<FileCheck2 className="size-3.5" />} onClick={() => open({ kind: 'view-invoice', id: saleInvoice.id })}>Ver factura {CBTE[saleInvoice.cbteTipo].letra} {cbteNumber(saleInvoice.ptoVta, saleInvoice.numero)}</Button>
             : <Button size="sm" variant="ghost" icon={<FileCheck2 className="size-3.5" />} onClick={() => open({ kind: 'invoice', saleId: s.id })}>Facturar</Button>)}

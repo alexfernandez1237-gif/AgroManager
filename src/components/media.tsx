@@ -114,12 +114,12 @@ export function MediaGallery({ kind, refId, title = 'Fotos', hint, accept = 'ima
   }
   return (
     <div>
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 mb-2">
+        <div className="min-w-0 flex-1 basis-[160px]">
           <div className="text-[13px] font-semibold text-ink">{title}{items.length > 0 && <span className="text-faint font-normal"> · {items.length}</span>}</div>
           {hint && <div className="text-[12px] text-muted">{hint}</div>}
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex gap-1.5 shrink-0">
           <UploadButton kind={kind} refId={refId} accept={accept} label="Subir" />
           <span className="sm:hidden"><UploadButton kind={kind} refId={refId} accept="image/*" capture label="Cámara" /></span>
         </div>
