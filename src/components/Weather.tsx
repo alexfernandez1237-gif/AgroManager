@@ -12,10 +12,16 @@ function WxIcon({ code, className }: { code: number; className?: string }) {
 }
 
 /** Pronóstico de 7 días con alertas agrícolas para la ubicación del establecimiento. */
+/** "hace 3 h", "hace 2 días"… para avisar qué tan viejo es el pronóstico guardado. */
+function staleAgo(t: number) {
+  const h = Math.round((Date.now() - t) / 3_600_000)
+  return h < 1 ? 'hace menos de una hora' : h < 24 ? `hace ${h}\u00a0h` : `hace ${Math.round(h / 24)} día${Math.round(h / 24) === 1 ? '' : 's'}`
+}
+
 export function WeatherCard({ compact = false }: { compact?: boolean }) {
   const { db } = useStore()
   const loc = db.settings.location
-  const { days, error, loading, reload } = useForecast(loc?.lat, loc?.lng)
+  const { days, error, loading, reload, staleSince } = useForecast(loc?.lat, loc?.lng)
   const alerts = alertsFor(days)
   return (
     <Card padded>
@@ -38,6 +44,7 @@ export function WeatherCard({ compact = false }: { compact?: boolean }) {
         </div>
       ) : (
         <>
+          {staleSince && <p className="mb-2 rounded-lg bg-warning-soft px-2.5 py-1.5 text-[12px] text-warning">Sin conexión: es el pronóstico guardado {staleAgo(staleSince)}.</p>}
           <div className={cn('grid gap-1.5', compact ? 'grid-cols-4 sm:grid-cols-7' : 'grid-cols-7')}>
             {days.map((d, i) => {
               const frost = d.min <= 0

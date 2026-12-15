@@ -36,18 +36,22 @@ export function alertsFor(days: DayForecast[]): WeatherAlert[] {
   return out
 }
 
+/** Días del pronóstico guardado que todavía no pasaron (hoy en adelante, fecha local). */
+export function upcoming(days: DayForecast[], now = new Date()): DayForecast[] {
+  const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  return days.filter((d) => d.date >= iso)
+}
+
 export function useForecast(lat?: number, lng?: number) {
-  const [state, setState] = useState<{ days: DayForecast[]; error: string | null; loading: boolean }>({ days: [], error: null, loading: true })
+  // staleSince: si no hubo conexión y se muestra el último pronóstico guardado, cuándo se descargó.
+  const [state, setState] = useState<{ days: DayForecast[]; error: string | null; loading: boolean; staleSince?: number }>({ days: [], error: null, loading: true })
   const load = useCallback(async (force = false) => {
     if (lat === undefined || lng === undefined) { setState({ days: [], error: 'Configurá la ubicación del establecimiento.', loading: false }); return }
     const key = `agromanager:wx:${lat.toFixed(2)},${lng.toFixed(2)}`
-    try {
-      const cached = sessionStorage.getItem(key)
-      if (cached && !force) {
-        const c = JSON.parse(cached) as { t: number; days: DayForecast[] }
-        if (Date.now() - c.t < TTL) { setState({ days: c.days, error: null, loading: false }); return }
-      }
-    } catch { /* noop */ }
+    // Se guarda en el dispositivo (no sólo en la sesión): en el campo la señal va y viene.
+    let cached: { t: number; days: DayForecast[] } | null = null
+    try { const raw = localStorage.getItem(key); cached = raw ? JSON.parse(raw) : null } catch { /* noop */ }
+    if (cached && !force && Date.now() - cached.t < TTL) { setState({ days: cached.days, error: null, loading: false }); return }
     setState((s) => ({ ...s, loading: true, error: null }))
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code&timezone=auto&forecast_days=7`
@@ -59,10 +63,12 @@ export function useForecast(lat?: number, lng?: number) {
       const j = await r.json()
       const d = j.daily
       const days: DayForecast[] = d.time.map((t: string, i: number) => ({ date: t, max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], rain: d.precipitation_sum[i] ?? 0, wind: d.wind_speed_10m_max[i] ?? 0, code: d.weather_code[i] ?? 0 }))
-      try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), days })) } catch { /* noop */ }
+      try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), days })) } catch { /* noop */ }
       setState({ days, error: null, loading: false })
     } catch {
-      setState({ days: [], error: 'No se pudo obtener el pronóstico (sin conexión con Open-Meteo).', loading: false })
+      const left = cached ? upcoming(cached.days) : []
+      if (cached && left.length) setState({ days: left, error: null, loading: false, staleSince: cached.t })
+      else setState({ days: [], error: 'No se pudo obtener el pronóstico (sin conexión con Open-Meteo).', loading: false })
     }
   }, [lat, lng])
   useEffect(() => { load() }, [load])
