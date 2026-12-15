@@ -50,7 +50,7 @@ self.addEventListener('fetch', (event) => {
         if (res.ok) cache.put(BASE, res.clone())
         return res
       } catch {
-        return (await caches.match(BASE)) || Response.error()
+        return (await caches.match(BASE, { ignoreVary: true })) || Response.error()
       }
     })())
     return
@@ -58,7 +58,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
-      const hit = await caches.match(req)
+      const hit = await caches.match(req, { ignoreVary: true })
       if (hit) return hit
       const res = await fetch(req)
       if (res.ok && url.pathname.startsWith(BASE + 'assets/')) (await caches.open(APP)).put(req, res.clone())
