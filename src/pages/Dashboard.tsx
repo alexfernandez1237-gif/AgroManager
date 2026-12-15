@@ -93,8 +93,16 @@ export function Dashboard() {
   const pKg = purchases.reduce((a, p) => a + p.kg, 0)
   const sAmt = sales.reduce((a, s) => a + saleTotal(s), 0)
   const pAmt = purchases.reduce((a, p) => a + purchaseTotal(p), 0)
-  const onionSales = sales.filter((s) => idx.byId.product.get(s.productId)?.line === 'Cebolla')
-  const onionPur = purchases.filter((p) => idx.byId.product.get(p.productId)?.line === 'Cebolla')
+  // Precio promedio de la línea con más kilos vendidos en el período (cebolla para el productor típico).
+  const lineOf = (pid: string) => idx.byId.product.get(pid)?.line ?? 'Otros'
+  const lineKg = new Map<string, number>()
+  const add = (pid: string, w: number) => lineKg.set(lineOf(pid), (lineKg.get(lineOf(pid)) ?? 0) + w)
+  // Manda lo vendido; lo comprado sólo desempata cuando en el período no hubo ventas.
+  for (const x of sales) add(x.productId, x.kg * 1e3)
+  for (const x of purchases) add(x.productId, x.kg)
+  const mainLine = [...lineKg].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Cebolla'
+  const onionSales = sales.filter((s) => lineOf(s.productId) === mainLine)
+  const onionPur = purchases.filter((p) => lineOf(p.productId) === mainLine)
   const avgSale = onionSales.reduce((a, s) => a + s.kg, 0) ? onionSales.reduce((a, s) => a + saleTotal(s), 0) / onionSales.reduce((a, s) => a + s.kg, 0) : 0
   const avgBuy = onionPur.reduce((a, p) => a + p.kg, 0) ? onionPur.reduce((a, p) => a + purchaseTotal(p), 0) / onionPur.reduce((a, p) => a + p.kg, 0) : 0
 
@@ -243,7 +251,7 @@ export function Dashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 stagger">
         <KpiTile to="/finanzas?tipo=ingreso" icon={<ArrowDownLeft />} label="Ingresos" value={<CountUp value={k.income.value} />} delta={delta(k.income.value, k.income.prev)} spark={series.map((s) => s.ingresos)} sparkColor={INCOME} hint="Cobros de ventas y otros ingresos efectivamente registrados (criterio caja)." />
         <KpiTile to="/finanzas?tipo=egreso" icon={<ArrowUpRight />} label="Egresos" value={<CountUp value={k.expense.value} />} delta={delta(k.expense.value, k.expense.prev)} inverse spark={series.map((s) => s.egresos)} sparkColor={EXPENSE} hint="Pagos a proveedores, gastos y jornales pagados." />
-        <KpiTile to="/informes" icon={<Scale />} label="Resultado operativo" value={<CountUp value={k.result.value} />} tone={k.result.value < 0 ? 'negative' : undefined} delta={comparable && k.result.prev ? ((k.result.value - k.result.prev) / Math.abs(k.result.prev)) * 100 : null} spark={series.map((s) => s.ventas - s.compras)} sparkColor={SERIES[3]} hint="Estimado por devengado: ventas − compras − jornales − gastos del período, aunque no estén cobrados o pagados." />
+        <KpiTile to="/reportes" icon={<Scale />} label="Resultado operativo" value={<CountUp value={k.result.value} />} tone={k.result.value < 0 ? 'negative' : undefined} delta={comparable && k.result.prev ? ((k.result.value - k.result.prev) / Math.abs(k.result.prev)) * 100 : null} spark={series.map((s) => s.ventas - s.compras)} sparkColor={SERIES[3]} hint="Estimado por devengado: ventas − compras − jornales − gastos del período, aunque no estén cobrados o pagados." />
         <KpiTile to="/clientes" icon={<HandCoins />} label="Por cobrar" value={<CountUp value={k.receivables.value} />} delta={pctChange(k.receivables.value, k.receivables.prev)} inverse spark={balanceTrend.rec} sparkColor={SERIES[1]} foot={overdueRec ? <span className="text-negative">{moneyShort(overdueRec)} vencido</span> : 'Sin vencimientos'} />
         <KpiTile to="/proveedores" icon={<Wallet />} label="Por pagar" value={<CountUp value={k.payables.value} />} delta={pctChange(k.payables.value, k.payables.prev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} foot="Proveedores y jornales" className="col-span-2 lg:col-span-1 xl:col-span-1" />
       </div>
@@ -262,8 +270,8 @@ export function Dashboard() {
             {[
               { l: 'Vendido', v: tons(sKg), s: moneyShort(sAmt), to: '/ventas' },
               { l: 'Comprado', v: tons(pKg), s: moneyShort(pAmt), to: '/compras' },
-              { l: 'Precio venta cebolla', v: avgSale ? `${money2(avgSale)}` : '—', s: 'por kg, promedio' },
-              { l: 'Costo compra cebolla', v: avgBuy ? `${money2(avgBuy)}` : '—', s: avgSale && avgBuy ? <span className={avgSale >= avgBuy ? 'text-positive' : 'text-negative'}>{avgSale >= avgBuy ? '+' : ''}{money2(avgSale - avgBuy)} de diferencia/kg</span> : 'por kg, con flete' },
+              { l: `Precio venta ${mainLine.toLowerCase()}`, v: avgSale ? `${money2(avgSale)}` : '—', s: 'por kg, promedio' },
+              { l: `Costo compra ${mainLine.toLowerCase()}`, v: avgBuy ? `${money2(avgBuy)}` : '—', s: avgSale && avgBuy ? <span className={avgSale >= avgBuy ? 'text-positive' : 'text-negative'}>{avgSale >= avgBuy ? '+' : ''}{money2(avgSale - avgBuy)} de diferencia/kg</span> : 'por kg, con flete' },
             ].map((x) => {
               const inner = (<><div className="text-[11.5px] text-muted">{x.l}</div><div className="text-[17px] font-semibold tabular text-ink mt-0.5">{x.v}</div><div className="text-[11.5px] text-faint mt-0.5 truncate">{x.s}</div></>)
               return x.to ? <Link key={x.l} to={x.to} className="bg-surface px-4 py-3 hover:bg-subtle transition-colors">{inner}</Link> : <div key={x.l} className="bg-surface px-4 py-3">{inner}</div>
