@@ -129,12 +129,13 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           </div>
         </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Celular: la acción principal arriba a todo el ancho y el resto en dos columnas parejas. */}
+        <div className="grid grid-cols-2 gap-2 max-sm:[&_a]:w-full max-sm:[&_button]:w-full max-sm:[&_a]:justify-center max-sm:[&_button]:justify-center sm:flex sm:flex-wrap sm:items-center">
           {party.phone && <a href={`tel:${party.phone.replace(/[^\d+]/g, '')}`} className={buttonClass()}><Phone className="size-4" />Llamar</a>}
           {party.email && <a href={`mailto:${party.email}`} className={buttonClass()}><Mail className="size-4" />Email</a>}
-          {balance > 0 && <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: party.id })}>{isC ? 'Registrar cobro' : 'Registrar pago'}</Button>}
-          <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>
-          <Button icon={<FileText className="size-4" />} onClick={() => open({ kind: 'doc', doc: isC ? 'estado-cliente' : 'estado-proveedor', id: party.id })}>Estado de cuenta</Button>
+          {balance > 0 && <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: party.id })}><span className="sm:hidden">{isC ? 'Cobrar' : 'Pagar'}</span><span className="max-sm:hidden">{isC ? 'Registrar cobro' : 'Registrar pago'}</span></Button>}
+          <Button variant="primary" className="max-sm:order-first max-sm:col-span-2" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>
+          <Button icon={<FileText className="size-4" />} onClick={() => open({ kind: 'doc', doc: isC ? 'estado-cliente' : 'estado-proveedor', id: party.id })}><span className="sm:hidden">Resumen</span><span className="max-sm:hidden">Estado de cuenta</span></Button>
           <ExportButtons size="md" only="excel" build={() => ledgerDoc(db, party.id, isC ? 'client' : 'supplier', today)} />
           <Popover open={menu} onClose={() => setMenu(false)} anchor={<Button size="icon" aria-label="Más acciones" onClick={() => setMenu(!menu)}><MoreHorizontal className="size-4" /></Button>}>
             <MenuItem icon={<Wallet />} onClick={() => { setMenu(false); open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: party.id, onAccount: true }) }}>{isC ? 'Cobro a cuenta' : 'Anticipo a cuenta'}</MenuItem>
@@ -183,7 +184,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
                   ))}
                   {ops.length > limit && <div className="flex justify-center py-3"><Button onClick={() => setLimit((n) => n + 20)}>Mostrar más ({ops.length - limit} restantes)</Button></div>}
                 </div>
-              ) : <div className="py-12"><EmptyState art="receipt" icon={isC ? <Receipt /> : <ShoppingCart />} title={isC ? 'Todavía no hay ventas' : 'Todavía no hay compras'} description={isC ? 'Registrá la primera venta a este cliente.' : 'Los pagos de insumos y servicios aparecen en la otra pestaña.'} action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>} /></div>
+              ) : <div className="py-12"><EmptyState art="receipt" icon={isC ? <Receipt /> : <ShoppingCart />} title={isC ? 'Todavía no hay ventas' : 'Todavía no hay compras'} description={isC ? 'Registrá la primera venta a este cliente.' : 'Los pagos de insumos y servicios aparecen en la otra pestaña.'} action={<Button variant="primary" className="max-sm:order-first max-sm:col-span-2" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>} /></div>
             ) : tab === 'cc' ? (
               <LedgerTable lines={ccAll ? ledger.lines : ledger.lines.slice(-30)} hidden={ccAll ? 0 : Math.max(0, ledger.lines.length - 30)} onAll={() => setCcAll(true)} isC={isC} balance={ledger.balance}
                 onOpen={(l) => l.opId ? open({ kind: isC ? 'view-sale' : 'view-purchase', id: l.opId }) : l.movementId && open({ kind: 'view-movement', id: l.movementId })} />
