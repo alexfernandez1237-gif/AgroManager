@@ -17,6 +17,7 @@ import { diffDays } from '@/lib/format'
 import { unitInfo } from '@/lib/units'
 import { MovementTypeBadge, PayBadge, SaleStatusBadge } from './StatusBadges'
 import { cn } from '@/lib/utils'
+import { FitValue } from '@/components/ui/FitValue'
 import { NEGATIVE, POSITIVE } from '@/lib/palette'
 import { PurchasePackRuns, SaleTrace } from '@/components/forms/packing'
 import { SaleLoadCard } from '@/components/forms/logistics'
@@ -235,17 +236,17 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
         <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0 text-center">
             <IconBox tone={isP ? 'info' : 'brand'} size="lg" className="mx-auto">{isP ? <Truck /> : <Warehouse />}</IconBox>
-            <div className="text-[12.5px] font-medium text-ink mt-2 truncate">{isP ? party?.name : idx.byId.location.get(op.locationId)?.name}</div>
+            <div className="text-[12.5px] font-medium text-ink mt-2 leading-snug line-clamp-2 hyphens-auto">{isP ? party?.name : idx.byId.location.get(op.locationId)?.name}</div>
             <div className="text-[11.5px] text-muted">{isP ? 'Proveedor' : 'Depósito de origen'}</div>
           </div>
           <div className="flex-1 min-w-0 flex flex-col items-center">
-            <div className="text-[18px] font-semibold tabular text-ink">{qty}</div>
+            <div className="text-[15px] min-[400px]:text-[18px] leading-tight text-center text-balance font-semibold tabular text-ink">{qty}</div>
             <div className="w-full flex items-center gap-1 my-1"><span className="h-px flex-1 bg-line-strong" /><ArrowRight className="size-4 text-faint" /></div>
             <div className="text-[11.5px] text-muted truncate max-w-full">{productLabel(product)} · {ppk}/kg{op.unit !== 'kg' ? ` · ${kg(op.kg)}` : ''}</div>
           </div>
           <div className="flex-1 min-w-0 text-center">
             <IconBox tone={isP ? 'brand' : 'positive'} size="lg" className="mx-auto">{isP ? <Warehouse /> : <Store />}</IconBox>
-            <div className="text-[12.5px] font-medium text-ink mt-2 truncate">{isP ? idx.byId.location.get(op.locationId)?.name : party?.name}</div>
+            <div className="text-[12.5px] font-medium text-ink mt-2 leading-snug line-clamp-2 hyphens-auto">{isP ? idx.byId.location.get(op.locationId)?.name : party?.name}</div>
             <div className="text-[11.5px] text-muted">{isP ? 'Depósito de destino' : 'Cliente'}</div>
           </div>
         </div>
@@ -258,7 +259,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
             <li key={st.label} className="flex-1 flex flex-col items-center text-center relative">
               {i > 0 && <span className={cn('absolute top-3 right-1/2 w-full h-0.5 -z-0', st.done ? 'bg-brand-500' : 'bg-line')} />}
               <span className={cn('relative z-[1] size-6 rounded-full grid place-items-center text-[11px] font-semibold ring-4 ring-surface', st.done ? 'bg-brand-600 text-on-brand' : st.warn ? 'bg-negative-soft text-negative' : 'bg-ink/[0.06] text-faint')}>{st.done ? <Check className="size-3.5" /> : i + 1}</span>
-              <span className={cn('text-[12px] mt-1.5', st.done ? 'text-ink font-medium' : st.warn ? 'text-negative' : 'text-muted')}>{st.label}</span>
+              <span className={cn('text-[11.5px] min-[400px]:text-[12px] mt-1.5 px-0.5 leading-tight', st.done ? 'text-ink font-medium' : st.warn ? 'text-negative' : 'text-muted')}>{st.label}</span>
               <span className="text-[11px] text-faint">{st.sub}</span>
             </li>
           ))}
@@ -298,15 +299,26 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
 
       {/* Cobro / pago */}
       <Card padded className="mb-4">
-        <div className="flex items-center gap-5">
-          <Ring value={total ? (settled / total) * 100 : 0} size={84} stroke={8} color={status === 'Vencido' ? NEGATIVE : POSITIVE}>
-            <div className="text-[16px] font-semibold tabular">{total ? Math.round((settled / total) * 100) : 0}%</div>
+        <div className="flex items-center gap-4 sm:gap-5">
+          <Ring value={voided ? 0 : total ? (settled / total) * 100 : 0} size={84} stroke={8} color={status === 'Vencido' && !voided ? NEGATIVE : POSITIVE}>
+            <div className="text-[16px] font-semibold tabular">{voided ? '—' : `${total ? Math.round((settled / total) * 100) : 0}%`}</div>
           </Ring>
-          <div className="flex-1 grid grid-cols-3 gap-3 text-[12px]">
-            <div><div className="text-muted">Total</div><div className="text-[15px] font-semibold tabular text-ink">{fm(total)}</div>{usd && <div className="text-[11px] text-muted">{money(total)} a $ {op.fxRate}</div>}</div>
-            <div><div className="text-muted">{isP ? 'Pagado' : 'Cobrado'}</div><div className="text-[15px] font-semibold tabular text-positive">{fm(settled)}</div></div>
-            <div><div className="text-muted">Saldo</div><div className={cn('text-[15px] font-semibold tabular', balance > 0 ? 'text-warning' : 'text-ink')}>{fm(balance)}</div></div>
-            <div className="col-span-3 flex items-center gap-2">{pendingC ? <span className="text-muted">Importe estimado: se confirma con la liquidación</span> : <><PayBadge status={status} /><span className="text-muted">Vence {date(op.dueDate)}</span></>}</div>
+          {/* Angosto (celular chico): filas etiqueta–importe; si no, tres columnas. */}
+          <div className="flex-1 min-w-0 grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-3 min-[420px]:gap-3 text-[12px]">
+            {([
+              ['Total', fm(total), 'text-ink', usd ? `${money(total)} a $ ${op.fxRate}` : undefined],
+              [isP ? 'Pagado' : 'Cobrado', fm(settled), 'text-positive', undefined],
+              ['Saldo', fm(balance), balance > 0 ? 'text-warning' : 'text-ink', undefined],
+            ] as const).map(([label, value, tone, note]) => (
+              <div key={label} className="min-w-0 flex items-baseline justify-between gap-2 min-[420px]:block">
+                <div className="text-muted">{label}</div>
+                <div className="min-w-0 text-right min-[420px]:text-left">
+                  <div className={cn('text-[15px] font-semibold tabular', tone)}><FitValue value={value} /></div>
+                  {note && <div className="text-[11px] text-muted">{note}</div>}
+                </div>
+              </div>
+            ))}
+            <div className="min-[420px]:col-span-3 flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 min-[420px]:mt-0">{voided ? <span className="text-muted">Venta anulada: no se cobra</span> : pendingC ? <span className="text-muted">Importe estimado: se confirma con la liquidación</span> : <><PayBadge status={status} /><span className="text-muted">Vence {date(op.dueDate)}</span></>}</div>
           </div>
         </div>
         {balance > 0 && (!('status' in op) || s.status !== 'Anulada') && (

@@ -88,17 +88,16 @@ export function Drawer({ open, onClose, title, subtitle, children, actions, widt
     <div data-layer ref={layer} className="fixed inset-0 z-40 flex justify-end">
       <div className="absolute inset-0 bg-[#161a2e]/30 animate-fade-in" onClick={onClose} />
       <div role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={`${id}-t`} className={cn('relative h-full w-full outline-none bg-canvas shadow-modal border-l border-line animate-slide-in flex flex-col', width)}>
-        <div className="flex items-start gap-3 px-5 sm:px-6 py-4 bg-surface border-b border-line">
+        {/* En el celular las acciones bajan a su propia fila: si no, aplastan el título hasta dejarlo ilegible. */}
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-3 px-5 sm:px-6 py-4 bg-surface border-b border-line">
           <div className="min-w-0 flex-1">
             <h2 id={`${id}-t`} className="text-[16px] font-semibold text-ink leading-tight truncate">{title}</h2>
             {subtitle && <div className="text-[13px] text-muted mt-1">{subtitle}</div>}
           </div>
-          <div className="flex items-center gap-2">
-            {actions}
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-full text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
-              <X className="size-4.5" />
-            </button>
-          </div>
+          {actions && <div className="order-3 w-full flex flex-wrap items-center gap-2 sm:order-2 sm:w-auto sm:flex-nowrap">{actions}</div>}
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="order-2 sm:order-3 p-1.5 -mr-1 rounded-full text-faint hover:text-ink hover:bg-ink/[0.04] cursor-pointer">
+            <X className="size-4.5" />
+          </button>
         </div>
         <div className="flex-1 overflow-y-auto scrollbar-thin px-5 sm:px-6 py-5">{children}</div>
       </div>

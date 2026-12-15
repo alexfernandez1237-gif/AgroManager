@@ -327,7 +327,7 @@ export function LoadDetail({ id, onClose }: { id: string; onClose: () => void })
             <li key={st.label} className="flex-1 flex flex-col items-center text-center relative">
               {i > 0 && <span className={cn('absolute top-3 right-1/2 w-full h-0.5 -z-0', st.done ? 'bg-brand-500' : 'bg-line')} />}
               <span className={cn('relative z-[1] size-6 rounded-full grid place-items-center text-[11px] font-semibold ring-4 ring-surface', st.done ? 'bg-brand-600 text-on-brand' : 'bg-ink/[0.06] text-faint')}>{st.done ? <Check className="size-3.5" /> : i + 1}</span>
-              <span className={cn('text-[12px] mt-1.5', st.done ? 'text-ink font-medium' : 'text-muted')}>{st.label}</span>
+              <span className={cn('text-[11.5px] min-[400px]:text-[12px] mt-1.5 px-0.5 leading-tight', st.done ? 'text-ink font-medium' : 'text-muted')}>{st.label}</span>
               <span className="text-[11px] text-faint">{st.sub}</span>
             </li>
           ))}
@@ -344,17 +344,17 @@ export function LoadDetail({ id, onClose }: { id: string; onClose: () => void })
         <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0 text-center">
             <IconBox tone="brand" size="lg" className="mx-auto"><Warehouse /></IconBox>
-            <div className="text-[12.5px] font-medium text-ink mt-2 truncate">{l.origin}</div>
+            <div className="text-[12.5px] font-medium text-ink mt-2 leading-snug line-clamp-2 hyphens-auto">{l.origin}</div>
             <div className="text-[11.5px] text-muted">Origen</div>
           </div>
           <div className="flex-1 min-w-0 flex flex-col items-center">
-            <div className="text-[18px] font-semibold tabular text-ink">{kg(l.kg)}</div>
+            <div className="text-[15px] min-[400px]:text-[18px] leading-tight text-center text-balance font-semibold tabular text-ink">{kg(l.kg)}</div>
             <div className="w-full flex items-center gap-1 my-1"><span className="h-px flex-1 bg-line-strong" /><ArrowRight className="size-4 text-faint" /></div>
             <div className="text-[11.5px] text-muted truncate max-w-full">{l.units ? `${fmtNum(l.units)} bultos` : 'A granel'}</div>
           </div>
           <div className="flex-1 min-w-0 text-center">
             <IconBox tone="positive" size="lg" className="mx-auto"><Store /></IconBox>
-            <div className="text-[12.5px] font-medium text-ink mt-2 truncate">{l.destination}</div>
+            <div className="text-[12.5px] font-medium text-ink mt-2 leading-snug line-clamp-2 hyphens-auto">{l.destination}</div>
             <div className="text-[11.5px] text-muted">Destino</div>
           </div>
         </div>
