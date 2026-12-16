@@ -8,6 +8,7 @@ import { useStore } from '@/data/store'
 import { productLabel, purchaseTotal, saleTotal } from '@/data/selectors'
 import { date, money } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
+import { herdBalance, herdTotal } from '@/lib/herd'
 import { cn, matches } from '@/lib/utils'
 
 interface Hit { id: string; group: string; title: string; sub: string; right?: string; action: () => void }
@@ -57,6 +58,13 @@ export function GlobalSearch() {
       out.push({ id: i.id, group: 'Facturas', title: `${String(i.ptoVta).padStart(5, '0')}-${String(i.numero).padStart(8, '0')} · ${idx.byId.client.get(i.clientId)?.name ?? ''}`, sub: date(i.fecha), right: money(i.total), action: go({ kind: 'view-invoice', id: i.id }) })
     for (const l of db.lots.filter((l) => matches(q, l.name, `${idx.byId.field.get(l.fieldId)?.name} ${l.name}`, idx.byId.field.get(l.fieldId)?.name)).slice(0, 4))
       out.push({ id: l.id, group: 'Lotes', title: `${idx.byId.field.get(l.fieldId)?.name ?? ''} · ${l.name}`, sub: `${productLabel(idx.byId.product.get(l.productId))} · ${l.hectares} ha · ${idx.byId.campaign.get(l.campaignId)?.name ?? ''}`, action: to('/produccion/campos') })
+    const herdParty = (id?: string) => (id ? idx.byId.client.get(id)?.name ?? idx.byId.supplier.get(id)?.name : undefined)
+    for (const h of db.herdMoves.filter((h) => (h.kind === 'Venta' || h.kind === 'Compra') && matches(q, h.number, herdParty(h.partyId), h.category, h.dte)).slice(-4).reverse())
+      out.push({ id: h.id, group: 'Hacienda', title: `${h.kind} ${h.number}${herdParty(h.partyId) ? ` · ${herdParty(h.partyId)}` : ''}`, sub: `${date(h.date)} · ${h.heads} ${h.category.toLowerCase()}`, right: formatMoney(herdTotal(h), h.currency ?? 'ARS'), action: to(herdBalance(db, h) > 0.5 ? `/produccion/ganaderia?pagar=${h.id}` : '/produccion/ganaderia') })
+    for (const l of db.leases.filter((l) => matches(q, l.number, l.partyName)).slice(-3).reverse())
+      out.push({ id: l.id, group: 'Arrendamientos', title: `${l.number} · ${l.partyName}`, sub: `${l.direction === 'tomado' ? 'Tomado' : 'Cedido'} · ${idx.byId.campaign.get(l.campaignId)?.name ?? ''}`, action: to('/produccion/arrendamientos') })
+    for (const e of db.employees.filter((e) => matches(q, e.name, e.cuil, e.position)).slice(0, 4))
+      out.push({ id: e.id, group: 'Personal', title: e.name, sub: [e.position, e.active ? '' : 'inactivo'].filter(Boolean).join(' · '), action: to('/produccion/cuadrillas') })
     for (const m of db.movements.filter((m) => matches(q, m.number, m.description, m.receipt)).slice(-6).reverse())
       out.push({ id: m.id, group: 'Movimientos', title: m.description, sub: `${m.number} · ${date(m.date)}`, right: `${m.type === 'ingreso' ? '+' : '−'} ${formatMoney(m.amount, m.currency)}`, action: go({ kind: 'view-movement', id: m.id }) })
     return out
