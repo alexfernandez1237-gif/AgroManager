@@ -13,6 +13,8 @@ import { matches } from '@/lib/utils'
 import { useUndoableTransact } from '@/lib/useUndo'
 
 const nf = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n)
+/** Dosis por hectárea con los decimales que importan: 251 kg/ha, 2,5 kg/ha, 0,25 L/ha. */
+const dose = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: Math.abs(n) >= 100 ? 0 : Math.abs(n) >= 10 ? 1 : 2 }).format(n)
 
 /** Cuaderno de campo: labores por lote, propias o de contratistas, con los insumos usados y su costo. */
 export function Labores() {
@@ -81,10 +83,10 @@ export function Labores() {
                       {t.mode === 'contratista' ? <Badge tone="info">{contractor?.name ?? 'Contratista'}</Badge> : <span className="text-[12px] text-muted">Propio</span>}
                       {bal.balance > 0.5 && <Badge tone="negative" dot>Sin pagar</Badge>}
                     </div>
-                    <div className="text-[14px] font-medium text-ink mt-1">{name(t.lotId)} <span className="text-muted font-normal">· {productLabel(db.products.find((p) => p.id === lot?.productId))} · {number(t.hectares)} ha</span></div>
+                    <div className="text-[14px] font-medium text-ink mt-1">{name(t.lotId)} <span className="text-muted font-normal">· {productLabel(db.products.find((p) => p.id === lot?.productId))} · <span className="whitespace-nowrap">{number(t.hectares)} ha</span></span></div>
                     {uses.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        {uses.map((m) => { const i = db.inputs.find((x) => x.id === m.inputId); return <span key={m.id} className="text-[11.5px] px-2 py-0.5 rounded-full border border-line text-ink-2">{i?.name ?? 'Insumo'}: {nf(-m.qty)} {INPUT_UNIT_SHORT[i?.unit ?? 'kg']}{t.hectares ? ` (${nf(-m.qty / t.hectares)}/ha)` : ''}</span> })}
+                        {uses.map((m) => { const i = db.inputs.find((x) => x.id === m.inputId); return <span key={m.id} className="text-[11.5px] px-2 py-0.5 rounded-full border border-line text-ink-2">{i?.name ?? 'Insumo'}: {nf(-m.qty)} {INPUT_UNIT_SHORT[i?.unit ?? 'kg']}{t.hectares ? ` (${dose(-m.qty / t.hectares)} ${INPUT_UNIT_SHORT[i?.unit ?? 'kg']}/ha)` : ''}</span> })}
                       </div>
                     )}
                     {t.notes && <p className="text-[12.5px] text-muted mt-1">{t.notes}</p>}
