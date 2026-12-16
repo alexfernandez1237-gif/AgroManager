@@ -6,6 +6,7 @@ import type { Lease } from '@/data/types'
 import { Badge, Button, Card, Drawer, EmptyState, FilterSelect, Metric, PageHeader, Progress, Tabs, useConfirm } from '@/components/ui'
 import { LeaseDeliveryForm, LeaseForm } from '@/components/forms/land'
 import { QuickPayment } from '@/components/forms/QuickPayment'
+import { useParamOnce } from '@/lib/useParamOnce'
 import { MediaGallery } from '@/components/media'
 import { inCurrency, leaseSummary, type LeaseSummary } from '@/lib/land'
 import { formatMoney } from '@/lib/currency'
@@ -25,7 +26,12 @@ export function Arrendamientos() {
   const [campaignId, setCampaignId] = useState<string | null>(current?.id ?? null)
   const [dir, setDir] = useState<'todos' | Lease['direction']>('todos')
   const [form, setForm] = useState<{ id?: string } | null>(null)
-  const [pay, setPay] = useState<{ lease: Lease; s: LeaseSummary } | null>(null)
+  const pagar = useParamOnce('pagar')
+  const [pay, setPay] = useState<{ lease: Lease; s: LeaseSummary } | null>(() => {
+    const l = pagar ? db.leases.find((x) => x.id === pagar) : undefined
+    const s = l && leaseSummary(db, l, today)
+    return l && s && s.unit === 'money' && s.balance > 0.5 ? { lease: l, s } : null
+  })
   const [deliver, setDeliver] = useState<{ lease: Lease; s: LeaseSummary } | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
 

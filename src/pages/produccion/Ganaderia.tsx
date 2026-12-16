@@ -7,6 +7,7 @@ import { AreaTrend, SERIES } from '@/components/charts'
 import { topSegments } from '@/lib/palette'
 import { HerdMoveForm } from '@/components/forms/herd'
 import { QuickPayment } from '@/components/forms/QuickPayment'
+import { useParamOnce } from '@/lib/useParamOnce'
 import { headsLabel, herdBalance, herdSeries, herdStats, herdTotal, herdTotals } from '@/lib/herd'
 import { formatMoney } from '@/lib/currency'
 import { addDays, date, kg, monthLabel, number } from '@/lib/format'
@@ -21,7 +22,8 @@ const pct = (x: number) => `${(x * 100).toLocaleString('es-AR', { maximumFractio
 export function Ganaderia() {
   const { db, today } = useStore()
   const [form, setForm] = useState<{ id?: string; kind?: HerdMoveKind } | null>(null)
-  const [pay, setPay] = useState<HerdMove | null>(null)
+  const pagar = useParamOnce('pagar')
+  const [pay, setPay] = useState<HerdMove | null>(() => (pagar && db.herdMoves.find((m) => m.id === pagar && herdBalance(db, m) > 0.5)) || null)
   const [filter, setFilter] = useState<Filter>('todos')
   const [all, setAll] = useState(false)
   const t = herdTotals(db)

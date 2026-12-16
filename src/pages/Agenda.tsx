@@ -52,7 +52,7 @@ export function Agenda() {
   const dayItems = byDay.get(selected) ?? []
   const monthName = first.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
 
-  const act = (d: Due) => d.to ? navigate(d.to) : d.kind === 'arrendamiento' ? navigate('/produccion/arrendamientos') : d.kind === 'canon' ? navigate('/produccion/riego') : open(d.kind === 'jornal' ? { kind: 'payment', mode: 'pago', crewJobId: d.refId } : d.kind === 'liquidacion' ? { kind: 'payment', mode: 'pago', settlementId: d.refId } : { kind: 'payment', mode: d.kind === 'cobro' ? 'cobro' : 'pago', linkId: d.refId })
+  const act = (d: Due) => d.to ? navigate(d.to) : open(d.kind === 'jornal' ? { kind: 'payment', mode: 'pago', crewJobId: d.refId } : d.kind === 'liquidacion' ? { kind: 'payment', mode: 'pago', settlementId: d.refId } : { kind: 'payment', mode: d.kind === 'cobro' ? 'cobro' : 'pago', linkId: d.refId })
 
   return (
     <div>
@@ -135,7 +135,7 @@ export function Agenda() {
                 <div className="mt-2 text-[13px] font-medium text-ink truncate">{d.party}</div>
                 <div className="text-[12px] text-muted line-clamp-2">{d.what ? `${d.what} ${d.number}` : d.kind === 'jornal' ? `Trabajo: ${d.number}` : d.kind === 'liquidacion' ? `Liquidación ${d.number}` : d.kind === 'arrendamiento' ? `Arrendamiento ${d.number}` : d.kind === 'canon' ? d.number : `${d.kind === 'cobro' ? 'Venta' : 'Compra'} ${d.number}`} · vence {date(d.dueDate)}</div>
                 <div className="flex gap-2 mt-3">
-                  <Button size="sm" variant="primary" icon={d.kind === 'cobro' ? <HandCoins className="size-3.5" /> : <Wallet className="size-3.5" />} onClick={() => act(d)}>{d.kind === 'cobro' ? (d.to ? 'Ir a cobrar' : 'Registrar cobro') : d.to || d.kind === 'arrendamiento' || d.kind === 'canon' ? 'Ir a pagar' : 'Registrar pago'}</Button>
+                  <Button size="sm" variant="primary" icon={d.kind === 'cobro' ? <HandCoins className="size-3.5" /> : <Wallet className="size-3.5" />} onClick={() => act(d)}>{d.kind === 'cobro' ? (d.to ? 'Cobrar' : 'Registrar cobro') : d.to ? 'Pagar'  : 'Registrar pago'}</Button>
                   {(d.kind === 'cobro' || d.kind === 'pago') && !d.to && <Button size="sm" variant="ghost" onClick={() => open({ kind: d.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: d.refId })}>Ver operación</Button>}
                 </div>
               </div>

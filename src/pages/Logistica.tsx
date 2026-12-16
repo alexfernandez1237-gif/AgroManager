@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useParamOnce } from '@/lib/useParamOnce'
 import { ExportButtons } from '@/components/ExportButtons'
 import { loadsDoc } from '@/lib/exports'
 import { AlertTriangle, Check, Plus, Truck } from 'lucide-react'
@@ -20,6 +21,9 @@ const tn = (x: number) => `${number(Math.round(x / 100) / 10)} t`
 export function Logistica() {
   const { db, idx, today } = useStore()
   const { open } = useUI()
+  // La Agenda o una notificación pueden pedir abrir una carga (p. ej. para pagar el flete).
+  const carga = useParamOnce('carga')
+  useEffect(() => { if (carga && db.loads.some((l) => l.id === carga)) open({ kind: 'view-load', id: carga }) }, [carga]) // eslint-disable-line react-hooks/exhaustive-deps
   const [view, setView] = useState<View>('activas')
   const [all, setAll] = useState(false)
   const month = periodRange('month', today).current

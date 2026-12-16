@@ -123,10 +123,10 @@ export function landAlerts(db: DB, today: string): Alert[] {
     const fmtAmt = (x: number) => (s.unit === 'kg' ? formatQty(x, l.kindUnit ?? 'kg', db.settings.units) : undefined)
     const verb = l.direction === 'tomado' ? 'Pagar' : 'Cobrar'
     if (s.overdue > 0.5) {
-      out.push({ id: `arr-${l.id}`, severity: l.direction === 'tomado' ? 'critical' : 'warning', kind: 'arrendamiento', title: `${verb} arrendamiento ${l.number}`, detail: `${l.partyName} · cuota vencida${fmtAmt(s.overdue) ? ` · ${fmtAmt(s.overdue)}` : ''}`, amount: s.unit === 'money' ? arsOf(s.overdue, l.currency, rate) : undefined, to: '/produccion/arrendamientos' })
+      out.push({ id: `arr-${l.id}`, severity: l.direction === 'tomado' ? 'critical' : 'warning', kind: 'arrendamiento', title: `${verb} arrendamiento ${l.number}`, detail: `${l.partyName} · cuota vencida${fmtAmt(s.overdue) ? ` · ${fmtAmt(s.overdue)}` : ''}`, amount: s.unit === 'money' ? arsOf(s.overdue, l.currency, rate) : undefined, to: s.unit === 'money' ? `/produccion/arrendamientos?pagar=${l.id}` : '/produccion/arrendamientos' })
     } else if (s.nextDue && s.nextDue.date <= soon) {
       const d = diffDays(s.nextDue.date, today)
-      out.push({ id: `arr-${l.id}`, severity: 'warning', kind: 'arrendamiento', title: `${verb} arrendamiento ${l.number}`, detail: `${l.partyName} · vence ${d === 0 ? 'hoy' : `en ${d} ${d === 1 ? 'día' : 'días'}`}${fmtAmt(s.nextDue.amount) ? ` · ${fmtAmt(s.nextDue.amount)}` : ''}`, amount: s.unit === 'money' ? arsOf(s.nextDue.amount, l.currency, rate) : undefined, to: '/produccion/arrendamientos' })
+      out.push({ id: `arr-${l.id}`, severity: 'warning', kind: 'arrendamiento', title: `${verb} arrendamiento ${l.number}`, detail: `${l.partyName} · vence ${d === 0 ? 'hoy' : `en ${d} ${d === 1 ? 'día' : 'días'}`}${fmtAmt(s.nextDue.amount) ? ` · ${fmtAmt(s.nextDue.amount)}` : ''}`, amount: s.unit === 'money' ? arsOf(s.nextDue.amount, l.currency, rate) : undefined, to: s.unit === 'money' ? `/produccion/arrendamientos?pagar=${l.id}` : '/produccion/arrendamientos' })
     }
   }
   const cuotas = db.canonInstallments.map((c) => ({ c, ...canonStatus(db, c, today) })).filter((x) => x.balance > 0.5 && x.c.dueDate <= soon)

@@ -21,14 +21,14 @@ export function allDues(db: DB, idx: Index, today: string): Due[] {
     const sale = m.kind === 'Venta'
     const party = m.partyId ? (sale ? idx.byId.client.get(m.partyId) ?? idx.byId.supplier.get(m.partyId) : idx.byId.supplier.get(m.partyId) ?? idx.byId.client.get(m.partyId)) : undefined
     const dueDate = m.dueDate || m.date
-    out.push({ id: `h-${m.id}`, kind: sale ? 'cobro' : 'pago', refId: m.id, number: m.number, party: party?.name ?? '—', partyId: m.partyId, dueDate, balance: arsOf(b, m.currency ?? 'ARS', m.fxRate || rate), overdue: dueDate < today, what: sale ? 'Venta de hacienda' : 'Compra de hacienda', to: '/produccion/ganaderia' })
+    out.push({ id: `h-${m.id}`, kind: sale ? 'cobro' : 'pago', refId: m.id, number: m.number, party: party?.name ?? '—', partyId: m.partyId, dueDate, balance: arsOf(b, m.currency ?? 'ARS', m.fxRate || rate), overdue: dueDate < today, what: sale ? 'Venta de hacienda' : 'Compra de hacienda', to: `/produccion/ganaderia?pagar=${m.id}` })
   }
   for (const l of db.loads) {
     if (l.status === 'Programada') continue
     const b = freightDue(db, l)
     if (b <= 0.5) continue
     const dueDate = addDays(l.date, FREIGHT_DAYS)
-    out.push({ id: `f-${l.id}`, kind: 'pago', refId: l.id, number: l.number, party: (l.carrierId && idx.byId.supplier.get(l.carrierId)?.name) || l.carrier || 'Transportista', partyId: l.carrierId, dueDate, balance: arsOf(b, l.freight.currency, l.freight.fxRate || rate), overdue: dueDate < today, what: 'Flete de la carga', to: '/logistica' })
+    out.push({ id: `f-${l.id}`, kind: 'pago', refId: l.id, number: l.number, party: (l.carrierId && idx.byId.supplier.get(l.carrierId)?.name) || l.carrier || 'Transportista', partyId: l.carrierId, dueDate, balance: arsOf(b, l.freight.currency, l.freight.fxRate || rate), overdue: dueDate < today, what: 'Flete de la carga', to: `/logistica?carga=${l.id}` })
   }
   return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 }

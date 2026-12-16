@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, useCon
 import { CanonForm, TurnForm, WaterRightForm } from '@/components/forms/land'
 import { QuickPayment } from '@/components/forms/QuickPayment'
 import { canonStatus, type CanonStatus } from '@/lib/land'
+import { useParamOnce } from '@/lib/useParamOnce'
 import { formatMoney } from '@/lib/currency'
 import { addDays, date, number, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -22,7 +23,12 @@ export function Riego() {
   const [rightForm, setRightForm] = useState<{ id?: string } | null>(null)
   const [canonForm, setCanonForm] = useState<{ waterRightId?: string } | null>(null)
   const [turn, setTurn] = useState<{ plotId?: string } | null>(null)
-  const [pay, setPay] = useState<{ c: CanonInstallment; balance: number } | null>(null)
+  const pagar = useParamOnce('pagar')
+  const [pay, setPay] = useState<{ c: CanonInstallment; balance: number } | null>(() => {
+    const c = pagar ? db.canonInstallments.find((x) => x.id === pagar) : undefined
+    const b = c ? canonStatus(db, c, today).balance : 0
+    return c && b > 0.5 ? { c, balance: b } : null
+  })
   const [showPaid, setShowPaid] = useState(false)
   const [allTurns, setAllTurns] = useState(false)
 

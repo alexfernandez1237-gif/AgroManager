@@ -528,7 +528,7 @@ export function upcomingDues(db: DB, idx: Index, today: string): Due[] {
       const cover = Math.min(paid, i.amount)
       paid -= cover
       const b = i.amount - cover
-      if (b > 0.5) out.push({ id: `a-${i.id}`, kind: 'arrendamiento', refId: l.id, number: `${l.number}${i.note ? ` · ${i.note}` : ''}`, party: l.partyName, partyId: l.partyId, dueDate: i.dueDate, balance: arsOf(b, l.currency, rate), overdue: i.dueDate < today })
+      if (b > 0.5) out.push({ id: `a-${i.id}`, kind: 'arrendamiento', refId: l.id, number: `${l.number}${i.note ? ` · ${i.note}` : ''}`, party: l.partyName, partyId: l.partyId, dueDate: i.dueDate, balance: arsOf(b, l.currency, rate), overdue: i.dueDate < today, to: `/produccion/arrendamientos?pagar=${l.id}` })
     }
   }
   for (const c of db.canonInstallments ?? []) {
@@ -536,7 +536,7 @@ export function upcomingDues(db: DB, idx: Index, today: string): Due[] {
     const b = c.amount - paid
     const w = db.waterRights?.find((x) => x.id === c.waterRightId)
     const field = w && db.fields.find((f) => f.id === w.fieldId)?.name
-    if (b > 0.5) out.push({ id: `r-${c.id}`, kind: 'canon', refId: c.id, number: `Canon ${c.period}${field ? ` · ${field}` : ''}`, party: w?.consortium ?? 'Consorcio de riego', dueDate: c.dueDate, balance: arsOf(b, c.currency, rate), overdue: c.dueDate < today })
+    if (b > 0.5) out.push({ id: `r-${c.id}`, kind: 'canon', refId: c.id, number: `Canon ${c.period}${field ? ` · ${field}` : ''}`, party: w?.consortium ?? 'Consorcio de riego', dueDate: c.dueDate, balance: arsOf(b, c.currency, rate), overdue: c.dueDate < today, to: `/produccion/riego?pagar=${c.id}` })
   }
   return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 }

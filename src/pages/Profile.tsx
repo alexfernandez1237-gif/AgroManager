@@ -168,7 +168,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
         {herdOpen.length > 0 && (
           <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-x-3 gap-y-2 rounded-xl bg-subtle px-3.5 py-2.5 text-[12.5px] text-muted">
             <span className="min-w-0 flex-1">Hacienda {isC ? 'a cobrar' : 'a pagar'}: {herdOpen.map((x) => `${x.h.number} · ${money(x.b)} · vence ${date(x.due)}`).join('; ')}</span>
-            <ButtonLink to="/produccion/ganaderia" size="sm">{isC ? 'Cobrar en Ganadería' : 'Pagar en Ganadería'}</ButtonLink>
+            <ButtonLink to={herdOpen.length === 1 ? `/produccion/ganaderia?pagar=${herdOpen[0].h.id}` : "/produccion/ganaderia"} size="sm">{isC ? 'Cobrar en Ganadería' : 'Pagar en Ganadería'}</ButtonLink>
           </div>
         )}
       </Card>
