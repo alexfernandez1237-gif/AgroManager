@@ -3,7 +3,8 @@ import { Beef, HandCoins, Plus } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { CATTLE_CATEGORIES, type HerdMove, type HerdMoveKind } from '@/data/types'
 import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, StackBar, Tabs } from '@/components/ui'
-import { AreaTrend, OTHER, SERIES } from '@/components/charts'
+import { AreaTrend, SERIES } from '@/components/charts'
+import { topSegments } from '@/lib/palette'
 import { HerdMoveForm } from '@/components/forms/herd'
 import { QuickPayment } from '@/components/forms/QuickPayment'
 import { headsLabel, herdBalance, herdSeries, herdStats, herdTotal, herdTotals } from '@/lib/herd'
@@ -39,9 +40,7 @@ export function Ganaderia() {
     if (m.kind === 'Venta' || m.kind === 'Compra') return `${party(m) ?? 'Sin ' + (m.kind === 'Venta' ? 'cliente' : 'proveedor')} · ${kg(m.kg ?? 0)} · ${formatMoney(m.pricePerKg ?? 0, m.currency ?? 'ARS')}/kg`
     return fname(m.fieldId)
   }
-  // Hasta 7 categorías se muestran todas; con más, las últimas se juntan en "Otras" (nunca una sola).
-  const nCats = cats.length > 7 ? 6 : 7
-  const segments = [...cats.slice(0, nCats).map((c, i) => ({ label: c.value, value: t.byCategory.get(c.value) ?? 0, color: i < 6 ? SERIES[i] : OTHER })), ...(cats.length > nCats ? [{ label: 'Otras', value: cats.slice(nCats).reduce((s, c) => s + (t.byCategory.get(c.value) ?? 0), 0), color: OTHER }] : [])]
+  const segments = topSegments(cats.map((c) => ({ label: c.value, value: t.byCategory.get(c.value) ?? 0 })), 6, 'Otras')
   const add = <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({})}>Registrar movimiento</Button>
   const shown = all ? moves : moves.slice(0, 15)
 

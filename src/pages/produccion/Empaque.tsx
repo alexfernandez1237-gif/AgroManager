@@ -7,7 +7,7 @@ import { HBarList } from '@/components/charts'
 import { useUI } from '@/components/layout/ui-state'
 import { lineLabel, openLines, originInfo, packedKg, packStats, packUnitLabel, packYield, shrinkKg } from '@/lib/packing'
 import { date, kg, number } from '@/lib/format'
-import { OTHER, SERIES } from '@/lib/palette'
+import { topSegments } from '@/lib/palette'
 
 const pct = (x: number) => `${(x * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`
 const tn = (x: number) => `${number(Math.round(x / 100) / 10)} t`
@@ -26,7 +26,7 @@ export function Empaque() {
   const byRun = new Map<string, typeof unsold>()
   for (const l of unsold) byRun.set(l.run.id, [...(byRun.get(l.run.id) ?? []), l])
   const cal = [...st.byCaliber.entries()].sort((a, b) => b[1] - a[1])
-  const segments = [...cal.slice(0, 5).map(([label, value], i) => ({ label, value, color: SERIES[i] })), ...(cal.length > 5 ? [{ label: 'Otros', value: cal.slice(5).reduce((t, x) => t + x[1], 0), color: OTHER }] : [])]
+  const segments = topSegments(cal.map(([label, value]) => ({ label, value })), 5)
   const exportKg = st.byMarket.get('Exportación') ?? 0
   const loc = (id: string) => idx.byId.location.get(id)?.name ?? '—'
 

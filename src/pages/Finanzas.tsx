@@ -9,6 +9,7 @@ import { accountBalance, cashSeries, isInternal, periodRange, totalCash as total
 import { FitValue } from '@/components/ui/FitValue'
 import { Badge, Button, Card, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Toolbar, useConfirm, type IconTone } from '@/components/ui'
 import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/components/charts'
+import { topSegments } from '@/lib/palette'
 import { CountUp, MoneySankey } from '@/components/charts/money'
 import { date, dateShort, dayLabel, diffDays, money, moneyShort, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
@@ -109,10 +110,7 @@ export function Finanzas() {
     for (const x of real) if (x.type === 'egreso') m.set(x.categoryId, (m.get(x.categoryId) ?? 0) + x.amount)
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [real])
-  const catSegs = [
-    ...catTotals.slice(0, 5).map(([id, v], i) => ({ label: idx.byId.category.get(id)?.name ?? '—', value: v, color: SERIES[i], onClick: () => { setType('egreso'); setCat(id) } })),
-    ...(catTotals.length > 5 ? [{ label: 'Otras categorías', value: catTotals.slice(5).reduce((s, [, v]) => s + v, 0), color: OTHER }] : []),
-  ]
+  const catSegs = topSegments(catTotals.map(([id, v]) => ({ label: idx.byId.category.get(id)?.name ?? '—', value: v, onClick: () => { setType('egreso'); setCat(id) } })), 5, 'Otras categorías')
 
   const dues = useMemo(() => upcomingDues(db, idx, today), [db, idx, today])
   const duesIn = dues.filter((d) => d.kind === 'cobro')

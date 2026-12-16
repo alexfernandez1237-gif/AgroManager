@@ -17,6 +17,7 @@ import { WeatherCard } from '@/components/Weather'
 import { CountUp } from '@/components/charts/money'
 import { Badge, Button, Card, IconBox, KpiTile, Ring, StackBar, Tabs, Timeline, Tip, type TimelineItem } from '@/components/ui'
 import { AreaTrend, EXPENSE, INCOME, MirrorBars, OTHER, SERIES } from '@/components/charts'
+import { topSegments } from '@/lib/palette'
 import { addDays, date, dateShort, dayLabel, diffDays, kg, money, money2, monthLabel, moneyShort, number, parseDate, tons, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { cn, pctChange } from '@/lib/utils'
@@ -174,7 +175,7 @@ export function Dashboard() {
   const campProg = camp?.endDate ? Math.max(0, Math.min(100, (diffDays(today, camp.startDate) / Math.max(1, diffDays(camp.endDate, camp.startDate))) * 100)) : 0
 
   const cats = useMemo(() => expensesByCategory(db, current), [db, current])
-  const catSegs = [...cats.slice(0, 5).map((c, i) => ({ label: c.name, value: c.value, color: SERIES[i] })), ...(cats.length > 5 ? [{ label: 'Otros', value: cats.slice(5).reduce((s, c) => s + c.value, 0), color: OTHER }] : [])]
+  const catSegs = topSegments(cats.map((c) => ({ label: c.name, value: c.value })), 5)
     .map((s) => ({ ...s, onClick: () => navigate('/finanzas?tipo=egreso') }))
 
   const user = active?.name.split(' ')[0] ?? ''
