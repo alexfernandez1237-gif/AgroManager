@@ -494,6 +494,10 @@ export interface Due {
   dueDate: string
   balance: number
   overdue: boolean
+  /** Qué es, cuando no es una venta o compra común (p. ej. "Venta de hacienda"). */
+  what?: string
+  /** Pantalla donde se registra el cobro o pago, cuando no es el formulario común. */
+  to?: string
 }
 /** Saldos pendientes ordenados por vencimiento (cobros, pagos, jornales, liquidaciones, arrendamientos y canon de riego). */
 export function upcomingDues(db: DB, idx: Index, today: string): Due[] {

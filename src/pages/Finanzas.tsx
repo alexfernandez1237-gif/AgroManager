@@ -5,7 +5,8 @@ import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { ACTIVITIES, PAYMENT_METHODS, type Movement } from '@/data/types'
-import { accountBalance, cashSeries, isInternal, periodRange, totalCash as totalCashARS, upcomingDues } from '@/data/selectors'
+import { accountBalance, cashSeries, isInternal, periodRange, totalCash as totalCashARS } from '@/data/selectors'
+import { allDues } from '@/lib/dues'
 import { FitValue } from '@/components/ui/FitValue'
 import { Badge, Button, Card, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Toolbar, useConfirm, type IconTone } from '@/components/ui'
 import { AreaTrend, BarsChart, EXPENSE, INCOME, Legend, OTHER, SERIES } from '@/components/charts'
@@ -112,7 +113,7 @@ export function Finanzas() {
   }, [real])
   const catSegs = topSegments(catTotals.map(([id, v]) => ({ label: idx.byId.category.get(id)?.name ?? '—', value: v, onClick: () => { setType('egreso'); setCat(id) } })), 5, 'Otras categorías')
 
-  const dues = useMemo(() => upcomingDues(db, idx, today), [db, idx, today])
+  const dues = useMemo(() => allDues(db, idx, today), [db, idx, today])
   const duesIn = dues.filter((d) => d.kind === 'cobro')
   const duesOut = dues.filter((d) => d.kind !== 'cobro')
 

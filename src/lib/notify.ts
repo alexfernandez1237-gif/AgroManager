@@ -9,7 +9,8 @@
  *   (Android con la app instalada) sin tener que cargar la app entera.
  */
 import type { DB } from '@/data/types'
-import { arsOf, buildIndex, pendingConsignment, computeAlerts, latestRate, upcomingDues, type Alert } from '@/data/selectors'
+import { arsOf, buildIndex, pendingConsignment, computeAlerts, latestRate, type Alert } from '@/data/selectors'
+import { allDues } from '@/lib/dues'
 import { landAlerts } from './land'
 import { fieldworkAlerts } from './fieldwork'
 import { laborAlerts } from './labor'
@@ -81,11 +82,11 @@ export function buildSchedule(db: DB, today: string, alerts: Alert[], weather: W
   const idx = buildIndex(db)
   const horizon = addDays(today, 14)
   const consigned = new Set(db.sales.filter(pendingConsignment).map((s) => s.id))
-  for (const d of upcomingDues(db, idx, today)) {
+  for (const d of allDues(db, idx, today)) {
     // Una consignación sin liquidar no tiene fecha de cobro cierta: no se avisa como vencimiento.
     if (d.overdue || d.dueDate < today || d.dueDate > horizon || consigned.has(d.refId)) continue
-    if (d.kind === 'cobro') out.push({ id: `d:${d.id}:${d.dueDate}`, on: addDays(d.dueDate, -1), title: `Cobro de ${d.party}`, body: `${d.number} vence ${fmtDay(d.dueDate, addDays(d.dueDate, -1))} · ${money(d.balance)}`, url: `/clientes/${d.partyId}`, group: 'cobros', urgent: false })
-    if (d.kind === 'pago') out.push({ id: `d:${d.id}:${d.dueDate}`, on: addDays(d.dueDate, -1), title: `Pago a ${d.party}`, body: `${d.number} vence ${fmtDay(d.dueDate, addDays(d.dueDate, -1))} · ${money(d.balance)}`, url: `/proveedores/${d.partyId}`, group: 'pagos', urgent: false })
+    if (d.kind === 'cobro') out.push({ id: `d:${d.id}:${d.dueDate}`, on: addDays(d.dueDate, -1), title: `Cobro de ${d.party}`, body: `${d.number} vence ${fmtDay(d.dueDate, addDays(d.dueDate, -1))} · ${money(d.balance)}`, url: d.to ?? `/clientes/${d.partyId}`, group: 'cobros', urgent: false })
+    if (d.kind === 'pago') out.push({ id: `d:${d.id}:${d.dueDate}`, on: addDays(d.dueDate, -1), title: `Pago a ${d.party}`, body: `${d.number} vence ${fmtDay(d.dueDate, addDays(d.dueDate, -1))} · ${money(d.balance)}`, url: d.to ?? `/proveedores/${d.partyId}`, group: 'pagos', urgent: false })
   }
   const rate = latestRate(db, today)
   for (const c of db.cheques ?? []) {

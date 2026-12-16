@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowLeftRight, Boxes, BookOpen, CalendarClock, Receipt, ShoppingCart, Sprout, Truck } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { buildIndex, purchaseBalance, saleBalance, upcomingDues } from '@/data/selectors'
+import { buildIndex, purchaseBalance, saleBalance } from '@/data/selectors'
+import { allDues } from '@/lib/dues'
 import { Card, Field, IconBox, Input, Select } from '@/components/ui'
 import { ExportButtons } from '@/components/ExportButtons'
 import { campaignResultDoc, duesDoc, ledgerDoc, loadTraceDoc, movementsDoc, purchasesDoc, salesDoc, stockDoc } from '@/lib/exports'
@@ -69,7 +70,7 @@ export function ExportCenter() {
         <Row icon={<ArrowLeftRight />} title="Movimientos de dinero" hint={`Ingresos y egresos de todas las cuentas, del ${date(from)} al ${date(to)}`}
           actions={<ExportButtons build={() => movementsDoc(db, today, db.movements.filter((m) => m.date >= from && m.date <= to), `Movimientos del ${date(from)} al ${date(to)}`)} />} />
         <Row icon={<CalendarClock />} title="Vencimientos" hint="Lo que falta cobrar y pagar, con los vencidos primero"
-          actions={<ExportButtons build={() => duesDoc(today, upcomingDues(db, idx, today))} />} />
+          actions={<ExportButtons build={() => duesDoc(today, allDues(db, idx, today))} />} />
         <Row icon={<Truck />} title="Trazabilidad de una carga" hint="Camión, papeles, ventas y de qué lote o productor salió cada kilo"
           actions={<ExportButtons build={() => (lid ? loadTraceDoc(db, lid, today) : null)} />}>
           <Select aria-label="Carga" value={lid} onChange={(e) => setLid(e.target.value)}>{loads.map((l) => <option key={l.id} value={l.id}>{l.number} · {date(l.date)} · {l.destination}</option>)}</Select>

@@ -8,7 +8,7 @@ const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
 function base(): DB {
   const d = structuredClone(demo)
-  Object.assign(d, { movements: [], purchases: [], sales: [], adjustments: [], cheques: [], invoices: [], crewJobs: [], settlements: [], harvests: [], inputMoves: [], fieldTasks: [], leases: [], canonInstallments: [] })
+  Object.assign(d, { movements: [], purchases: [], sales: [], adjustments: [], cheques: [], invoices: [], crewJobs: [], settlements: [], harvests: [], inputMoves: [], fieldTasks: [], leases: [], canonInstallments: [], herdMoves: [], loads: [] })
   return d
 }
 const sale = (x: Partial<Sale> = {}): Sale => ({

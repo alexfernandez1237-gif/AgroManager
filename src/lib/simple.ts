@@ -3,7 +3,8 @@
  * ("quedaron $ 3,2 millones a favor"), sin tablas ni términos contables.
  */
 import type { DB } from '@/data/types'
-import { buildIndex, upcomingDues } from '@/data/selectors'
+import { buildIndex } from '@/data/selectors'
+import { allDues } from '@/lib/dues'
 import { lotStats } from '@/data/production'
 import { groupResults, lotResults } from '@/lib/analysis'
 import { herdTotals } from '@/lib/herd'
@@ -114,7 +115,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
 
   // Lo que nos deben y lo que debemos (siempre a hoy)
   const idx = buildIndex(db)
-  const dues = r.isCurrent ? upcomingDues(db, idx, today) : []
+  const dues = r.isCurrent ? allDues(db, idx, today) : []
   const debtors = group(dues.filter((x) => x.kind === 'cobro'))
   const creditors = group(dues.filter((x) => x.kind !== 'cobro'))
   const owedText = r.receivables >= 1 ? `Nos deben ${plainMoney(r.receivables)}.` : 'Nadie nos debe plata.'
