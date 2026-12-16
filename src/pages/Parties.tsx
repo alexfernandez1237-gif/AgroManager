@@ -81,15 +81,17 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
                   <div className="flex items-start gap-3">
                     <Avatar name={r.name} className="size-10 rounded-xl" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[14px] font-semibold text-ink truncate">{r.name}</div>
+                      <div className="text-[14px] font-semibold text-ink leading-snug line-clamp-2 break-words">{r.name}</div>
                       <div className="text-[12px] text-muted truncate">{r.type} · {r.city || 'Sin localidad'}</div>
                     </div>
-                    {r.overdue > 0 ? <Badge tone="negative" dot>Vencido</Badge> : r.balance > 0 ? <Badge tone="warning" dot>Con saldo</Badge> : <Badge tone="positive" dot>Al día</Badge>}
+                    <span className="shrink-0">{r.overdue > 0 ? <Badge tone="negative" dot>Vencido</Badge> : r.balance > 0 ? <Badge tone="warning" dot>Con saldo</Badge> : <Badge tone="positive" dot>Al día</Badge>}</span>
                   </div>
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-[11.5px] text-muted">{isC ? 'Saldo a cobrar' : 'Saldo a pagar'}</div>
                       <div className={cn('text-[18px] font-semibold tabular', r.overdue > 0 ? 'text-negative' : r.balance > 0 ? 'text-ink' : 'text-faint')}>{r.balance > 0 ? money(r.balance) : '$ 0'}</div>
+                      {/* Si sólo una parte está vencida, se dice cuánto: el saldo entero en rojo exagera. */}
+                      {r.overdue > 0 && r.overdue < r.balance - 1 && <div className="text-[11.5px] text-negative tabular">{money(r.overdue)} vencido</div>}
                     </div>
                     <div className="w-28"><Sparkline data={r.spark} color={isC ? SERIES[0] : SERIES[1]} height={30} width={112} /></div>
                   </div>
