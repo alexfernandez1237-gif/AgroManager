@@ -4,8 +4,10 @@ const num = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
 const num1 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
 
 // Negativos con el signo menos tipográfico (−), como en el resto de la app, y no con un guion.
-export const money = (n: number) => ars.format(Math.round(n || 0) || 0).replace(/\u00a0/g, ' ').replace(/^-/, '−')
-export const money2 = (n: number) => ars2.format(n || 0).replace(/\u00a0/g, ' ').replace(/^-/, '−')
+// Entre "$" y el número va un espacio que no se corta: "$ 2.398.750" nunca queda partido en dos renglones.
+const NB = '\u00a0'
+export const money = (n: number) => ars.format(Math.round(n || 0) || 0).replace(/\s/g, NB).replace(/^-/, '−')
+export const money2 = (n: number) => ars2.format(n || 0).replace(/\s/g, NB).replace(/^-/, '−')
 export const number = (n: number) => num.format(n || 0)
 export const kg = (n: number) => `${num.format(Math.round(n || 0))} kg`
 export const tons = (n: number) => `${num1.format((n || 0) / 1000)} t`
@@ -34,7 +36,7 @@ export function moneyShort(n: number) {
 
 /** Versión compacta de un importe en pesos ya formateado ("$ 51.939.200" → "$ 51,9 M"); undefined si no es un importe o ya es corto. */
 export function shortenMoney(text: string): string | undefined {
-  const m = /^([-−]?)(US)?\$ ?([-−]?)([\d.]+)(?:,\d+)?$/.exec(text.trim())
+  const m = /^([-−]?)(US)?\$\s?([-−]?)([\d.]+)(?:,\d+)?$/.exec(text.trim())
   if (!m) return
   const n = Number(m[4].replace(/\./g, '')) * (m[1] || m[3] ? -1 : 1)
   if (!isFinite(n) || Math.abs(n) < 10_000) return

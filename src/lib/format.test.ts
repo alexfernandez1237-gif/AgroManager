@@ -38,10 +38,10 @@ describe('topSegments', () => {
 describe('negativos', () => {
   it('usan el signo menos y nunca dicen "−$ 0"', async () => {
     const { formatMoney } = await import('./currency')
-    expect(money(-1500)).toBe('−$ 1.500')
-    expect(money(-0.4)).toBe('$ 0')
-    expect(formatMoney(-1500, 'ARS')).toBe('−$ 1.500')
-    expect(formatMoney(-0.2, 'ARS')).toBe('$ 0')
-    expect(formatMoney(-12.5, 'USD')).toBe('−US$ 12,50')
+    expect(money(-1500)).toBe('−$\u00a01.500')
+    expect(money(-0.4)).toBe('$\u00a00')
+    expect(formatMoney(-1500, 'ARS')).toBe('−$\u00a01.500')
+    expect(formatMoney(-0.2, 'ARS')).toBe('$\u00a00')
+    expect(formatMoney(-12.5, 'USD')).toBe('−US$\u00a012,50')
   })
 })

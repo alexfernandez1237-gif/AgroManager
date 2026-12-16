@@ -46,7 +46,7 @@ export function formatMoney(amount: number, currency: Currency): string {
   const a = Math.abs(amount || 0)
   // Sin "−$ 0": el signo sólo si queda algo después de redondear.
   const sign = amount < 0 && (currency === 'USD' ? a >= 0.005 : a >= 0.5) ? '−' : ''
-  return currency === 'USD' ? `${sign}US$ ${usd.format(a)}` : `${sign}$ ${ars.format(Math.round(a))}`
+  return currency === 'USD' ? `${sign}US$\u00a0${usd.format(a)}` : `${sign}$\u00a0${ars.format(Math.round(a))}`
 }
 
 /** Valida un tipo de cambio cargado a mano. Devuelve el mensaje de error o undefined. */

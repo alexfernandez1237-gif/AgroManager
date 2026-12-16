@@ -35,8 +35,8 @@ describe('monedas', () => {
   })
 
   it('formatea importes', () => {
-    expect(formatMoney(1234567.4, 'ARS')).toBe('$ 1.234.567')
-    expect(formatMoney(1234.5, 'USD')).toBe('US$ 1.234,50')
+    expect(formatMoney(1234567.4, 'ARS')).toBe('$\u00a01.234.567')
+    expect(formatMoney(1234.5, 'USD')).toBe('US$\u00a01.234,50')
   })
 
   it('valida el tipo de cambio cargado a mano', () => {

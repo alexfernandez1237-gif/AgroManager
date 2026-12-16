@@ -5,7 +5,7 @@ import { Badge, Button, Card, CardHeader, Checkbox, PageHeader, useToast } from 
 import { useNotify } from '@/components/notifications/NotifyProvider'
 import { buildSchedule, GROUPS } from '@/lib/notify'
 import { requestPermission, support, testNotification, type Support } from '@/lib/notify-device'
-import { date } from '@/lib/format'
+import { date, diffDays } from '@/lib/format'
 
 export function Notificaciones() {
   const { db, today } = useStore()
@@ -81,12 +81,12 @@ export function Notificaciones() {
           {upcoming.length === 0 && <p className="px-3 pb-3 text-[13px] text-muted">No hay vencimientos en las próximas dos semanas.</p>}
           {upcoming.map((s) => (
             <div key={s.id} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 border-b border-line/60 last:border-0">
-              <span className="size-8 rounded-full bg-ink/[0.05] text-muted grid place-items-center shrink-0"><CalendarClock className="size-4" /></span>
+              <span className="self-start size-8 rounded-full bg-ink/[0.05] text-muted grid place-items-center shrink-0"><CalendarClock className="size-4" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-medium text-ink truncate">{s.title}</span>
-                <span className="block text-[12px] text-muted truncate">{s.body}</span>
+                <span className="block text-[13.5px] font-medium text-ink leading-snug line-clamp-2">{s.title}</span>
+                <span className="block text-[12px] text-muted line-clamp-2">{s.body.replace(/\$ /g, '$\u00a0')}</span>
               </span>
-              <span className="text-[12px] text-muted whitespace-nowrap tabular">{date(s.on)}</span>
+              <span className="self-start mt-0.5 text-[12px] text-muted whitespace-nowrap tabular" title={date(s.on)}>{((d) => (d <= 0 ? 'Hoy' : d === 1 ? 'Mañana' : `${s.on.slice(8, 10)}/${s.on.slice(5, 7)}`))(diffDays(s.on, today))}</span>
             </div>
           ))}
         </div>
