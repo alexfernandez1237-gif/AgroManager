@@ -73,7 +73,7 @@ export function Compras() {
         actions={
           <>
             <ExportButtons size="md" build={() => purchasesDoc(db, today, rows)} />
-            <Button icon={<HandCoins className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'pago' })}>Registrar pago</Button>
+            <Button icon={<Wallet className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'pago' })}>Registrar pago</Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => open({ kind: 'purchase' })}>Nueva compra</Button>
           </>
         }

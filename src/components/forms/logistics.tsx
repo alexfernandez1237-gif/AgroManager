@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ExportButtons } from '@/components/ExportButtons'
 import { loadTraceDoc } from '@/lib/exports'
-import { AlertTriangle, ArrowRight, Check, FileText, HandCoins, Paperclip, Pencil, RotateCcw, Store, Trash2, Truck, Warehouse } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, FileText, Paperclip, Pencil, RotateCcw, Store, Trash2, Truck, Wallet, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { productLabel } from '@/data/selectors'
 import { FREIGHT_PAYERS, LOAD_DOCS, type Currency, type FreightPayer, type Load, type LoadDocKey, type Sale, type UnitKey } from '@/data/types'
@@ -396,7 +396,7 @@ export function LoadDetail({ id, onClose }: { id: string; onClose: () => void })
         </div>
         {l.freight.inSale && <p className="text-[12px] text-muted mt-2">Está cargado en los gastos de la venta.</p>}
         {paid > 0 && <p className="text-[12px] text-muted mt-2">Pagado {fm(paid)}.</p>}
-        {due > 0.5 && l.status !== 'Anulada' && <Button className="mt-3 w-full justify-center" icon={<HandCoins className="size-4" />} onClick={() => setPay(true)}>Registrar pago del flete</Button>}
+        {due > 0.5 && l.status !== 'Anulada' && <Button className="mt-3 w-full justify-center" icon={<Wallet className="size-4" />} onClick={() => setPay(true)}>Registrar pago del flete</Button>}
       </Card>
       {l.notes && <Card padded className="mb-4 text-[13px] text-ink-2">{l.notes}</Card>}
       <Card padded><MediaGallery kind="load" refId={l.id} title="Fotos de la carga" hint="Camión cargado, precinto, ticket de balanza." accept="image/*,application/pdf" emptyText="Sin fotos." /></Card>

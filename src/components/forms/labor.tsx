@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileText, Hammer, HandCoins, IdCard, Trash2, Wallet } from 'lucide-react'
+import { FileText, Hammer, IdCard, Trash2, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { crewJobBalance, crewJobTotal, mvARS, productLabel, settlementBalance, settlementGross, workerName } from '@/data/selectors'
 import { PAY_BASES, PAYMENT_METHODS, type CrewJob, type Employee, type PayBasis, type PaymentMethod } from '@/data/types'
@@ -173,7 +173,7 @@ function CrewJobFormInner({ id, crewId, employeeId, onClose }: { id?: string; cr
     <Modal open onClose={onClose} icon={<Hammer className="size-4.5" />} title={ex ? 'Editar trabajo' : 'Registrar trabajo'} description="Queda pendiente hasta que lo pagues o lo incluyas en una liquidación. Si elegís un lote, su costo se imputa al lote." footer={ex ? (
       <>
         {!locked && <Button variant="ghost" className="mr-auto text-negative" icon={<Trash2 className="size-4" />} onClick={del}>Eliminar</Button>}
-        {balance > 0 && <Button icon={<HandCoins className="size-4" />} onClick={() => { onClose(); open({ kind: 'payment', mode: 'pago', crewJobId: ex.id }) }}>Pagar {money(balance)}</Button>}
+        {balance > 0 && <Button icon={<Wallet className="size-4" />} onClick={() => { onClose(); open({ kind: 'payment', mode: 'pago', crewJobId: ex.id }) }}>Pagar {money(balance)}</Button>}
         <Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>Guardar</Button>
       </>
     ) : footer(onClose, save, 'Registrar trabajo')}>
@@ -412,7 +412,7 @@ export function SettlementDoc({ id, onClose }: { id: string; onClose: () => void
     <DocModal title={`Liquidación ${s.number}`} description={name} fileName={`Liquidacion ${s.number} ${name}`} whatsapp={wa} phone={emp?.phone ?? crew?.phone} icon={<FileText className="size-4.5" />} onClose={onClose}
       extra={<>
         <Button variant="ghost" className="text-negative" icon={<Trash2 className="size-4" />} onClick={del}>Eliminar</Button>
-        {bal > 0 && <Button icon={<HandCoins className="size-4" />} onClick={() => { onClose(); open({ kind: 'payment', mode: 'pago', settlementId: s.id }) }}>Pagar {money(bal)}</Button>}
+        {bal > 0 && <Button icon={<Wallet className="size-4" />} onClick={() => { onClose(); open({ kind: 'payment', mode: 'pago', settlementId: s.id }) }}>Pagar {money(bal)}</Button>}
       </>}>
       <Sheet>
         <Header title="LIQUIDACIÓN" number={s.number} fecha={s.date} note={emp ? 'Comprobante interno: no reemplaza el recibo de sueldo legal' : undefined} />
