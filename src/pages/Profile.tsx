@@ -74,7 +74,10 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   const opBalance = valid.reduce((s, o) => s + o.balance, 0)
   const balance = opBalance + herdBal
   const overdue = valid.filter((o) => o.status === 'Vencido').reduce((s, o) => s + o.balance, 0) + extras.filter((d) => d.overdue).reduce((s, d) => s + d.balance, 0)
-  const kgs = valid.reduce((s, o) => s + o.kg, 0)
+  // Kilos comprados o vendidos (con la hacienda); a un transportista sin compras, los kilos que llevó.
+  const onlyFreight = !valid.length && !herdOps.length && freightOps.length > 0
+  const kgOps = onlyFreight ? freightOps.length : valid.length + herdOps.filter((h) => h.kg).length
+  const kgs = onlyFreight ? freightOps.reduce((s, l) => s + l.kg, 0) : valid.reduce((s, o) => s + o.kg, 0) + herdOps.reduce((s, h) => s + (h.kg ?? 0), 0)
   const last = valid[0]?.date
   const otherSpend = !isC ? movs.filter((m) => !m.link && m.type === 'egreso').reduce((s, m) => s + m.amount, 0) : 0
   const situation = overdue > 0
@@ -164,7 +167,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
       <Card padded className="mb-5">
         <StatStrip items={[
           { label: isC ? 'Total vendido' : 'Total comprado', value: money(total + herdSum + freightSum), sub: `${plural(valid.length + herdOps.length + freightOps.length, 'operación', 'operaciones')}${herdSum && total ? ` · ${moneyShort(herdSum)} de hacienda` : herdSum ? ' de hacienda' : ''}${freightSum && (total || herdSum) ? ` · ${moneyShort(freightSum)} de fletes` : freightSum ? ' de flete' : ''}${otherSpend ? ` · + ${moneyShort(otherSpend)} en otros gastos` : ''}` },
-          { label: 'Kilos', value: tons(kgs), sub: valid.length ? `${kg(kgs / valid.length)} por operación` : '—' },
+          { label: onlyFreight ? 'Kilos transportados' : 'Kilos', value: tons(kgs), sub: kgOps ? `${kg(kgs / kgOps)} por ${onlyFreight ? 'carga' : 'operación'}` : '—' },
           { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: herdBal > 0 ? (opBalance > 0.5 ? `incluye ${moneyShort(herdBal)} ${extraLabel(extras)}` : extraLabel(extras)) : ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${plural(valid.filter((o) => o.balance > 0).length, 'operación', 'operaciones')} abiertas` : 'Sin saldo' },
           { label: 'Vencido', value: money(overdue), tone: overdue > 0 ? 'negative' : undefined, sub: overdue ? 'Requiere seguimiento' : 'Nada vencido' },
         ]} />
