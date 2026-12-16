@@ -104,7 +104,7 @@ export function Stock() {
         <div className="h-10 w-px bg-line hidden sm:block" />
         <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><ArrowDownToLine /></IconBox><div><div className="text-[12px] text-muted">Entradas · {label.toLowerCase()}</div><div className="text-[16px] font-semibold tabular text-positive">+ {tons(entries)}</div></div></div>
         <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ArrowUpFromLine /></IconBox><div><div className="text-[12px] text-muted">Salidas · {label.toLowerCase()}</div><div className="text-[16px] font-semibold tabular">− {tons(exits)}</div></div></div>
-        <div className="flex items-center gap-2.5"><IconBox tone={low.length ? 'warning' : 'neutral'} size="sm"><AlertTriangle /></IconBox><div><div className="text-[12px] text-muted">Bajo mínimo</div><div className={cn('text-[16px] font-semibold', low.length ? 'text-warning' : 'text-ink')}>{low.length ? low.map((p) => p.variety).join(', ') : 'Ninguno'}</div></div></div>
+        <div className="flex items-center gap-2.5"><IconBox tone={low.length ? 'warning' : 'neutral'} size="sm"><AlertTriangle /></IconBox><div className="min-w-0"><div className="text-[12px] text-muted">Bajo mínimo</div><div className={cn('text-[16px] font-semibold leading-snug line-clamp-2', low.length ? 'text-warning' : 'text-ink')}>{low.length ? low.map((p) => productLabel(p)).join(', ') : 'Ninguno'}</div></div></div>
       </div>
 
       {/* Niveles por producto */}
