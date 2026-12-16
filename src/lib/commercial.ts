@@ -15,6 +15,7 @@ import { addDays, date, diffDays, kg as fmtKg, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { uid } from '@/lib/utils'
 import { headsLabel, herdTotal, herdTotalARS } from '@/lib/herd'
+import { freightARS } from '@/lib/logistics'
 
 export class CommercialError extends Error {}
 
@@ -221,6 +222,16 @@ export function partyLedger(db: DB, partyId: ID, kind: 'client' | 'supplier') {
     for (const m of db.movements) {
       if (m.link?.kind !== 'herd' || m.link.id !== h.id || m.type !== (isC ? 'ingreso' : 'egreso')) continue
       raw.push({ date: m.date, concept: `${isC ? 'Cobro' : 'Pago'} hacienda ${h.number}`, detail: payDetail(m), debit: isC ? 0 : mvARS(m), credit: isC ? mvARS(m) : 0, movementId: m.id })
+    }
+  }
+  // Fletes a nuestro cargo con este transportista y sus pagos.
+  if (!isC) {
+    for (const l of db.loads) {
+      if (l.carrierId !== partyId || l.status === 'Anulada' || l.status === 'Programada' || l.freight.payer !== 'Nosotros' || l.freight.inSale) continue
+      raw.push({ date: l.date, concept: `Flete carga ${l.number}`, detail: [l.destination, l.freight.currency === 'USD' ? formatMoney(l.freight.amount, 'USD') : ''].filter(Boolean).join(' · '), debit: 0, credit: freightARS(l), to: `/logistica?carga=${l.id}` })
+      for (const m of db.movements) {
+        if (m.link?.kind === 'load' && m.link.id === l.id && m.type === 'egreso') raw.push({ date: m.date, concept: `Pago flete ${l.number}`, detail: payDetail(m), debit: mvARS(m), credit: 0, movementId: m.id })
+      }
     }
   }
   raw.sort((a, b) => a.date.localeCompare(b.date) || (a.opId ? -1 : 1) - (b.opId ? -1 : 1))

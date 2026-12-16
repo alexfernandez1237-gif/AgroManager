@@ -59,3 +59,16 @@ export function kpisWithHerd(db: DB, period: PeriodKey, today: string) {
     payables: { value: k.payables.value + herdOpenAt(db, today, 'Compra'), prev: k.payables.prev + herdOpenAt(db, prevEnd, 'Compra') },
   }
 }
+
+/**
+ * Saldos con un cliente o proveedor que no son ventas ni compras comunes (hacienda y fletes),
+ * para sumarlos a su saldo. Cada uno lleva la pantalla donde se cobra o paga.
+ */
+export function partyExtraDues(db: DB, idx: Index, today: string, isClient: boolean): Due[] {
+  return allDues(db, idx, today).filter((d) => d.partyId && (d.id.startsWith('h-') || d.id.startsWith('f-')) && (isClient ? d.kind === 'cobro' : d.kind !== 'cobro'))
+}
+/** "de hacienda", "de fletes" o "de hacienda y fletes", según qué haya. */
+export function extraLabel(ds: Due[]) {
+  const h = ds.some((d) => d.id.startsWith('h-')), f = ds.some((d) => d.id.startsWith('f-'))
+  return h && f ? 'de hacienda y fletes' : h ? 'de hacienda' : 'de fletes'
+}

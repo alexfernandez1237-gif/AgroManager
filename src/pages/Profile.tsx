@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { ExportButtons } from '@/components/ExportButtons'
 import { ledgerDoc } from '@/lib/exports'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { herdBalance, herdTotalARS } from '@/lib/herd'
+import { herdTotalARS } from '@/lib/herd'
+import { freightARS } from '@/lib/logistics'
+import { extraLabel, partyExtraDues } from '@/lib/dues'
 import {
   AlertCircle, FileText, ArrowDownLeft, ArrowLeft, ArrowUpRight, CheckCircle2, Clock, HandCoins, Mail, MapPin, MoreHorizontal, Pencil, Phone, Plus, Receipt,
   ShoppingCart, Trash2, UserX, Wallet,
@@ -10,7 +12,7 @@ import {
 import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
-import { arsOf, latestRate, monthlyBy, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
+import { monthlyBy, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
 import { onAccountOf, partyLedger, partyUsage } from '@/lib/commercial'
 import { ApplyOnAccountForm } from '@/components/forms/commercial'
 import { Avatar, Badge, Button, ButtonLink, buttonClass, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
@@ -61,16 +63,17 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
 
   const valid = ops.filter((o) => !o.voided).sort((a, b) => b.date.localeCompare(a.date))
   const total = valid.reduce((s, o) => s + o.total, 0)
-  // Hacienda con saldo con esta persona: se suma al saldo, y se cobra o paga desde Ganadería.
-  const rate = latestRate(db, today)
-  const herdOpen = db.herdMoves.filter((h) => h.partyId === party.id && h.kind === (isC ? 'Venta' : 'Compra'))
-    .map((h) => ({ h, due: h.dueDate || h.date, b: arsOf(herdBalance(db, h), h.currency ?? 'ARS', h.fxRate || rate) })).filter((x) => x.b > 0.5)
-  const herdBal = herdOpen.reduce((s, x) => s + x.b, 0)
+  // Hacienda y fletes con saldo con esta persona: se suman al saldo y se cobran o pagan en su pantalla.
+  const extras = partyExtraDues(db, idx, today, isC).filter((d) => d.partyId === party.id)
+  const herdBal = extras.reduce((s, d) => s + d.balance, 0)
   const herdOps = db.herdMoves.filter((h) => h.partyId === party.id && h.kind === (isC ? 'Venta' : 'Compra'))
   const herdSum = herdOps.reduce((s, h) => s + herdTotalARS(h), 0)
+  // Fletes a nuestro cargo con este transportista: cuentan como lo que se le compró.
+  const freightOps = isC ? [] : db.loads.filter((l) => l.carrierId === party.id && l.status !== 'Anulada' && l.status !== 'Programada' && l.freight.payer === 'Nosotros' && !l.freight.inSale)
+  const freightSum = freightOps.reduce((s, l) => s + freightARS(l), 0)
   const opBalance = valid.reduce((s, o) => s + o.balance, 0)
   const balance = opBalance + herdBal
-  const overdue = valid.filter((o) => o.status === 'Vencido').reduce((s, o) => s + o.balance, 0) + herdOpen.filter((x) => x.due < today).reduce((s, x) => s + x.b, 0)
+  const overdue = valid.filter((o) => o.status === 'Vencido').reduce((s, o) => s + o.balance, 0) + extras.filter((d) => d.overdue).reduce((s, d) => s + d.balance, 0)
   const kgs = valid.reduce((s, o) => s + o.kg, 0)
   const last = valid[0]?.date
   const otherSpend = !isC ? movs.filter((m) => !m.link && m.type === 'egreso').reduce((s, m) => s + m.amount, 0) : 0
@@ -80,7 +83,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
       ? { tone: 'warning' as const, icon: <Clock className="size-4" />, text: `Saldo ${isC ? 'a cobrar' : 'a pagar'} de ${money(balance)}, sin vencimientos` }
       : { tone: 'positive' as const, icon: <CheckCircle2 className="size-4" />, text: 'Cuenta al día' }
 
-  const monthsOps = monthlyBy([...valid.map((o) => ({ date: o.date, v: o.total })), ...herdOps.map((h) => ({ date: h.date, v: herdTotalARS(h) }))], 12, today, (o) => o.v)
+  const monthsOps = monthlyBy([...valid.map((o) => ({ date: o.date, v: o.total })), ...herdOps.map((h) => ({ date: h.date, v: herdTotalARS(h) })), ...freightOps.map((l) => ({ date: l.date, v: freightARS(l) }))], 12, today, (o) => o.v)
   const monthsPay = monthlyBy(movs.filter((m) => (isC ? m.type === 'ingreso' : m.type === 'egreso')), 12, today, (m) => m.amount)
   const t = parseDate(today)
   const chart = monthsOps.map((v, i) => {
@@ -95,9 +98,9 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
     const d = o.consignment ? 0 : diffDays(today, o.dueDate)
     aging[d <= 0 ? 0 : d <= 30 ? 1 : d <= 60 ? 2 : 3] += o.balance
   }
-  for (const x of herdOpen) {
-    const d = diffDays(today, x.due)
-    aging[d <= 0 ? 0 : d <= 30 ? 1 : d <= 60 ? 2 : 3] += x.b
+  for (const x of extras) {
+    const d = diffDays(today, x.dueDate)
+    aging[d <= 0 ? 0 : d <= 30 ? 1 : d <= 60 ? 2 : 3] += x.balance
   }
 
   const timeline: TimelineItem[] = movs.slice(0, 40).map((m) => ({
@@ -160,15 +163,19 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
 
       <Card padded className="mb-5">
         <StatStrip items={[
-          { label: isC ? 'Total vendido' : 'Total comprado', value: money(total), sub: `${plural(valid.length, 'operación', 'operaciones')}${otherSpend ? ` · + ${moneyShort(otherSpend)} en otros gastos` : ''}${herdSum ? ` · + ${moneyShort(herdSum)} en hacienda` : ''}` },
+          { label: isC ? 'Total vendido' : 'Total comprado', value: money(total + herdSum + freightSum), sub: `${plural(valid.length + herdOps.length + freightOps.length, 'operación', 'operaciones')}${herdSum && total ? ` · ${moneyShort(herdSum)} de hacienda` : herdSum ? ' de hacienda' : ''}${freightSum && (total || herdSum) ? ` · ${moneyShort(freightSum)} de fletes` : freightSum ? ' de flete' : ''}${otherSpend ? ` · + ${moneyShort(otherSpend)} en otros gastos` : ''}` },
           { label: 'Kilos', value: tons(kgs), sub: valid.length ? `${kg(kgs / valid.length)} por operación` : '—' },
-          { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: herdBal > 0 ? (opBalance > 0.5 ? `incluye ${moneyShort(herdBal)} de hacienda` : 'de hacienda') : ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${plural(valid.filter((o) => o.balance > 0).length, 'operación', 'operaciones')} abiertas` : 'Sin saldo' },
+          { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: herdBal > 0 ? (opBalance > 0.5 ? `incluye ${moneyShort(herdBal)} ${extraLabel(extras)}` : extraLabel(extras)) : ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${plural(valid.filter((o) => o.balance > 0).length, 'operación', 'operaciones')} abiertas` : 'Sin saldo' },
           { label: 'Vencido', value: money(overdue), tone: overdue > 0 ? 'negative' : undefined, sub: overdue ? 'Requiere seguimiento' : 'Nada vencido' },
         ]} />
-        {herdOpen.length > 0 && (
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-x-3 gap-y-2 rounded-xl bg-subtle px-3.5 py-2.5 text-[12.5px] text-muted">
-            <span className="min-w-0 flex-1">Hacienda {isC ? 'a cobrar' : 'a pagar'}: {herdOpen.map((x) => `${x.h.number} · ${money(x.b)} · vence ${date(x.due)}`).join('; ')}</span>
-            <ButtonLink to={herdOpen.length === 1 ? `/produccion/ganaderia?pagar=${herdOpen[0].h.id}` : "/produccion/ganaderia"} size="sm">{isC ? 'Cobrar en Ganadería' : 'Pagar en Ganadería'}</ButtonLink>
+        {extras.length > 0 && (
+          <div className="mt-4 flex flex-col gap-2">
+            {extras.map((d) => (
+              <div key={d.id} className="flex flex-col sm:flex-row sm:items-center gap-x-3 gap-y-2 rounded-xl bg-subtle px-3.5 py-2.5 text-[12.5px] text-muted">
+                <span className="min-w-0 flex-1">{d.what} {d.number} · <b className="font-medium text-ink tabular">{money(d.balance)}</b> · vence {date(d.dueDate)}{d.overdue ? ' (vencido)' : ''}</span>
+                {d.to && <ButtonLink to={d.to} size="sm">{isC ? 'Cobrar' : 'Pagar'}</ButtonLink>}
+              </div>
+            ))}
           </div>
         )}
       </Card>
