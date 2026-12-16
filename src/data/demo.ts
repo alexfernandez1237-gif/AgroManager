@@ -150,17 +150,27 @@ function fase2(db: DB, today: string) {
   const pays = db.movements.filter((m) => m.categoryId === 'c-arr').sort((a, b) => a.date.localeCompare(b.date))
   const current = db.campaigns.find((c) => c.status === 'En curso') ?? db.campaigns.at(-1)!
   if (pays.length && sjvPlots.length) {
+    // Un contrato por campaña: los pagos van a la campaña que cubren (los que vencen después del cierre
+    // de la anterior son adelantos de la siguiente). Así el costo de cada campaña no suma el de otra.
+    const camps = [...db.campaigns].sort((a, b) => a.startDate.localeCompare(b.startDate))
+    const campOf = (day: string) => camps.find((c, i) => day > (camps[i - 1]?.endDate ?? '0000') && day <= (c.endDate ?? '9999')) ?? current
     const last = pays.at(-1)!
     const future = [1, 2].map((q) => { const d = new Date(last.date + 'T00:00:00'); d.setMonth(d.getMonth() + 3 * q); return d.toISOString().slice(0, 10) })
-    const lease: Lease = {
-      id: 'ar-sjv', number: 'ARR-001', direction: 'tomado', partyName: 'Sucesión Iriarte (propietaria, demo)', plotIds: sjvPlots, campaignId: current.id,
-      startDate: pays[0].date, endDate: addDays(future[1], 89), priceType: 'fijo', currency: 'ARS',
-      installments: [...pays.map((m, i) => ({ id: `cu-sjv-${i}`, dueDate: m.date, amount: m.amount, note: 'Trimestre' })), ...future.map((d, i) => ({ id: `cu-sjv-f${i}`, dueDate: d, amount: Math.round(last.amount * 1.06), note: 'Trimestre' }))],
-      notes: 'Arrendamiento trimestral, pago por adelantado. Actualización por índice acordado.',
-    }
-    db.leases.push(lease)
-    for (const m of pays) { m.link = { kind: 'lease', id: lease.id }; m.description = 'Arrendamiento San Javier — trimestre' }
-    for (const t of db.tenancies) if (sjvPlots.includes(t.plotId)) { t.kind = 'arrendado'; t.leaseId = lease.id }
+    const groups = camps.map((c) => ({ c, ms: pays.filter((m) => campOf(m.date).id === c.id) })).filter((g) => g.ms.length || g.c.id === current.id)
+    groups.forEach(({ c, ms }, k) => {
+      const isCur = c.id === current.id
+      const extra = isCur ? future.map((d, i) => ({ id: `cu-sjv-f${i}`, dueDate: d, amount: Math.round(last.amount * 1.06), note: 'Trimestre' })) : []
+      const inst = [...ms.map((m, i) => ({ id: `cu-sjv-${k}-${i}`, dueDate: m.date, amount: m.amount, note: 'Trimestre' })), ...extra]
+      if (!inst.length) return
+      const lease: Lease = {
+        id: isCur ? 'ar-sjv' : `ar-sjv-${k}`, number: `ARR-${String(k + 1).padStart(3, '0')}`, direction: 'tomado', partyName: 'Sucesión Iriarte (propietaria, demo)', plotIds: sjvPlots, campaignId: c.id,
+        startDate: inst[0].dueDate, endDate: addDays(inst.at(-1)!.dueDate, 89), priceType: 'fijo', currency: 'ARS', installments: inst,
+        notes: 'Arrendamiento trimestral, pago por adelantado. Actualización por índice acordado.',
+      }
+      db.leases.push(lease)
+      for (const m of ms) { m.link = { kind: 'lease', id: lease.id }; m.description = 'Arrendamiento San Javier — trimestre' }
+      if (isCur) for (const t of db.tenancies) if (sjvPlots.includes(t.plotId)) { t.kind = 'arrendado'; t.leaseId = lease.id }
+    })
   }
 
   // Derechos de riego y canon trimestral por establecimiento (las cuotas vencidas se pagaron, salvo la última).
