@@ -3,8 +3,9 @@ const ars2 = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS'
 const num = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
 const num1 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
 
-export const money = (n: number) => ars.format(Math.round(n || 0)).replace(/\u00a0/g, ' ')
-export const money2 = (n: number) => ars2.format(n || 0).replace(/\u00a0/g, ' ')
+// Negativos con el signo menos tipográfico (−), como en el resto de la app, y no con un guion.
+export const money = (n: number) => ars.format(Math.round(n || 0) || 0).replace(/\u00a0/g, ' ').replace(/^-/, '−')
+export const money2 = (n: number) => ars2.format(n || 0).replace(/\u00a0/g, ' ').replace(/^-/, '−')
 export const number = (n: number) => num.format(n || 0)
 export const kg = (n: number) => `${num.format(Math.round(n || 0))} kg`
 export const tons = (n: number) => `${num1.format((n || 0) / 1000)} t`
@@ -21,7 +22,7 @@ export function deltaText(d: number) {
 /** Importe compacto para ejes: $ 12,5 M */
 export function moneyShort(n: number) {
   const a = Math.abs(n)
-  const sign = n < 0 ? '-' : ''
+  const sign = n < 0 ? '−' : ''
   // Espacios que no se cortan: "$ 9,7 M" nunca queda partido entre dos renglones.
   const S = '\u00a0'
   if (a >= 1e9) return `${sign}$${S}${num1.format(a / 1e9)}${S}mil${S}M`
@@ -33,7 +34,7 @@ export function moneyShort(n: number) {
 
 /** Versión compacta de un importe en pesos ya formateado ("$ 51.939.200" → "$ 51,9 M"); undefined si no es un importe o ya es corto. */
 export function shortenMoney(text: string): string | undefined {
-  const m = /^(-?)(US)?\$ ?(-?)([\d.]+)(?:,\d+)?$/.exec(text.trim())
+  const m = /^([-−]?)(US)?\$ ?([-−]?)([\d.]+)(?:,\d+)?$/.exec(text.trim())
   if (!m) return
   const n = Number(m[4].replace(/\./g, '')) * (m[1] || m[3] ? -1 : 1)
   if (!isFinite(n) || Math.abs(n) < 10_000) return

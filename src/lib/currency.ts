@@ -43,7 +43,10 @@ const ars = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
 const usd = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 /** "$ 1.234.567" o "US$ 1.234,56". */
 export function formatMoney(amount: number, currency: Currency): string {
-  return currency === 'USD' ? `US$ ${usd.format(amount || 0)}` : `$ ${ars.format(Math.round(amount || 0))}`
+  const a = Math.abs(amount || 0)
+  // Sin "−$ 0": el signo sólo si queda algo después de redondear.
+  const sign = amount < 0 && (currency === 'USD' ? a >= 0.005 : a >= 0.5) ? '−' : ''
+  return currency === 'USD' ? `${sign}US$ ${usd.format(a)}` : `${sign}$ ${ars.format(Math.round(a))}`
 }
 
 /** Valida un tipo de cambio cargado a mano. Devuelve el mensaje de error o undefined. */
