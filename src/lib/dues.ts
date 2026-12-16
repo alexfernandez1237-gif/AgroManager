@@ -47,7 +47,14 @@ export function herdOverdue(db: DB, today: string, kind: 'Venta' | 'Compra') {
 
 /** Lo que nos deben y lo que debemos a una fecha, contando la hacienda (igual que Clientes y Proveedores). */
 export const receivablesWithHerd = (db: DB, asOf: string) => receivablesAt(db, asOf) + herdOpenAt(db, asOf, 'Venta')
-export const payablesWithHerd = (db: DB, asOf: string) => payablesAt(db, asOf) + herdOpenAt(db, asOf, 'Compra')
+export const payablesWithHerd = (db: DB, asOf: string) => payablesAt(db, asOf) + herdOpenAt(db, asOf, 'Compra') + freightOpenAt(db, asOf)
+
+/** Fletes a nuestro cargo sin pagar a una fecha, en pesos. */
+export function freightOpenAt(db: DB, asOf: string) {
+  const upTo = { ...db, movements: db.movements.filter((m) => m.date <= asOf) }
+  const rate = latestRate(db, asOf)
+  return db.loads.filter((l) => l.date <= asOf && l.status !== 'Programada').reduce((t, l) => t + arsOf(freightDue(upTo, l), l.freight.currency, l.freight.fxRate || rate), 0)
+}
 
 /** Indicadores del inicio con los saldos de hacienda incluidos. */
 export function kpisWithHerd(db: DB, period: PeriodKey, today: string) {
@@ -56,7 +63,7 @@ export function kpisWithHerd(db: DB, period: PeriodKey, today: string) {
   return {
     ...k,
     receivables: { value: k.receivables.value + herdOpenAt(db, today, 'Venta'), prev: k.receivables.prev + herdOpenAt(db, prevEnd, 'Venta') },
-    payables: { value: k.payables.value + herdOpenAt(db, today, 'Compra'), prev: k.payables.prev + herdOpenAt(db, prevEnd, 'Compra') },
+    payables: { value: k.payables.value + herdOpenAt(db, today, 'Compra') + freightOpenAt(db, today), prev: k.payables.prev + herdOpenAt(db, prevEnd, 'Compra') + freightOpenAt(db, prevEnd) },
   }
 }
 
