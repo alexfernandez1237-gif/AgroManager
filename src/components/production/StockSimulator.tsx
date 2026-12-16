@@ -3,7 +3,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceDot, ReferenceLine, Responsive
 import { FlaskConical } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { productLabel, purchaseTotal, saleTotal, type Index } from '@/data/selectors'
-import { lotStats } from '@/data/production'
+import { fullLotStats } from '@/lib/analysis'
 import type { DB } from '@/data/types'
 import { Card, CardHeader, FilterSelect, NumberInput } from '@/components/ui'
 import { ChartTooltip } from '@/components/charts/recharts'
@@ -17,9 +17,9 @@ function costBasis(db: DB, idx: Index, productId: string, today: string) {
   const ps = db.purchases.filter((p) => p.productId === productId && p.date >= from)
   const pk = ps.reduce((s, p) => s + p.kg, 0)
   if (pk) return { value: ps.reduce((s, p) => s + purchaseTotal(p), 0) / pk, source: `promedio de ${plural(ps.length, 'compra', 'compras')} de los últimos 6 meses (con flete)` }
-  const ls = lotStats(db, idx).filter((l) => l.lot.productId === productId && l.harvestedKg > 0)
+  const ls = fullLotStats(db, idx, today).filter((l) => l.lot.productId === productId && l.harvestedKg > 0)
   const hk = ls.reduce((s, l) => s + l.harvestedKg, 0)
-  if (hk) return { value: ls.reduce((s, l) => s + l.cost, 0) / hk, source: `costo de producción propia (${plural(ls.length, 'lote', 'lotes')} cosechados)` }
+  if (hk) return { value: ls.reduce((s, l) => s + l.cost, 0) / hk, source: `costo completo de producción propia (${plural(ls.length, 'lote', 'lotes')} cosechados, con arrendamiento y canon)` }
   return { value: 0, source: 'sin compras ni cosechas con costo: cargalo a mano' }
 }
 
