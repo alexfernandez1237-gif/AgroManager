@@ -81,6 +81,8 @@
 }
 
 @layer base {
+  /* En remitos, recibos y estados de cuenta un importe no se parte ("$" en una línea y el número en otra). */
+  .print-target .tabular { white-space: nowrap; }
   /* Lo absoluto adentro de un contenedor con scroll (p. ej. los sr-only de las tablas) debe quedar recortado por él:
      si no, se escapa y ensancha toda la página en celulares chicos. */
   :where(.overflow-x-auto, .overflow-auto) { position: relative; }
@@ -206,6 +208,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
   body.printing { background: #fff !important; }
   body.printing * { visibility: hidden !important; }
   body.printing .print-target, body.printing .print-target * { visibility: visible !important; }
+  body.printing .doc-fit { zoom: 1 !important; }
   body.printing .print-target { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; box-shadow: none !important; border: 0 !important; margin: 0 !important; transform: none !important; }
   body.printing [data-layer] { position: static !important; overflow: visible !important; }
 }
