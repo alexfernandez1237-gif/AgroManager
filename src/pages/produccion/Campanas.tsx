@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CalendarRange, Pencil, Plus } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { lotStats } from '@/data/production'
+import { fullLotStats } from '@/lib/analysis'
 import { Badge, Button, Card, CardHeader, DataTable, Metric, PageHeader, Progress, Tip, type Column } from '@/components/ui'
 import { CampaignForm } from '@/components/forms/production'
 import { BarsChart, SERIES } from '@/components/charts'
@@ -13,7 +13,7 @@ import { LotHistory } from '@/components/production/LotHistory'
 
 export function Campanas() {
   const { db, idx, today } = useStore()
-  const stats = useMemo(() => lotStats(db, idx), [db, idx])
+  const stats = useMemo(() => fullLotStats(db, idx, today), [db, idx, today])
   const [sel, setSel] = useState(db.campaigns.find((c) => c.status === 'En curso')?.id ?? db.campaigns[0]?.id)
   const [form, setForm] = useState<{ id?: string } | null>(null)
   const [hist, setHist] = useState<string | null>(null)
@@ -24,7 +24,10 @@ export function Campanas() {
     const harvested = ls.reduce((s, l) => s + l.harvestedKg, 0)
     const expected = ls.reduce((s, l) => s + l.expectedKg, 0)
     const revenue = ls.reduce((s, l) => s + l.estRevenue, 0)
-    return { ls, ha, cost, harvested, expected, revenue }
+    // Producción para comparar: lo cosechado en cada lote o, si todavía no se cosechó, lo esperado.
+    const prod = ls.reduce((s, l) => s + (l.harvestedKg || l.expectedKg), 0)
+    const pending = ls.some((l) => !l.harvestedKg && l.expectedKg > 0)
+    return { ls, ha, cost, harvested, expected, revenue, prod, pending }
   }
   const camp = db.campaigns.find((c) => c.id === sel)
   const s = sel ? summary(sel) : null
@@ -91,11 +94,11 @@ export function Campanas() {
                 {([
                   ['Superficie', (x: ReturnType<typeof summary>) => `${number(x.ha)} ha`],
                   ['Lotes', (x: ReturnType<typeof summary>) => String(x.ls.length)],
-                  ['Producción', (x: ReturnType<typeof summary>) => `${tons(x.harvested || x.expected)}${x.harvested ? '' : ' (esp.)'}`],
-                  ['Rinde promedio', (x: ReturnType<typeof summary>) => (x.ha ? `${number((x.harvested || x.expected) / x.ha)} kg/ha` : '—')],
+                  ['Producción', (x: ReturnType<typeof summary>) => `${tons(x.prod)}${!x.pending ? '' : x.harvested ? ' (parte esp.)' : ' (esp.)'}`],
+                  ['Rinde promedio', (x: ReturnType<typeof summary>) => (x.ha ? `${number(x.prod / x.ha)} kg/ha` : '—')],
                   ['Costo total', (x: ReturnType<typeof summary>) => money(x.cost)],
                   ['Costo por ha', (x: ReturnType<typeof summary>) => (x.ha ? money(x.cost / x.ha) : '—')],
-                  ['Costo por kg', (x: ReturnType<typeof summary>) => ((x.harvested || x.expected) ? money2(x.cost / (x.harvested || x.expected)) : '—')],
+                  ['Costo por kg', (x: ReturnType<typeof summary>) => (x.prod ? money2(x.cost / x.prod) : '—')],
                   ['Resultado estimado', (x: ReturnType<typeof summary>) => money(x.revenue - x.cost)],
                 ] as [string, (x: ReturnType<typeof summary>) => string][]).map(([l, f]) => (
                   <tr key={l} className="hover:bg-subtle/60">
@@ -106,7 +109,7 @@ export function Campanas() {
               </tbody>
             </table>
           </div>
-          <p className="px-5 py-3 text-[11.5px] text-faint">Los costos de la campaña en curso son acumulados a la fecha; el resultado estimado usa el precio promedio de venta de producción propia.</p>
+          <p className="px-5 py-3 text-[11.5px] text-faint">Costos con arrendamiento, canon de riego e indirectos, igual que en Análisis. En la campaña en curso son los cargados a la fecha; el resultado estimado usa el precio esperado de venta.</p>
         </Card>
       )}
 
@@ -182,7 +185,7 @@ export function Campanas() {
           </Card>
           <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
             <Card className="xl:col-span-3 overflow-hidden">
-              <CardHeader title="Lotes de la campaña" subtitle="Margen estimado = kg cosechados (o esperados) × precio promedio de venta de producción propia − costo. Tocá un lote para ver su historia." />
+              <CardHeader title="Lotes de la campaña" subtitle="Margen estimado = kg cosechados (o esperados) × precio esperado − costo completo (con arrendamiento, canon e indirectos). Tocá un lote para ver su historia." />
               <DataTable rows={s.ls.map((r) => ({ ...r, id: r.lot.id }))} columns={cols} pageSize={12} onRowClick={(r) => setHist(r.lot.id)} />
             </Card>
             <Card className="xl:col-span-2">

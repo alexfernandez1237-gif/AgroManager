@@ -1,9 +1,11 @@
 /** Fase 10: costos por lote, márgenes en pesos y dólares, punto de equilibrio, simuladores y flujo de caja proyectado. */
 import { describe, expect, it } from 'vitest'
 import { createSeed } from '../data/seed'
+import { buildIndex } from '../data/selectors'
+import { lotStats } from '../data/production'
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Lot, Movement, Sale } from '../data/types'
-import { activityPnL, around, breakevenPrice, breakevenYield, campaignOfDate, cashProjection, costItems, groupResults, lotResults, marginGrid, sellSim, storeSim } from './analysis'
+import { activityPnL, around, breakevenPrice, breakevenYield, campaignOfDate, cashProjection, costItems, fullLotStats, groupResults, lotResults, marginGrid, sellSim, storeSim } from './analysis'
 
 const TODAY = '2026-12-10'
 const demo = createSeed(TODAY)
@@ -156,5 +158,17 @@ describe('establecimiento y datos', () => {
     const { data: v14 } = migrateTo(v13, 14)
     expect((v14.settings as DB['settings']).costing).toEqual({ adminShare: 50 })
     expect(lotResults(demo, TODAY).length).toBe(demo.lots.length)
+  })
+})
+
+describe('costo completo por lote', () => {
+  it('Campañas y Campos suman lo mismo que Análisis, con arrendamiento y canon', () => {
+    const idx = buildIndex(demo)
+    const full = fullLotStats(demo, idx, TODAY)
+    const res = lotResults(demo, TODAY)
+    expect(full.reduce((s, l) => s + l.cost, 0)).toBeCloseTo(res.reduce((s, r) => s + r.cost.ars, 0), 2)
+    const direct = lotStats(demo, idx).reduce((s, l) => s + l.cost, 0)
+    expect(full.reduce((s, l) => s + l.cost, 0)).toBeGreaterThan(direct)
+    for (const l of full) expect(l.margin).toBeCloseTo(l.estRevenue - l.cost, 2)
   })
 })

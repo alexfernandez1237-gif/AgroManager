@@ -3,7 +3,7 @@ import { Camera, ClipboardList, Package, Pencil, Receipt, Sprout, Tractor, Users
 import { useStore } from '@/data/store'
 import { crewJobTotal, settlementSalaryPart, workerName } from '@/data/selectors'
 import { jobDetail } from '@/components/forms/labor'
-import { lotStats } from '@/data/production'
+import { fullLotStats } from '@/lib/analysis'
 import { useUI } from '@/components/layout/ui-state'
 import { Badge, Button, Drawer, EmptyState, Ring, StackBar, StatStrip, Timeline, type TimelineItem } from '@/components/ui'
 import { SERIES } from '@/components/charts'
@@ -23,10 +23,11 @@ import { packedKg, packYield } from '@/lib/packing'
  * en una sola línea de tiempo, con rinde real vs. esperado y composición del costo.
  */
 export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit?: () => void }) {
-  const { db, idx } = useStore()
+  const { db, idx, today } = useStore()
   const { open } = useUI()
   const photos = useMedia('lot', id)
-  const st = useMemo(() => lotStats(db, idx).find((s) => s.lot.id === id), [db, idx, id])
+  const all = useMemo(() => fullLotStats(db, idx, today), [db, idx, today])
+  const st = all.find((s) => s.lot.id === id)
 
   const items = useMemo<TimelineItem[]>(() => {
     if (!st) return []
@@ -70,7 +71,7 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
   const yieldPct = st.harvestedKg && st.expectedKg ? (st.harvestedKg / st.expectedKg) * 100 : null
   const segs = [...st.costByCategory.entries()].sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color: SERIES[i % SERIES.length] }))
   // Costo/ha promedio de los otros lotes de la misma campaña, como referencia.
-  const peers = lotStats(db, idx).filter((s) => s.lot.campaignId === lot.campaignId && s.lot.id !== id && s.cost > 0)
+  const peers = all.filter((s) => s.lot.campaignId === lot.campaignId && s.lot.id !== id && s.cost > 0)
   const peerCha = peers.length ? peers.reduce((s, p) => s + p.costPerHa, 0) / peers.length : 0
   const rotation = lot.plotId ? plotRotation(db, lot.plotId) : []
 

@@ -2,8 +2,9 @@ import { LotHistory } from '@/components/production/LotHistory'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { MapPin, MoreHorizontal, Pencil, Plus, Sprout, Tractor, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { fullLotStats } from '@/lib/analysis'
 import { useUndoableRemove } from '@/lib/useUndo'
-import { lotStats, type LotStats } from '@/data/production'
+import { type LotStats } from '@/data/production'
 import { LOT_STATUSES, type LotStatus } from '@/data/types'
 import { Badge, Button, Card, EmptyState, FilterSelect, MenuItem, PageHeader, Popover, SearchInput, Tabs, Tip, useConfirm, useToast, type Tone } from '@/components/ui'
 import { productLabel } from '@/data/selectors'
@@ -34,7 +35,7 @@ export function Campos() {
   const [field, setField] = useState('')
   const [status, setStatus] = useState('')
   const [q, setQ] = useState('')
-  const stats = useMemo(() => lotStats(db, idx), [db, idx])
+  const stats = useMemo(() => fullLotStats(db, idx, today), [db, idx, today])
   const rows = stats.filter((s) => (!campaign || s.lot.campaignId === campaign) && (!field || s.lot.fieldId === field) && (!status || s.lot.status === status) && matches(q, s.lot.name, s.fieldName, s.productName))
 
   const delLot = async (s: LotStats) => {

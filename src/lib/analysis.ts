@@ -7,6 +7,7 @@
  * - Flujo de caja proyectado: cobros y pagos que vienen, mes a mes.
  */
 import type { Campaign, Currency, DB, ID, Lot } from '@/data/types'
+import { lotStats, type LotStats } from '@/data/production'
 import { buildIndex, crewJobBalance, crewJobTotal, isInternal, latestRate, mvARS, opRate, productLabel, purchaseBalance, saleBalance, saleTotal, settlementBalance, settlementSalaryPart, accountBalance, arsOf, type Index } from '@/data/selectors'
 import { consumptionARS, CONTRACTOR_CATEGORY, INPUT_CATEGORY, taskCost } from '@/lib/fieldwork'
 import { inCurrency } from '@/lib/land'
@@ -216,6 +217,22 @@ export function lotResults(db: DB, today: string, campaignId?: ID): LotResult[] 
       price, revenue, margin, marginHa: margin ? per(margin, ha) : undefined,
       breakevenYield: price && price.ars > 0 && ha ? cost.ars / ha / price.ars : undefined, breakevenPrice: kg ? cost.ars / kg : 0,
     }
+  })
+}
+
+/**
+ * Estadísticas por lote con el costo completo (directos + arrendamiento + canon + indirectos) y el
+ * ingreso al precio esperado: los mismos números que Análisis, para Campañas, Campos y la historia del lote.
+ */
+export function fullLotStats(db: DB, idx: Index, today: string): LotStats[] {
+  const full = new Map(lotResults(db, today).map((r) => [r.lot.id, r]))
+  return lotStats(db, idx).map((s) => {
+    const r = full.get(s.lot.id)
+    if (!r) return s
+    const cost = r.cost.ars
+    const kg = s.harvestedKg || s.expectedKg
+    const estRevenue = r.revenue?.ars ?? s.estRevenue
+    return { ...s, costByCategory: r.byCategory, cost, costPerHa: s.lot.hectares ? cost / s.lot.hectares : 0, costPerKg: kg ? cost / kg : 0, estRevenue, margin: estRevenue - cost }
   })
 }
 
