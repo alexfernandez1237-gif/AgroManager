@@ -50,6 +50,8 @@ export function Cosecha() {
   const onion = lots.filter((l) => cropOf(l) === mainCrop && byLot.get(l.id))
   const onionHa = onion.reduce((s, l) => s + l.hectares, 0)
   const onionKg = onion.reduce((s, l) => s + (byLot.get(l.id) ?? 0), 0)
+  // Mientras se cosecha, lo levantado dividido por todo el lote no es el rinde final.
+  const partial = onion.some((l) => l.status === 'En cosecha')
   const bagged = onion.some((l) => db.products.find((p) => p.id === l.productId)?.crop === 'Cebolla')
   const stock = fieldStock(db)
   const inField = stock.reduce((s, x) => s + x.kg, 0)
@@ -70,7 +72,7 @@ export function Cosecha() {
       <Tabs className="mb-4" value={campaign} onChange={setCampaign} items={db.campaigns.map((c) => ({ value: c.id, label: c.name }))} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Metric label="Cosechado en la campaña" value={`${number(Math.round(total / 100) / 10)} t`} sub={`${plural(harvests.length, 'carga', 'cargas')}`} />
-        <Metric label={`Rinde de ${mainCrop.toLowerCase()}`} value={onionHa ? `${kg(onionKg / onionHa)}/ha` : '—'} sub={!onionHa ? 'sin cosecha todavía' : bagged ? `${formatQty(onionKg / onionHa, 'bolsa25', cfg)}/ha` : `${(onionKg / onionHa / 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} qq/ha en ${number(onionHa)} ha`} />
+        <Metric label={`Rinde de ${mainCrop.toLowerCase()}`} value={onionHa ? `${kg(onionKg / onionHa)}/ha` : '—'} sub={!onionHa ? 'sin cosecha todavía' : `${bagged ? `${formatQty(onionKg / onionHa, 'bolsa25', cfg)}/ha` : `${(onionKg / onionHa / 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} qq/ha`}${partial ? ' hasta ahora (falta cosechar)' : bagged ? '' : ` en ${number(onionHa)} ha`}`} />
         <Metric label="Cosecha manual" value={total ? `${Math.round((manual / total) * 100)} %` : '—'} sub={total ? `mecánica ${100 - Math.round((manual / total) * 100)} %` : undefined} />
         <Metric label="Stock en el campo" value={`${number(Math.round(inField / 100) / 10)} t`} sub={(() => { const n = stock.filter((s) => s.kg > 0).length; return `${n} ${n === 1 ? 'ubicación' : 'ubicaciones'} con mercadería` })()} />
       </div>
@@ -90,7 +92,7 @@ export function Cosecha() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0"><div className="text-[13.5px] font-medium text-ink">{lotName(l.id)}</div><div className="text-[12px] text-muted">{productLabel(db.products.find((x) => x.id === l.productId))} · {number(l.hectares)} ha · {l.status}</div></div>
                       <div className="text-right shrink-0">
-                        <div className="text-[13.5px] font-semibold tabular text-ink">{got ? `${kg(got / l.hectares)}/ha` : '—'}</div>
+                        <div className="text-[13.5px] font-semibold tabular text-ink">{got ? `${kg(got / l.hectares)}/ha` : '—'}{got > 0 && l.status === 'En cosecha' && <span className="block text-[11px] font-normal text-warning">hasta ahora</span>}</div>
                         <div className="text-[11.5px] text-muted">{got ? `${formatQty(got / l.hectares, u, cfg)}/ha · ` : ''}esperado {kg(l.expectedYieldKgHa)}/ha</div>
                       </div>
                     </div>
