@@ -3,16 +3,17 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, HandCoins, Plus, Users, Wallet, Truck, Receipt, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
-import { monthlyBy, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
+import { arsOf, latestRate, monthlyBy, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
+import { herdBalance } from '@/lib/herd'
 import type { Party } from '@/data/types'
 import { Avatar, Badge, Button, Card, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, Sparkline, Tabs, Toolbar } from '@/components/ui'
-import { date, money } from '@/lib/format'
+import { date, money, moneyShort } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 import { ExportButtons } from '@/components/ExportButtons'
 import { partiesDoc } from '@/lib/exports'
 import { SERIES } from '@/components/charts'
 
-type Row = Party & { ops: number; total: number; kgs: number; balance: number; overdue: number; last: string; spark: number[] }
+type Row = Party & { ops: number; total: number; kgs: number; balance: number; overdue: number; herd: number; last: string; spark: number[] }
 
 function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
   const { db, idx, today } = useStore()
@@ -32,7 +33,24 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
   }, [params, setParams, navigate, base])
 
   const list = isC ? db.clients : db.suppliers
-  const rows = useMemo<Row[]>(() => list.map((p) => {
+  // Hacienda: lo que nos deben (ventas) o debemos (compras) por operaciones de ganado con esta persona.
+  const herdOf = useMemo(() => {
+    const m = new Map<string, { balance: number; overdue: number }>()
+    const rate = latestRate(db, today)
+    for (const h of db.herdMoves) {
+      if (!h.partyId || h.kind !== (isC ? 'Venta' : 'Compra')) continue
+      const b = arsOf(herdBalance(db, h), h.currency ?? 'ARS', h.fxRate || rate)
+      if (b <= 0.5) continue
+      const cur = m.get(h.partyId) ?? { balance: 0, overdue: 0 }
+      cur.balance += b
+      if ((h.dueDate || h.date) < today) cur.overdue += b
+      m.set(h.partyId, cur)
+    }
+    return m
+  }, [db, isC, today])
+  const rows = useMemo<Row[]>(() => {
+    const withHerd = (id: string, r: Omit<Row, 'herd'>) => { const h = herdOf.get(id); return h ? { ...r, balance: r.balance + h.balance, overdue: r.overdue + h.overdue, herd: h.balance } : { ...r, herd: 0 } }
+    return list.map((p) => withHerd(p.id, (() => {
     if (isC) {
       const ss = db.sales.filter((s) => s.clientId === p.id && s.status !== 'Anulada')
       return { ...p, spark: monthlyBy(ss, 12, today, (s) => saleTotal(s)), ops: ss.length, total: ss.reduce((a, s) => a + saleTotal(s), 0), kgs: ss.reduce((a, s) => a + s.kg, 0), balance: ss.reduce((a, s) => a + saleBalance(s, idx), 0), overdue: ss.filter((s) => s.dueDate < today).reduce((a, s) => a + saleBalance(s, idx), 0), last: ss.reduce((m, s) => (s.date > m ? s.date : m), '') }
@@ -40,7 +58,8 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
     const ps = db.purchases.filter((x) => x.supplierId === p.id)
     const other = db.movements.filter((m) => m.partyId === p.id && !m.link && m.type === 'egreso')
     return { ...p, spark: monthlyBy([...ps.map((x) => ({ date: x.date, v: purchaseTotal(x) })), ...other.map((m) => ({ date: m.date, v: m.amount }))], 12, today, (x) => x.v), ops: ps.length + other.length, total: ps.reduce((a, x) => a + purchaseTotal(x), 0) + other.reduce((a, m) => a + m.amount, 0), kgs: ps.reduce((a, x) => a + x.kg, 0), balance: ps.reduce((a, x) => a + purchaseBalance(x, idx), 0), overdue: ps.filter((x) => x.dueDate < today).reduce((a, x) => a + purchaseBalance(x, idx), 0), last: [...ps.map((x) => x.date), ...other.map((m) => m.date)].reduce((m, d) => (d > m ? d : m), '') }
-  }), [list, db, idx, isC, today])
+  })()) as Row)
+  }, [list, db, idx, isC, today, herdOf])
 
   const filtered = rows.filter((r) => (!type || r.type === type) && (tab === 'todos' || (tab === 'saldo' && r.balance > 0) || (tab === 'vencido' && r.overdue > 0)) && matches(q, r.name, r.cuit, r.city, r.email, r.type))
   const types = [...new Set(list.map((p) => p.type))]
@@ -92,6 +111,7 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
                       <div className={cn('text-[18px] font-semibold tabular', r.overdue > 0 ? 'text-negative' : r.balance > 0 ? 'text-ink' : 'text-faint')}>{r.balance > 0 ? money(r.balance) : '$ 0'}</div>
                       {/* Si sólo una parte está vencida, se dice cuánto: el saldo entero en rojo exagera. */}
                       {r.overdue > 0 && r.overdue < r.balance - 1 && <div className="text-[11.5px] text-negative tabular">{money(r.overdue)} vencido</div>}
+                      {r.herd > 0 && <div className="text-[11.5px] text-muted tabular">{r.herd >= r.balance - 1 ? 'de hacienda' : `incluye ${moneyShort(r.herd)} de hacienda`}</div>}
                     </div>
                     <div className="w-28"><Sparkline data={r.spark} color={isC ? SERIES[0] : SERIES[1]} height={30} width={112} /></div>
                   </div>
