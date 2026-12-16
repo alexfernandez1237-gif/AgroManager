@@ -12,7 +12,7 @@ import {
   cashSeries, expensesByCategory, inRange, monthlySeries, payStatus, periodRange,
   latestRate, pendingConsignment, productLabel, purchaseTotal, saleBalance, saleTotal, stockAt, stockByProduct, stockLevels, type Alert,
 } from '@/data/selectors'
-import { herdOverdue, kpisWithHerd, payablesWithHerd, receivablesWithHerd } from '@/lib/dues'
+import { allDues, herdOverdue, kpisWithHerd, payablesWithHerd, receivablesWithHerd } from '@/lib/dues'
 import { lotStats } from '@/data/production'
 import { WeatherCard } from '@/components/Weather'
 import { CountUp } from '@/components/charts/money'
@@ -165,6 +165,8 @@ export function Dashboard() {
 
   // Hacienda
   const herd = useMemo(() => herdTotals(db, today), [db, today])
+  // Hacienda con saldo: lo que falta cobrar o pagar de ventas y compras de ganado.
+  const herdDues = useMemo(() => allDues(db, idx, today).filter((d) => d.id.startsWith('h-')), [db, idx, today])
 
   // Campaña en curso
   const camp = db.campaigns.find((c) => c.status === 'En curso')
@@ -387,6 +389,16 @@ export function Dashboard() {
             {[...herd.byCategory].sort((a, b) => b[1] - a[1]).map(([c, n]) => <div key={c} className="flex justify-between"><span className="text-muted">{c}</span><span className="tabular text-ink">{number(n)}</span></div>)}
           </div>
           <p className="text-[11.5px] text-faint mt-3">{[...herd.byField].map(([f, n]) => `${db.fields.find((x) => x.id === f)?.name ?? f}: ${number(n)}`).join(' · ')}</p>
+          {herdDues.length > 0 && (
+            <div className="mt-3 pt-3 border-t border-line/70 flex flex-col gap-1.5">
+              {herdDues.map((d) => (
+                <Link key={d.id} to={d.to ?? '/produccion/ganaderia'} className="flex items-center justify-between gap-3 text-[12.5px] hover:underline">
+                  <span className="min-w-0 truncate text-muted">{d.kind === 'cobro' ? 'A cobrar' : 'A pagar'} {d.number} · {d.party}</span>
+                  <span className={cn('shrink-0 tabular font-medium', d.overdue ? 'text-negative' : d.kind === 'cobro' ? 'text-positive' : 'text-ink')}>{moneyShort(d.balance)} · {d.overdue ? 'vencido' : `vence ${date(d.dueDate).slice(0, 5)}`}</span>
+                </Link>
+              ))}
+            </div>
+          )}
         </Card>
     ) : null,
     campaign: (
