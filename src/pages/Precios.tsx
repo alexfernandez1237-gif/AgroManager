@@ -123,7 +123,7 @@ export function Precios() {
           <div className="px-5 pb-2"><Tabs value={range} onChange={setRange} items={RANGES.map((r) => ({ value: r.value, label: r.label }))} /></div>
           <div className="px-2 pb-3">
             {series.rows.length > 1 ? (
-              <LinesChart data={series.rows} xKey="date" xFormat={(d) => (range === '6m' ? date(d).slice(0, 5) : monthLabel(d.slice(0, 7)))} yFormat={(n) => (cur === 'USD' ? n.toLocaleString('es-AR', { maximumFractionDigits: 2 }) : n >= 10_000 ? `${Math.round(n / 1000)} mil` : n.toLocaleString('es-AR', { maximumFractionDigits: 0 }))} valueFormat={fmt}
+              <LinesChart data={series.rows} xKey="date" xFormat={(d) => (range === '6m' ? date(d).slice(0, 5) : monthLabel(d.slice(0, 7)))} yFormat={(n) => (cur === 'USD' ? n.toLocaleString('es-AR', { maximumFractionDigits: 2 }) : n >= 1000 ? `${(n / 1000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} mil` : n.toLocaleString('es-AR', { maximumFractionDigits: 0 }))} valueFormat={fmt}
                 series={series.keys.slice(0, 6).map((k, i) => ({ key: k, label: k, color: SERIES[i] }))} height={280} minTickGap={36} labelFormat={(d) => date(d)} />
             ) : <p className="px-3 py-10 text-center text-[13px] text-muted">Hacen falta al menos dos fechas con precio en este período.</p>}
           </div>
