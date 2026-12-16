@@ -47,7 +47,7 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
         <h1 className="text-[28px] sm:text-[32px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">{title}</h1>
         {description && <p className="text-[13.5px] text-muted mt-1.5 max-w-2xl leading-relaxed">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 [&>*]:shrink-0 [&>*:last-child]:order-first md:[&>*:last-child]:order-none">{actions}</div>}
+      {actions && <div className="flex flex-wrap lg:flex-nowrap lg:shrink-0 items-center gap-2 [&>*]:shrink-0 [&>*:last-child]:order-first md:[&>*:last-child]:order-none">{actions}</div>}
     </div>
   )
 }
