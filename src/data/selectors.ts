@@ -421,7 +421,7 @@ export function computeAlerts(db: DB, today: string): Alert[] {
     const s = idx.byId.supplier.get(sid)
     if (!s) continue
     const days = diffDays(v.due, today)
-    out.push({ id: `pag-${sid}`, severity: v.overdue > 0 ? 'critical' : days <= 7 ? 'warning' : 'info', kind: 'pago', title: s.name, detail: v.overdue > 0 ? 'Pago vencido' : `Vence en ${days} días`, amount: v.total, to: `/proveedores/${sid}` })
+    out.push({ id: `pag-${sid}`, severity: v.overdue > 0 ? 'critical' : days <= 7 ? 'warning' : 'info', kind: 'pago', title: s.name, detail: v.overdue > 0 ? `Pago vencido hace ${diffDays(today, v.due)} días` : days === 0 ? 'Vence hoy' : days === 1 ? 'Vence mañana' : `Vence en ${days} días`, amount: v.overdue > 0 ? v.overdue : v.total, to: `/proveedores/${sid}` })
   }
   // Jornales pendientes
   const pendingCrew = db.crewJobs.filter((j) => crewJobBalance(j, idx) > 0)
