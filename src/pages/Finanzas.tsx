@@ -67,7 +67,7 @@ export function Finanzas() {
   const [cat, setCat] = useState('')
   const [act, setAct] = useState('')
   const [method, setMethod] = useState('')
-  const [account, setAccount] = useState('')
+  const [account, setAccount] = useState(params.get('cuenta') ?? '')
   const [chart, setChart] = useState<'saldo' | 'flujo'>('saldo')
   const [showAll, setShowAll] = useState(25)
   const noReceipt = params.get('sinComprobante') === '1'

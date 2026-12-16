@@ -140,7 +140,7 @@ export function OnboardingWizard({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
-          <p className="mt-4 text-[12px] text-faint">Los datos se guardan en este navegador, como el resto de la preview.</p>
+          <p className="mt-4 text-[12px] text-faint">Los datos se guardan en este dispositivo.</p>
         </div>
       )}
     </Modal>

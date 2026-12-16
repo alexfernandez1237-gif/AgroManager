@@ -57,7 +57,7 @@ export function General() {
     <div className="max-w-4xl">
       <div className="mb-6">
         <h1 className="text-[28px] sm:text-[32px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">Configuración general</h1>
-        <p className="text-[13.5px] text-muted mt-1">Datos de la empresa, preferencias y administración de los datos de la preview.</p>
+        <p className="text-[13.5px] text-muted mt-1">Datos de la empresa, preferencias y copias de seguridad de tus datos.</p>
       </div>
       <div className="flex flex-col gap-6">
         <Card>
@@ -87,7 +87,7 @@ export function General() {
         <UnitsCurrencySection />
         <LocationSection />
         <Card>
-          <CardHeader title={<span className="flex items-center gap-2"><Database className="size-4 text-muted" />Datos de la preview</span>} subtitle="Los datos se guardan en este navegador (IndexedDB). Descargá una copia cada tanto para tenerla también fuera del navegador." />
+          <CardHeader title={<span className="flex items-center gap-2"><Database className="size-4 text-muted" />Tus datos</span>} subtitle="Se guardan en este dispositivo. Descargá una copia cada tanto para tenerla también en otro lado." />
           <div className="px-5 pb-5 flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
               <div className="rounded-xl border border-line px-3.5 py-3"><div className="text-muted text-[12px]">Modo</div><div className="font-medium flex items-center gap-1.5 mt-0.5">{sync.on ? <><RefreshCw className="size-3.5 text-positive" />Sincronizados</> : <><FlaskConical className="size-3.5 text-warning" />En este dispositivo</>}</div></div>
