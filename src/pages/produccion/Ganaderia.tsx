@@ -39,7 +39,9 @@ export function Ganaderia() {
     if (m.kind === 'Venta' || m.kind === 'Compra') return `${party(m) ?? 'Sin ' + (m.kind === 'Venta' ? 'cliente' : 'proveedor')} · ${kg(m.kg ?? 0)} · ${formatMoney(m.pricePerKg ?? 0, m.currency ?? 'ARS')}/kg`
     return fname(m.fieldId)
   }
-  const segments = [...cats.slice(0, 6).map((c, i) => ({ label: c.value, value: t.byCategory.get(c.value) ?? 0, color: SERIES[i] })), ...(cats.length > 6 ? [{ label: 'Otras', value: cats.slice(6).reduce((s, c) => s + (t.byCategory.get(c.value) ?? 0), 0), color: OTHER }] : [])]
+  // Hasta 7 categorías se muestran todas; con más, las últimas se juntan en "Otras" (nunca una sola).
+  const nCats = cats.length > 7 ? 6 : 7
+  const segments = [...cats.slice(0, nCats).map((c, i) => ({ label: c.value, value: t.byCategory.get(c.value) ?? 0, color: i < 6 ? SERIES[i] : OTHER })), ...(cats.length > nCats ? [{ label: 'Otras', value: cats.slice(nCats).reduce((s, c) => s + (t.byCategory.get(c.value) ?? 0), 0), color: OTHER }] : [])]
   const add = <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({})}>Registrar movimiento</Button>
   const shown = all ? moves : moves.slice(0, 15)
 
