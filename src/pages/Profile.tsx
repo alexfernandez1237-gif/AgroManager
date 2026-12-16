@@ -216,7 +216,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
             <h2 className="text-[15px] font-semibold text-ink mb-3">Datos de contacto</h2>
             <dl className="flex flex-col gap-2.5 text-[13px]">
               <div className="flex gap-2.5"><Phone className="size-4 text-faint mt-0.5" /><dd>{party.phone ? <a className="text-ink hover:underline" href={`tel:${party.phone.replace(/[^\d+]/g, '')}`}>{party.phone}</a> : <span className="text-muted">Sin teléfono</span>}</dd></div>
-              <div className="flex gap-2.5"><Mail className="size-4 text-faint mt-0.5" /><dd className="min-w-0 truncate">{party.email ? <a className="text-ink hover:underline" href={`mailto:${party.email}`}>{party.email}</a> : <span className="text-muted">Sin email</span>}</dd></div>
+              <div className="flex gap-2.5"><Mail className="size-4 text-faint mt-0.5 shrink-0" /><dd className="min-w-0 break-all">{party.email ? <a className="text-ink hover:underline" href={`mailto:${party.email}`}>{party.email}</a> : <span className="text-muted">Sin email</span>}</dd></div>
               <div className="flex gap-2.5"><MapPin className="size-4 text-faint mt-0.5" /><dd>{party.city || <span className="text-muted">Sin localidad</span>}</dd></div>
             </dl>
             {party.notes && <p className="mt-4 rounded-xl bg-subtle border border-line px-3 py-2.5 text-[12.5px] text-ink-2">{party.notes}</p>}
