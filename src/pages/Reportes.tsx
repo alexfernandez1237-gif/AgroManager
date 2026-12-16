@@ -7,7 +7,7 @@ import { Button, Card, Field, Input, PageHeader, Tabs } from '@/components/ui'
 import { ReportTables } from '@/components/ReportTables'
 import { buildReport, pctDelta, REPORT_KINDS, reportText, type Report, type ReportKind } from '@/lib/report'
 import { printDocument, shareWhatsApp } from '@/lib/print'
-import { date, kg, todayISO, plural } from '@/lib/format'
+import { date, deltaText, kg, todayISO, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import type { Currency } from '@/data/types'
 
@@ -85,7 +85,7 @@ function Delta({ a, b, inverse }: { a: number; b: number; inverse?: boolean }) {
   const d = pctDelta(a, b)
   if (d === null) return null
   const good = inverse ? d <= 0 : d >= 0
-  return <span className={`text-[11px] font-medium ${good ? 'text-[#0b7a50]' : 'text-[#b3261e]'}`}>{d >= 0 ? '▲' : '▼'} {Math.abs(Math.round(d))}%</span>
+  return <span className={`text-[11px] font-medium ${good ? 'text-[#0b7a50]' : 'text-[#b3261e]'}`}>{d >= 0 ? '▲' : '▼'} {deltaText(Math.round(d))}</span>
 }
 
 function ReportDocument({ r }: { r: Report }) {

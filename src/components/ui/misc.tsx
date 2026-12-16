@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { pct } from '@/lib/format'
+import { deltaText } from '@/lib/format'
 import { Illustration, type Art } from './illustrations'
 import { FitValue } from './FitValue'
 
@@ -83,7 +83,7 @@ export function Delta({ value, inverse = false, className }: { value: number | n
   return (
     <span className={cn('inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[12px] font-medium tabular', flat ? 'bg-ink/[0.045] text-muted' : good ? 'bg-positive-soft text-positive' : 'bg-negative-soft text-negative', className)}>
       <Icon className="size-3.5" />
-      {flat ? '0%' : pct(Math.abs(value) >= 1000 ? Math.round(value) : value, Math.abs(value) >= 100 ? 0 : 1).replace('+', '')}
+      {flat ? '0%' : deltaText(value)}
     </span>
   )
 }

@@ -3,7 +3,7 @@ import { formatMoney, suggestedRate } from '@/lib/currency'
 import {
   accountBalance, buildIndex, crewJobTotal, settlementSalaryPart, expensesByCategory, flows, inRange, operatingResult, payablesAt, productLabel,
   purchaseTotal, receivablesAt, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, upcomingDues, type Range, type Conv } from '@/data/selectors'
-import { addDays, diffDays, parseDate, toISO } from '@/lib/format'
+import { addDays, deltaText, diffDays, parseDate, toISO } from '@/lib/format'
 
 export type ReportKind = 'dia' | 'semana' | 'mes' | 'anio'
 export const REPORT_KINDS: { value: ReportKind; label: string; title: string; prev: string }[] = [
@@ -111,7 +111,7 @@ export type Report = ReturnType<typeof buildReport>
 
 let $ = (n: number) => '$ ' + Math.round(n).toLocaleString('es-AR')
 const kgs = (n: number) => Math.round(n).toLocaleString('es-AR') + ' kg'
-const arrow = (a: number, b: number) => { const d = pctDelta(a, b); return d === null ? '' : ` (${d >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(d))}% vs. anterior)` }
+const arrow = (a: number, b: number) => { const d = pctDelta(a, b); return d === null ? '' : ` (${d >= 0 ? '▲' : '▼'} ${deltaText(Math.round(d))} vs. anterior)` }
 
 /** Texto del reporte para mandar por WhatsApp (con *negritas* de WhatsApp). */
 export function reportText(r: Report, company: string) {

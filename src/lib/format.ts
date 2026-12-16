@@ -11,6 +11,13 @@ export const tons = (n: number) => `${num1.format((n || 0) / 1000)} t`
 export const pct = (n: number, digits = 1) =>
   `${n > 0 ? '+' : ''}${n.toLocaleString('es-AR', { maximumFractionDigits: digits, minimumFractionDigits: 0 })}%`
 
+/** Variación sin signo para mostrar con una flecha: "12%", o "×15" si se multiplicó por 10 o más (un "1382%" no se lee). */
+export function deltaText(d: number) {
+  if (d >= 900) { const x = (d + 100) / 100; return `×${x.toLocaleString('es-AR', { maximumFractionDigits: x < 20 ? 1 : 0 })}` }
+  const a = Math.abs(d)
+  return `${a.toLocaleString('es-AR', { maximumFractionDigits: a >= 100 ? 0 : 1 })}%`
+}
+
 /** Importe compacto para ejes: $ 12,5 M */
 export function moneyShort(n: number) {
   const a = Math.abs(n)
