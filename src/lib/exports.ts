@@ -335,7 +335,7 @@ export function duesDoc(today: string, dues: Due[], label = 'Vencimientos'): Exp
       total: ['Total', '', '', '', sum(rows, (r) => r[4] as number), ''],
     }
   }
-  const sheets = [sheet('A cobrar', dues.filter((d) => d.kind === 'cobro'), 'Cliente'), sheet('A pagar', dues.filter((d) => d.kind !== 'cobro'), 'Proveedor o personal')].filter((sh) => sh.rows.length)
+  const sheets = [sheet('A cobrar', dues.filter((d) => d.kind === 'cobro'), 'Cliente'), sheet('A pagar', dues.filter((d) => d.kind !== 'cobro'), 'A quién')].filter((sh) => sh.rows.length)
   return { title: label, subtitle: `Saldos pendientes al ${date(today)}`, fileName: `${slug(label)}_${today}`, date: today, sheets: sheets.length ? sheets : [sheet('Vencimientos', [], 'Cliente o proveedor')] }
 }
 
