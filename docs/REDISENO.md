@@ -76,6 +76,10 @@ Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia A
 - [x] Deshacer en todos los borrados (labores, empaque, cargas, liquidaciones, hacienda, contratos, precios, anticipos, riego, tipos de cambio, insumos, ajustes); el registro vuelve a su lugar (`restoreOrder`).
 - [x] Cosechas y ajustes/traslados de stock se pueden eliminar si sus kilos siguen en el depósito; lotes y clientes/proveedores en uso no se eliminan (`partyUsage`).
 - [x] Agenda: exporta vencimientos a cobrar y a pagar.
+- [x] Buscador (Ctrl K): también cargas (número, patente con o sin espacios, chofer), cheques, partidas de empaque, facturas y lotes. Cheques desde el buscador, las alertas o una notificación abren ese cheque.
+- [x] Sin señal: abren todas las pantallas (la caché del service worker ignora `Vary`); el clima muestra el último pronóstico guardado y su antigüedad.
+- [x] Celular de 320 px auditado: ninguna página ni formulario se desborda ni deja botones cortados. Detalles con acciones en su fila, Total/Cobrado/Saldo legibles, ficha de cliente con acción principal arriba.
+- [x] Venta anulada ya no figura "Vencido". Rinde de Cosecha y precio promedio del Inicio según el cultivo/línea principal (trigo en qq/ha), no siempre cebolla.
 
 ## Usuario nuevo (empezar en blanco)
 Probado como un productor que arranca de cero desde el celular: asistente → cuentas propias → cliente → primera venta.
