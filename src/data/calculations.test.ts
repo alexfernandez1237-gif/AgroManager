@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createSeed } from './seed'
-import { buildIndex, crewJobTotal, latestRate, purchaseBalance, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, upcomingDues } from './selectors'
+import { buildIndex, crewJobTotal, latestRate, payStatus, purchaseBalance, purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, upcomingDues } from './selectors'
 import { lotStats } from './production'
 import { reportRange } from '../lib/report'
 import { parseDateAR, parseNumber } from '../lib/csv'
@@ -57,6 +57,15 @@ describe('cuentas corrientes', () => {
     d.movements.push({ ...M, id: 'm1', number: 'M-1', type: 'ingreso', date: '2026-03-10', amount: 4_499_999.6, categoryId: 'c-vcb', activity: 'Producción propia', accountId: 'a-nac', method: 'Transferencia', description: '', receipt: '', notes: '', link: { kind: 'sale', id: 'v1' }, createdAt: '' })
     expect(saleBalance(d.sales[0], buildIndex(d))).toBe(0)
     expect(upcomingDues(d, buildIndex(d), '2026-12-01')).toEqual([])
+  })
+
+  it('en toda la demo, "Pagado" coincide con saldo cero (ventas y compras)', () => {
+    const today = '2026-12-16'
+    const demo = createSeed(today), idx = buildIndex(demo)
+    for (const s of demo.sales.filter((x) => x.status !== 'Anulada'))
+      expect([s.number, payStatus(saleTotal(s), idx.collected.get(s.id) ?? 0, s.dueDate, today) === 'Pagado']).toEqual([s.number, saleBalance(s, idx) === 0])
+    for (const p of demo.purchases)
+      expect([p.number, payStatus(purchaseTotal(p), idx.paid.get(p.id) ?? 0, p.dueDate, today) === 'Pagado']).toEqual([p.number, purchaseBalance(p, idx) === 0])
   })
 
   it('el saldo de una compra incluye flete y gastos', () => {
