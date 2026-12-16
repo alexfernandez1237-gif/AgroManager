@@ -206,7 +206,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
               ) : <div className="py-12"><EmptyState art="receipt" icon={isC ? <Receipt /> : <ShoppingCart />} title={isC ? 'Todavía no hay ventas' : 'Todavía no hay compras'} description={isC ? 'Registrá la primera venta a este cliente.' : 'Los pagos de insumos y servicios aparecen en la otra pestaña.'} action={<Button variant="primary" className="max-sm:order-first max-sm:col-span-2" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>} /></div>
             ) : tab === 'cc' ? (
               <LedgerTable lines={ccAll ? ledger.lines : ledger.lines.slice(-30)} hidden={ccAll ? 0 : Math.max(0, ledger.lines.length - 30)} onAll={() => setCcAll(true)} isC={isC} balance={ledger.balance}
-                onOpen={(l) => l.opId ? open({ kind: isC ? 'view-sale' : 'view-purchase', id: l.opId }) : l.movementId && open({ kind: 'view-movement', id: l.movementId })} />
+                onOpen={(l) => l.to ? navigate(l.to) : l.opId ? open({ kind: isC ? 'view-sale' : 'view-purchase', id: l.opId }) : l.movementId && open({ kind: 'view-movement', id: l.movementId })} />
             ) : movs.length ? (
               <div className="px-3 sm:px-5 py-4"><Timeline items={timeline} dayLabel={dayLabel(today)} /></div>
             ) : <div className="py-12"><EmptyState title="Sin movimientos registrados" /></div>}

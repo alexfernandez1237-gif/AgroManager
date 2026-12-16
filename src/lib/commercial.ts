@@ -14,6 +14,7 @@ import {
 import { addDays, date, diffDays, kg as fmtKg, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { uid } from '@/lib/utils'
+import { headsLabel, herdTotal, herdTotalARS } from '@/lib/herd'
 
 export class CommercialError extends Error {}
 
@@ -159,7 +160,7 @@ export function applyOnAccount(d: DB, movementId: ID, opId: ID) {
   return { applied: part, rest: m.amount }
 }
 
-export interface LedgerLine { date: string; concept: string; detail?: string; debit: number; credit: number; balance: number; opId?: ID; movementId?: ID }
+export interface LedgerLine { date: string; concept: string; detail?: string; debit: number; credit: number; balance: number; opId?: ID; movementId?: ID; /** Pantalla donde está la operación (p. ej. hacienda). */ to?: string }
 
 /**
  * Cuenta corriente en pesos. Cliente: debe = ventas, haber = cobros (saldo a cobrar).
@@ -210,6 +211,16 @@ export function partyLedger(db: DB, partyId: ID, kind: 'client' | 'supplier') {
       } else if (m.link?.kind === 'onAccount' && m.link.id === partyId && m.type === 'egreso') {
         raw.push({ date: m.date, concept: 'Anticipo (sin imputar)', detail: payDetail(m), debit: mvARS(m), credit: 0, movementId: m.id })
       }
+    }
+  }
+  // Hacienda vendida a este cliente (o comprada a este proveedor) y sus cobros o pagos.
+  for (const h of db.herdMoves) {
+    if (h.partyId !== partyId || h.kind !== (isC ? 'Venta' : 'Compra')) continue
+    const total = herdTotalARS(h)
+    raw.push({ date: h.date, concept: `${isC ? 'Venta' : 'Compra'} de hacienda ${h.number}`, detail: [headsLabel(h.heads, h.category), h.kg ? fmtKg(h.kg) : '', h.currency === 'USD' ? `${formatMoney(herdTotal(h), 'USD')} a $ ${h.fxRate?.toLocaleString('es-AR')}` : ''].filter(Boolean).join(' · '), debit: isC ? total : 0, credit: isC ? 0 : total, to: '/produccion/ganaderia' })
+    for (const m of db.movements) {
+      if (m.link?.kind !== 'herd' || m.link.id !== h.id || m.type !== (isC ? 'ingreso' : 'egreso')) continue
+      raw.push({ date: m.date, concept: `${isC ? 'Cobro' : 'Pago'} hacienda ${h.number}`, detail: payDetail(m), debit: isC ? 0 : mvARS(m), credit: isC ? mvARS(m) : 0, movementId: m.id })
     }
   }
   raw.sort((a, b) => a.date.localeCompare(b.date) || (a.opId ? -1 : 1) - (b.opId ? -1 : 1))
