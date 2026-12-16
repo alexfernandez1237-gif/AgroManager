@@ -10,7 +10,7 @@ import { arsOf, mvARS, productLabel, stockAt, stockLevels, type Alert } from '@/
 import { uid } from '@/lib/utils'
 
 export const INPUT_UNIT_LABEL: Record<InputUnit, string> = { kg: 'kg', l: 'litros', unidad: 'unidades' }
-export const INPUT_UNIT_SHORT: Record<InputUnit, string> = { kg: 'kg', l: 'l', unidad: 'u.' }
+export const INPUT_UNIT_SHORT: Record<InputUnit, string> = { kg: 'kg', l: 'L', unidad: 'u.' }
 /** Rubro de costo de cada tipo de insumo (coincide con las categorías de egresos). */
 export const INPUT_CATEGORY: Record<InputKind, string> = {
   Semilla: 'Semillas', Fertilizante: 'Fertilizantes', Herbicida: 'Agroquímicos', Insecticida: 'Agroquímicos', Fungicida: 'Agroquímicos', Combustible: 'Combustible', Otro: 'Otros insumos',
