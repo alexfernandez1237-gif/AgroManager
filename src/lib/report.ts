@@ -1,9 +1,9 @@
 import type { Currency, DB } from '@/data/types'
 import { formatMoney, suggestedRate } from '@/lib/currency'
 import {
-  accountBalance, buildIndex, crewJobTotal, settlementSalaryPart, expensesByCategory, flows, inRange, operatingResult, payablesAt, productLabel,
-  purchaseTotal, receivablesAt, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, type Range, type Conv } from '@/data/selectors'
-import { allDues } from '@/lib/dues'
+  accountBalance, buildIndex, crewJobTotal, settlementSalaryPart, expensesByCategory, flows, inRange, operatingResult, productLabel,
+  purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, type Range, type Conv } from '@/data/selectors'
+import { allDues, payablesWithHerd, receivablesWithHerd } from '@/lib/dues'
 import { addDays, deltaText, diffDays, parseDate, toISO } from '@/lib/format'
 
 export type ReportKind = 'dia' | 'semana' | 'mes' | 'anio'
@@ -101,7 +101,7 @@ export function buildReport(db: DB, kind: ReportKind, offset: number, today: str
     sales: { count: sales.length, amount: salesAmt, kg: salesKg, avg: salesKg ? salesAmt / salesKg : 0, amountPrev: salesPrev.reduce((a, s) => a + conv(saleTotal(s), s.date), 0), byProduct: salesByProduct, top: topClients, collectedPending: sales.reduce((a, s) => a + saleBalance(s, idx), 0) },
     purchases: { count: purchases.length, amount: purchAmt, kg: purchKg, avg: purchKg ? purchAmt / purchKg : 0 },
     expenses: expensesByCategory(db, range, conv).slice(0, 6),
-    receivables: at(receivablesAt(db, range.to)), payables: at(payablesAt(db, range.to)),
+    receivables: at(receivablesWithHerd(db, range.to)), payables: at(payablesWithHerd(db, range.to)),
     overdueIn: isCurrent ? overdueIn : null,
     next7: isCurrent ? next7Conv(next7.slice(0, 6)) : [],
     harvestKg, crewCost, stock,

@@ -2,7 +2,7 @@
  * Vencimientos completos: los de selectors (ventas, compras, personal, arrendamientos, canon)
  * más hacienda y fletes, que viven en sus propios módulos.
  */
-import { arsOf, latestRate, upcomingDues, type Due, type Index } from '@/data/selectors'
+import { arsOf, kpis, latestRate, payablesAt, periodRange, receivablesAt, upcomingDues, type Due, type Index, type PeriodKey } from '@/data/selectors'
 import type { DB } from '@/data/types'
 import { addDays } from '@/lib/format'
 import { herdBalance } from '@/lib/herd'
@@ -31,4 +31,31 @@ export function allDues(db: DB, idx: Index, today: string): Due[] {
     out.push({ id: `f-${l.id}`, kind: 'pago', refId: l.id, number: l.number, party: (l.carrierId && idx.byId.supplier.get(l.carrierId)?.name) || l.carrier || 'Transportista', partyId: l.carrierId, dueDate, balance: arsOf(b, l.freight.currency, l.freight.fxRate || rate), overdue: dueDate < today, what: 'Flete de la carga', to: '/logistica' })
   }
   return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+}
+
+/** Saldo de hacienda (ventas a cobrar o compras a pagar) a una fecha, en pesos. */
+export function herdOpenAt(db: DB, asOf: string, kind: 'Venta' | 'Compra') {
+  const upTo = { ...db, movements: db.movements.filter((m) => m.date <= asOf) }
+  const rate = latestRate(db, asOf)
+  return db.herdMoves.filter((h) => h.kind === kind && h.date <= asOf).reduce((t, h) => t + arsOf(herdBalance(upTo, h), h.currency ?? 'ARS', h.fxRate || rate), 0)
+}
+/** Hacienda vencida a una fecha, en pesos. */
+export function herdOverdue(db: DB, today: string, kind: 'Venta' | 'Compra') {
+  const rate = latestRate(db, today)
+  return db.herdMoves.filter((h) => h.kind === kind && (h.dueDate || h.date) < today).reduce((t, h) => t + arsOf(herdBalance(db, h), h.currency ?? 'ARS', h.fxRate || rate), 0)
+}
+
+/** Lo que nos deben y lo que debemos a una fecha, contando la hacienda (igual que Clientes y Proveedores). */
+export const receivablesWithHerd = (db: DB, asOf: string) => receivablesAt(db, asOf) + herdOpenAt(db, asOf, 'Venta')
+export const payablesWithHerd = (db: DB, asOf: string) => payablesAt(db, asOf) + herdOpenAt(db, asOf, 'Compra')
+
+/** Indicadores del inicio con los saldos de hacienda incluidos. */
+export function kpisWithHerd(db: DB, period: PeriodKey, today: string) {
+  const k = kpis(db, period, today)
+  const prevEnd = period === 'all' ? today : periodRange(period, today).previous.to
+  return {
+    ...k,
+    receivables: { value: k.receivables.value + herdOpenAt(db, today, 'Venta'), prev: k.receivables.prev + herdOpenAt(db, prevEnd, 'Venta') },
+    payables: { value: k.payables.value + herdOpenAt(db, today, 'Compra'), prev: k.payables.prev + herdOpenAt(db, prevEnd, 'Compra') },
+  }
 }

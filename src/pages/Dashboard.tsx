@@ -9,9 +9,10 @@ import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight,
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
-  cashSeries, expensesByCategory, inRange, kpis, monthlySeries, payStatus, payablesAt, periodRange,
-  latestRate, pendingConsignment, productLabel, purchaseTotal, receivablesAt, saleBalance, saleTotal, stockAt, stockByProduct, stockLevels, type Alert,
+  cashSeries, expensesByCategory, inRange, monthlySeries, payStatus, periodRange,
+  latestRate, pendingConsignment, productLabel, purchaseTotal, saleBalance, saleTotal, stockAt, stockByProduct, stockLevels, type Alert,
 } from '@/data/selectors'
+import { herdOverdue, kpisWithHerd, payablesWithHerd, receivablesWithHerd } from '@/lib/dues'
 import { lotStats } from '@/data/production'
 import { WeatherCard } from '@/components/Weather'
 import { CountUp } from '@/components/charts/money'
@@ -55,7 +56,7 @@ export function Dashboard() {
   const { period, open, setSimple } = useUI()
   const navigate = useNavigate()
   const { current, label } = periodRange(period, today)
-  const k = useMemo(() => kpis(db, period, today), [db, period, today])
+  const k = useMemo(() => kpisWithHerd(db, period, today), [db, period, today])
   const dataStart = useMemo(() => db.movements.reduce((m, x) => (x.date < m ? x.date : m), today), [db.movements, today])
   const comparable = k.previous.from >= dataStart
   const delta = (c: number, p: number) => (comparable ? pctChange(c, p) : null)
@@ -63,7 +64,7 @@ export function Dashboard() {
   const series = useMemo(() => monthlySeries(db, 12, today), [db, today])
   const balanceTrend = useMemo(() => {
     const ends = monthEnds(today, 6)
-    return { rec: ends.map((d) => receivablesAt(db, d)), pay: ends.map((d) => payablesAt(db, d)) }
+    return { rec: ends.map((d) => receivablesWithHerd(db, d)), pay: ends.map((d) => payablesWithHerd(db, d)) }
   }, [db, today])
 
   const cashDays = Math.min(365, Math.max(30, diffDays(today, current.from === '1900-01-01' ? addDays(today, -364) : current.from) + 1))
@@ -84,7 +85,7 @@ export function Dashboard() {
   const urgent = alerts.filter((a) => a.severity !== 'info')
   const [allAlerts, setAllAlerts] = useState(false)
   // Mismo criterio que la Agenda y Finanzas: saldo real, sin consignaciones a liquidar (no vencen).
-  const overdueRec = useMemo(() => db.sales.filter((s) => s.dueDate < today && !pendingConsignment(s)).reduce((t, s) => t + saleBalance(s, idx), 0), [db.sales, idx, today])
+  const overdueRec = useMemo(() => db.sales.filter((s) => s.dueDate < today && !pendingConsignment(s)).reduce((t, s) => t + saleBalance(s, idx), 0) + herdOverdue(db, today, 'Venta'), [db, idx, today])
 
   // Comercial
   const [comRange, setComRange] = useState<'6' | '12'>('6')
