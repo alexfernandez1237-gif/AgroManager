@@ -166,7 +166,10 @@ export function Dashboard() {
   // Hacienda
   const herd = useMemo(() => herdTotals(db, today), [db, today])
   // Hacienda con saldo: lo que falta cobrar o pagar de ventas y compras de ganado.
-  const herdDues = useMemo(() => allDues(db, idx, today).filter((d) => d.id.startsWith('h-')), [db, idx, today])
+  const dues = useMemo(() => allDues(db, idx, today), [db, idx, today])
+  const herdDues = useMemo(() => dues.filter((d) => d.id.startsWith('h-')), [dues])
+  // Vencido a pagar con el mismo alcance que "Por pagar": proveedores, personal, hacienda y fletes.
+  const overduePay = useMemo(() => dues.filter((d) => d.overdue && d.kind !== 'cobro' && /^[pjlhf]-/.test(d.id)).reduce((t, d) => t + d.balance, 0), [dues])
 
   // Campaña en curso
   const camp = db.campaigns.find((c) => c.status === 'En curso')
@@ -258,7 +261,7 @@ export function Dashboard() {
         <KpiTile to="/finanzas?tipo=egreso" icon={<ArrowUpRight />} label="Egresos" value={<CountUp value={k.expense.value} />} delta={delta(k.expense.value, k.expense.prev)} inverse spark={series.map((s) => s.egresos)} sparkColor={EXPENSE} hint="Pagos a proveedores, gastos y jornales pagados." />
         <KpiTile to="/reportes" icon={<Scale />} label="Resultado operativo" value={<CountUp value={k.result.value} />} tone={k.result.value < 0 ? 'negative' : undefined} delta={comparable && k.result.prev ? ((k.result.value - k.result.prev) / Math.abs(k.result.prev)) * 100 : null} spark={series.map((s) => s.ventas - s.compras)} sparkColor={SERIES[3]} hint="Estimado por devengado: ventas − compras − jornales − gastos del período, aunque no estén cobrados o pagados." />
         <KpiTile to="/clientes" icon={<HandCoins />} label="Por cobrar" value={<CountUp value={k.receivables.value} />} delta={pctChange(k.receivables.value, k.receivables.prev)} inverse spark={balanceTrend.rec} sparkColor={SERIES[1]} foot={overdueRec ? <span className="text-negative">{moneyShort(overdueRec)} vencido</span> : 'Sin vencimientos'} />
-        <KpiTile to="/proveedores" icon={<Wallet />} label="Por pagar" value={<CountUp value={k.payables.value} />} delta={pctChange(k.payables.value, k.payables.prev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} foot="Proveedores y jornales" className="col-span-2 lg:col-span-1 xl:col-span-1" />
+        <KpiTile to="/proveedores" icon={<Wallet />} label="Por pagar" value={<CountUp value={k.payables.value} />} delta={pctChange(k.payables.value, k.payables.prev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} foot={overduePay ? <span className="text-negative">{moneyShort(overduePay)} vencido</span> : 'Sin vencimientos'} className="col-span-2 lg:col-span-1 xl:col-span-1" />
       </div>
     ),
     commercial: (
