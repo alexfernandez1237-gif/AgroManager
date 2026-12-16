@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { CalendarDays, ChevronLeft, ChevronRight, HandCoins, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
@@ -15,12 +16,15 @@ const kindStyle = {
   pago: { dot: 'bg-warning', chip: 'bg-warning-soft text-warning', label: 'Pago' },
   jornal: { dot: 'bg-brand-500', chip: 'bg-brand-50 text-brand-700', label: 'Jornales' },
   liquidacion: { dot: 'bg-info', chip: 'bg-info-soft text-info', label: 'Liquidación' },
+  arrendamiento: { dot: 'bg-ink', chip: 'bg-ink/[0.07] text-ink', label: 'Arrendamiento' },
+  canon: { dot: 'bg-accent', chip: 'bg-accent-soft text-ink', label: 'Canon de riego' },
 }
 
 /** Agenda de vencimientos: qué hay que cobrar y pagar cada día. */
 export function Agenda() {
   const { db, idx, today } = useStore()
   const { open } = useUI()
+  const navigate = useNavigate()
   const [cursor, setCursor] = useState(() => today.slice(0, 7))
   const [selected, setSelected] = useState(today)
   const [filter, setFilter] = useState<'todo' | 'cobro' | 'pago'>('todo')
@@ -47,7 +51,7 @@ export function Agenda() {
   const dayItems = byDay.get(selected) ?? []
   const monthName = first.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
 
-  const act = (d: Due) => open(d.kind === 'jornal' ? { kind: 'payment', mode: 'pago', crewJobId: d.refId } : d.kind === 'liquidacion' ? { kind: 'payment', mode: 'pago', settlementId: d.refId } : { kind: 'payment', mode: d.kind === 'cobro' ? 'cobro' : 'pago', linkId: d.refId })
+  const act = (d: Due) => d.kind === 'arrendamiento' ? navigate('/produccion/arrendamientos') : d.kind === 'canon' ? navigate('/produccion/riego') : open(d.kind === 'jornal' ? { kind: 'payment', mode: 'pago', crewJobId: d.refId } : d.kind === 'liquidacion' ? { kind: 'payment', mode: 'pago', settlementId: d.refId } : { kind: 'payment', mode: d.kind === 'cobro' ? 'cobro' : 'pago', linkId: d.refId })
 
   return (
     <div>
@@ -128,9 +132,9 @@ export function Agenda() {
                   <span className={cn('ml-auto text-[14px] font-semibold tabular', d.kind === 'cobro' ? 'text-positive' : 'text-ink')}>{d.kind === 'cobro' ? '+' : '−'} {money(d.balance)}</span>
                 </div>
                 <div className="mt-2 text-[13px] font-medium text-ink truncate">{d.party}</div>
-                <div className="text-[12px] text-muted truncate">{d.kind === 'jornal' ? `Trabajo: ${d.number}` : d.kind === 'liquidacion' ? `Liquidación ${d.number}` : `${d.kind === 'cobro' ? 'Venta' : 'Compra'} ${d.number}`} · vence {date(d.dueDate)}</div>
+                <div className="text-[12px] text-muted line-clamp-2">{d.kind === 'jornal' ? `Trabajo: ${d.number}` : d.kind === 'liquidacion' ? `Liquidación ${d.number}` : d.kind === 'arrendamiento' ? `Arrendamiento ${d.number}` : d.kind === 'canon' ? d.number : `${d.kind === 'cobro' ? 'Venta' : 'Compra'} ${d.number}`} · vence {date(d.dueDate)}</div>
                 <div className="flex gap-2 mt-3">
-                  <Button size="sm" variant="primary" icon={d.kind === 'cobro' ? <HandCoins className="size-3.5" /> : <Wallet className="size-3.5" />} onClick={() => act(d)}>{d.kind === 'cobro' ? 'Registrar cobro' : 'Registrar pago'}</Button>
+                  <Button size="sm" variant="primary" icon={d.kind === 'cobro' ? <HandCoins className="size-3.5" /> : <Wallet className="size-3.5" />} onClick={() => act(d)}>{d.kind === 'cobro' ? 'Registrar cobro' : d.kind === 'arrendamiento' || d.kind === 'canon' ? 'Ir a pagar' : 'Registrar pago'}</Button>
                   {(d.kind === 'cobro' || d.kind === 'pago') && <Button size="sm" variant="ghost" onClick={() => open({ kind: d.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: d.refId })}>Ver operación</Button>}
                 </div>
               </div>

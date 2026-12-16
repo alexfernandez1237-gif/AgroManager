@@ -486,7 +486,7 @@ export function cashSeries(db: DB, days: number, today: string, accountId?: stri
 
 export interface Due {
   id: string
-  kind: 'cobro' | 'pago' | 'jornal' | 'liquidacion'
+  kind: 'cobro' | 'pago' | 'jornal' | 'liquidacion' | 'arrendamiento' | 'canon'
   refId: ID
   number: string
   party: string
@@ -495,7 +495,7 @@ export interface Due {
   balance: number
   overdue: boolean
 }
-/** Saldos pendientes ordenados por vencimiento (cobros, pagos, jornales y liquidaciones). */
+/** Saldos pendientes ordenados por vencimiento (cobros, pagos, jornales, liquidaciones, arrendamientos y canon de riego). */
 export function upcomingDues(db: DB, idx: Index, today: string): Due[] {
   const out: Due[] = []
   for (const s of db.sales) {
@@ -513,6 +513,26 @@ export function upcomingDues(db: DB, idx: Index, today: string): Due[] {
   for (const st of db.settlements ?? []) {
     const b = settlementBalance(st, idx)
     if (b > 0) out.push({ id: `l-${st.id}`, kind: 'liquidacion', refId: st.id, number: st.number, party: workerName(st, idx), dueDate: st.date, balance: b, overdue: diffDays(today, st.date) > 7 })
+  }
+  // Arrendamientos tomados en plata: cada cuota impaga (los pagos cubren las cuotas en orden).
+  const rate = latestRate(db, today)
+  const inCur = (m: Movement, c: Currency) => (m.currency === c ? m.amount : c === 'ARS' ? mvARS(m) : mvARS(m) / (m.fxRate || 1))
+  for (const l of db.leases ?? []) {
+    if (l.direction !== 'tomado' || l.priceType !== 'fijo') continue
+    let paid = db.movements.filter((m) => m.link?.kind === 'lease' && m.link.id === l.id).reduce((s, m) => s + inCur(m, l.currency), 0)
+    for (const i of [...l.installments].sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {
+      const cover = Math.min(paid, i.amount)
+      paid -= cover
+      const b = i.amount - cover
+      if (b > 0.5) out.push({ id: `a-${i.id}`, kind: 'arrendamiento', refId: l.id, number: `${l.number}${i.note ? ` · ${i.note}` : ''}`, party: l.partyName, partyId: l.partyId, dueDate: i.dueDate, balance: arsOf(b, l.currency, rate), overdue: i.dueDate < today })
+    }
+  }
+  for (const c of db.canonInstallments ?? []) {
+    const paid = db.movements.filter((m) => m.link?.kind === 'canon' && m.link.id === c.id).reduce((s, m) => s + inCur(m, c.currency), 0)
+    const b = c.amount - paid
+    const w = db.waterRights?.find((x) => x.id === c.waterRightId)
+    const field = w && db.fields.find((f) => f.id === w.fieldId)?.name
+    if (b > 0.5) out.push({ id: `r-${c.id}`, kind: 'canon', refId: c.id, number: `Canon ${c.period}${field ? ` · ${field}` : ''}`, party: w?.consortium ?? 'Consorcio de riego', dueDate: c.dueDate, balance: arsOf(b, c.currency, rate), overdue: c.dueDate < today })
   }
   return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 }

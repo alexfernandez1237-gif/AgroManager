@@ -317,7 +317,7 @@ export function pricesDoc(db: DB, today: string, productId: ID, from?: string): 
 }
 
 // ───────────────────────── Vencimientos ─────────────────────────
-const DUE_KIND: Record<Due['kind'], string> = { cobro: 'Cobro', pago: 'Pago', jornal: 'Jornales', liquidacion: 'Liquidación' }
+const DUE_KIND: Record<Due['kind'], string> = { cobro: 'Cobro', pago: 'Pago', jornal: 'Jornales', liquidacion: 'Liquidación', arrendamiento: 'Arrendamiento', canon: 'Canon de riego' }
 /** Saldos pendientes por vencimiento: una hoja para lo que hay que cobrar y otra para lo que hay que pagar. */
 export function duesDoc(today: string, dues: Due[], label = 'Vencimientos'): ExportDoc {
   const sheet = (name: string, list: Due[], who: string): ExportSheet => {
