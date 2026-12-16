@@ -7,7 +7,7 @@ import { useStore } from '@/data/store'
 import { latestRate, productLabel, stockByProduct, stockLevels } from '@/data/selectors'
 import type { Currency, Product, UnitKey } from '@/data/types'
 import { Badge, Button, Card, CardHeader, Checkbox, Field, Metric, NumberInput, PageHeader, Select, StackBar, Tabs, useToast } from '@/components/ui'
-import { BarsChart, EXPENSE, HBarList, INCOME, SERIES } from '@/components/charts'
+import { BarsChart, EXPENSE, HBarList, INCOME, Legend, SERIES } from '@/components/charts'
 import { activityPnL, adminShare, around, breakevenPrice, breakevenYield, cashProjection, COST_GROUPS, groupResults, lotResults, marginGrid, pick, sellSim, storeSim, storeSimDefaults, type GroupResult, type LotResult, type Money } from '@/lib/analysis'
 import { MONTH_NAMES, perUnitLabel, signedPct, fmtPct } from '@/lib/prices'
 import { addDays, monthLabel, number, plural } from '@/lib/format'
@@ -338,7 +338,7 @@ function Simulator() {
           <h2 className="text-[14px] font-semibold text-ink">Si vendo ahora</h2>
           <p className="text-[12px] text-muted mb-3">Cuánto queda limpio y cuánto se gana sobre el costo de producirlo.</p>
           <div className="grid sm:grid-cols-2 gap-x-4 gap-y-3">
-            <Field label={`Cantidad (${unitPlural(unit)})`} hint={`Hay ${number(Math.round(have / w))} en stock`}><NumberInput value={qty === '' ? q : qty} onChange={setQty} /></Field>
+            <Field label={`Cantidad (${unitPlural(unit)})`} hint={`Hay ${number(Math.round(have / w))} ${unitPlural(unit)} en stock`}><NumberInput value={qty === '' ? q : qty} onChange={setQty} /></Field>
             <Field label={`Precio por ${perUnitLabel(unit)}`} hint={refKg ? `Referencia: ${fu(refKg * w, 'ARS')} (${defs.market})` : undefined}><NumberInput value={price === '' ? pUnit : price} onChange={setPrice} prefix="$" /></Field>
             <Field label="Comisión"><NumberInput value={comm} onChange={setComm} suffix="%" /></Field>
             <Field label={`Flete y gastos por ${perUnitLabel(unit)}`}><NumberInput value={freight} onChange={setFreight} prefix="$" /></Field>
@@ -412,10 +412,10 @@ function CashFlow() {
         <Metric label="Hoy en cajas y bancos" value={short(p.opening, 'ARS')} sub="sin la cartera de cheques" />
         <Metric label="Cobros que vienen" value={short(totalIn, 'ARS')} sub={p.overdueIn ? `${short(p.overdueIn, 'ARS')} ya vencidos` : 'nada vencido'} tone="positive" />
         <Metric label="Pagos que vienen" value={short(totalOut, 'ARS')} sub={p.overdueOut ? `${short(p.overdueOut, 'ARS')} ya vencidos` : 'nada vencido'} tone="negative" />
-        <Metric label={`Saldo en ${monthLabel(end.key, true)}`} value={short(end.closing, 'ARS')} sub={`el más bajo: ${short(p.low.closing, 'ARS')} en ${monthLabel(p.low.key)}`} tone={end.closing < 0 ? 'negative' : undefined} />
+        <Metric label={`Saldo en ${monthLabel(end.key, true)}`} value={short(end.closing, 'ARS')} sub={p.low.key === end.key ? 'es el saldo más bajo de estos meses' : `el más bajo: ${short(p.low.closing, 'ARS')} en ${monthLabel(p.low.key)}`} tone={end.closing < 0 ? 'negative' : undefined} />
       </div>
       <Card className="mb-5" padded>
-        <h2 className="text-[14px] font-semibold text-ink mb-2">Cobros y pagos por mes</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-2"><h2 className="text-[14px] font-semibold text-ink">Cobros y pagos por mes</h2><Legend items={[{ label: 'Cobros', color: INCOME }, { label: 'Pagos', color: EXPENSE }]} /></div>
         <BarsChart data={p.months.map((m) => ({ key: m.key, Cobros: m.inflow, Pagos: m.outflow }))} xKey="key" xFormat={(k) => monthLabel(k)} series={[{ key: 'Cobros', label: 'Cobros', color: INCOME }, { key: 'Pagos', label: 'Pagos', color: EXPENSE }]} height={220} allTicks />
       </Card>
       <Card className="mb-5">
