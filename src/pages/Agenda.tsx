@@ -28,6 +28,7 @@ export function Agenda() {
   const navigate = useNavigate()
   const [cursor, setCursor] = useState(() => today.slice(0, 7))
   const [selected, setSelected] = useState(today)
+  const [allLate, setAllLate] = useState(false)
   const [filter, setFilter] = useState<'todo' | 'cobro' | 'pago'>('todo')
   const dues = useMemo(() => allDues(db, idx, today).filter((d) => filter === 'todo' || (filter === 'cobro' ? d.kind === 'cobro' : d.kind !== 'cobro')), [db, idx, today, filter])
   const byDay = useMemo(() => {
@@ -70,6 +71,20 @@ export function Agenda() {
           { label: 'Vencidos', value: overdue.length, tone: overdue.length ? 'negative' : undefined, sub: overdueSub },
         ]} />
       </Card>
+
+      {overdue.length > 0 && (
+        <Card className="mb-5">
+          <div className="px-5 pt-5 pb-3 border-b border-line/70">
+            <h2 className="text-[16px] font-semibold text-ink">Vencidos</h2>
+            <p className="text-[12.5px] text-muted">Lo que ya se tendría que haber cobrado o pagado, del más viejo al más nuevo.</p>
+          </div>
+          <div className="p-3 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2">
+            {/* En el celular se ven 2 para no empujar el calendario muy abajo. */}
+            {(allLate ? overdue : overdue.slice(0, 4)).map((d, i) => <div key={d.id} className={cn(!allLate && i >= 2 && 'max-md:hidden')}><DueCard d={d} late today={today} onAct={act} onView={(x) => open({ kind: x.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: x.refId })} /></div>)}
+          </div>
+          {overdue.length > 2 && <div className={cn('px-5 pb-4', overdue.length <= 4 && 'md:hidden')}><Button size="sm" variant="ghost" onClick={() => setAllLate(!allLate)}>{allLate ? 'Ver menos' : `Ver los ${overdue.length} vencidos`}</Button></div>}
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-5">
         <Card className="overflow-hidden">
@@ -125,24 +140,29 @@ export function Agenda() {
             <h2 className="text-[16px] font-semibold text-ink first-letter:uppercase">{parseDate(selected).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
           </div>
           <div className="flex-1 p-3 flex flex-col gap-2 overflow-y-auto scrollbar-thin max-h-[560px]">
-            {dayItems.map((d) => (
-              <div key={d.id} className={cn('rounded-xl border p-3', d.overdue ? 'border-negative/30 bg-negative-soft/30' : 'border-line')}>
-                <div className="flex items-center gap-2">
-                  <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-medium', kindStyle[d.kind].chip)}>{kindStyle[d.kind].label}</span>
-                  {d.overdue && <Badge tone="negative">Vencido</Badge>}
-                  <span className={cn('ml-auto text-[14px] font-semibold tabular', d.kind === 'cobro' ? 'text-positive' : 'text-ink')}>{d.kind === 'cobro' ? '+' : '−'} {money(d.balance)}</span>
-                </div>
-                <div className="mt-2 text-[13px] font-medium text-ink truncate">{d.party}</div>
-                <div className="text-[12px] text-muted line-clamp-2">{d.what ? `${d.what} ${d.number}` : d.kind === 'jornal' ? `Trabajo: ${d.number}` : d.kind === 'liquidacion' ? `Liquidación ${d.number}` : d.kind === 'arrendamiento' ? `Arrendamiento ${d.number}` : d.kind === 'canon' ? d.number : `${d.kind === 'cobro' ? 'Venta' : 'Compra'} ${d.number}`} · vence {date(d.dueDate)}</div>
-                <div className="flex gap-2 mt-3">
-                  <Button size="sm" variant="primary" icon={d.kind === 'cobro' ? <HandCoins className="size-3.5" /> : <Wallet className="size-3.5" />} onClick={() => act(d)}>{d.kind === 'cobro' ? (d.to ? 'Cobrar' : 'Registrar cobro') : d.to ? 'Pagar'  : 'Registrar pago'}</Button>
-                  {(d.kind === 'cobro' || d.kind === 'pago') && !d.to && <Button size="sm" variant="ghost" onClick={() => open({ kind: d.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: d.refId })}>Ver operación</Button>}
-                </div>
-              </div>
-            ))}
+            {dayItems.map((d) => <DueCard key={d.id} d={d} onAct={act} onView={(x) => open({ kind: x.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: x.refId })} />)}
             {!dayItems.length && <div className="py-8"><EmptyState art="calendar" title="Sin vencimientos este día" description="Elegí otro día del calendario." /></div>}
           </div>
         </Card>
+      </div>
+    </div>
+  )
+}
+
+/** Un vencimiento con su acción: registrar el cobro o pago, o ir a la pantalla donde se hace. */
+function DueCard({ d, onAct, onView, today, late }: { d: Due; onAct: (d: Due) => void; onView: (d: Due) => void; today?: string; late?: boolean }) {
+  return (
+    <div className={cn('rounded-xl border p-3', d.overdue ? 'border-negative/30 bg-negative-soft/30' : 'border-line')}>
+      <div className="flex items-center gap-2">
+        <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-medium', kindStyle[d.kind].chip)}>{kindStyle[d.kind].label}</span>
+        {d.overdue && !late && <Badge tone="negative">Vencido</Badge>}
+        <span className={cn('ml-auto text-[14px] font-semibold tabular', d.kind === 'cobro' ? 'text-positive' : 'text-ink')}>{d.kind === 'cobro' ? '+' : '−'} {money(d.balance)}</span>
+      </div>
+      <div className="mt-2 text-[13px] font-medium text-ink truncate">{d.party}</div>
+      <div className="text-[12px] text-muted line-clamp-2">{d.what ? `${d.what} ${d.number}` : d.kind === 'jornal' ? `Trabajo: ${d.number}` : d.kind === 'liquidacion' ? `Liquidación ${d.number}` : d.kind === 'arrendamiento' ? `Arrendamiento ${d.number}` : d.kind === 'canon' ? d.number : `${d.kind === 'cobro' ? 'Venta' : 'Compra'} ${d.number}`} · vence {date(d.dueDate)}{late && today ? ` (hace ${plural(diffDays(today, d.dueDate), 'día', 'días')})` : ''}</div>
+      <div className="flex gap-2 mt-3">
+        <Button size="sm" variant="primary" icon={d.kind === 'cobro' ? <HandCoins className="size-3.5" /> : <Wallet className="size-3.5" />} onClick={() => onAct(d)}>{d.kind === 'cobro' ? (d.to ? 'Cobrar' : 'Registrar cobro') : d.to ? 'Pagar' : 'Registrar pago'}</Button>
+        {(d.kind === 'cobro' || d.kind === 'pago') && !d.to && <Button size="sm" variant="ghost" onClick={() => onView(d)}>Ver operación</Button>}
       </div>
     </div>
   )
