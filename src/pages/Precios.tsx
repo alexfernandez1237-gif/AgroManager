@@ -90,14 +90,16 @@ export function Precios() {
         <Select aria-label="Producto" className="lg:w-auto" value={pid} onChange={(e) => { setProductId(e.target.value); setCal(null); setMarket('') }}>
           {products.map((p) => <option key={p.id} value={p.id}>{productLabel(p)}</option>)}
         </Select>
+        <div className="col-span-2 order-1 lg:order-none">
         <Select aria-label="Mercado" className="lg:w-auto" value={market} onChange={(e) => { setMarket(e.target.value); setCal(null); setUnit(''); setCur('') }}>
           {markets.map((m) => <option key={m} value={m}>{m}</option>)}
         </Select>
+        </div>
         <Select aria-label="Calibre" className="lg:w-auto" value={cal} onChange={(e) => setCal(e.target.value)}>
           <option value="*">Todos los calibres</option>
           {cals.filter(Boolean).map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
-        <div className="col-span-2 lg:col-auto flex gap-2">
+        <div className="col-span-2 lg:col-auto flex gap-2 order-2 lg:order-none">
           <div className="flex-1 min-w-0 lg:flex-none"><Select aria-label="Unidad" value={unit} onChange={(e) => setUnit(e.target.value as UnitKey)}>
             {WEIGHT_UNITS.map((u) => <option key={u.key} value={u.key}>Por {perUnitLabel(u.key)}</option>)}
           </Select></div>
