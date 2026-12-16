@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Droplets, HandCoins, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Droplets, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import type { CanonInstallment } from '@/data/types'
 import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, useConfirm, useToast } from '@/components/ui'
@@ -85,7 +85,7 @@ export function Riego() {
                   <div className="min-w-0 flex-1 basis-[220px]"><div className="text-[13.5px] font-medium text-ink">{rightName(c.waterRightId)} · <span className="text-ink-2 font-normal">{c.period}</span></div><div className="text-[12.5px] text-muted">Vence {date(c.dueDate)} · {formatMoney(c.amount, c.currency)}{paid > 0 && balance > 0 ? ` · pagado ${formatMoney(paid, c.currency)}` : ''}</div></div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Badge tone={TONE[status]}>{status}</Badge>
-                    {balance > 0.5 && <Button size="sm" variant={status === 'Vencida' ? 'primary' : 'secondary'} icon={<HandCoins className="size-3.5" />} onClick={() => setPay({ c, balance })}>Pagar</Button>}
+                    {balance > 0.5 && <Button size="sm" variant={status === 'Vencida' ? 'primary' : 'secondary'} icon={<Wallet className="size-3.5" />} onClick={() => setPay({ c, balance })}>Pagar</Button>}
                     <Button size="icon-sm" variant="ghost" aria-label="Eliminar cuota" onClick={() => delCanon(c, paid)}><Trash2 className="size-3.5" /></Button>
                   </div>
                 </li>

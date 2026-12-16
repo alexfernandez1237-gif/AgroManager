@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FileSignature, HandCoins, PackageMinus, Pencil, Plus, Trash2 } from 'lucide-react'
+import { FileSignature, HandCoins, PackageMinus, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { productLabel } from '@/data/selectors'
 import type { Lease } from '@/data/types'
@@ -94,7 +94,7 @@ export function Arrendamientos() {
                     <div className="text-[15px] font-semibold text-ink mt-1 truncate">{l.partyName}</div>
                     <div className="text-[12.5px] text-muted">{camp?.name} · {s.hectares} ha · {PRICE_LABEL[l.priceType]}{l.priceType === 'porcentaje' ? ` (${l.percent}%)` : ''}</div>
                   </button>
-                  <Button size="sm" variant={s.overdue > 0.5 ? 'primary' : 'secondary'} icon={s.unit === 'money' ? <HandCoins className="size-3.5" /> : <PackageMinus className="size-3.5" />} onClick={() => act(l, s)} disabled={s.balance <= 0.5}>{actLabel(l, s)}</Button>
+                  <Button size="sm" variant={s.overdue > 0.5 ? 'primary' : 'secondary'} icon={s.unit === 'money' ? (l.direction === 'tomado' ? <Wallet className="size-3.5" /> : <HandCoins className="size-3.5" />) : <PackageMinus className="size-3.5" />} onClick={() => act(l, s)} disabled={s.balance <= 0.5}>{actLabel(l, s)}</Button>
                 </div>
                 <div>
                   <div className="flex justify-between text-[12.5px] mb-1"><span className="text-muted">{l.direction === 'tomado' ? 'Pagado' : 'Cobrado'} {fmt(l, s, s.paid)} de {fmt(l, s, s.due)}</span><span className="tabular text-ink-2">{Math.round(pct)}%</span></div>

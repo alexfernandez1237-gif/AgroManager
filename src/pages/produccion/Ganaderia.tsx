@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Beef, HandCoins, Plus } from 'lucide-react'
+import { Beef, HandCoins, Plus, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { CATTLE_CATEGORIES, type HerdMove, type HerdMoveKind } from '@/data/types'
 import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, StackBar, Tabs } from '@/components/ui'
@@ -119,7 +119,7 @@ export function Ganaderia() {
                   <li key={m.id} className="px-5 py-3 flex flex-wrap items-center gap-3">
                     <div className="flex-1 min-w-[200px]"><div className="text-[13.5px] font-medium text-ink">{m.kind} {m.number} · {headsLabel(m.heads, m.category)}</div><div className="text-[12px] text-muted">{party(m) ?? '—'} · vence {date(m.dueDate ?? m.date)}</div></div>
                     <div className="text-right"><div className="text-[13.5px] font-semibold tabular text-ink">{formatMoney(herdBalance(db, m), m.currency ?? 'ARS')}</div><div className="text-[11.5px] text-muted">de {formatMoney(herdTotal(m), m.currency ?? 'ARS')}</div></div>
-                    <Button size="sm" icon={<HandCoins className="size-3.5" />} onClick={() => setPay(m)}>{m.kind === 'Venta' ? 'Cobrar' : 'Pagar'}</Button>
+                    <Button size="sm" icon={m.kind === 'Venta' ? <HandCoins className="size-3.5" /> : <Wallet className="size-3.5" />} onClick={() => setPay(m)}>{m.kind === 'Venta' ? 'Cobrar' : 'Pagar'}</Button>
                   </li>
                 ))}
               </ul>
