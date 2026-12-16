@@ -22,11 +22,13 @@ export function deltaText(d: number) {
 export function moneyShort(n: number) {
   const a = Math.abs(n)
   const sign = n < 0 ? '-' : ''
-  if (a >= 1e9) return `${sign}$ ${num1.format(a / 1e9)} mil M`
-  if (a >= 1e8) return `${sign}$ ${num.format(a / 1e6)} M`
-  if (a >= 1e6) return `${sign}$ ${num1.format(a / 1e6)} M`
-  if (a >= 1e3) return `${sign}$ ${num.format(a / 1e3)} k`
-  return `${sign}$ ${num.format(a)}`
+  // Espacios que no se cortan: "$ 9,7 M" nunca queda partido entre dos renglones.
+  const S = '\u00a0'
+  if (a >= 1e9) return `${sign}$${S}${num1.format(a / 1e9)}${S}mil${S}M`
+  if (a >= 1e8) return `${sign}$${S}${num.format(a / 1e6)}${S}M`
+  if (a >= 1e6) return `${sign}$${S}${num1.format(a / 1e6)}${S}M`
+  if (a >= 1e3) return `${sign}$${S}${num.format(a / 1e3)}${S}k`
+  return `${sign}$${S}${num.format(a)}`
 }
 
 /** Versión compacta de un importe en pesos ya formateado ("$ 51.939.200" → "$ 51,9 M"); undefined si no es un importe o ya es corto. */

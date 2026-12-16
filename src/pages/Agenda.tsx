@@ -103,7 +103,7 @@ export function Agenda() {
                       <span className="md:hidden flex gap-0.5 mt-0.5">{items.slice(0, 4).map((x) => <span key={x.id} className={cn('size-1.5 rounded-full', kindStyle[x.kind].dot)} />)}</span>
                     )}
                   </div>
-                  {items.length > 0 && <span className={cn('hidden lg:block absolute top-1.5 right-1.5 text-[10px] tabular', net >= 0 ? 'text-positive' : 'text-warning')}>{net >= 0 ? '+' : '−'}{moneyShort(Math.abs(net)).replace('$ ', '')}</span>}
+                  {items.length > 0 && <span className={cn('hidden lg:block absolute top-1.5 right-1.5 text-[10px] tabular', net >= 0 ? 'text-positive' : 'text-warning')}>{net >= 0 ? '+' : '−'}{moneyShort(Math.abs(net)).replace(/^\$\s/, '')}</span>}
                 </button>
               )
             })}
