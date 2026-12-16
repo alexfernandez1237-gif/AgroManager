@@ -57,7 +57,7 @@ export function formatQty(kg: number, unit: UnitKey, cfg: UnitSettings): string 
   const q = fromKg(kg, unit, cfg)
   const digits = unit === 't' ? 2 : unit === 'kg' ? 0 : Number.isInteger(Math.round(q * 100) / 100) ? 0 : 1
   const text = nf(digits).format(q)
-  return `${text} ${Math.abs(q) === 1 ? u.singular : u.plural}`
+  return `${text} ${text === '1' || text === '-1' ? u.singular : u.plural}`
 }
 
 /** Valida la configuración de pesos. Devuelve los errores por campo (vacío si está todo bien). */

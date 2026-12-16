@@ -58,9 +58,9 @@ export function Empaque() {
                     return (
                       <li key={r.id}>
                         <button type="button" className="w-full text-left px-5 py-3 hover:bg-subtle cursor-pointer" onClick={() => open({ kind: 'view-packRun', id: r.id })}>
-                          <div className="flex items-center justify-between gap-2"><div className="text-[13.5px] font-medium text-ink">Partida {r.number} <span className="text-muted font-normal">· {date(r.date)} · {loc(r.locationId)}</span></div><span className="text-[13px] tabular font-semibold text-ink">{kg(ls.reduce((t, x) => t + x.remaining, 0))}</span></div>
+                          <div className="flex items-center justify-between gap-2"><div className="min-w-0 text-[13.5px] font-medium text-ink">Partida {r.number} <span className="text-muted font-normal">· {date(r.date)} · {loc(r.locationId)}</span></div><span className="text-[13px] tabular font-semibold text-ink whitespace-nowrap shrink-0">{kg(ls.reduce((t, x) => t + x.remaining, 0))}</span></div>
                           <div className="mt-1 flex flex-wrap gap-1.5">
-                            {ls.map((x) => <Badge key={x.line.id} tone={x.line.market === 'Exportación' ? 'info' : 'neutral'}>{lineLabel(x.line)} · {x.line.unit === 'kg' ? kg(x.remaining) : `${number(Math.round(x.remaining / x.line.unitKg))} ${packUnitLabel(x.line.unit)}`}</Badge>)}
+                            {ls.map((x) => <Badge key={x.line.id} tone={x.line.market === 'Exportación' ? 'info' : 'neutral'}>{lineLabel(x.line)} · {x.line.unit === 'kg' ? kg(x.remaining) : ((n) => `${number(n)} ${packUnitLabel(x.line.unit, n)}`)(Math.round(x.remaining / x.line.unitKg))}</Badge>)}
                           </div>
                         </button>
                       </li>

@@ -39,6 +39,7 @@ describe('unidades', () => {
   it('formatea cantidades en español', () => {
     expect(formatQty(24_000, 'bolsa20', cfg)).toBe('1.200 bolsas de 20 kg')
     expect(formatQty(500, 'bigbag', cfg)).toBe('1 big bag')
+    expect(formatQty(500.01, 'bigbag', cfg)).toBe('1 big bag')
     expect(formatQty(24_000, 'bigbag', cfg)).toBe('48 big bags')
     expect(formatQty(24_350, 't', cfg)).toBe('24,35 t')
     expect(formatQty(30, 'bolsa20', cfg)).toBe('1,5 bolsas de 20 kg')
