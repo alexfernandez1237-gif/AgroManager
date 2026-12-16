@@ -80,6 +80,8 @@ Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia A
 - [x] Sin señal: abren todas las pantallas (la caché del service worker ignora `Vary`); el clima muestra el último pronóstico guardado y su antigüedad.
 - [x] Celular de 320 px auditado: ninguna página ni formulario se desborda ni deja botones cortados. Detalles con acciones en su fila, Total/Cobrado/Saldo legibles, ficha de cliente con acción principal arriba.
 - [x] Venta anulada ya no figura "Vencido". Rinde de Cosecha y precio promedio del Inicio según el cultivo/línea principal (trigo en qq/ha), no siempre cebolla.
+- [x] Un solo costo por lote en toda la app: Campañas, Campos, historia del lote y simulador de stock usan el de Análisis (directos + arrendamiento + canon + indirectos). Costo por kg de la campaña en curso con lo esperado de los lotes sin cosechar.
+- [x] Depósito de cheque en dólares con su tipo de cambio; variaciones enormes como "×15"; Facturación publicada explica que ARCA no está conectada.
 
 ## Usuario nuevo (empezar en blanco)
 Probado como un productor que arranca de cero desde el celular: asistente → cuentas propias → cliente → primera venta.
