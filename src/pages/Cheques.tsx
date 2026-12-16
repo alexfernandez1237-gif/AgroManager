@@ -62,8 +62,8 @@ export function Cheques() {
         actions={<><Button icon={<Banknote className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'cobro' })}>Registrar cobro</Button><ExportButtons size="md" build={() => chequesDoc(db, today, rows, tab === 'recibido' ? 'Cheques recibidos' : 'Cheques emitidos')} /><Button variant="primary" icon={<Send className="size-4" />} onClick={() => open({ kind: 'payment', mode: 'pago' })}>Pagar / endosar</Button></>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Metric label="En cartera" value={money(sum.walletTotal)} sub={`${plural(sum.inWallet.length, 'cheque', 'cheques')}`} />
-        <Metric label="Para depositar hoy" value={String(sum.toDeposit.length)} tone={sum.toDeposit.length ? 'warning' : undefined} sub={sum.dueSoonIn.length ? `${sum.dueSoonIn.length} más en 7 días` : 'Ninguno en 7 días'} />
-        <Metric label="Emitidos sin debitar" value={money(sum.issuedTotal)} sub={sum.dueSoonOut.length ? `${sum.dueSoonOut.length} ${sum.dueSoonOut.length === 1 ? 'vence' : 'vencen'} en 7 días: tené fondos` : `${plural(sum.issued.length, 'cheque', 'cheques')}`} tone={sum.dueSoonOut.length ? 'warning' : undefined} />
+        <Metric label="Para depositar hoy" value={String(sum.toDeposit.length)} tone={sum.toDeposit.length ? 'warning' : undefined} sub={sum.dueSoonIn.length ? `${sum.toDeposit.length ? `${sum.dueSoonIn.length} más` : sum.dueSoonIn.length} en los próximos 7 días` : 'Ninguno en los próximos 7 días'} />
+        <Metric label="Emitidos sin debitar" value={money(sum.issuedTotal)} sub={sum.dueSoonOut.length ? `${sum.dueSoonOut.length} se ${sum.dueSoonOut.length === 1 ? 'debita' : 'debitan'} en 7 días: tener la plata en el banco` : `${plural(sum.issued.length, 'cheque', 'cheques')}`} tone={sum.dueSoonOut.length ? 'warning' : undefined} />
         <Metric label="Rechazados" value={String(sum.rejected.length)} tone={sum.rejected.length ? 'negative' : undefined} />
       </div>
       <Card className="overflow-hidden">
