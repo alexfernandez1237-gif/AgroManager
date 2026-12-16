@@ -1,4 +1,4 @@
-import { forwardRef, useId, useLayoutEffect, useRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { ChevronDown, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -59,28 +59,43 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   },
 )
 
-/** Input numérico: guarda number, muestra texto libre. */
+/**
+ * Input numérico: guarda number, muestra texto libre.
+ * Sin foco, el número se lee como en Argentina ("956.349", "1,5"); al tocarlo vuelve al número para editarlo.
+ */
 export function NumberInput({ value, onChange, invalid, prefix, suffix, placeholder, step = 'any', id, disabled, min = 0, 'aria-label': ariaLabel }: {
   value: number | ''; onChange: (v: number | '') => void; invalid?: boolean; prefix?: string; suffix?: string; placeholder?: string; step?: string; id?: string; disabled?: boolean; min?: number; 'aria-label'?: string
 }) {
+  const [focused, setFocused] = useState(false)
+  const pretty = !focused && typeof value === 'number' && isFinite(value) && (Math.abs(value) >= 1000 || !Number.isInteger(value))
   return (
-    <Input
-      id={id}
-      aria-label={ariaLabel}
-      type="number"
-      inputMode="decimal"
-      step={step}
-      min={min}
-      prefix={prefix}
-      suffix={suffix}
-      invalid={invalid}
-      disabled={disabled}
-      placeholder={placeholder ?? '0'}
-      className="tabular text-right pr-3 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-      value={value}
-      onWheel={(e) => (e.target as HTMLInputElement).blur()}
-      onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
-    />
+    <div className="relative">
+      <Input
+        id={id}
+        aria-label={ariaLabel}
+        type="number"
+        inputMode="decimal"
+        step={step}
+        min={min}
+        prefix={prefix}
+        suffix={suffix}
+        invalid={invalid}
+        disabled={disabled}
+        placeholder={placeholder ?? '0'}
+        className={cn('tabular text-right pr-3 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none', pretty && 'text-transparent disabled:text-transparent')}
+        value={value}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onWheel={(e) => (e.target as HTMLInputElement).blur()}
+        onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
+      />
+      {pretty && (
+        <span aria-hidden className={cn('absolute top-1/2 -translate-y-1/2 tabular text-[13.5px] pointer-events-none whitespace-nowrap', disabled ? 'text-muted' : 'text-ink')}
+          style={{ right: suffix ? 19 + suffix.length * 7 : 13 }}>
+          {value.toLocaleString('es-AR', { maximumFractionDigits: 4 })}
+        </span>
+      )}
+    </div>
   )
 }
 
