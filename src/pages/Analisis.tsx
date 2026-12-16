@@ -28,8 +28,8 @@ const fu = (n: number | undefined, c: Currency) => {
   return `${n < 0 ? '−' : ''}${c === 'USD' ? 'US$ ' : '$ '}${Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: d ? 2 : 0, maximumFractionDigits: d })}`
 }
 const short = (n: number, c: Currency) => {
-  const a = Math.abs(n), s = n < 0 ? '−' : '', p = c === 'USD' ? 'US$ ' : '$ '
-  return a >= 1e9 ? `${s}${p}${(a / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })} mil M` : a >= 1e6 ? `${s}${p}${(a / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M` : `${s}${p}${Math.round(a).toLocaleString('es-AR')}`
+  const a = Math.abs(n), s = n < 0 ? '−' : '', p = c === 'USD' ? 'US$\u00a0' : '$\u00a0'
+  return a >= 1e9 ? `${s}${p}${(a / 1e9).toLocaleString('es-AR', { maximumFractionDigits: 1 })}\u00a0mil\u00a0M` : a >= 1e6 ? `${s}${p}${(a / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })}\u00a0M` : `${s}${p}${Math.round(a).toLocaleString('es-AR')}`
 }
 const GROUP_COLOR = [SERIES[0], SERIES[1], SERIES[2], SERIES[3]]
 /** Unidad con la que se suele pensar el precio de cada cultivo. */
@@ -274,7 +274,7 @@ function Breakeven() {
               <tbody>{grid.map((row, i) => (
                 <tr key={yields[i]} className="border-t border-line/60">
                   <td className="px-3 py-2 tabular text-ink font-medium whitespace-nowrap">{number(yields[i])}</td>
-                  {row.map((v, j) => <td key={j} className={cn('px-2 py-2 text-right tabular whitespace-nowrap', v >= 0 ? 'text-positive' : 'text-negative', i === 2 && j === 2 && 'font-semibold bg-subtle')}>{short(v, 'ARS').replace('$ ', '')}</td>)}
+                  {row.map((v, j) => <td key={j} className={cn('px-2 py-2 text-right tabular whitespace-nowrap', v >= 0 ? 'text-positive' : 'text-negative', i === 2 && j === 2 && 'font-semibold bg-subtle')}>{short(v, 'ARS').replace(/\$\s/, '')}</td>)}
                 </tr>
               ))}</tbody>
             </table>
@@ -430,7 +430,7 @@ function CashFlow() {
                 return (
                   <tr key={k} className="border-t border-line/60">
                     <td className="px-5 py-2 whitespace-nowrap"><span className={cn('inline-block size-1.5 rounded-full mr-2 align-middle', dir === 'in' ? 'bg-positive' : 'bg-negative')} />{src}</td>
-                    {p.months.map((m) => { const v = m.bySource.get(src as never) ?? 0; return <td key={m.key} className={cn('px-3 py-2 text-right tabular whitespace-nowrap', !v && 'text-faint')}>{v ? `${dir === 'in' ? '' : '−'}${short(v, 'ARS').replace('$ ', '')}` : '·'}</td> })}
+                    {p.months.map((m) => { const v = m.bySource.get(src as never) ?? 0; return <td key={m.key} className={cn('px-3 py-2 text-right tabular whitespace-nowrap', !v && 'text-faint')}>{v ? `${dir === 'in' ? '' : '−'}${short(v, 'ARS').replace(/\$\s/, '')}` : '·'}</td> })}
                   </tr>
                 )
               })}
@@ -449,8 +449,8 @@ function CashFlow() {
               <li key={m.key}>
                 <button type="button" className="w-full text-left px-5 py-2.5 flex items-center gap-3 hover:bg-subtle cursor-pointer" onClick={() => setOpen(open === m.key ? null : m.key)} aria-expanded={open === m.key}>
                   <span className="flex-1 text-[13px] text-ink font-medium capitalize">{monthLabel(m.key, true)} <span className="text-muted font-normal">· {its.length}</span></span>
-                  {m.inflow > 0 && <span className="text-[12.5px] tabular text-positive">+{short(m.inflow, 'ARS').replace('$ ', '')}</span>}
-                  {m.outflow > 0 && <span className="text-[12.5px] tabular text-negative">−{short(m.outflow, 'ARS').replace('$ ', '')}</span>}
+                  {m.inflow > 0 && <span className="text-[12.5px] tabular text-positive">+{short(m.inflow, 'ARS').replace(/\$\s/, '')}</span>}
+                  {m.outflow > 0 && <span className="text-[12.5px] tabular text-negative">−{short(m.outflow, 'ARS').replace(/\$\s/, '')}</span>}
                 </button>
                 {open === m.key && (
                   <ul className="bg-subtle/50 border-t border-line/60">
@@ -458,7 +458,7 @@ function CashFlow() {
                       <li key={n} className="px-5 py-1.5 flex items-center gap-3 text-[12.5px]">
                         <span className="w-[46px] shrink-0 tabular text-muted">{i.date.slice(8, 10)}/{i.date.slice(5, 7)}</span>
                         <span className="flex-1 min-w-0 truncate"><span className="text-ink">{i.source}</span> <span className="text-muted">· {i.label}</span>{i.overdue && <Badge tone="warning" className="ml-1.5">vencido</Badge>}</span>
-                        <span className={cn('tabular', i.dir === 'in' ? 'text-positive' : 'text-negative')}>{i.dir === 'in' ? '+' : '−'}{fm(i.ars, 'ARS').replace('$ ', '')}</span>
+                        <span className={cn('tabular', i.dir === 'in' ? 'text-positive' : 'text-negative')}>{i.dir === 'in' ? '+' : '−'}{fm(i.ars, 'ARS').replace(/\$\s/, '')}</span>
                       </li>
                     ))}
                   </ul>
