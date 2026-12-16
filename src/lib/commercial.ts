@@ -11,7 +11,7 @@ import type { Cheque, Currency, DB, ID, Movement, PaymentMethod, Purchase, Sale,
 import {
   buildIndex, consignmentInfo, mvARS, nextNo, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, settledARS, type Alert,
 } from '@/data/selectors'
-import { addDays, date, diffDays, kg as fmtKg } from '@/lib/format'
+import { addDays, date, diffDays, kg as fmtKg, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { uid } from '@/lib/utils'
 
@@ -228,7 +228,7 @@ export function commercialAlerts(db: DB, today: string): Alert[] {
   const late = db.sales.filter((s) => pendingConsignment(s) && diffDays(today, s.date) > 15)
   if (late.length) {
     const oldest = late.reduce((m, s) => (s.date < m ? s.date : m), today)
-    out.push({ id: 'consig', severity: 'warning', kind: 'cobro', title: `${late.length} consignaci${late.length > 1 ? 'ones' : 'ón'} sin liquidar`, detail: `La más vieja salió hace ${diffDays(today, oldest)} días. Pedí la liquidación al consignatario.`, amount: late.reduce((s, x) => s + saleTotal(x), 0), to: '/ventas' })
+    out.push({ id: 'consig', severity: 'warning', kind: 'cobro', title: `${late.length} consignaci${late.length > 1 ? 'ones' : 'ón'} sin liquidar`, detail: `La más vieja salió hace ${plural(diffDays(today, oldest), 'día', 'días')}. Pedí la liquidación al consignatario.`, amount: late.reduce((s, x) => s + saleTotal(x), 0), to: '/ventas' })
   }
   const byParty = new Map<ID, { amount: number; oldest: string; isC: boolean }>()
   for (const m of db.movements) {

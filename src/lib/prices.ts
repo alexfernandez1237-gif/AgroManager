@@ -6,7 +6,7 @@
 import { CALIBERS, PRICE_MARKETS, type Currency, type DB, type ID, type MarketPrice, type PriceRefs, type Sale, type UnitKey } from '@/data/types'
 import { productLabel, stockByProduct, stockLevels, opRate, type Alert } from '@/data/selectors'
 import { convert, validateRate } from '@/lib/currency'
-import { addDays, date, diffDays, tons, todayISO } from '@/lib/format'
+import { addDays, date, diffDays, tons, todayISO, plural } from '@/lib/format'
 import { kgPerUnit, unitInfo, WEIGHT_UNITS } from '@/lib/units'
 import { uid } from '@/lib/utils'
 
@@ -381,7 +381,7 @@ export function priceAlerts(db: DB, today: string): Alert[] {
   const out: Alert[] = []
   const last = db.marketPrices.reduce((m, p) => (p.date > m ? p.date : m), '')
   const old = diffDays(today, last)
-  if (old > 10) out.push({ id: 'price-stale', severity: 'info', kind: 'precio', title: `Hace ${old} días que no cargás precios de mercado`, detail: `El último es del ${date(last)}. Sin precios al día no se pueden comparar las ventas.`, to: '/precios' })
+  if (old > 10) out.push({ id: 'price-stale', severity: 'info', kind: 'precio', title: `Hace ${plural(old, 'día', 'días')} que no cargás precios de mercado`, detail: `El último es del ${date(last)}. Sin precios al día no se pueden comparar las ventas.`, to: '/precios' })
   // Buen momento para vender: el precio de la zona está bastante arriba del promedio del año y hay stock.
   const refs = priceRefs(db)
   const stock = stockByProduct(stockLevels(db, { asOf: today }))

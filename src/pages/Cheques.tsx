@@ -63,7 +63,7 @@ export function Cheques() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Metric label="En cartera" value={money(sum.walletTotal)} sub={`${plural(sum.inWallet.length, 'cheque', 'cheques')}`} />
         <Metric label="Para depositar hoy" value={String(sum.toDeposit.length)} tone={sum.toDeposit.length ? 'warning' : undefined} sub={sum.dueSoonIn.length ? `${sum.dueSoonIn.length} más en 7 días` : 'Ninguno en 7 días'} />
-        <Metric label="Emitidos sin debitar" value={money(sum.issuedTotal)} sub={sum.dueSoonOut.length ? `${sum.dueSoonOut.length} vencen en 7 días: tené fondos` : `${plural(sum.issued.length, 'cheque', 'cheques')}`} tone={sum.dueSoonOut.length ? 'warning' : undefined} />
+        <Metric label="Emitidos sin debitar" value={money(sum.issuedTotal)} sub={sum.dueSoonOut.length ? `${sum.dueSoonOut.length} ${sum.dueSoonOut.length === 1 ? 'vence' : 'vencen'} en 7 días: tené fondos` : `${plural(sum.issued.length, 'cheque', 'cheques')}`} tone={sum.dueSoonOut.length ? 'warning' : undefined} />
         <Metric label="Rechazados" value={String(sum.rejected.length)} tone={sum.rejected.length ? 'negative' : undefined} />
       </div>
       <Card className="overflow-hidden">

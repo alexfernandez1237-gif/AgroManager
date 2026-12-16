@@ -1,5 +1,5 @@
 import type { Activity, Currency, CrewJob, DB, ID, Movement, Product, Purchase, Sale, Settlement, TradeTerms } from './types.ts'
-import { addDays, diffDays, parseDate, toISO } from '../lib/format.ts'
+import { addDays, diffDays, parseDate, plural, toISO } from '../lib/format.ts'
 
 // ───────────────────────── Períodos ─────────────────────────
 export type PeriodKey = 'month' | '30d' | '90d' | 'ytd' | '12m' | 'all'
@@ -403,7 +403,7 @@ export function computeAlerts(db: DB, today: string): Alert[] {
   for (const [cid, v] of byClient) {
     const c = idx.byId.client.get(cid)
     if (!c) continue
-    if (v.overdue > 0) out.push({ id: `cob-${cid}`, severity: 'critical', kind: 'cobro', title: `${c.name}`, detail: `Saldo vencido hace ${diffDays(today, v.oldest)} días`, amount: v.overdue, to: `/clientes/${cid}` })
+    if (v.overdue > 0) out.push({ id: `cob-${cid}`, severity: 'critical', kind: 'cobro', title: `${c.name}`, detail: `Saldo vencido hace ${plural(diffDays(today, v.oldest), 'día', 'días')}`, amount: v.overdue, to: `/clientes/${cid}` })
     else out.push({ id: `cob-${cid}`, severity: 'info', kind: 'cobro', title: `${c.name}`, detail: `Saldo a cobrar · vence ${v.oldest.split('-').reverse().join('/')}`, amount: v.total, to: `/clientes/${cid}` })
   }
   // Proveedores por pagar
@@ -421,7 +421,7 @@ export function computeAlerts(db: DB, today: string): Alert[] {
     const s = idx.byId.supplier.get(sid)
     if (!s) continue
     const days = diffDays(v.due, today)
-    out.push({ id: `pag-${sid}`, severity: v.overdue > 0 ? 'critical' : days <= 7 ? 'warning' : 'info', kind: 'pago', title: s.name, detail: v.overdue > 0 ? `Pago vencido hace ${diffDays(today, v.due)} días` : days === 0 ? 'Vence hoy' : days === 1 ? 'Vence mañana' : `Vence en ${days} días`, amount: v.overdue > 0 ? v.overdue : v.total, to: `/proveedores/${sid}` })
+    out.push({ id: `pag-${sid}`, severity: v.overdue > 0 ? 'critical' : days <= 7 ? 'warning' : 'info', kind: 'pago', title: s.name, detail: v.overdue > 0 ? `Pago vencido hace ${plural(diffDays(today, v.due), 'día', 'días')}` : days === 0 ? 'Vence hoy' : days === 1 ? 'Vence mañana' : `Vence en ${plural(days, 'día', 'días')}`, amount: v.overdue > 0 ? v.overdue : v.total, to: `/proveedores/${sid}` })
   }
   // Jornales pendientes
   const pendingCrew = db.crewJobs.filter((j) => crewJobBalance(j, idx) > 0)
@@ -446,8 +446,8 @@ export function computeAlerts(db: DB, today: string): Alert[] {
   for (const c of db.cheques ?? []) {
     const days = diffDays(c.dueDate, today)
     const amount = arsOf(c.amount, c.currency, latestRate(db, today))
-    if (c.direction === 'recibido' && c.status === 'En cartera' && days <= 0) out.push({ id: `chq-${c.id}`, severity: 'warning', kind: 'cheque', title: `Depositar ${c.kind === 'Echeq' ? 'e-cheq' : 'cheque'} N° ${c.number}`, detail: `${c.drawer} · ${days === 0 ? 'vence hoy' : `se puede depositar desde hace ${-days} días`}`, amount, to: `/cheques?id=${c.id}` })
-    if (c.direction === 'emitido' && c.status === 'Emitido' && days >= 0 && days <= 7) out.push({ id: `chq-${c.id}`, severity: 'warning', kind: 'cheque', title: `Fondos para ${c.kind === 'Echeq' ? 'e-cheq' : 'cheque'} N° ${c.number}`, detail: `A ${c.drawer === db.settings.companyName ? 'proveedor' : c.drawer} · se debita ${days === 0 ? 'hoy' : `en ${days} días`}`, amount, to: `/cheques?id=${c.id}` })
+    if (c.direction === 'recibido' && c.status === 'En cartera' && days <= 0) out.push({ id: `chq-${c.id}`, severity: 'warning', kind: 'cheque', title: `Depositar ${c.kind === 'Echeq' ? 'e-cheq' : 'cheque'} N° ${c.number}`, detail: `${c.drawer} · ${days === 0 ? 'vence hoy' : `se puede depositar desde hace ${plural(-days, 'día', 'días')}`}`, amount, to: `/cheques?id=${c.id}` })
+    if (c.direction === 'emitido' && c.status === 'Emitido' && days >= 0 && days <= 7) out.push({ id: `chq-${c.id}`, severity: 'warning', kind: 'cheque', title: `Fondos para ${c.kind === 'Echeq' ? 'e-cheq' : 'cheque'} N° ${c.number}`, detail: `A ${c.drawer === db.settings.companyName ? 'proveedor' : c.drawer} · se debita ${days === 0 ? 'hoy' : `en ${plural(days, 'día', 'días')}`}`, amount, to: `/cheques?id=${c.id}` })
     if (c.status === 'Rechazado' && diffDays(today, c.history.at(-1)?.date ?? c.dueDate) <= 30) out.push({ id: `chq-${c.id}`, severity: 'critical', kind: 'cheque', title: `Cheque rechazado N° ${c.number}`, detail: `${c.drawer} · reclamar el pago`, amount, to: `/cheques?id=${c.id}` })
   }
   const order = { critical: 0, warning: 1, info: 2 }

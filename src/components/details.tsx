@@ -172,7 +172,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
     : [
         { label: 'Registrada', sub: date(op.date), done: true },
         { label: voided ? 'Anulada' : 'Entregada', sub: voided ? 'Stock devuelto' : s.status === 'Pendiente de entrega' ? 'Pendiente' : 'Salió del depósito', done: !voided && s.status !== 'Pendiente de entrega', warn: voided },
-        ...(s.saleType === 'Consignación' ? [{ label: 'Liquidada', sub: consig.settled ? date(s.consignment!.settledDate!) : voided ? '—' : `Hace ${diffDays(today, s.date)} días`, done: consig.settled, warn: pendingLate }] : []),
+        ...(s.saleType === 'Consignación' ? [{ label: 'Liquidada', sub: consig.settled ? date(s.consignment!.settledDate!) : voided ? '—' : `Hace ${plural(diffDays(today, s.date), 'día', 'días')}`, done: consig.settled, warn: pendingLate }] : []),
         { label: 'Cobrada', sub: voided ? '—' : balance <= 0 ? 'Completo' : status === 'Vencido' && !pendingC ? 'Vencida' : `Saldo ${fm(balance)}`, done: !voided && balance <= 0, warn: !voided && status === 'Vencido' && !pendingC },
       ]
 
