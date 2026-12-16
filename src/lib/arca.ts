@@ -23,7 +23,10 @@ export interface CaeResult {
   errores: string[]
 }
 
-const NO_SERVER = 'No hay conexión con el servidor de facturación de AgroManager. Iniciá la app con "npm start" (o "npm run dev") para emitir facturas.'
+// En desarrollo, la pista técnica; en la versión publicada, qué significa para quien la usa.
+const NO_SERVER = import.meta.env.DEV
+  ? 'No hay conexión con el servidor de facturación de AgroManager. Iniciá la app con "npm start" (o "npm run dev") para emitir facturas.'
+  : 'Esta versión todavía no está conectada con ARCA, así que no puede pedir el CAE. Podés ver y preparar todo lo demás.'
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   // Versión publicada en internet (GitHub Pages): no hay servidor para el certificado.
