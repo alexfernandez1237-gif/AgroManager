@@ -82,6 +82,8 @@ Probados en el navegador: venta, compra, pago, cobro con cheque, transferencia A
 - [x] Venta anulada ya no figura "Vencido". Rinde de Cosecha y precio promedio del Inicio según el cultivo/línea principal (trigo en qq/ha), no siempre cebolla.
 - [x] Un solo costo por lote en toda la app: Campañas, Campos, historia del lote y simulador de stock usan el de Análisis (directos + arrendamiento + canon + indirectos). Costo por kg de la campaña en curso con lo esperado de los lotes sin cosechar.
 - [x] Depósito de cheque en dólares con su tipo de cambio; variaciones enormes como "×15"; Facturación publicada explica que ARCA no está conectada.
+- [x] Agenda completa: además de ventas, compras y personal, las cuotas de arrendamiento, el canon de riego (por campo), la hacienda a cobrar o pagar y los fletes a nuestro cargo (`src/lib/dues.ts`). El botón lleva a la pantalla donde se registra.
+- [x] La hacienda con saldo cuenta en Clientes, Proveedores, la ficha (con antigüedad) y "Nos deben / Debemos" del Inicio y el resumen.
 
 ## Usuario nuevo (empezar en blanco)
 Probado como un productor que arranca de cero desde el celular: asistente → cuentas propias → cliente → primera venta.
