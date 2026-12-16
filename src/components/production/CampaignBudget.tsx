@@ -4,15 +4,19 @@ import { useStore } from '@/data/store'
 import type { LotStats } from '@/data/production'
 import type { Campaign } from '@/data/types'
 import { Button, Card, CardHeader, NumberInput, Select } from '@/components/ui'
+import { FitValue } from '@/components/ui/FitValue'
 import { money, moneyShort } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const LABOR = 'Mano de obra y cuadrillas'
+/** Rubros que ya entran completos al empezar la campaña (lo pactado): no se extrapolan al proyectar. */
+const FIXED = /^(Arrendamiento|Canon de riego)/
 
 /**
  * Presupuesto vs. gastado por rubro para una campaña. El gasto sale de los costos
  * imputados a sus lotes (gastos con lote + jornales). La proyección al cierre
- * extrapola el ritmo de gasto según el avance del calendario de la campaña.
+ * extrapola el ritmo de gasto según el avance del calendario de la campaña (salvo arrendamiento y canon,
+ * que ya entran completos).
  */
 export function CampaignBudget({ camp, lots, progress }: { camp: Campaign; lots: LotStats[]; progress: number }) {
   const { db, update } = useStore()
@@ -37,7 +41,8 @@ export function CampaignBudget({ camp, lots, progress }: { camp: Campaign; lots:
   const totAll = rubros.reduce((s, k) => s + (spent.get(k) ?? 0), 0)
   const totS = totB ? budgeted.reduce((s, k) => s + (spent.get(k) ?? 0), 0) : totAll
   const canProject = camp.status === 'En curso' && progress >= 10 && progress < 100
-  const proj = canProject ? totS / (progress / 100) : null
+  const fixed = (totB ? budgeted : rubros).filter((k) => FIXED.test(k)).reduce((t, k) => t + (spent.get(k) ?? 0), 0)
+  const proj = canProject ? fixed + (totS - fixed) / (progress / 100) : null
   const bar = (b: number, s: number) => {
     if (!b) return null
     const pct = (s / b) * 100
@@ -54,10 +59,10 @@ export function CampaignBudget({ camp, lots, progress }: { camp: Campaign; lots:
       <CardHeader title={<span className="inline-flex items-center gap-2"><Target className="size-4 text-brand-600" /> Presupuesto vs. gastado</span>}
         subtitle={canProject ? `La campaña lleva ${Math.round(progress)}% del calendario; la rayita marca dónde deberías estar.` : 'Cargá cuánto pensás gastar en cada rubro y compará con lo imputado a los lotes.'} />
       <div className="px-5 pb-5">
-        <div className="grid grid-cols-3 gap-3 mb-4 text-[12px] text-muted">
-          <div><div>Presupuestado</div><div className="text-[16px] font-semibold text-ink tabular">{totB ? money(totB) : '—'}</div></div>
-          <div><div>{totB && budgeted.length < rubros.length ? 'Gastado en esos rubros' : 'Gastado'}</div><div className={cn('text-[16px] font-semibold tabular', totB && totS > totB ? 'text-negative' : 'text-ink')}>{money(totS)}</div>{totB > 0 && <div className="text-faint">{Math.round((totS / totB) * 100)}% del presupuesto{budgeted.length < rubros.length ? ` · total ${moneyShort(totAll)}` : ''}</div>}</div>
-          <div><div>Proyección al cierre</div><div className={cn('text-[16px] font-semibold tabular', proj && totB && proj > totB ? 'text-warning' : 'text-ink')}>{proj ? money(proj) : '—'}</div>{proj && totB > 0 && <div className={proj > totB ? 'text-warning' : 'text-positive'}>{proj > totB ? `se pasaría ${moneyShort(proj - totB)}` : `sobrarían ${moneyShort(totB - proj)}`}</div>}</div>
+        <div className="grid grid-cols-3 gap-3 mb-4 text-[12px] text-muted [&>div]:min-w-0">
+          <div><div>Presupuestado</div><div className="text-[16px] font-semibold text-ink tabular">{totB ? <FitValue value={money(totB)} /> : '—'}</div></div>
+          <div><div>{totB && budgeted.length < rubros.length ? 'Gastado en esos rubros' : 'Gastado'}</div><div className={cn('text-[16px] font-semibold tabular', totB && totS > totB ? 'text-negative' : 'text-ink')}><FitValue value={money(totS)} /></div>{totB > 0 && <div className="text-faint">{Math.round((totS / totB) * 100)}% del presupuesto{budgeted.length < rubros.length ? ` · total ${moneyShort(totAll)}` : ''}</div>}</div>
+          <div><div>Proyección al cierre</div><div className={cn('text-[16px] font-semibold tabular', proj && totB && proj > totB ? 'text-warning' : 'text-ink')}>{proj ? <FitValue value={money(proj)} /> : '—'}</div>{proj && totB > 0 && <div className={proj > totB ? 'text-warning' : 'text-positive'}>{proj > totB ? `se pasaría ${moneyShort(proj - totB)}` : `sobrarían ${moneyShort(totB - proj)}`}</div>}</div>
         </div>
         <div className="flex flex-col divide-y divide-line/70">
           {rubros.map((k) => {
