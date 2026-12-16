@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Minus, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { deltaText } from '@/lib/format'
 import { Illustration, type Art } from './illustrations'
@@ -142,7 +142,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360
   return (
     <span className={cn('avatar inline-grid place-items-center size-8 rounded-full text-[12px] font-semibold shrink-0', className)} style={{ '--h': h } as React.CSSProperties}>
-      {initials}
+      {initials || <UserRound className="size-[55%]" aria-hidden />}
     </span>
   )
 }
