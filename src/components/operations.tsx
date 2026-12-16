@@ -64,7 +64,7 @@ export function InlineSelect<T extends string>({ value, options, onChange, tone 
       value={value}
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => onChange(e.target.value as T)}
-      className={cn('h-6 rounded-full pl-2 pr-5 text-[11.5px] font-medium cursor-pointer appearance-none outline-none focus:ring-2 focus:ring-brand-400/40 bg-[length:12px] bg-[right_4px_center] bg-no-repeat', tones[tone])}
+      className={cn('h-6 rounded-full pl-2 pr-5 text-[11.5px] font-medium cursor-pointer appearance-none outline-none focus:ring-2 focus:ring-brand-400/40 bg-[length:12px_12px] bg-[position:right_4px_center] bg-no-repeat', tones[tone])}
       style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca19a' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}
     >
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
