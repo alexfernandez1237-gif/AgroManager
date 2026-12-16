@@ -138,3 +138,15 @@ describe('agenda: arrendamientos y canon', () => {
     expect(dues.map((x) => [x.kind, x.dueDate, x.balance, x.overdue])).toEqual([['canon', '2026-12-01', 50, true], ['arrendamiento', '2026-12-20', 100, false]])
   })
 })
+
+describe('agenda: arrendamiento cedido', () => {
+  it('sus cuotas son cobros que llevan a Arrendamientos', async () => {
+    const { createSeed } = await import('./seed')
+    const d = createSeed('2026-12-16')
+    d.leases = [{ id: 'ar2', number: 'ARR-8', direction: 'cedido', partyName: 'Inquilino', plotIds: [], campaignId: 'x', startDate: '2026-01-01', endDate: '2026-12-31', priceType: 'fijo', currency: 'ARS', notes: '',
+      installments: [{ id: 'j1', dueDate: '2026-12-20', amount: 300, note: '' }] }]
+    d.sales = []; d.purchases = []; d.crewJobs = []; d.settlements = []; d.canonInstallments = []
+    const [x] = upcomingDues(d, buildIndex(d), '2026-12-16')
+    expect(x).toMatchObject({ kind: 'cobro', what: 'Arrendamiento', balance: 300, to: '/produccion/arrendamientos?pagar=ar2' })
+  })
+})

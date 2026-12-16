@@ -518,17 +518,18 @@ export function upcomingDues(db: DB, idx: Index, today: string): Due[] {
     const b = settlementBalance(st, idx)
     if (b > 0) out.push({ id: `l-${st.id}`, kind: 'liquidacion', refId: st.id, number: st.number, party: workerName(st, idx), dueDate: st.date, balance: b, overdue: diffDays(today, st.date) > 7 })
   }
-  // Arrendamientos tomados en plata: cada cuota impaga (los pagos cubren las cuotas en orden).
+  // Arrendamientos en plata: cada cuota impaga (los pagos cubren las cuotas en orden). Los cedidos son cobros.
   const rate = latestRate(db, today)
   const inCur = (m: Movement, c: Currency) => (m.currency === c ? m.amount : c === 'ARS' ? mvARS(m) : mvARS(m) / (m.fxRate || 1))
   for (const l of db.leases ?? []) {
-    if (l.direction !== 'tomado' || l.priceType !== 'fijo') continue
+    if (l.priceType !== 'fijo') continue
+    const mine = l.direction === 'cedido'
     let paid = db.movements.filter((m) => m.link?.kind === 'lease' && m.link.id === l.id).reduce((s, m) => s + inCur(m, l.currency), 0)
     for (const i of [...l.installments].sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {
       const cover = Math.min(paid, i.amount)
       paid -= cover
       const b = i.amount - cover
-      if (b > 0.5) out.push({ id: `a-${i.id}`, kind: 'arrendamiento', refId: l.id, number: `${l.number}${i.note ? ` · ${i.note}` : ''}`, party: l.partyName, partyId: l.partyId, dueDate: i.dueDate, balance: arsOf(b, l.currency, rate), overdue: i.dueDate < today, to: `/produccion/arrendamientos?pagar=${l.id}` })
+      if (b > 0.5) out.push({ id: `a-${i.id}`, kind: mine ? 'cobro' : 'arrendamiento', what: mine ? 'Arrendamiento' : undefined, refId: l.id, number: `${l.number}${i.note ? ` · ${i.note}` : ''}`, party: l.partyName, partyId: l.partyId, dueDate: i.dueDate, balance: arsOf(b, l.currency, rate), overdue: i.dueDate < today, to: `/produccion/arrendamientos?pagar=${l.id}` })
     }
   }
   for (const c of db.canonInstallments ?? []) {
