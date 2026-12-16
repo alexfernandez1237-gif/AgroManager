@@ -5,6 +5,8 @@ import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { monthlyBy, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type Due } from '@/data/selectors'
 import { extraLabel, partyExtraDues } from '@/lib/dues'
+import { herdTotalARS } from '@/lib/herd'
+import { freightARS } from '@/lib/logistics'
 import type { Party } from '@/data/types'
 import { Avatar, Badge, Button, Card, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, Sparkline, Tabs, Toolbar } from '@/components/ui'
 import { date, money, moneyShort } from '@/lib/format'
@@ -40,7 +42,19 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
     return m
   }, [db, idx, isC, today])
   const rows = useMemo<Row[]>(() => {
-    const withHerd = (id: string, r: Omit<Row, 'extra' | 'extraLabel'>): Row => { const ds = extraOf.get(id) ?? []; const b = ds.reduce((t, d) => t + d.balance, 0); return { ...r, balance: r.balance + b, overdue: r.overdue + ds.filter((d) => d.overdue).reduce((t, d) => t + d.balance, 0), extra: b, extraLabel: extraLabel(ds) } }
+    // Operaciones de hacienda (y fletes, para un transportista) con esta persona.
+    const extraOps = (id: string) => [
+      ...db.herdMoves.filter((h) => h.partyId === id && h.kind === (isC ? 'Venta' : 'Compra')).map((h) => ({ date: h.date, v: herdTotalARS(h) })),
+      ...(isC ? [] : db.loads.filter((l) => l.carrierId === id && l.status !== 'Anulada' && l.status !== 'Programada' && l.freight.payer === 'Nosotros' && !l.freight.inSale).map((l) => ({ date: l.date, v: freightARS(l) }))),
+    ]
+    const withHerd = (id: string, r: Omit<Row, 'extra' | 'extraLabel'>): Row => {
+      const ds = extraOf.get(id) ?? []
+      const b = ds.reduce((t, d) => t + d.balance, 0)
+      const xo = extraOps(id)
+      const spark = xo.length ? monthlyBy(xo, 12, today, (x) => x.v).map((v, i) => v + r.spark[i]) : r.spark
+      return { ...r, spark, ops: r.ops + xo.length, total: r.total + xo.reduce((t, x) => t + x.v, 0), last: xo.reduce((m, x) => (x.date > m ? x.date : m), r.last),
+        balance: r.balance + b, overdue: r.overdue + ds.filter((d) => d.overdue).reduce((t, d) => t + d.balance, 0), extra: b, extraLabel: extraLabel(ds) }
+    }
     return list.map((p) => withHerd(p.id, (() => {
     if (isC) {
       const ss = db.sales.filter((s) => s.clientId === p.id && s.status !== 'Anulada')
