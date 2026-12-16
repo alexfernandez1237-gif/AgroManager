@@ -126,7 +126,7 @@ export function Cuadrillas() {
                   {!c.active && <Badge>Inactiva</Badge>}
                 </div>
                 <div className="mt-3 flex items-center gap-2 text-[12.5px] text-ink-2">
-                  <Users className="size-3.5 text-faint" />{c.members} personas · encargado <b className="font-medium">{c.leader}</b>
+                  <Users className="size-3.5 text-faint shrink-0" /><span>{c.members} personas · encargado <b className="font-medium">{c.leader}</b></span>
                 </div>
                 {c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="mt-1 text-[12.5px] text-muted hover:text-ink flex items-center gap-2"><Phone className="size-3.5 text-faint" />{c.phone}</a>}
                 <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px]">

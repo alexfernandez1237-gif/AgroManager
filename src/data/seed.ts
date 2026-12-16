@@ -148,9 +148,9 @@ export function createSeed(today = todayISO()): DB {
   ]
 
   const crews: Crew[] = [
-    { id: 'cr-ben', name: 'Cuadrilla Benítez', leader: 'Ramón Benítez', phone: '02928 15-40-1010', members: 14, dailyRate: 52000, specialty: 'Cosecha y descolado', active: true },
-    { id: 'cr-tol', name: 'Cuadrilla Los Toldos', leader: 'Héctor Quispe', phone: '02928 15-40-2020', members: 10, dailyRate: 48000, specialty: 'Carpida y desmalezado', active: true },
-    { id: 'cr-gal', name: 'Cuadrilla Galpón', leader: 'Silvia Ortiz', phone: '02928 15-40-3030', members: 8, dailyRate: 46000, specialty: 'Embolsado y clasificación', active: true },
+    { id: 'cr-ben', name: 'Cuadrilla Benítez', leader: 'Ramón Benítez', phone: '02928 15-40-1010', members: 14, dailyRate: 52000, specialty: 'Cosecha y descolado', laborType: 'Cuadrilla externa', active: true },
+    { id: 'cr-tol', name: 'Cuadrilla Los Toldos', leader: 'Héctor Quispe', phone: '02928 15-40-2020', members: 10, dailyRate: 48000, specialty: 'Carpida y desmalezado', laborType: 'Cuadrilla externa', active: true },
+    { id: 'cr-gal', name: 'Cuadrilla Galpón', leader: 'Silvia Ortiz', phone: '02928 15-40-3030', members: 8, dailyRate: 46000, specialty: 'Embolsado y clasificación', laborType: 'Personal de terceros', active: true },
   ]
 
   // ───────────────────────── Precios ─────────────────────────
