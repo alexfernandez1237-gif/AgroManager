@@ -38,6 +38,10 @@ export function Agenda() {
   const monthDues = dues.filter((d) => d.dueDate.startsWith(cursor))
   const inMonth = (k: Due['kind'] | 'out') => monthDues.filter((d) => (k === 'out' ? d.kind !== 'cobro' : d.kind === k)).reduce((s, d) => s + d.balance, 0)
   const overdue = dues.filter((d) => d.overdue)
+  // Cobros y pagos vencidos por separado: sumarlos en un solo monto no dice nada.
+  const overIn = overdue.filter((d) => d.kind === 'cobro').reduce((s, d) => s + d.balance, 0)
+  const overOut = overdue.filter((d) => d.kind !== 'cobro').reduce((s, d) => s + d.balance, 0)
+  const overdueSub = !overdue.length ? 'Nada vencido' : [overIn > 0 && `${moneyShort(overIn)} a cobrar`, overOut > 0 && `${moneyShort(overOut)} a pagar`].filter(Boolean).join(' · ')
   const next7 = dues.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7)
   const shift = (n: number) => { const d = new Date(first.getFullYear(), first.getMonth() + n, 1); setCursor(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
   const dayItems = byDay.get(selected) ?? []
@@ -58,7 +62,7 @@ export function Agenda() {
           { label: `A cobrar en ${monthName.split(' ')[0]}`, value: money(inMonth('cobro')), tone: 'positive', sub: `${plural(monthDues.filter((d) => d.kind === 'cobro').length, 'vencimiento', 'vencimientos')}` },
           { label: `A pagar en ${monthName.split(' ')[0]}`, value: money(inMonth('out')), sub: `${plural(monthDues.filter((d) => d.kind !== 'cobro').length, 'vencimiento', 'vencimientos')}` },
           { label: 'Próximos 7 días', value: next7.length, sub: next7.length ? `${moneyShort(next7.filter((d) => d.kind === 'cobro').reduce((s, d) => s + d.balance, 0))} a cobrar` : 'Sin vencimientos' },
-          { label: 'Vencidos', value: overdue.length, tone: overdue.length ? 'negative' : undefined, sub: overdue.length ? moneyShort(overdue.reduce((s, d) => s + d.balance, 0)) + ' pendientes' : 'Nada vencido' },
+          { label: 'Vencidos', value: overdue.length, tone: overdue.length ? 'negative' : undefined, sub: overdueSub },
         ]} />
       </Card>
 

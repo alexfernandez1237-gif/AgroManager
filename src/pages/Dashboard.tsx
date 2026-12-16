@@ -10,7 +10,7 @@ import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
   cashSeries, expensesByCategory, inRange, kpis, monthlySeries, payStatus, payablesAt, periodRange,
-  latestRate, productLabel, purchaseTotal, receivablesAt, saleTotal, stockAt, stockByProduct, stockLevels, type Alert,
+  latestRate, pendingConsignment, productLabel, purchaseTotal, receivablesAt, saleBalance, saleTotal, stockAt, stockByProduct, stockLevels, type Alert,
 } from '@/data/selectors'
 import { lotStats } from '@/data/production'
 import { WeatherCard } from '@/components/Weather'
@@ -82,7 +82,8 @@ export function Dashboard() {
   const alerts = useMemo(() => collectAlerts(db, today, cfg.alerts === 'all' ? undefined : cfg.alerts), [db, today, cfg])
   const urgent = alerts.filter((a) => a.severity !== 'info')
   const [allAlerts, setAllAlerts] = useState(false)
-  const overdueRec = useMemo(() => db.sales.filter((s) => s.dueDate < today).reduce((t, s) => t + Math.max(0, saleTotal(s) - (idx.collected.get(s.id) ?? 0)) * (s.status === 'Anulada' ? 0 : 1), 0), [db.sales, idx, today])
+  // Mismo criterio que la Agenda y Finanzas: saldo real, sin consignaciones a liquidar (no vencen).
+  const overdueRec = useMemo(() => db.sales.filter((s) => s.dueDate < today && !pendingConsignment(s)).reduce((t, s) => t + saleBalance(s, idx), 0), [db.sales, idx, today])
 
   // Comercial
   const [comRange, setComRange] = useState<'6' | '12'>('6')

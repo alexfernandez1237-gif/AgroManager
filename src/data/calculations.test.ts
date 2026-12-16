@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createSeed } from './seed'
-import { buildIndex, crewJobTotal, latestRate, purchaseBalance, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash } from './selectors'
+import { buildIndex, crewJobTotal, latestRate, purchaseBalance, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, upcomingDues } from './selectors'
 import { lotStats } from './production'
 import { reportRange } from '../lib/report'
 import { parseDateAR, parseNumber } from '../lib/csv'
@@ -49,6 +49,14 @@ describe('cuentas corrientes', () => {
     expect(saleTotal(d.sales[0])).toBe(4_500_000)
     expect(saleBalance(d.sales[0], buildIndex(d))).toBe(3_500_000)
     expect(saleBalance(d.sales[0], buildIndex(d, '2026-03-05'))).toBe(4_500_000) // antes del cobro
+  })
+
+  it('menos de un peso de saldo es redondeo: la venta queda cancelada (no es un vencimiento de $ 0)', () => {
+    const d = empty()
+    d.sales.push({ ...T, id: 'v1', number: 'V-1', date: '2026-03-03', clientId: 'cl-sur', productId: 'p-val', locationId: 'l-emp', kg: 10_000, pricePerKg: 450, expenses: 0, activity: 'Producción propia', status: 'Entregada', dueDate: '2026-04-01', notes: '', createdAt: '' })
+    d.movements.push({ ...M, id: 'm1', number: 'M-1', type: 'ingreso', date: '2026-03-10', amount: 4_499_999.6, categoryId: 'c-vcb', activity: 'Producción propia', accountId: 'a-nac', method: 'Transferencia', description: '', receipt: '', notes: '', link: { kind: 'sale', id: 'v1' }, createdAt: '' })
+    expect(saleBalance(d.sales[0], buildIndex(d))).toBe(0)
+    expect(upcomingDues(d, buildIndex(d), '2026-12-01')).toEqual([])
   })
 
   it('el saldo de una compra incluye flete y gastos', () => {

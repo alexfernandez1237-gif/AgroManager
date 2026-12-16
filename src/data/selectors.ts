@@ -171,10 +171,15 @@ export function settledARS(m: Movement, op?: Pick<TradeTerms, 'currency' | 'fxRa
 /** Saldo en la moneda de la operación (p. ej. dólares para una exportación). */
 export const balanceInOpCurrency = (balanceARS: number, op: Pick<TradeTerms, 'currency' | 'fxRate'>) => (op.currency === 'USD' ? balanceARS / (op.fxRate || 1) : balanceARS)
 
-export const purchaseBalance = (p: Purchase, idx: Index) => Math.max(0, purchaseTotal(p) - (idx.paid.get(p.id) ?? 0))
-export const saleBalance = (s: Sale, idx: Index) => (s.status === 'Anulada' ? 0 : Math.max(0, saleTotal(s) - (idx.collected.get(s.id) ?? 0)))
-export const crewJobBalance = (j: CrewJob, idx: Index) => Math.max(0, crewJobTotal(j) - (idx.crewPaid.get(j.id) ?? 0) - (idx.jobSettled.get(j.id) ?? 0))
-export const settlementBalance = (s: Settlement, idx: Index) => Math.max(0, (idx.settlementNet.get(s.id) ?? 0) - Math.round(idx.settlementPaid.get(s.id) ?? 0))
+/**
+ * Saldo pendiente. Menos de un peso es redondeo (p. ej. una venta en dólares cobrada al centavo) y cuenta como cancelado:
+ * si no, aparecía como deuda vencida de $ 0 en la agenda, las alertas y los avisos.
+ */
+const owed = (b: number) => (b < 1 ? 0 : b)
+export const purchaseBalance = (p: Purchase, idx: Index) => owed(purchaseTotal(p) - (idx.paid.get(p.id) ?? 0))
+export const saleBalance = (s: Sale, idx: Index) => (s.status === 'Anulada' ? 0 : owed(saleTotal(s) - (idx.collected.get(s.id) ?? 0)))
+export const crewJobBalance = (j: CrewJob, idx: Index) => owed(crewJobTotal(j) - (idx.crewPaid.get(j.id) ?? 0) - (idx.jobSettled.get(j.id) ?? 0))
+export const settlementBalance = (s: Settlement, idx: Index) => owed((idx.settlementNet.get(s.id) ?? 0) - Math.round(idx.settlementPaid.get(s.id) ?? 0))
 /** Quién hizo un trabajo o a quién se liquida: cuadrilla o empleado. */
 export const workerName = (x: { crewId?: ID; employeeId?: ID }, idx: Index) =>
   (x.employeeId ? idx.byId.employee.get(x.employeeId)?.name : x.crewId ? idx.byId.crew.get(x.crewId)?.name : undefined) ?? '—'
