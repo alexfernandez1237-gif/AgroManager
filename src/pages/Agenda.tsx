@@ -66,7 +66,7 @@ export function Agenda() {
         <StatStrip items={[
           { label: `A cobrar en ${monthName.split(' ')[0]}`, value: money(inMonth('cobro')), tone: 'positive', sub: `${plural(monthDues.filter((d) => d.kind === 'cobro').length, 'vencimiento', 'vencimientos')}` },
           { label: `A pagar en ${monthName.split(' ')[0]}`, value: money(inMonth('out')), sub: `${plural(monthDues.filter((d) => d.kind !== 'cobro').length, 'vencimiento', 'vencimientos')}` },
-          { label: 'Próximos 7 días', value: next7.length, sub: next7.length ? `${moneyShort(next7.filter((d) => d.kind === 'cobro').reduce((s, d) => s + d.balance, 0))} a cobrar` : 'Sin vencimientos' },
+          { label: 'Próximos 7 días', value: next7.length, sub: next7.length ? [['cobrar', next7.filter((d) => d.kind === 'cobro')], ['pagar', next7.filter((d) => d.kind !== 'cobro')]].filter(([, xs]) => (xs as Due[]).length).map(([w, xs]) => `${moneyShort((xs as Due[]).reduce((s, d) => s + d.balance, 0))} a ${w}`).join(' · ') : 'Sin vencimientos' },
           { label: 'Vencidos', value: overdue.length, tone: overdue.length ? 'negative' : undefined, sub: overdueSub },
         ]} />
       </Card>
