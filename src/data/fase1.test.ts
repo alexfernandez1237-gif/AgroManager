@@ -114,6 +114,18 @@ describe('cheques', () => {
     expect(saleBalance(d.sales[0], buildIndex(d))).toBe(5_000_000)
   })
 
+  it('un cheque en dólares se deposita con el tipo de cambio del cobro', () => {
+    const d = base()
+    d.accounts.push({ id: 'a-cusd', name: 'Cartera USD', kind: 'Valores', openingBalance: 0, currency: 'USD' }, { id: 'a-busd', name: 'Banco USD', kind: 'Banco', openingBalance: 0, currency: 'USD' })
+    d.movements.push(mov({ id: 'cob', accountId: 'a-cusd', amount: 3000, currency: 'USD', fxRate: 1200, method: 'Echeq' }))
+    d.cheques.push({ id: 'ch1', direction: 'recibido', kind: 'Echeq', number: '9', bank: 'BNA', drawer: 'Cliente', amount: 3000, currency: 'USD', issueDate: '2026-06-05', dueDate: '2026-07-05', status: 'En cartera', movementId: 'cob', history: [], notes: '' })
+    depositCheque(d, 'ch1', 'a-busd', '2026-07-06')
+    expect(accountBalance(d, 'a-cusd')).toBe(0)
+    expect(accountBalance(d, 'a-busd')).toBe(3000)
+    const moved = d.movements.filter((m) => m.transferId)
+    expect(moved.map(mvARS)).toEqual([3_600_000, 3_600_000])
+  })
+
   it('un cheque propio se marca como debitado', () => {
     const d = withCheque('Emitido')
     markDebited(d, 'ch1', '2026-07-05')

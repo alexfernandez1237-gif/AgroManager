@@ -37,12 +37,14 @@ export function depositCheque(d: DB, chequeId: string, bankAccountId: string, da
   if (!c) throw new ChequeError('No se encontró el cheque.')
   if (c.direction !== 'recibido' || c.status !== 'En cartera') throw new ChequeError('Sólo se pueden depositar cheques que estén en la cartera.')
   if (date < c.dueDate) throw new ChequeError(`Todavía no se puede depositar: la fecha de pago es el ${c.dueDate.split('-').reverse().join('/')}.`)
-  const from = d.movements.find((m) => m.id === c.movementId)?.accountId ?? d.accounts.find((a) => a.kind === 'Valores')?.id
+  const origin = d.movements.find((m) => m.id === c.movementId)
+  const from = origin?.accountId ?? (d.accounts.find((a) => a.kind === 'Valores' && a.currency === c.currency) ?? d.accounts.find((a) => a.kind === 'Valores'))?.id
   const bank = d.accounts.find((a) => a.id === bankAccountId)
   if (!from || !bank) throw new ChequeError('Elegí la cuenta donde se deposita.')
   if (bank.currency !== c.currency) throw new ChequeError('La cuenta tiene que estar en la misma moneda que el cheque.')
   const tid = uid('tr-')
-  const base = { date, amount: c.amount, currency: c.currency, categoryId: '', activity: 'Administración' as const, method: c.kind, receipt: `${c.kind} N° ${c.number}`, notes: '', transferId: tid, createdAt: new Date().toISOString() }
+  // En dólares se guarda el tipo de cambio del cobro: sin él el movimiento valdría $ 0 en los totales en pesos.
+  const base = { date, amount: c.amount, currency: c.currency, fxRate: c.currency === 'USD' ? origin?.fxRate : undefined, categoryId: '', activity: 'Administración' as const, method: c.kind, receipt: `${c.kind} N° ${c.number}`, notes: '', transferId: tid, createdAt: new Date().toISOString() }
   const desc = `Depósito ${c.kind === 'Echeq' ? 'e-cheq' : 'cheque'} N° ${c.number} (${c.drawer})`
   const out: Movement = { ...base, id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', accountId: from, description: desc }
   d.movements.push(out)
