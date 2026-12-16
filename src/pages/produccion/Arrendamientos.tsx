@@ -35,6 +35,7 @@ export function Arrendamientos() {
     .sort((a, b) => (b.s.overdue > 0 ? 1 : 0) - (a.s.overdue > 0 ? 1 : 0) || (a.s.nextDue?.date ?? '9').localeCompare(b.s.nextDue?.date ?? '9')), [db, campaignId, dir, today])
   const fmt = (l: Lease, s: LeaseSummary, x: number) => (s.unit === 'money' ? formatMoney(x, l.currency) : formatQty(x, l.kindUnit ?? 'kg', db.settings.units))
   const owed = (cur: 'ARS' | 'USD') => rows.filter((r) => r.l.direction === 'tomado' && r.s.unit === 'money' && r.l.currency === cur).reduce((s, r) => s + r.s.balance, 0)
+  const next = rows.filter((r) => r.l.direction === 'tomado' && r.s.nextDue).sort((a, b) => a.s.nextDue!.date.localeCompare(b.s.nextDue!.date))[0]
   const haTaken = rows.filter((r) => r.l.direction === 'tomado').reduce((s, r) => s + r.s.hectares, 0)
   const haCeded = rows.filter((r) => r.l.direction === 'cedido').reduce((s, r) => s + r.s.hectares, 0)
   const overdue = rows.filter((r) => r.s.overdue > 0.5)
@@ -60,7 +61,10 @@ export function Arrendamientos() {
         actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({})}>Nuevo contrato</Button>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Metric label="Saldo a pagar ($)" value={formatMoney(owed('ARS'), 'ARS')} />
-        <Metric label="Saldo a pagar (US$)" value={formatMoney(owed('USD'), 'USD')} />
+        {/* Sin contratos en dólares, el lugar lo ocupa la próxima cuota a pagar en lugar de un "US$ 0,00". */}
+        {rows.some((r) => r.l.currency === 'USD' && r.s.unit === 'money')
+          ? <Metric label="Saldo a pagar (US$)" value={formatMoney(owed('USD'), 'USD')} />
+          : <Metric label="Próxima cuota a pagar" value={next ? date(next.s.nextDue!.date) : '—'} sub={next ? fmt(next.l, next.s, next.s.nextDue!.amount) : 'Nada pendiente'} />}
         <Metric label="Hectáreas tomadas / cedidas" value={`${haTaken} / ${haCeded} ha`} />
         <Metric label="Contratos con cuotas vencidas" value={overdue.length} tone={overdue.length ? 'negative' : undefined} />
       </div>
