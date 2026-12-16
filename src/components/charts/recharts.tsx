@@ -50,7 +50,7 @@ export function BarsChart({ data, xKey, series, height = 260, xFormat, yFormat =
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barGap={2} barCategoryGap="24%">
         <CartesianGrid vertical={false} />
-        <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval={allTicks ? 0 : 'preserveStartEnd'} minTickGap={8} />
+        <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval={allTicks ? 0 : 'preserveEnd'} minTickGap={8} />
         <YAxis {...axis} width={64} tickFormatter={yFormat} />
         <Tooltip cursor={{ fill: 'rgba(0,0,0,0.035)' }} content={<ChartTooltip format={valueFormat} labelFormat={xFormat} />} />
         {series.map((s) => (
@@ -137,7 +137,7 @@ export function MirrorBars({ data, xKey, up, down, height = 220, xFormat, yForma
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} stackOffset="sign" barCategoryGap="28%">
         <CartesianGrid vertical={false} />
-        <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveStartEnd" minTickGap={8} />
+        <XAxis dataKey={xKey} {...axis} tickFormatter={xFormat} interval="preserveEnd" minTickGap={8} />
         <YAxis {...axis} width={56} tickFormatter={(v: number) => yFormat(Math.abs(v))} />
         <Tooltip cursor={{ fill: 'rgba(0,0,0,0.035)' }} content={<ChartTooltip format={(n) => valueFormat(Math.abs(n))} labelFormat={xFormat} />} />
         <Bar dataKey={up.key} name={up.label} fill={up.color} stackId="m" radius={[6, 6, 0, 0]} maxBarSize={26} isAnimationActive={animate()} animationDuration={500} cursor={onBarClick ? 'pointer' : undefined} onClick={onBarClick ? (d: any) => onBarClick(d.payload ?? d, 'up') : undefined} />
