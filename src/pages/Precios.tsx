@@ -113,7 +113,7 @@ export function Precios() {
         <Metric label={`Último precio${focusCal ? ` · ${focusCal}` : ''}`} value={stats ? fmt(stats.last) : '—'} sub={stats ? `por ${unitL} · ${date(stats.lastDay)}` : 'sin datos'} tone={stats && stats.daysOld > 7 ? 'warning' : undefined} />
         <Metric label="Contra hace 30 días" value={stats?.change !== undefined ? signed(stats.change) : '—'} sub={stats?.prev !== undefined ? `antes ${fmt(stats.prev)}` : 'sin precio de hace un mes'} tone={stats?.change !== undefined ? (stats.change >= 0.03 ? 'positive' : stats.change <= -0.03 ? 'negative' : undefined) : undefined} />
         <Metric label="Contra el promedio del año" value={stats ? signed(stats.vsAvg) : '—'} sub={stats ? `promedio ${fmt(stats.avg)}` : undefined} tone={stats ? (stats.vsAvg >= 0.05 ? 'positive' : stats.vsAvg <= -0.05 ? 'negative' : undefined) : undefined} />
-        <Metric label="Tus ventas (90 días)" value={vs.diff !== undefined ? signed(vs.diff) : '—'} sub={vs.withRef ? `${vs.withRef} ventas contra la referencia` : 'sin ventas con referencia'} tone={vs.diff !== undefined ? (vs.diff >= 0.02 ? 'positive' : vs.diff <= -0.02 ? 'negative' : undefined) : undefined} />
+        <Metric label="Tus ventas (90 días)" value={vs.diff !== undefined ? signed(vs.diff) : '—'} sub={vs.withRef ? `${plural(vs.withRef, 'venta', 'ventas')} contra la referencia` : 'sin ventas con referencia'} tone={vs.diff !== undefined ? (vs.diff >= 0.02 ? 'positive' : vs.diff <= -0.02 ? 'negative' : undefined) : undefined} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr] items-start mb-5">

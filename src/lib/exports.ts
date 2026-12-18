@@ -12,7 +12,7 @@ import { inputRows } from '@/lib/fieldwork'
 import { herdTotals } from '@/lib/herd'
 import { docLabel, freightDue, isExportLoad, missingDocs, payerLabel, requiredDocs } from '@/lib/logistics'
 import { lineLabel, packUnitLabel, traceSale } from '@/lib/packing'
-import { date, diffDays } from '@/lib/format'
+import { date, diffDays, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { salesVsReference, sortMarkets } from '@/lib/prices'
 import { unitInfo } from '@/lib/units'
@@ -76,7 +76,7 @@ export function campaignResultDoc(db: DB, today: string, campaignId: ID): Export
     sheets: [
       {
         name: 'Lotes', title: 'Por lote',
-        info: [['Campaña', name], ['Superficie', `${ha.toLocaleString('es-AR')} ha en ${rows.length} lotes`], ['Administración cargada a los lotes', `${Math.round(adminShare(db) * 100)} %`]],
+        info: [['Campaña', name], ['Superficie', `${ha.toLocaleString('es-AR')} ha en ${plural(rows.length, 'lote', 'lotes')}`], ['Administración cargada a los lotes', `${Math.round(adminShare(db) * 100)} %`]],
         columns: lotCols, rows: rows.map(lotRow),
         total: tot ? ['Total', '', '', r2(tot.ha), r0(tot.groups.Directos.ars), r0(tot.groups.Arrendamiento.ars), r0(tot.groups['Canon de riego'].ars), r0(tot.groups.Indirectos.ars), r0(tot.cost.ars), r0(tot.costHa.ars), r0(tot.costHa.usd), r0(tot.kg), r0(tot.ha ? tot.kg / tot.ha : 0), '', r2(tot.costKg.ars), allPriced && tot.revenue && tot.kg ? r2(tot.revenue.ars / tot.kg) : null, '', r0(tot.revenue?.ars), r0(tot.margin?.ars), r0(tot.marginHa?.ars), r0(tot.margin?.usd), null] : undefined,
         note: 'Los lotes sin cosechar van con el rinde esperado. El precio es el de lo vendido de esa cosecha (neto de gastos de venta) o, si no se vendió, el promedio del mercado de los últimos 12 meses. Los dólares salen del tipo de cambio de la fecha de cada gasto.',
@@ -206,7 +206,7 @@ export function salesDoc(db: DB, today: string, sales: Sale[], label = 'Ventas')
     title: label, fileName: `${slug(label)}_${today}`, date: today,
     sheets: [{
       name: 'Ventas', title: label,
-      info: [['Ventas', `${valid.length}${list.length > valid.length ? ` (y ${list.length - valid.length} anuladas)` : ''}`], ['Kilos', sum(valid, (s) => s.kg).toLocaleString('es-AR')]],
+      info: [['Ventas', `${valid.length}${list.length > valid.length ? ` (y ${plural(list.length - valid.length, 'anulada', 'anuladas')})` : ''}`], ['Kilos', sum(valid, (s) => s.kg).toLocaleString('es-AR')]],
       columns: [
         { label: 'Fecha', type: 'date' }, { label: 'Número' }, { label: 'Tipo' }, { label: 'Cliente' }, { label: 'Producto' }, { label: 'Depósito', pdf: false },
         { label: 'Kg', type: 'int' }, { label: 'Cantidad', type: 'dec', pdf: false }, { label: 'Unidad', pdf: false }, { label: 'Moneda', pdf: false }, { label: 'Precio por kg', type: 'dec', pdf: false }, { label: 'Tipo de cambio', type: 'dec', pdf: false },
