@@ -2,7 +2,7 @@
  * Vencimientos completos: los de selectors (ventas, compras, personal, arrendamientos, canon)
  * más hacienda y fletes, que viven en sus propios módulos.
  */
-import { arsOf, kpis, latestRate, payablesAt, periodRange, receivablesAt, upcomingDues, type Due, type Index, type PeriodKey } from '@/data/selectors'
+import { arsOf, buildIndex, kpis, latestRate, payablesAt, periodRange, receivablesAt, upcomingDues, type Due, type Index, type PeriodKey } from '@/data/selectors'
 import type { DB } from '@/data/types'
 import { addDays } from '@/lib/format'
 import { herdBalance } from '@/lib/herd'
@@ -54,6 +54,12 @@ export function freightOpenAt(db: DB, asOf: string) {
   const upTo = { ...db, movements: db.movements.filter((m) => m.date <= asOf) }
   const rate = latestRate(db, asOf)
   return db.loads.filter((l) => l.date <= asOf && l.status !== 'Programada').reduce((t, l) => t + arsOf(freightDue(upTo, l), l.freight.currency, l.freight.fxRate || rate), 0)
+}
+
+/** Canon de riego y cuotas de arrendamiento a pagar a una fecha: no son deudas comerciales, pero hay que pagarlos. */
+export const isCommitment = (d: Due) => d.kind === 'canon' || d.kind === 'arrendamiento'
+export function commitmentsAt(db: DB, asOf: string) {
+  return upcomingDues(db, buildIndex(db, asOf), asOf).filter(isCommitment).reduce((t, d) => t + d.balance, 0)
 }
 
 /** Indicadores del inicio con los saldos de hacienda incluidos. */

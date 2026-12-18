@@ -12,7 +12,7 @@ import {
   cashSeries, expensesByCategory, inRange, monthlySeries, payStatus, periodRange,
   latestRate, pendingConsignment, productLabel, purchaseTotal, saleBalance, saleTotal, stockAt, stockByProduct, stockLevels, type Alert,
 } from '@/data/selectors'
-import { allDues, herdOverdue, kpisWithHerd, payablesWithHerd, receivablesWithHerd } from '@/lib/dues'
+import { allDues, commitmentsAt, herdOverdue, isCommitment, kpisWithHerd, payablesWithHerd, receivablesWithHerd } from '@/lib/dues'
 import { lotStats } from '@/data/production'
 import { WeatherCard } from '@/components/Weather'
 import { CountUp } from '@/components/charts/money'
@@ -64,7 +64,7 @@ export function Dashboard() {
   const series = useMemo(() => monthlySeries(db, 12, today), [db, today])
   const balanceTrend = useMemo(() => {
     const ends = monthEnds(today, 6)
-    return { rec: ends.map((d) => receivablesWithHerd(db, d)), pay: ends.map((d) => payablesWithHerd(db, d)) }
+    return { rec: ends.map((d) => receivablesWithHerd(db, d)), pay: ends.map((d) => payablesWithHerd(db, d) + commitmentsAt(db, d)) }
   }, [db, today])
 
   const cashDays = Math.min(365, Math.max(30, diffDays(today, current.from === '1900-01-01' ? addDays(today, -364) : current.from) + 1))
@@ -170,6 +170,12 @@ export function Dashboard() {
   const herdDues = useMemo(() => dues.filter((d) => d.id.startsWith('h-')), [dues])
   // Vencido a pagar con el mismo alcance que "Por pagar": proveedores, personal, hacienda y fletes.
   const overduePay = useMemo(() => dues.filter((d) => d.overdue && d.kind !== 'cobro' && /^[pjlhf]-/.test(d.id)).reduce((t, d) => t + d.balance, 0), [dues])
+  // Canon de riego y cuotas de arrendamiento: no son deudas, pero hay que pagarlos ("Por pagar" los suma; "Debemos" no).
+  const commit = useMemo(() => dues.filter(isCommitment).reduce((t, d) => t + d.balance, 0), [dues])
+  const commitOverdue = useMemo(() => dues.filter((d) => isCommitment(d) && d.overdue).reduce((t, d) => t + d.balance, 0), [dues])
+  const commitPrev = useMemo(() => commitmentsAt(db, period === 'all' ? today : periodRange(period, today).previous.to), [db, period, today])
+  const toPay = k.payables.value + commit
+  const toPayOverdue = overduePay + commitOverdue
 
   // Campaña en curso
   const camp = db.campaigns.find((c) => c.status === 'En curso')
@@ -261,7 +267,8 @@ export function Dashboard() {
         <KpiTile to="/finanzas?tipo=egreso" icon={<ArrowUpRight />} label="Egresos" value={<CountUp value={k.expense.value} />} delta={delta(k.expense.value, k.expense.prev)} inverse spark={series.map((s) => s.egresos)} sparkColor={EXPENSE} hint="Pagos a proveedores, gastos y jornales pagados." />
         <KpiTile to="/reportes" icon={<Scale />} label="Resultado operativo" value={<CountUp value={k.result.value} />} tone={k.result.value < 0 ? 'negative' : undefined} delta={comparable && k.result.prev ? ((k.result.value - k.result.prev) / Math.abs(k.result.prev)) * 100 : null} spark={series.map((s) => s.ventas - s.compras)} sparkColor={SERIES[3]} hint="Estimado por devengado: ventas − compras − jornales − gastos del período, aunque no estén cobrados o pagados." />
         <KpiTile to="/clientes" icon={<HandCoins />} label="Por cobrar" value={<CountUp value={k.receivables.value} />} delta={pctChange(k.receivables.value, k.receivables.prev)} inverse spark={balanceTrend.rec} sparkColor={SERIES[1]} foot={overdueRec ? <span className="text-negative">{moneyShort(overdueRec)} vencido</span> : 'Sin vencimientos'} />
-        <KpiTile to="/proveedores" icon={<Wallet />} label="Por pagar" value={<CountUp value={k.payables.value} />} delta={pctChange(k.payables.value, k.payables.prev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} foot={overduePay ? <span className="text-negative">{moneyShort(overduePay)} vencido</span> : 'Sin vencimientos'} className="col-span-2 lg:col-span-1 xl:col-span-1" />
+        <KpiTile to="/agenda" icon={<Wallet />} label="Por pagar" value={<CountUp value={toPay} />} delta={pctChange(toPay, k.payables.prev + commitPrev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} hint="Deudas con proveedores y personal, hacienda y fletes, más el canon de riego y las cuotas de arrendamiento."
+          foot={<>{toPayOverdue ? <span className="text-negative">{moneyShort(toPayOverdue)} vencido</span> : 'Sin vencimientos'}{commit > 0.5 && <span className="block">{moneyShort(commit)} de canon y arriendos</span>}</>} className="col-span-2 lg:col-span-1 xl:col-span-1" />
       </div>
     ),
     commercial: (
@@ -476,12 +483,13 @@ export function Dashboard() {
             { l: 'Entró', v: `+ ${moneyShort(k.income.value)}`, c: 'text-positive', to: '/finanzas?tipo=ingreso' },
             { l: 'Salió', v: `− ${moneyShort(k.expense.value)}`, c: 'text-ink', to: '/finanzas?tipo=egreso' },
             { l: 'Nos deben', v: moneyShort(k.receivables.value), c: 'text-ink', to: '/clientes', note: overdueRec > 0 ? `${moneyShort(overdueRec)} vencido` : undefined },
-            { l: 'Debemos', v: moneyShort(k.payables.value), c: 'text-ink', to: '/proveedores', note: overduePay > 0 ? `${moneyShort(overduePay)} vencido` : undefined },
+            { l: 'Debemos', v: moneyShort(k.payables.value), c: 'text-ink', to: '/proveedores', note: overduePay > 0 ? `${moneyShort(overduePay)} vencido` : undefined, extra: commit > 0.5 ? `+ ${moneyShort(commit)} de canon y arriendos` : undefined },
           ].map((x) => (
             <Link key={x.l} to={x.to} className="flex flex-col sm:flex-row items-center sm:items-baseline justify-center gap-0.5 sm:gap-2.5 py-2.5 sm:py-0 sm:h-12 px-4 sm:px-5 rounded-3xl sm:rounded-full bg-surface border border-line/80 shadow-card hover:border-line-strong transition-colors">
               <span className="text-[13px] text-muted self-center">{x.l}</span>
               <span className={cn('text-[17px] font-semibold tabular self-center', x.c)}>{x.v}</span>
               {x.note && <span className="text-[12px] font-medium text-negative self-center">{x.note}</span>}
+              {'extra' in x && x.extra && <span className="text-[12px] text-muted self-center text-center leading-snug">{x.extra}</span>}
             </Link>
           ))}
         </div>
