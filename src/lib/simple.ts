@@ -120,7 +120,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
   const creditors = group(dues.filter((x) => x.kind !== 'cobro'))
   const owedText = r.receivables >= 1 ? `Nos deben ${plainMoney(r.receivables)}.` : 'Nadie nos debe plata.'
   const overdueText = r.overdueIn && r.overdueIn >= 1 ? `De eso, ${plainMoney(r.overdueIn)} ya se tendría que haber cobrado.` : undefined
-  const oweText = r.payables >= 1 ? `Nosotros debemos ${plainMoney(r.payables)}.` : 'No le debemos plata a nadie.'
+  const oweText = (r.payables >= 1 ? `Nosotros debemos ${plainMoney(r.payables)}.` : 'No le debemos plata a nadie.') + (r.commitments >= 1 ? ` Aparte, hay ${plainMoney(r.commitments)} de canon de riego y arriendos para pagar.` : '')
 
   // Próximos días
   const soon = r.next7.map((x) => ({
