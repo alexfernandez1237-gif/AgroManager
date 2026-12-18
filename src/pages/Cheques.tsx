@@ -91,13 +91,13 @@ export function Cheques() {
                     <div className="text-[13.5px] font-medium text-ink">{c.kind === 'Echeq' ? 'E-cheq' : 'Cheque'} N° {c.number} <span className="text-muted font-normal">· {c.bank || 'banco sin indicar'}</span></div>
                     <div className="text-[12px] text-muted">{tab === 'recibido' ? 'De' : 'A'} {party(c)} · emitido {date(c.issueDate)}</div>
                   </button>
-                  <div className="w-36 text-[12.5px]">
+                  <div className="w-44 text-[12.5px]">
                     <div className="text-muted">Fecha de pago</div>
-                    <div className={cn('font-medium tabular', pending && d < 0 ? 'text-negative' : pending && d <= 7 ? 'text-warning' : 'text-ink')}>{date(c.dueDate)}{pending && <span className="font-normal"> · {d === 0 ? 'hoy' : d > 0 ? `en ${d} día${d === 1 ? '' : 's'}` : `hace ${-d} día${d === -1 ? '' : 's'}`}</span>}</div>
+                    <div className={cn('font-medium tabular whitespace-nowrap', pending && d < 0 ? 'text-negative' : pending && d <= 7 ? 'text-warning' : 'text-ink')}>{date(c.dueDate)}{pending && <span className="font-normal"> · {d === 0 ? 'hoy' : d > 0 ? `en ${d} día${d === 1 ? '' : 's'}` : `hace ${-d} día${d === -1 ? '' : 's'}`}</span>}</div>
                   </div>
-                  <div className="w-36 text-right text-[14px] font-semibold tabular">{formatMoney(c.amount, c.currency)}</div>
-                  <Badge tone={TONE[c.status]} dot>{c.status}</Badge>
-                  <div className="flex gap-1.5 w-full sm:w-auto justify-end">
+                  <div className="w-32 text-right text-[14px] font-semibold tabular">{formatMoney(c.amount, c.currency)}</div>
+                  <div className="lg:w-24"><Badge tone={TONE[c.status]} dot>{c.status}</Badge></div>
+                  <div className="flex gap-1.5 w-full sm:w-auto lg:w-[23rem] justify-end">
                     {c.direction === 'recibido' && c.status === 'En cartera' && (d > 0
                       // Antes de la fecha de pago no se puede depositar: se dice desde cuándo (un botón gris sin explicación no sirve en el celular).
                       ? <span className="h-8 inline-flex items-center gap-1.5 rounded-full bg-ink/[0.04] px-3 text-[12.5px] text-muted whitespace-nowrap"><Landmark className="size-3.5" />Se deposita desde el {date(c.dueDate).slice(0, 5)}</span>
