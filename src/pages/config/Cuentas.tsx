@@ -50,8 +50,8 @@ export function Cuentas() {
       <PageHeader title="Cuentas" description="Caja, cuentas bancarias y billeteras virtuales. Los saldos se calculan con los movimientos registrados." actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setForm({})}>Nueva cuenta</Button>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <Metric label="Saldo total en pesos" value={money(total)} sub={db.accounts.some((a) => a.currency === 'USD') ? `Dólares al ${rate ? money(rate) : 'tipo de cambio sin cargar'}` : `${plural(db.accounts.length, 'cuenta', 'cuentas')}`} />
-        <Metric label="Bancos" value={money(db.accounts.filter((a) => a.kind === 'Banco').reduce((s, a) => s + ars(a), 0))} />
-        <Metric label="Caja" value={money(db.accounts.filter((a) => a.kind === 'Caja').reduce((s, a) => s + ars(a), 0))} />
+        {((w) => <Metric label={w ? 'Bancos y billeteras' : 'Bancos'} value={money(db.accounts.filter((a) => a.kind === 'Banco' || a.kind === 'Billetera virtual').reduce((s, a) => s + ars(a), 0))} sub={w ? `${money(w)} en billeteras` : undefined} />)(db.accounts.filter((a) => a.kind === 'Billetera virtual').reduce((s, a) => s + ars(a), 0))}
+        {((usd) => <Metric label="Caja" value={money(db.accounts.filter((a) => a.kind === 'Caja').reduce((s, a) => s + ars(a), 0))} sub={usd > 0.5 ? `incluye ${formatMoney(usd, 'USD')}` : undefined} />)(db.accounts.filter((a) => a.kind === 'Caja' && a.currency === 'USD').reduce((s, a) => s + accountBalance(db, a.id), 0))}
         <Metric label="Cheques en cartera" value={money(db.accounts.filter((a) => a.kind === 'Valores').reduce((s, a) => s + ars(a), 0))} />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
