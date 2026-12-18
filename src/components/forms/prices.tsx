@@ -22,7 +22,7 @@ const newRow = (caliber = '', id?: string, price: number | '' = '', min: number 
 
 /** Formato del precio por unidad (pesos sin decimales salvo por kg; dólares con dos). */
 export function fmtPrice(n: number, currency: Currency, unit: UnitKey) {
-  if (currency === 'USD') return `US$ ${n.toLocaleString('es-AR', { minimumFractionDigits: unit === 't' ? 0 : 2, maximumFractionDigits: unit === 't' ? 0 : 3 })}`
+  if (currency === 'USD') return `US$\u00a0${n.toLocaleString('es-AR', { minimumFractionDigits: unit === 't' ? 0 : 2, maximumFractionDigits: unit === 't' ? 0 : 3 })}`
   return formatMoney(unit === 'kg' && n < 1000 ? Math.round(n * 100) / 100 : Math.round(n), 'ARS')
 }
 

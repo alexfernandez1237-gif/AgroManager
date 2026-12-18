@@ -53,7 +53,7 @@ export function ExportCenter() {
         <Row icon={<BookOpen />} title="Cuenta corriente" hint="Movimientos, saldo y comprobantes pendientes"
           actions={<ExportButtons build={() => (party ? ledgerDoc(db, party.p.id, kind, today) : null)} />}>
           <Select aria-label="Cliente o proveedor" value={kind} onChange={(e) => { setKind(e.target.value as 'client' | 'supplier'); setPid('') }}><option value="client">Cliente</option><option value="supplier">Proveedor</option></Select>
-          <Select aria-label={kind === 'client' ? 'Cliente' : 'Proveedor'} value={party?.p.id ?? ''} onChange={(e) => setPid(e.target.value)}>{parties.map(({ p, b }) => <option key={p.id} value={p.id}>{p.name}{b > 0.5 ? ` · saldo $ ${Math.round(b).toLocaleString('es-AR')}` : ''}</option>)}</Select>
+          <Select aria-label={kind === 'client' ? 'Cliente' : 'Proveedor'} value={party?.p.id ?? ''} onChange={(e) => setPid(e.target.value)}>{parties.map(({ p, b }) => <option key={p.id} value={p.id}>{p.name}{b > 0.5 ? ` · saldo $\u00a0${Math.round(b).toLocaleString('es-AR')}` : ''}</option>)}</Select>
         </Row>
         <Row icon={<Boxes />} title="Stock" hint={`Por ubicación y producto, en kg y bolsas, con insumos y hacienda · al ${date(today)}`}
           actions={<ExportButtons build={() => stockDoc(db, today)} />} />

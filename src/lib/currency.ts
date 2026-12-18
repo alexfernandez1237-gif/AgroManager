@@ -55,6 +55,6 @@ export function validateRate(rate: number | '' | null | undefined, previous?: nu
   if (!(rate > 0)) return 'El tipo de cambio tiene que ser mayor a cero.'
   if (rate < 10) return 'Parece un valor en dólares: ingresá cuántos pesos vale 1 dólar.'
   // Aviso si se aparta mucho del último cargado (probable error de tipeo, p. ej. un cero de más).
-  if (previous && (rate > previous * 3 || rate < previous / 3)) return `Es muy distinto al último cargado ($ ${ars.format(previous)}). Revisá que no sobre ni falte un cero.`
+  if (previous && (rate > previous * 3 || rate < previous / 3)) return `Es muy distinto al último cargado ($\u00a0${ars.format(previous)}). Revisá que no sobre ni falte un cero.`
   return undefined
 }

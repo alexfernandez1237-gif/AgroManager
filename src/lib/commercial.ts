@@ -184,7 +184,7 @@ export function partyLedger(db: DB, partyId: ID, kind: 'client' | 'supplier') {
       const c = consignmentInfo(s)
       const detail = [
         `${fmtKg(s.kg)} ${productLabel(idx.byId.product.get(s.productId))}`,
-        s.currency === 'USD' ? `${formatMoney(s.kg * s.pricePerKg, 'USD')} a $ ${s.fxRate?.toLocaleString('es-AR')}` : '',
+        s.currency === 'USD' ? `${formatMoney(s.kg * s.pricePerKg, 'USD')} a $\u00a0${s.fxRate?.toLocaleString('es-AR')}` : '',
         pendingConsignment(s) ? 'consignación a liquidar: importe estimado' : c.settled ? `consignación: comisión ${s.consignment!.commissionPct} % y gastos descontados` : '',
       ].filter(Boolean).join(' · ')
       raw.push({ date: s.date, concept: `Venta ${s.number}${s.saleType && s.saleType !== 'Cuenta corriente' ? ` (${s.saleType.toLowerCase()})` : ''}`, detail, debit: saleTotal(s), credit: 0, opId: s.id })
@@ -203,7 +203,7 @@ export function partyLedger(db: DB, partyId: ID, kind: 'client' | 'supplier') {
     const purchases = db.purchases.filter((p) => p.supplierId === partyId)
     const ids = new Set(purchases.map((p) => p.id))
     for (const p of purchases) {
-      raw.push({ date: p.date, concept: `Compra ${p.number}`, detail: [`${fmtKg(p.kg)} ${productLabel(idx.byId.product.get(p.productId))}`, p.condition?.toLowerCase(), p.currency === 'USD' ? `${formatMoney(p.kg * p.pricePerKg, 'USD')} a $ ${p.fxRate?.toLocaleString('es-AR')}` : '', p.terms].filter(Boolean).join(' · '), debit: 0, credit: purchaseTotal(p), opId: p.id })
+      raw.push({ date: p.date, concept: `Compra ${p.number}`, detail: [`${fmtKg(p.kg)} ${productLabel(idx.byId.product.get(p.productId))}`, p.condition?.toLowerCase(), p.currency === 'USD' ? `${formatMoney(p.kg * p.pricePerKg, 'USD')} a $\u00a0${p.fxRate?.toLocaleString('es-AR')}` : '', p.terms].filter(Boolean).join(' · '), debit: 0, credit: purchaseTotal(p), opId: p.id })
     }
     for (const m of db.movements) {
       if (m.link?.kind === 'purchase' && ids.has(m.link.id) && m.type === 'egreso') {
@@ -218,7 +218,7 @@ export function partyLedger(db: DB, partyId: ID, kind: 'client' | 'supplier') {
   for (const h of db.herdMoves) {
     if (h.partyId !== partyId || h.kind !== (isC ? 'Venta' : 'Compra')) continue
     const total = herdTotalARS(h)
-    raw.push({ date: h.date, concept: `${isC ? 'Venta' : 'Compra'} de hacienda ${h.number}`, detail: [headsLabel(h.heads, h.category), h.kg ? fmtKg(h.kg) : '', h.currency === 'USD' ? `${formatMoney(herdTotal(h), 'USD')} a $ ${h.fxRate?.toLocaleString('es-AR')}` : ''].filter(Boolean).join(' · '), debit: isC ? total : 0, credit: isC ? 0 : total, to: '/produccion/ganaderia' })
+    raw.push({ date: h.date, concept: `${isC ? 'Venta' : 'Compra'} de hacienda ${h.number}`, detail: [headsLabel(h.heads, h.category), h.kg ? fmtKg(h.kg) : '', h.currency === 'USD' ? `${formatMoney(herdTotal(h), 'USD')} a $\u00a0${h.fxRate?.toLocaleString('es-AR')}` : ''].filter(Boolean).join(' · '), debit: isC ? total : 0, credit: isC ? 0 : total, to: '/produccion/ganaderia' })
     for (const m of db.movements) {
       if (m.link?.kind !== 'herd' || m.link.id !== h.id || m.type !== (isC ? 'ingreso' : 'egreso')) continue
       raw.push({ date: m.date, concept: `${isC ? 'Cobro' : 'Pago'} hacienda ${h.number}`, detail: payDetail(m), debit: isC ? 0 : mvARS(m), credit: isC ? mvARS(m) : 0, movementId: m.id })

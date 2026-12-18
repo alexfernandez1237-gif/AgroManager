@@ -31,7 +31,7 @@ export function OperationRow({ number, date: d, party, product, kgs, price, tota
       </div>
       <div className="hidden md:block min-w-0">
         <div className="text-[13px] text-ink-2 tabular">{op && op.unit !== 'kg' ? qtyText(op) : kg(kgs)}</div>
-        <div className="text-[12px] text-muted tabular">{usd ? `US$ ${op!.pricePerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(price)} / kg</div>
+        <div className="text-[12px] text-muted tabular">{usd ? `US$\u00a0${op!.pricePerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(price)} / kg</div>
       </div>
       <div className="hidden md:block">
         {voided ? <span className="text-[12px] text-muted">Anulada</span> : (

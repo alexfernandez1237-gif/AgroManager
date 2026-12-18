@@ -110,7 +110,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
     : Math.abs(d) < 3 ? `Casi lo mismo que ${w.prev}${same}.`
     : `Es ${Math.round(Math.abs(d))} % ${d > 0 ? 'más' : 'menos'} que ${w.prev}${same}.`
   const bolsa = r.sales.avg * bolsaKg
-  const salesPrice = r.sales.kg ? `En promedio, $ ${(Math.round(bolsa / 10) * 10).toLocaleString('es-AR')} la bolsa de ${bolsaKg} kilos.` : undefined
+  const salesPrice = r.sales.kg ? `En promedio, $\u00a0${(Math.round(bolsa / 10) * 10).toLocaleString('es-AR')} la bolsa de ${bolsaKg} kilos.` : undefined
   const topClients = r.sales.top.slice(0, 3).map((c) => ({ label: c.name, value: plainMoney(c.amount), note: plainKg(c.kg) }))
 
   // Lo que nos deben y lo que debemos (siempre a hoy)

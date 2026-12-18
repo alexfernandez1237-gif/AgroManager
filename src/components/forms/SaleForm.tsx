@@ -308,7 +308,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <SectionTitle>Cantidades y precio</SectionTitle>
           <QtyField qty={v.kg} unit={v.unit} cfg={db.settings.units} onQty={(x) => f.set('kg', x)} onUnit={(u) => { const nw = unitWeight(u, db.settings.units); if (v.kg !== '') f.set('kg', Math.round((num(v.kg) * w / nw) * 1000) / 1000); if (v.pricePerKg !== '') f.set('pricePerKg', Math.round((num(v.pricePerKg) / w) * nw * 100) / 100); f.set('unit', u) }} error={f.errors.kg} invalid={overStock} />
           <PriceField label={consig && !settledConsig ? 'Precio estimado' : settledConsig ? 'Precio obtenido' : 'Precio'} value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} unit={v.unit} currency={v.currency} error={f.errors.pricePerKg}
-            hint={lastPrice && !v.pricePerKg ? <button type="button" className="text-brand-700 hover:underline cursor-pointer text-left" onClick={() => f.set('pricePerKg', Math.round(lastPrice * 100) / 100)}>Usar último precio ({fm(lastPrice)})</button> : v.unit !== 'kg' && ppk > 0 ? `= ${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg` : undefined} />
+            hint={lastPrice && !v.pricePerKg ? <button type="button" className="text-brand-700 hover:underline cursor-pointer text-left" onClick={() => f.set('pricePerKg', Math.round(lastPrice * 100) / 100)}>Usar último precio ({fm(lastPrice)})</button> : v.unit !== 'kg' && ppk > 0 ? `= ${usd ? `US$\u00a0${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg` : undefined} />
           <CurrencyFields currency={v.currency} onCurrency={(c) => f.set('currency', c)} fxRate={v.fxRate} onFxRate={(x) => f.set('fxRate', x)} rates={db.fxRates} date={v.date} error={f.errors.fxRate} />
           <RefPriceLine sale={{ date: v.date, productId: v.productId, pricePerKg: ppk, currency: v.currency, fxRate: rate || undefined, saleType: v.saleType, kg: kgV, packLines, unit: v.unit, unitKg: w }} />
           {consig && !settledConsig && (
@@ -412,7 +412,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
           <SummaryBox
             rows={[
               { label: 'Cantidad', value: v.unit === 'kg' ? kg(kgV) : `${formatQty(kgV, v.unit, { ...db.settings.units, ...(v.unit === 'bolsa20' ? { bolsa20Kg: w } : v.unit === 'bolsa25' ? { bolsa25Kg: w } : v.unit === 'bigbag' ? { bigBagKg: w } : {}) })} · ${kg(kgV)}` },
-              { label: 'Precio por kg', value: usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk) },
+              { label: 'Precio por kg', value: usd ? `US$\u00a0${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk) },
               { label: consig && !settledConsig ? 'Total estimado' : 'Total de la venta', value: fm(total), strong: true },
               ...(consig && !settledConsig ? [{ label: `Comisión estimada (${num(v.commissionPct)} %)`, value: `− ${fm(estCommission)}` }, { label: 'Neto estimado', value: fm(total - estCommission) }] : []),
               ...(usd ? [{ label: 'Equivale a', value: rate ? money(total * rate) : 'falta el tipo de cambio' }] : []),

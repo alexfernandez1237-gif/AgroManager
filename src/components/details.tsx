@@ -157,7 +157,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
   const usd = op.currency === 'USD'
   const fm = (ars: number) => formatMoney(balanceInOpCurrency(ars, op), op.currency)
   const qty = op.unit !== 'kg' ? `${(op.kg / (op.unitKg || 1)).toLocaleString('es-AR', { maximumFractionDigits: 1 })} ${unitInfo(op.unit).plural}` : kg(op.kg)
-  const ppk = usd ? `US$ ${op.pricePerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(op.pricePerKg)
+  const ppk = usd ? `US$\u00a0${op.pricePerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(op.pricePerKg)
   const voided = !isP && s.status === 'Anulada'
   const consig = !isP ? consignmentInfo(s) : { settled: false, kgSold: 0, gross: 0, commission: 0, charges: 0, net: 0 }
   const pendingC = !isP && pendingConsignment(s)
@@ -306,7 +306,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
           {/* Angosto (celular chico): filas etiqueta–importe; si no, tres columnas. */}
           <div className="flex-1 min-w-0 grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-3 min-[420px]:gap-3 text-[12px]">
             {([
-              ['Total', fm(total), 'text-ink', usd ? `${money(total)} a $ ${op.fxRate}` : undefined],
+              ['Total', fm(total), 'text-ink', usd ? `${money(total)} a $\u00a0${op.fxRate}` : undefined],
               [isP ? 'Pagado' : 'Cobrado', fm(settled), 'text-positive', undefined],
               ['Saldo', fm(balance), balance > 0 ? 'text-warning' : 'text-ink', undefined],
             ] as const).map(([label, value, tone, note]) => (
@@ -340,7 +340,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
           <DetailRow label={isP ? 'Destino' : 'Origen'}>{idx.byId.location.get(op.locationId)?.name}</DetailRow>
           <DetailRow label="Cantidad">{qty}{op.unit !== 'kg' && ` (${kg(op.kg)})`}</DetailRow>
           <DetailRow label={pendingC ? 'Precio estimado por kg' : 'Precio por kg'}>{ppk}</DetailRow>
-          <DetailRow label="Moneda">{usd ? `Dólares · tipo de cambio $ ${op.fxRate?.toLocaleString('es-AR')}` : 'Pesos'}</DetailRow>
+          <DetailRow label="Moneda">{usd ? `Dólares · tipo de cambio $\u00a0${op.fxRate?.toLocaleString('es-AR')}` : 'Pesos'}</DetailRow>
           {isP ? (
             <>
               <DetailRow label="Mercadería">{money(purchaseGoods(p))}</DetailRow>

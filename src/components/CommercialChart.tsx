@@ -61,7 +61,7 @@ export function CommercialChart({ focus, onMonth }: { focus: 'ventas' | 'compras
       </div>
       <div className="px-2 pb-3 pt-1">
         {tab === 'kilos' && <MirrorBars data={series} xKey="key" xFormat={(v) => monthLabel(v)} up={up} down={down} yFormat={(v) => `${number(v / 1000)} t`} valueFormat={kg} height={300} onBarClick={onMonth ? (r, w) => onMonth(r.key, (w === 'up') === (focus === 'ventas') ? 'ventas' : 'compras') : undefined} />}
-        {tab === 'precio' && <LinesChart data={prices} xKey="key" xFormat={(v) => monthLabel(v)} yFormat={(v) => `$ ${number(v)}`} valueFormat={money2} series={[{ key: 'venta', label: 'Venta', color: SERIES[0] }, { key: 'compra', label: 'Compra', color: SERIES[1], dashed: true }]} height={300} />}
+        {tab === 'precio' && <LinesChart data={prices} xKey="key" xFormat={(v) => monthLabel(v)} yFormat={(v) => `$\u00a0${number(v)}`} valueFormat={money2} series={[{ key: 'venta', label: 'Venta', color: SERIES[0] }, { key: 'compra', label: 'Compra', color: SERIES[1], dashed: true }]} height={300} />}
         {tab === 'importe' && (focus === 'ventas'
           ? <BarsChart stacked data={amounts} xKey="key" xFormat={(v) => monthLabel(v)} yFormat={moneyShort} series={[{ key: 'propia', label: 'Producción propia', color: SERIES[0] }, { key: 'reventa', label: 'Reventa', color: SERIES[1] }, { key: 'otros', label: 'Otros', color: SERIES[2] }]} height={300} onBarClick={onMonth ? (r) => onMonth(r.key, 'ventas') : undefined} />
           : <BarsChart data={amounts} xKey="key" xFormat={(v) => monthLabel(v)} yFormat={moneyShort} series={[{ key: 'compras', label: 'Compras', color: SERIES[1] }]} height={250} />)}

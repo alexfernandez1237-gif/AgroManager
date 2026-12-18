@@ -391,7 +391,7 @@ export function LoadDetail({ id, onClose }: { id: string; onClose: () => void })
 
       <Card padded className="mb-4">
         <div className="flex items-start justify-between gap-3">
-          <div><div className="text-[13.5px] font-semibold text-ink">Flete {l.freight.amount ? fm(l.freight.amount) : ''}</div><div className="text-[12px] text-muted">{payerLabel(l.freight.payer)}{l.freight.currency === 'USD' && l.freight.fxRate ? ` · a $ ${fmtNum(l.freight.fxRate)}` : ''}</div></div>
+          <div><div className="text-[13.5px] font-semibold text-ink">Flete {l.freight.amount ? fm(l.freight.amount) : ''}</div><div className="text-[12px] text-muted">{payerLabel(l.freight.payer)}{l.freight.currency === 'USD' && l.freight.fxRate ? ` · a $\u00a0${fmtNum(l.freight.fxRate)}` : ''}</div></div>
           {l.freight.payer === 'Nosotros' && !l.freight.inSale && l.freight.amount > 0 && <Badge tone={due > 0.5 ? 'warning' : 'positive'}>{due > 0.5 ? `Debemos ${fm(due)}` : 'Pagado'}</Badge>}
         </div>
         {l.freight.inSale && <p className="text-[12px] text-muted mt-2">Está cargado en los gastos de la venta.</p>}

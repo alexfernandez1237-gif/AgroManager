@@ -156,7 +156,7 @@ export function priceWarning(db: DB, k: { market: string; productId: ID; caliber
   const ratio = price / w / prevKg
   if (ratio <= 2 && ratio >= 0.5) return
   const prevUnit = prevKg * w
-  const fmt = (n: number) => (k.currency === 'USD' ? `US$ ${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })}` : `$ ${Math.round(n).toLocaleString('es-AR')}`)
+  const fmt = (n: number) => (k.currency === 'USD' ? `US$\u00a0${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })}` : `$\u00a0${Math.round(n).toLocaleString('es-AR')}`)
   // Si la diferencia es justo el peso de otra unidad, casi seguro se cargó el precio de esa unidad.
   const other = unitMixup(db, ratio, k.unit)
   const base = `Es ${ratio > 2 ? 'más del doble' : 'menos de la mitad'} del anterior (${fmt(prevUnit)} el ${date(prev.date)}).`

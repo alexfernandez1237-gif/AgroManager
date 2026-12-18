@@ -121,7 +121,7 @@ function ReportDocument({ r }: { r: Report }) {
         <Section title="Ventas">
           <Row l={`${plural(r.sales.count, 'venta', 'ventas')}`} r={fm(r.sales.amount)} strong />
           <Row l="Kilos vendidos" r={kg(r.sales.kg)} />
-          {r.sales.kg > 0 && <Row l="Precio promedio" r={`${r.currency === 'USD' ? `US$ ${r.sales.avg.toFixed(3)}` : fm(r.sales.avg)}/kg`} />}
+          {r.sales.kg > 0 && <Row l="Precio promedio" r={`${r.currency === 'USD' ? `US$\u00a0${r.sales.avg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : fm(r.sales.avg)}/kg`} />}
           <Row l="Comparado con el anterior" r={<Delta a={r.sales.amount} b={r.sales.amountPrev} />} />
           {r.sales.byProduct.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Por producto</div>}
           {r.sales.byProduct.map((p) => <Row key={p.name} l={p.name} r={`${kg(p.kg)} · ${fm(p.amount)}`} />)}
@@ -131,7 +131,7 @@ function ReportDocument({ r }: { r: Report }) {
         <Section title="Compras y producción">
           <Row l={`${plural(r.purchases.count, 'compra', 'compras')}`} r={fm(r.purchases.amount)} strong />
           <Row l="Kilos comprados" r={kg(r.purchases.kg)} />
-          {r.purchases.kg > 0 && <Row l="Costo promedio (con flete)" r={`${r.currency === 'USD' ? `US$ ${r.purchases.avg.toFixed(3)}` : fm(r.purchases.avg)}/kg`} />}
+          {r.purchases.kg > 0 && <Row l="Costo promedio (con flete)" r={`${r.currency === 'USD' ? `US$\u00a0${r.purchases.avg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : fm(r.purchases.avg)}/kg`} />}
           <Row l="Cosechado" r={kg(r.harvestKg)} />
           <Row l="Mano de obra (jornales y sueldos)" r={fm(r.crewCost)} />
           {r.expenses.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Principales gastos</div>}

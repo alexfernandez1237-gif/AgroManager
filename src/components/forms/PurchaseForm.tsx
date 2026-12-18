@@ -146,7 +146,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       const times = chk.ratio >= 1 ? chk.ratio : 1 / chk.ratio
       const go = await confirm({
         title: `El costo es ${times >= 10 ? Math.round(times) : times.toFixed(1).replace('.', ',')} veces ${chk.ratio < 1 ? 'más bajo' : 'más alto'} de lo normal`,
-        description: `Cargaste ${fm(num(v.pricePerKg))} por ${perUnitLabel(v.unit)} (${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg) y ${chk.source === 'mercado' ? `la referencia del mercado del ${date(chk.date!)}` : 'tus últimas compras de este producto'} ${chk.source === 'mercado' ? 'es' : 'rondan'} ${usd ? `US$ ${chk.perKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(chk.perKg)} por kg.${mixupHint(db, chk.ratio, v.unit) || ` Revisá la unidad (${perUnitLabel(v.unit)}) y el precio.`}`,
+        description: `Cargaste ${fm(num(v.pricePerKg))} por ${perUnitLabel(v.unit)} (${usd ? `US$\u00a0${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg) y ${chk.source === 'mercado' ? `la referencia del mercado del ${date(chk.date!)}` : 'tus últimas compras de este producto'} ${chk.source === 'mercado' ? 'es' : 'rondan'} ${usd ? `US$\u00a0${chk.perKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(chk.perKg)} por kg.${mixupHint(db, chk.ratio, v.unit) || ` Revisá la unidad (${perUnitLabel(v.unit)}) y el precio.`}`,
         confirmLabel: 'Registrar igual',
       })
       if (!go) { setStep(1); return }
@@ -266,7 +266,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           <div className={step === 1 ? 'contents' : 'hidden'}>
           <SectionTitle>Cantidades y costos</SectionTitle>
           <QtyField qty={v.kg} unit={v.unit} cfg={db.settings.units} onQty={(x) => f.set('kg', x)} onUnit={(u) => { const nw = unitWeight(u, db.settings.units); if (v.kg !== '') f.set('kg', Math.round((num(v.kg) * w / nw) * 1000) / 1000); if (v.pricePerKg !== '') f.set('pricePerKg', Math.round((num(v.pricePerKg) / w) * nw * 100) / 100); f.set('unit', u) }} error={f.errors.kg} />
-          <PriceField value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} unit={v.unit} currency={v.currency} error={f.errors.pricePerKg} hint={v.unit !== 'kg' && ppk > 0 ? `= ${usd ? `US$ ${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg` : undefined} />
+          <PriceField value={v.pricePerKg} onChange={(x) => f.set('pricePerKg', x)} unit={v.unit} currency={v.currency} error={f.errors.pricePerKg} hint={v.unit !== 'kg' && ppk > 0 ? `= ${usd ? `US$\u00a0${ppk.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(ppk)} por kg` : undefined} />
           <CurrencyFields currency={v.currency} onCurrency={(c) => f.set('currency', c)} fxRate={v.fxRate} onFxRate={(x) => f.set('fxRate', x)} rates={db.fxRates} date={v.date} error={f.errors.fxRate} />
           <Field label="Flete">
             <NumberInput value={v.freight} onChange={(x) => f.set('freight', x)} prefix={usd ? 'US$' : '$'} />
@@ -329,7 +329,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
           />
           <div className="rounded-xl border border-line px-4 py-3 text-[12.5px] text-muted">
             Costo final por kg
-            <div className="text-[18px] font-semibold text-ink tabular mt-0.5">{usd ? `US$ ${costPerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(costPerKg)}</div>
+            <div className="text-[18px] font-semibold text-ink tabular mt-0.5">{usd ? `US$\u00a0${costPerKg.toLocaleString('es-AR', { maximumFractionDigits: 3 })}` : money2(costPerKg)}</div>
             <div className="mt-1">incluye flete y gastos</div>
           </div>
         </div>

@@ -58,7 +58,7 @@ describe('carga de precios', () => {
     savePriceGroup(d, group({ date: '2026-11-24' }), TODAY)
     const k = { market: 'Mercado Central de Buenos Aires', productId: 'p-val', caliber: 'Calibre 3', date: '2026-12-01', unit: 'bolsa25' as const, currency: 'ARS' as const }
     expect(priceWarning(d, k, 13_000)).toBeUndefined()
-    expect(priceWarning(d, k, 125_000)).toMatch(/más del doble del anterior \(\$ 12\.500 el 24\/11\/2026\)/)
+    expect(priceWarning(d, k, 125_000)).toMatch(/más del doble del anterior \(\$\s12\.500 el 24\/11\/2026\)/)
     // En otra unidad compara por kilo: 500 $/kg en bolsa de 20 = 10.000.
     expect(priceWarning(d, { ...k, unit: 'bolsa20' }, 10_000)).toBeUndefined()
     // Unidad cruzada: el precio por kg cargado como bolsa, o el de la bolsa cargado como kg.

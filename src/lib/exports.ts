@@ -262,7 +262,7 @@ export function partiesDoc(kind: 'client' | 'supplier', today: string, list: Par
     title: label, fileName: `${slug(label)}_${today}`, date: today,
     sheets: [{
       name: label.slice(0, 31), title: label,
-      info: [[label, String(list.length)], [c ? 'Saldo a cobrar' : 'Saldo a pagar', `$ ${Math.round(sum(list, (r) => r.balance)).toLocaleString('es-AR')}`]],
+      info: [[label, String(list.length)], [c ? 'Saldo a cobrar' : 'Saldo a pagar', `$\u00a0${Math.round(sum(list, (r) => r.balance)).toLocaleString('es-AR')}`]],
       columns: [
         { label: 'Nombre' }, { label: 'CUIT' }, { label: 'Tipo', pdf: false }, { label: 'Localidad' }, { label: 'Teléfono', pdf: false }, { label: 'Email', pdf: false },
         { label: 'Operaciones', type: 'int', pdf: false }, { label: 'Kg', type: 'int', pdf: false }, { label: c ? 'Vendido $' : 'Comprado $', type: 'int' },
@@ -329,7 +329,7 @@ export function duesDoc(today: string, dues: Due[], label = 'Vencimientos'): Exp
     const overdue = sum(list.filter((d) => d.overdue), (d) => d.balance)
     return {
       name, title: name,
-      info: [['Vencimientos', String(list.length)], ['Vencido', `$ ${Math.round(overdue).toLocaleString('es-AR')}`]],
+      info: [['Vencimientos', String(list.length)], ['Vencido', `$\u00a0${Math.round(overdue).toLocaleString('es-AR')}`]],
       columns: [{ label: 'Vence', type: 'date' }, { label: 'Tipo' }, { label: 'Comprobante' }, { label: who }, { label: 'Saldo $', type: 'int' }, { label: 'Estado' }],
       rows,
       total: ['Total', '', '', '', sum(rows, (r) => r[4] as number), ''],

@@ -95,7 +95,7 @@ export function ReciboDocument({ movementId }: { movementId: string }) {
       </table>
       <div className="flex justify-between items-end border-t border-[#d9d9d3] px-4 py-3">
         <div className="text-[11.5px] text-[#5f645d]">{sale ? <>Saldo pendiente de la venta {sale.number} luego de este pago: <b>{money2(saleBalance(sale, idx))}</b></> : null}</div>
-        <div className="text-[15px] font-bold">TOTAL {m.currency === 'USD' ? `US$ ${m.amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}` : money2(m.amount)}</div>
+        <div className="text-[15px] font-bold">TOTAL {m.currency === 'USD' ? `US$\u00a0${m.amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}` : money2(m.amount)}</div>
       </div>
       <div className="grid grid-cols-2 pb-4 border-t border-[#d9d9d3]"><span /><Sign label="Firma y aclaración" /></div>
     </Sheet>
