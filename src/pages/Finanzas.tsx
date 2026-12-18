@@ -197,7 +197,7 @@ export function Finanzas() {
         <StatStrip items={[
           { label: 'Ingresos', value: money(income), sub: `${plural(real.filter((m) => m.type === 'ingreso').length, 'movimiento', 'movimientos')}`, tone: 'positive' },
           { label: 'Egresos', value: money(expense), sub: `${plural(real.filter((m) => m.type === 'egreso').length, 'movimiento', 'movimientos')}` },
-          { label: 'Resultado del período', value: money(income - expense), sub: 'Ingresos − egresos', tone: income - expense >= 0 ? 'positive' : 'negative' },
+          { label: 'Diferencia de caja', value: money(income - expense), sub: 'Lo que entró menos lo que salió', tone: income - expense >= 0 ? 'positive' : 'negative' },
           { label: 'Transferencias internas', value: transfers.length, sub: transfers.length ? moneyShort(transfers.reduce((s, m) => s + m.amount, 0)) + ' movidos' : 'No afectan el resultado' },
         ]} />
       </Card>
