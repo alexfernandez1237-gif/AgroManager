@@ -92,7 +92,7 @@ export function Arrendamientos() {
                 <div className="flex items-start justify-between gap-3">
                   <button className="text-left min-w-0 cursor-pointer" onClick={() => setDetail(l.id)}>
                     <div className="flex items-center gap-2 flex-wrap"><span className="text-[12px] tabular text-muted">{l.number}</span><Badge tone={l.direction === 'tomado' ? 'warning' : 'info'}>{l.direction === 'tomado' ? 'Tomo' : 'Cedo'}</Badge>{s.overdue > 0.5 && <Badge tone="negative" dot>Vencido</Badge>}</div>
-                    <div className="text-[15px] font-semibold text-ink mt-1 truncate">{l.partyName}</div>
+                    <div className="text-[15px] font-semibold text-ink mt-1 line-clamp-2 leading-snug">{l.partyName}</div>
                     <div className="text-[12.5px] text-muted">{camp?.name} · {s.hectares} ha · {PRICE_LABEL[l.priceType]}{l.priceType === 'porcentaje' ? ` (${l.percent}%)` : ''}</div>
                   </button>
                   <Button size="sm" variant={s.overdue > 0.5 ? 'primary' : 'secondary'} icon={s.unit === 'money' ? (l.direction === 'tomado' ? <Wallet className="size-3.5" /> : <HandCoins className="size-3.5" />) : <PackageMinus className="size-3.5" />} onClick={() => act(l, s)} disabled={s.balance <= 0.5}>{actLabel(l, s)}</Button>
