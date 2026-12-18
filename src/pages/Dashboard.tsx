@@ -281,7 +281,7 @@ export function Dashboard() {
               { l: `Precio venta ${mainLine.toLowerCase()}`, v: avgSale ? `${money2(avgSale)}` : '—', s: 'por kg, promedio' },
               { l: `Costo compra ${mainLine.toLowerCase()}`, v: avgBuy ? `${money2(avgBuy)}` : '—', s: avgSale && avgBuy ? <span className={avgSale >= avgBuy ? 'text-positive' : 'text-negative'}>{avgSale >= avgBuy ? '+' : ''}{money2(avgSale - avgBuy)} de diferencia/kg</span> : 'por kg, con flete' },
             ].map((x) => {
-              const inner = (<><div className="text-[11.5px] text-muted">{x.l}</div><div className="text-[17px] font-semibold tabular text-ink mt-0.5">{x.v}</div><div className="text-[11.5px] text-faint mt-0.5 truncate">{x.s}</div></>)
+              const inner = (<><div className="text-[11.5px] text-muted">{x.l}</div><div className="text-[17px] font-semibold tabular text-ink mt-0.5">{x.v}</div><div className="text-[11.5px] text-faint mt-0.5 leading-snug line-clamp-2">{x.s}</div></>)
               return x.to ? <Link key={x.l} to={x.to} className="bg-surface px-4 py-3 hover:bg-subtle transition-colors">{inner}</Link> : <div key={x.l} className="bg-surface px-4 py-3">{inner}</div>
             })}
           </div>
@@ -476,7 +476,7 @@ export function Dashboard() {
             { l: 'Entró', v: `+ ${moneyShort(k.income.value)}`, c: 'text-positive', to: '/finanzas?tipo=ingreso' },
             { l: 'Salió', v: `− ${moneyShort(k.expense.value)}`, c: 'text-ink', to: '/finanzas?tipo=egreso' },
             { l: 'Nos deben', v: moneyShort(k.receivables.value), c: 'text-ink', to: '/clientes', note: overdueRec > 0 ? `${moneyShort(overdueRec)} vencido` : undefined },
-            { l: 'Debemos', v: moneyShort(k.payables.value), c: 'text-ink', to: '/proveedores' },
+            { l: 'Debemos', v: moneyShort(k.payables.value), c: 'text-ink', to: '/proveedores', note: overduePay > 0 ? `${moneyShort(overduePay)} vencido` : undefined },
           ].map((x) => (
             <Link key={x.l} to={x.to} className="flex flex-col sm:flex-row items-center sm:items-baseline justify-center gap-0.5 sm:gap-2.5 py-2.5 sm:py-0 sm:h-12 px-4 sm:px-5 rounded-3xl sm:rounded-full bg-surface border border-line/80 shadow-card hover:border-line-strong transition-colors">
               <span className="text-[13px] text-muted self-center">{x.l}</span>

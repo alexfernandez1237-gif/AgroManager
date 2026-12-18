@@ -196,7 +196,7 @@ export function KpiTile({ label, value, delta, inverse, spark, sparkColor, hint,
       <div className="mt-3 flex items-end justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           {delta !== undefined && <span className="flex items-center gap-1.5" title="Comparado con el período anterior"><Delta value={delta} inverse={inverse} /></span>}
-          {foot && <span className="text-[12px] text-muted truncate">{foot}</span>}
+          {foot && <span className="text-[12px] text-muted leading-snug line-clamp-2">{foot}</span>}
         </div>
         {spark && spark.length > 1 && <div className="w-[38%] max-w-[96px] shrink-0"><Sparkline data={spark} color={sparkColor} height={30} width={96} /></div>}
       </div>
