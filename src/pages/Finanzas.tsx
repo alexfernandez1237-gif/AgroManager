@@ -235,6 +235,7 @@ export function Finanzas() {
             <div className="min-w-0 rounded-xl border border-line p-3.5">
               <div className="text-[12.5px] text-muted">A pagar</div>
               <div className="text-[18px] font-semibold tabular text-ink"><FitValue value={money(duesOut.reduce((s, d) => s + d.balance, 0))} /></div>
+              {((x) => x > 0.5 && <div className="text-[12px] text-muted">{moneyShort(x)} de canon y arrendamientos</div>)(duesOut.filter((d) => d.kind === 'canon' || d.kind === 'arrendamiento').reduce((s, d) => s + d.balance, 0))}
               <div className="text-[12px] text-muted">{((n) => n === 0 ? 'Nada vence esta semana' : n === 1 ? '1 vence esta semana' : `${n} vencen esta semana`)(duesOut.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7).length)}</div>
             </div>
           </div>
