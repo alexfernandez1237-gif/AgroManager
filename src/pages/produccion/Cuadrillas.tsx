@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, FileText, Hammer, HandCoins, IdCard, Pencil, Phone, Plus, Trash2, UserCog, Users, Wallet } from 'lucide-react'
+import { CheckCircle2, FileText, Hammer, IdCard, Pencil, Phone, Plus, Trash2, UserCog, Users, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { crewJobBalance, crewJobTotal, inRange, mvARS, periodRange, settlementBalance, settlementGross, settlementSalaryPart, workerName } from '@/data/selectors'
@@ -132,15 +132,21 @@ export function Cuadrillas() {
                 <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px]">
                   <div><div className="text-muted">{piece ? `Por ${c.basis === 'bigbag' ? 'big bag' : c.basis === 'bolsa' ? 'bolsa' : c.basis}` : 'Jornal'}</div><div className="text-[14px] font-semibold text-ink tabular">{money(piece ? c.unitRate ?? 0 : c.dailyRate)}</div></div>
                   <div><div className="text-muted">Trabajos</div><div className="text-[14px] font-semibold text-ink tabular">{cr.length}</div></div>
-                  <div><div className="text-muted">A pagar</div><div className={cn('text-[14px] font-semibold tabular', owed.net > 0 ? 'text-warning' : 'text-ink')}>{moneyShort(Math.max(0, owed.net))}</div></div>
+                  <div><div className="text-muted">A pagar</div><div className={cn('text-[14px] font-semibold tabular', owed.net > 0 ? 'text-warning' : 'text-ink')}>{money(Math.max(0, owed.net))}</div></div>
                 </div>
                 {owed.advances > 0 && <div className="mt-2 text-[11.5px] text-muted">{money(owed.advances)} de anticipos a descontar</div>}
                 <div className="mt-3"><Sparkline data={monthlySeries12(cr, today).map((m) => m.v)} color="var(--color-s1)" height={28} width={240} /></div>
                 <div className="text-[11px] text-faint mt-1">Costo mensual · últimos 12 meses{last && ` · último trabajo ${date(last)}`}</div>
-                <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-line/70">
+                <div className="flex-1 min-h-4" />
+                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-line/70">
                   <Button size="sm" className="justify-center" icon={<Plus className="size-3.5" />} onClick={() => setForm({ k: 'job', crewId: c.id })}>Trabajo</Button>
                   <Button size="sm" className="justify-center" onClick={() => setForm({ k: 'advance', target: `crew:${c.id}` })}>Anticipo</Button>
-                  <Button size="sm" className="justify-center" disabled={owed.jobs <= 0} onClick={() => setForm({ k: 'settle', target: `crew:${c.id}` })}>Liquidar</Button>
+                  {(() => {
+                    const sett = owed.jobs <= 0 ? unpaidSett.find((x) => x.crewId === c.id) : undefined
+                    return sett
+                      ? <Button size="sm" variant="primary" className="justify-center" icon={<Wallet className="size-3.5" />} onClick={() => open({ kind: 'payment', mode: 'pago', settlementId: sett.id })}>Pagar</Button>
+                      : <Button size="sm" className="justify-center" disabled={owed.jobs <= 0} onClick={() => setForm({ k: 'settle', target: `crew:${c.id}` })}>Liquidar</Button>
+                  })()}
                 </div>
               </Card>
             )
@@ -175,10 +181,11 @@ export function Cuadrillas() {
                 <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px]">
                   <div><div className="text-muted">{e.pay === 'mensual' ? 'Sueldo' : 'Jornal'}</div><div className="text-[14px] font-semibold text-ink tabular">{moneyShort(e.salary)}</div></div>
                   <div><div className="text-muted">Última liq.</div><div className="text-[14px] font-semibold text-ink tabular">{lastS ? date(lastS.date).slice(0, 5) : '—'}</div></div>
-                  <div><div className="text-muted">A pagar</div><div className={cn('text-[14px] font-semibold tabular', owed.net > 0 ? 'text-warning' : 'text-ink')}>{moneyShort(Math.max(0, owed.net))}</div></div>
+                  <div><div className="text-muted">A pagar</div><div className={cn('text-[14px] font-semibold tabular', owed.net > 0 ? 'text-warning' : 'text-ink')}>{money(Math.max(0, owed.net))}</div></div>
                 </div>
                 {owed.advances > 0 && <div className="mt-2 text-[11.5px] text-muted">{money(owed.advances)} de anticipos a descontar</div>}
-                <div className={cn('grid gap-2 mt-auto pt-3 border-t border-line/70', e.pay === 'jornal' ? 'grid-cols-3' : 'grid-cols-2', 'mt-4')}>
+                <div className="flex-1 min-h-4" />
+                <div className={cn('grid gap-2 pt-3 border-t border-line/70', e.pay === 'jornal' ? 'grid-cols-3' : 'grid-cols-2')}>
                   {e.pay === 'jornal' && <Button size="sm" className="justify-center" icon={<Plus className="size-3.5" />} onClick={() => setForm({ k: 'job', employeeId: e.id })}>Días</Button>}
                   <Button size="sm" className="justify-center" onClick={() => setForm({ k: 'advance', target: `employee:${e.id}` })}>Anticipo</Button>
                   <Button size="sm" variant={missing.length ? 'primary' : 'secondary'} className="justify-center" onClick={() => setForm({ k: 'settle', target: `employee:${e.id}` })}>Liquidar</Button>
@@ -255,7 +262,7 @@ export function Cuadrillas() {
                   <div className="text-[12px] text-muted truncate">{date(s.from)} al {date(s.to)}</div>
                 </button>
                 <span className="text-[13px] font-semibold tabular whitespace-nowrap">{money(settlementBalance(s, idx))}</span>
-                <Button size="sm" variant="primary" icon={<HandCoins className="size-3.5" />} onClick={() => open({ kind: 'payment', mode: 'pago', settlementId: s.id })}>Pagar</Button>
+                <Button size="sm" variant="primary" icon={<Wallet className="size-3.5" />} onClick={() => open({ kind: 'payment', mode: 'pago', settlementId: s.id })}>Pagar</Button>
               </div>
             ))}
             {pendingJobs.map((r) => (
@@ -266,7 +273,7 @@ export function Cuadrillas() {
                   <div className="text-[12px] text-muted truncate">{date(r.date)} · {r.lot} · {jobDetail(r)}</div>
                 </button>
                 <span className="text-[13px] font-semibold tabular whitespace-nowrap">{money(r.balance)}</span>
-                <Button size="sm" variant="primary" icon={<HandCoins className="size-3.5" />} onClick={() => open({ kind: 'payment', mode: 'pago', crewJobId: r.id })}>Pagar</Button>
+                <Button size="sm" variant="primary" icon={<Wallet className="size-3.5" />} onClick={() => open({ kind: 'payment', mode: 'pago', crewJobId: r.id })}>Pagar</Button>
               </div>
             ))}
             {!pending && <div className="py-10"><EmptyState art="done" icon={<CheckCircle2 />} title="No hay nada pendiente" description="Todos los trabajos y liquidaciones están pagados." /></div>}

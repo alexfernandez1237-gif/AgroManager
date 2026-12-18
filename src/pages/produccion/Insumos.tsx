@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FlaskConical, HandCoins, History, PackagePlus, Pencil, Plus, Scale, Trash2 } from 'lucide-react'
+import { FlaskConical, Wallet, History, PackagePlus, Pencil, Plus, Scale, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { INPUT_KINDS, type InputMove } from '@/data/types'
 import { Badge, Button, Card, Drawer, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, useConfirm, useToast } from '@/components/ui'
@@ -154,7 +154,7 @@ export function Insumos() {
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className={cn('tabular text-[13.5px] font-medium', m.qty > 0 ? 'text-positive' : 'text-ink')}>{m.qty > 0 ? '+' : ''}{nf(m.qty)} {INPUT_UNIT_SHORT[open.unit]}</span>
-                    {due > 0 && due - paid > 1 && <Button size="sm" variant="primary" icon={<HandCoins className="size-3.5" />} onClick={() => setPay({ m, balance: due - paid })}>Pagar</Button>}
+                    {due > 0 && due - paid > 1 && <Button size="sm" variant="primary" icon={<Wallet className="size-3.5" />} onClick={() => setPay({ m, balance: due - paid })}>Pagar</Button>}
                     {!m.taskId && <Button size="icon-sm" variant="ghost" aria-label="Eliminar movimiento" onClick={() => delMove(m)}><Trash2 className="size-3.5" /></Button>}
                   </div>
                 </div>

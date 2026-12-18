@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { ClipboardList, HandCoins, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ClipboardList, Paperclip, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { productLabel } from '@/data/selectors'
 import { TASK_KINDS, type FieldTask } from '@/data/types'
@@ -96,7 +96,7 @@ export function Labores() {
                       <div className="text-[14px] font-semibold tabular text-ink">{money(cost.total)}</div>
                       <div className="text-[11.5px] text-muted">{t.hectares ? `${money(cost.total / t.hectares)}/ha` : ''}</div>
                     </div>
-                    {bal.balance > 0.5 && <Button size="sm" variant="primary" icon={<HandCoins className="size-3.5" />} onClick={() => setPay({ t, balance: bal.balance })}>Pagar</Button>}
+                    {bal.balance > 0.5 && <Button size="sm" variant="primary" icon={<Wallet className="size-3.5" />} onClick={() => setPay({ t, balance: bal.balance })}>Pagar</Button>}
                     <Button size="icon-sm" variant="ghost" aria-label="Adjuntos" onClick={() => setDocs(docs === t.id ? null : t.id)}><Paperclip className="size-3.5" /></Button>
                     <Button size="icon-sm" variant="ghost" aria-label="Editar labor" onClick={() => setForm({ id: t.id })}><Pencil className="size-3.5" /></Button>
                     <Button size="icon-sm" variant="ghost" aria-label="Eliminar labor" onClick={() => del(t)}><Trash2 className="size-3.5" /></Button>
