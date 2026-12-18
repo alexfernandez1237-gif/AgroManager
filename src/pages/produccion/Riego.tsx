@@ -83,7 +83,7 @@ export function Riego() {
               {visible.map(({ c, paid, balance, status }) => (
                 <li key={c.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                   <div className="min-w-0 flex-1 basis-[220px]"><div className="text-[13.5px] font-medium text-ink">{rightName(c.waterRightId)} · <span className="text-ink-2 font-normal">{c.period}</span></div><div className="text-[12.5px] text-muted">Vence {date(c.dueDate)} · {formatMoney(c.amount, c.currency)}{paid > 0 && balance > 0 ? ` · pagado ${formatMoney(paid, c.currency)}` : ''}</div></div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 max-sm:w-full max-sm:justify-end">
                     <Badge tone={TONE[status]}>{status}</Badge>
                     {balance > 0.5 && <Button size="sm" variant={status === 'Vencida' ? 'primary' : 'secondary'} icon={<Wallet className="size-3.5" />} onClick={() => setPay({ c, balance })}>Pagar</Button>}
                     <Button size="icon-sm" variant="ghost" aria-label="Eliminar cuota" onClick={() => delCanon(c, paid)}><Trash2 className="size-3.5" /></Button>

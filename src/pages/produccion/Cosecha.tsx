@@ -93,7 +93,7 @@ export function Cosecha() {
                       <div className="min-w-0"><div className="text-[13.5px] font-medium text-ink">{lotName(l.id)}</div><div className="text-[12px] text-muted">{productLabel(db.products.find((x) => x.id === l.productId))} · {number(l.hectares)} ha · {l.status}</div></div>
                       <div className="text-right shrink-0">
                         <div className="text-[13.5px] font-semibold tabular text-ink">{got ? `${kg(got / l.hectares)}/ha` : '—'}{got > 0 && l.status === 'En cosecha' && <span className="block text-[11px] font-normal text-warning">hasta ahora</span>}</div>
-                        <div className="text-[11.5px] text-muted">{got ? `${formatQty(got / l.hectares, u, cfg)}/ha · ` : ''}esperado {kg(l.expectedYieldKgHa)}/ha</div>
+                        <div className="text-[11.5px] text-muted">{got ? `${u === 't' ? `${(got / l.hectares / 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} qq` : formatQty(got / l.hectares, u, cfg)}/ha · ` : ''}esperado {kg(l.expectedYieldKgHa)}/ha</div>
                       </div>
                     </div>
                     {exp > 0 && got > 0 && <div className="mt-2 flex items-center gap-2"><Progress value={Math.min(100, p * 100)} tone={l.status === 'Cosechado' && p < 0.85 ? 'warning' : 'brand'} className="flex-1" /><span className="text-[11.5px] tabular text-muted whitespace-nowrap text-right">{formatQty(got, u, cfg)} · {Math.round(p * 100)} %</span></div>}
