@@ -4,7 +4,7 @@ import { ExportButtons } from '@/components/ExportButtons'
 import { loadsDoc } from '@/lib/exports'
 import { AlertTriangle, Check, Plus, Truck } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { inRange, periodRange } from '@/data/selectors'
+import { arsOf, inRange, latestRate, periodRange } from '@/data/selectors'
 import type { Load } from '@/data/types'
 import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, Tabs } from '@/components/ui'
 import { useUI } from '@/components/layout/ui-state'
@@ -29,7 +29,11 @@ export function Logistica() {
   const month = periodRange('month', today).current
   const st = loadStats(db, db.loads.filter((l) => inRange(l.dispatchedAt ?? l.date, month) && l.status !== 'Programada'))
   const pending = db.loads.filter((l) => l.status !== 'Anulada' && missingDocs(db, l).length)
-  const due = db.loads.reduce((t, l) => { const x = freightDue(db, l); return t + (l.freight.currency === 'USD' ? x * (l.freight.fxRate || 0) : x) }, 0)
+  const rate = latestRate(db, today)
+  const ars = (l: Load) => arsOf(freightDue(db, l), l.freight.currency, l.freight.fxRate || rate)
+  const owed = db.loads.filter((l) => l.status !== 'Programada' && freightDue(db, l) > 0.5)
+  const due = owed.reduce((t, l) => t + ars(l), 0)
+  const planned = db.loads.filter((l) => l.status === 'Programada').reduce((t, l) => t + ars(l), 0)
   const order = (a: Load, b: Load) => (view === 'activas' || view === 'Programada' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)) || b.number.localeCompare(a.number)
   const list = useMemo(() => db.loads.filter((l) => view === 'todas' || (view === 'activas' ? l.status === 'Programada' || l.status === 'Despachada' : l.status === view)).sort(order), [db.loads, view]) // eslint-disable-line
   const count = (s: Load['status']) => db.loads.filter((l) => l.status === s).length
@@ -54,7 +58,7 @@ export function Logistica() {
         <Metric label="Despachado este mes" value={tn(st.kg)} sub={`${st.count} carga${st.count === 1 ? '' : 's'}${st.exports ? ` · ${st.exports} de exportación` : ''}`} />
         <Metric label="Fletes a nuestro cargo" value={money(st.freightARS)} sub={st.perKg ? `${formatMoney(st.perKg, 'ARS')}/kg en promedio` : 'este mes'} />
         <Metric label="Papeles faltantes" value={String(pending.length)} sub={pending.length ? `${pending.filter((l) => l.status !== 'Programada').length} ya salieron` : 'todo en regla'} tone={pending.some((l) => l.status !== 'Programada') ? 'negative' : pending.length ? 'warning' : undefined} />
-        <Metric label="Fletes a pagar" value={money(due)} sub={due ? 'a transportistas' : 'nada pendiente'} tone={due ? 'warning' : undefined} />
+        <Metric label="Fletes a pagar" value={money(due)} sub={[due ? `${owed.length === 1 ? '1 carga' : `${owed.length} cargas`} ya salidas` : 'nada pendiente', planned > 0.5 ? `+\u00a0${money(planned)} de programadas` : ''].filter(Boolean).join(' · ')} tone={due ? 'warning' : undefined} />
       </div>
       <Tabs className="mb-4" value={view} onChange={(x) => setView(x as View)} items={[
         { value: 'activas', label: `Activas (${count('Programada') + count('Despachada')})` },

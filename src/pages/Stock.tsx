@@ -102,8 +102,8 @@ export function Stock() {
           <div className="text-[30px] font-semibold tracking-[-0.03em] tabular leading-tight">{tons(total)}</div>
         </div>
         <div className="h-10 w-px bg-line hidden sm:block" />
-        <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><ArrowDownToLine /></IconBox><div><div className="text-[12px] text-muted">Entradas · {label.toLowerCase()}</div><div className="text-[16px] font-semibold tabular text-positive">+ {tons(entries)}</div></div></div>
-        <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ArrowUpFromLine /></IconBox><div><div className="text-[12px] text-muted">Salidas · {label.toLowerCase()}</div><div className="text-[16px] font-semibold tabular">− {tons(exits)}</div></div></div>
+        <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><ArrowDownToLine /></IconBox><div><div className="text-[12px] text-muted">Entradas · {label.toLowerCase()}</div><div className="text-[16px] font-semibold tabular text-positive">+{'\u00a0'}{tons(entries)}</div></div></div>
+        <div className="flex items-center gap-2.5"><IconBox tone="warning" size="sm"><ArrowUpFromLine /></IconBox><div><div className="text-[12px] text-muted">Salidas · {label.toLowerCase()}</div><div className="text-[16px] font-semibold tabular">−{'\u00a0'}{tons(exits)}</div></div></div>
         <div className="flex items-center gap-2.5"><IconBox tone={low.length ? 'warning' : 'neutral'} size="sm"><AlertTriangle /></IconBox><div className="min-w-0"><div className="text-[12px] text-muted">Bajo mínimo</div><div className={cn('text-[16px] font-semibold leading-snug line-clamp-2', low.length ? 'text-warning' : 'text-ink')}>{low.length ? low.map((p) => productLabel(p)).join(', ') : 'Ninguno'}</div></div></div>
       </div>
 
@@ -112,6 +112,7 @@ export function Stock() {
         {db.products.map((p) => {
           const v = byProduct.get(p.id) ?? 0
           const isLow = v < p.minStockKg
+          const empty = v <= 0 && !isLow
           const locs = db.locations.filter((l) => stockAt(levels, p.id, l.id) > 0)
           const active = prod === p.id
           return (
@@ -120,8 +121,8 @@ export function Stock() {
               <div className="min-w-0 flex-1 flex flex-col">
                 <div className="text-[12px] text-muted">{p.name}</div>
                 <div className="text-[13.5px] font-medium text-ink leading-tight line-clamp-2 hyphens-auto">{p.variety}</div>
-                <div className={cn('text-[19px] font-semibold tabular mt-auto', isLow ? 'text-warning' : 'text-ink')}>{tons(v)}</div>
-                <div className="text-[11px] text-faint leading-snug line-clamp-2">{isLow ? `Bajo mínimo (${tons(p.minStockKg)})` : plural(locs.length, 'ubicación', 'ubicaciones')}</div>
+                <div className={cn('text-[19px] font-semibold tabular mt-auto', isLow ? 'text-warning' : empty ? 'text-faint' : 'text-ink')}>{tons(v)}</div>
+                <div className="text-[11px] text-faint leading-snug line-clamp-2">{isLow ? `Bajo mínimo (${tons(p.minStockKg)})` : empty ? 'Sin stock' : plural(locs.length, 'ubicación', 'ubicaciones')}</div>
               </div>
             </button>
           )

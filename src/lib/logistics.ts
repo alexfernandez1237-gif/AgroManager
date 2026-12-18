@@ -4,7 +4,7 @@
  * a mano con su número y un adjunto: no hay conexión con SENASA. Antes de despachar se avisa qué falta.
  */
 import { FREIGHT_PAYERS, LOAD_DOCS, type Currency, type DB, type FreightPayer, type ID, type Load, type LoadDoc, type LoadDocKey, type Sale, type UnitKey } from '@/data/types'
-import { nextNo, type Alert } from '@/data/selectors'
+import { arsOf, latestRate, nextNo, type Alert } from '@/data/selectors'
 import { convert, formatMoney, validateRate } from '@/lib/currency'
 import { addDays, date, diffDays, plural } from '@/lib/format'
 import { uid } from '@/lib/utils'
@@ -222,7 +222,7 @@ export function logisticsAlerts(db: DB, today: string): Alert[] {
   if (late.length) out.push({ id: 'load-late', severity: 'info', kind: 'logistica', to: '/logistica', title: `${late.length} carga${late.length > 1 ? 's' : ''} programada${late.length > 1 ? 's' : ''} sin despachar`, detail: `${late.slice(0, 3).map((l) => `${l.number} (${date(l.date)})`).join(', ')}. Si ya salió, marcala como despachada.` })
   const due = db.loads.map((l) => ({ l, due: freightDue(db, l) })).filter((x) => x.due > 0.5 && x.l.status !== 'Programada')
   if (due.length) {
-    const ars = due.reduce((t, x) => t + (x.l.freight.currency === 'USD' ? x.due * (x.l.freight.fxRate || 0) : x.due), 0)
+    const ars = due.reduce((t, x) => t + arsOf(x.due, x.l.freight.currency, x.l.freight.fxRate || latestRate(db, today)), 0)
     out.push({ id: 'load-freight', severity: 'info', kind: 'logistica', to: '/logistica', amount: ars, title: `Fletes a pagar: ${formatMoney(ars, 'ARS')}`, detail: `${due.length} carga${due.length > 1 ? 's' : ''}: ${due.slice(0, 3).map((x) => x.l.number).join(', ')}${due.length > 3 ? '…' : ''}` })
   }
   return out
