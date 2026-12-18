@@ -90,7 +90,7 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
         <Metric icon={isC ? <Users /> : <Truck />} label={isC ? 'Clientes registrados' : 'Proveedores registrados'} value={list.length} sub={`${rows.filter((r) => r.ops > 0).length} con operaciones`} />
         <Metric icon={isC ? <Receipt /> : <ShoppingCart />} label={isC ? 'Total vendido (histórico)' : 'Total comprado (histórico)'} value={money(rows.reduce((s, r) => s + r.total, 0))} />
         <Metric icon={<Wallet />} label={isC ? 'Saldo a cobrar' : 'Saldo a pagar'} value={money(totalBalance)} tone={totalBalance ? 'warning' : undefined} sub={`${rows.filter((r) => r.balance > 0).length} con saldo`} />
-        <Metric icon={<AlertCircle />} label="Saldo vencido" value={money(totalOverdue)} tone={totalOverdue ? 'negative' : undefined} sub={`${rows.filter((r) => r.overdue > 0).length} ${isC ? 'clientes' : 'proveedores'}`} />
+        <Metric icon={<AlertCircle />} label="Saldo vencido" value={money(totalOverdue)} tone={totalOverdue ? 'negative' : undefined} sub={((n) => `${n} ${isC ? (n === 1 ? 'cliente' : 'clientes') : n === 1 ? 'proveedor' : 'proveedores'}`)(rows.filter((r) => r.overdue > 0).length)} />
       </div>
       <Card className="overflow-hidden">
         <Toolbar>

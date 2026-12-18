@@ -17,6 +17,8 @@ import { matches } from '@/lib/utils'
 
 type Row = Sale & { total: number; collected: number; balance: number; consig: boolean; pay: PayStatus; client: string; product: string }
 
+const DEBT_TABS: string[] = ['pendientes', 'vencidas', 'liquidar']
+
 export function Ventas() {
   const { db, idx, today } = useStore()
   const { period, open } = useUI()
@@ -63,6 +65,8 @@ export function Ventas() {
   const valid = all.filter((r) => r.status !== 'Anulada')
   const inPeriod = valid.filter((r) => inRange(r.date, current))
   const base = month ? all.filter((r) => r.date.startsWith(month)) : onlyPeriod ? all.filter((r) => inRange(r.date, current)) : all
+  // Lo que se debe no depende del período: esas pestañas cuentan todo (salvo que se elija un mes o se marque el período estando en ellas).
+  const debtBase = month || (onlyPeriod && DEBT_TABS.includes(tab)) ? base : all
   const rows = base.filter((r) =>
     (tab === 'todas' || (tab === 'pendientes' && r.balance > 0) || (tab === 'vencidas' && r.pay === 'Vencido' && r.status !== 'Anulada') || (tab === 'cobradas' && r.balance === 0 && r.status !== 'Anulada') || (tab === 'liquidar' && r.consig)) &&
     (!stype || (r.saleType ?? 'Cuenta corriente') === stype) && (!cli || r.clientId === cli) && (!prod || r.productId === prod) && (!status || r.status === status) && matches(q, r.number, r.client, r.product, r.notes))
@@ -161,12 +165,12 @@ export function Ventas() {
       </div>
       <Card className="overflow-hidden">
         <Toolbar>
-          <Tabs value={tab} onChange={(v) => { setTab(v); setLimit(20) }} items={[
+          <Tabs value={tab} onChange={(v) => { setTab(v); setLimit(20); if (DEBT_TABS.includes(v)) setOnlyPeriod(false) }} items={[
             { value: 'todas', label: 'Todas', count: base.length },
-            { value: 'pendientes', label: 'Por cobrar', count: base.filter((r) => r.balance > 0).length },
-            { value: 'vencidas', label: 'Vencidas', count: base.filter((r) => r.pay === 'Vencido' && r.status !== 'Anulada').length },
+            { value: 'pendientes', label: 'Por cobrar', count: debtBase.filter((r) => r.balance > 0).length },
+            { value: 'vencidas', label: 'Vencidas', count: debtBase.filter((r) => r.pay === 'Vencido' && r.status !== 'Anulada').length },
             { value: 'cobradas', label: 'Cobradas', count: base.filter((r) => r.balance === 0 && r.status !== 'Anulada').length },
-            ...(base.some((r) => r.consig) || tab === 'liquidar' ? [{ value: 'liquidar' as const, label: 'A liquidar', count: base.filter((r) => r.consig).length }] : []),
+            ...(debtBase.some((r) => r.consig) || tab === 'liquidar' ? [{ value: 'liquidar' as const, label: 'A liquidar', count: debtBase.filter((r) => r.consig).length }] : []),
           ]} />
           <SearchInput value={q} onChange={setQ} placeholder="Buscar N°, cliente, producto…" className="w-full sm:w-64 sm:ml-auto" />
         </Toolbar>

@@ -16,6 +16,8 @@ import { purchasesDoc } from '@/lib/exports'
 
 type Row = Purchase & { total: number; paid: number; balance: number; status: PayStatus; supplier: string; product: string }
 
+const DEBT_TABS: string[] = ['pendientes', 'vencidas']
+
 export function Compras() {
   const { db, idx, today } = useStore()
   const { period, open } = useUI()
@@ -44,6 +46,8 @@ export function Compras() {
   }), [db.purchases, idx, today])
   const inPeriod = all.filter((r) => inRange(r.date, current))
   const base = month ? all.filter((r) => r.date.startsWith(month)) : onlyPeriod ? inPeriod : all
+  // Lo que se debe no depende del período: esas pestañas cuentan todo (salvo que se elija un mes o se marque el período estando en ellas).
+  const debtBase = month || (onlyPeriod && DEBT_TABS.includes(tab)) ? base : all
   const rows = base.filter((r) =>
     (tab === 'todas' || (tab === 'pendientes' && r.balance > 0) || (tab === 'vencidas' && r.status === 'Vencido') || (tab === 'pagadas' && r.status === 'Pagado')) &&
     (!sup || r.supplierId === sup) && (!prod || r.productId === prod) && (!cond || r.condition === cond) && matches(q, r.number, r.supplier, r.product, r.notes))
@@ -122,10 +126,10 @@ export function Compras() {
       </div>
       <Card className="overflow-hidden">
         <Toolbar>
-          <Tabs value={tab} onChange={(v) => { setTab(v); setLimit(20) }} items={[
+          <Tabs value={tab} onChange={(v) => { setTab(v); setLimit(20); if (DEBT_TABS.includes(v)) setOnlyPeriod(false) }} items={[
             { value: 'todas', label: 'Todas', count: base.length },
-            { value: 'pendientes', label: 'Por pagar', count: base.filter((r) => r.balance > 0).length },
-            { value: 'vencidas', label: 'Vencidas', count: base.filter((r) => r.status === 'Vencido').length },
+            { value: 'pendientes', label: 'Por pagar', count: debtBase.filter((r) => r.balance > 0).length },
+            { value: 'vencidas', label: 'Vencidas', count: debtBase.filter((r) => r.status === 'Vencido').length },
             { value: 'pagadas', label: 'Pagadas', count: base.filter((r) => r.status === 'Pagado').length },
           ]} />
           <SearchInput value={q} onChange={setQ} placeholder="Buscar N°, proveedor, producto…" className="w-full sm:w-64 sm:ml-auto" />
