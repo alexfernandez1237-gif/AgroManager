@@ -6,11 +6,11 @@ import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, StackB
 import { HBarList } from '@/components/charts'
 import { useUI } from '@/components/layout/ui-state'
 import { lineLabel, openLines, originInfo, packedKg, packStats, packUnitLabel, packYield, shrinkKg } from '@/lib/packing'
-import { date, kg, number } from '@/lib/format'
+import { date, kg, number, tons } from '@/lib/format'
 import { topSegments } from '@/lib/palette'
 
-const pct = (x: number) => `${(x * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`
-const tn = (x: number) => `${number(Math.round(x / 100) / 10)} t`
+const pct = (x: number) => `${(x * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`
+const tn = tons
 
 /** Galpón de empaque: partidas con su origen, rendimiento, calibres y lo empacado que falta vender. */
 export function Empaque() {

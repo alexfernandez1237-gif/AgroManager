@@ -84,7 +84,7 @@ export function Insumos() {
                     </span>
                     <span className="text-right shrink-0 tabular">
                       <span className={cn('block text-[14px] font-semibold', r.low ? 'text-negative' : 'text-ink')}>{nf(r.stock)} {u}</span>
-                      <span className="block text-[12px] text-muted">{money(r.value)}</span>
+                      <span className={cn('block text-[12px]', r.low ? 'text-negative' : 'text-muted')}>{r.low ? `mín. ${nf(i.minStock)} ${u}` : money(r.value)}</span>
                     </span>
                   </button>
                   <div className="mt-2 flex items-center gap-1 -ml-2">
