@@ -77,7 +77,7 @@ export function Cosecha() {
         <Metric label="Stock en el campo" value={`${number(Math.round(inField / 100) / 10)} t`} sub={(() => { const n = stock.filter((s) => s.kg > 0).length; return `${n} ${n === 1 ? 'ubicación' : 'ubicaciones'} con mercadería` })()} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.25fr_1fr] items-start">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.25fr_1fr] items-start">
         <Card>
           <CardHeader title="Rinde por lote" subtitle="Cosechado contra lo esperado" />
           {lots.length === 0 ? <p className="px-5 pb-5 text-[13px] text-muted">No hay lotes en esta campaña.</p> : (

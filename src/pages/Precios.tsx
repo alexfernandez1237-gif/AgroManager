@@ -116,7 +116,7 @@ export function Precios() {
         <Metric label="Tus ventas (90 días)" value={vs.diff !== undefined ? signed(vs.diff) : '—'} sub={vs.withRef ? `${plural(vs.withRef, 'venta', 'ventas')} contra la referencia` : 'sin ventas con referencia'} tone={vs.diff !== undefined ? (vs.diff >= 0.02 ? 'positive' : vs.diff <= -0.02 ? 'negative' : undefined) : undefined} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr] items-start mb-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.5fr_1fr] items-start mb-5">
         <Card>
           <CardHeader title="Histórico" subtitle={`${by === 'caliber' ? market : `Mercados${focusCal ? ` · ${focusCal}` : ''}`} · por ${unitL} · en ${cur === 'USD' ? 'dólares' : 'pesos'}`}
             actions={<Tabs value={by} onChange={setBy} items={[{ value: 'caliber', label: 'Calibres' }, { value: 'market', label: 'Mercados' }]} />} />

@@ -61,7 +61,7 @@ export function Riego() {
         <Metric label="Horas de riego (30 días)" value={`${number(hours30)} h`} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1fr]">
         <Card>
           <CardHeader title="Derechos de riego" actions={<Button size="sm" icon={<Plus className="size-3.5" />} onClick={() => setRightForm({})}>Nuevo</Button>} />
           {db.waterRights.length === 0 ? <div className="pb-6"><EmptyState icon={<Droplets />} title="Sin derechos cargados" description="Cargá el padrón de riego de cada establecimiento." /></div> : (

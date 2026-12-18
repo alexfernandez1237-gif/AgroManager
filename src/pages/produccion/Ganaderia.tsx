@@ -61,7 +61,7 @@ export function Ganaderia() {
             <Metric label="Vendido" value={`${number(Math.round(st.salesKg / 100) / 10)} t`} sub={st.sold ? `${st.sold} cab. · ${formatMoney(st.perKg, 'ARS')}/kg · ${number(Math.round(st.perHead))} kg/cab.` : 'sin ventas en 12 meses'} />
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr] items-start mb-5">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.3fr_1fr] items-start mb-5">
             <Card>
               <CardHeader title="Rodeo" subtitle={`Al ${date(today)}`} actions={<Button size="sm" onClick={() => setForm({ kind: 'Traslado' })}>Trasladar</Button>} />
               <ul className="sm:hidden border-t border-line divide-y divide-line/60">

@@ -112,7 +112,7 @@ function Costs() {
         <Metric label="Margen bruto" value={tot.margin ? short(p(tot.margin)!, cur) : '—'} sub={tot.marginHa ? `${fm(p(tot.marginHa), cur)}/ha` : undefined} tone={tot.margin ? (tot.margin.ars >= 0 ? 'positive' : 'negative') : undefined} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_1.4fr] items-start mb-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.4fr] items-start mb-5">
         <Card padded>
           <h2 className="text-[14px] font-semibold text-ink mb-3">De qué está hecho el costo</h2>
           <StackBar segments={COST_GROUPS.map((g, i) => ({ label: g, value: Math.max(0, p(tot.groups[g])!), color: GROUP_COLOR[i] }))} format={(n) => short(n, cur)} columns={1} />
@@ -243,7 +243,7 @@ function Breakeven() {
         <Select aria-label="Cultivo o lote" value={o.key} onChange={(e) => load(e.target.value)}>{options.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</Select>
         <UnitSelect value={unit} onChange={setUnit} />
       </div>
-      <div className="grid gap-5 xl:grid-cols-[1fr_1.3fr] items-start">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.3fr] items-start">
         <Card padded>
           <h2 className="text-[14px] font-semibold text-ink mb-3">Datos</h2>
           <div className="grid sm:grid-cols-2 gap-x-4 gap-y-3">

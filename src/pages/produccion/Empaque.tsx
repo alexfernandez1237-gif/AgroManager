@@ -43,12 +43,12 @@ export function Empaque() {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
             <Metric label="Empacado" value={tn(st.packed)} sub={`${runs.length} partida${runs.length === 1 ? '' : 's'} · entraron ${tn(st.kgIn)}`} />
-            <Metric label="Rendimiento" value={st.kgIn ? pct(st.yield) : '—'} sub="aprovechable sobre lo que entró" tone={st.kgIn && st.yield < 0.75 ? 'warning' : undefined} />
+            <Metric label="Rendimiento" value={st.kgIn ? pct(st.yield) : '—'} sub="de lo que entró" tone={st.kgIn && st.yield < 0.75 ? 'warning' : undefined} />
             <Metric label="Descarte" value={st.kgIn ? pct(st.discard / st.kgIn) : '—'} sub={kg(st.discard)} />
             <Metric label="Merma" value={st.kgIn ? pct(st.shrink / st.kgIn) : '—'} sub={`${kg(st.shrink)} · tierra y deshidratación`} />
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[1.2fr_1fr] items-start mb-5">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.2fr_1fr] items-start mb-5">
             <Card>
               <CardHeader title="Empacado sin vender" subtitle={unsoldKg ? `${tn(unsoldKg)} en ${byRun.size} partida${byRun.size === 1 ? '' : 's'}` : 'Todo lo empacado tiene venta'} />
               {byRun.size === 0 ? <p className="px-5 pb-5 text-[13px] text-muted">No queda mercadería empacada sin vincular a una venta.</p> : (

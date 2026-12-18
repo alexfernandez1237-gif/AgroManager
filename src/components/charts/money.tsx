@@ -75,7 +75,8 @@ export function CalendarHeatmap({ values, today, weeks = 53, format = money, onD
     if (d.getDate() <= 7) months.push({ col: w, label: d.toLocaleDateString('es-AR', { month: 'short' }).replace('.', '') })
   }
   return (
-    <div className="overflow-x-auto scrollbar-thin">
+    // En pantallas angostas arranca mostrando lo más reciente (a la derecha), no lo de hace un año.
+    <div className="overflow-x-auto scrollbar-thin" ref={(el) => { if (el && !el.dataset.scrolled) { el.scrollLeft = Math.max(0, ((el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0) - el.clientWidth); el.dataset.scrolled = '1' } }}>
       <div className="inline-block min-w-full">
         <div className="relative h-4 ml-7 text-[10.5px] text-faint">
           {months.map((m) => <span key={m.col} className="absolute" style={{ left: m.col * 15 }}>{m.label}</span>)}
