@@ -27,7 +27,10 @@ export function Campanas() {
     // Producción para comparar: lo cosechado en cada lote o, si todavía no se cosechó, lo esperado.
     const prod = ls.reduce((s, l) => s + (l.harvestedKg || l.expectedKg), 0)
     const pending = ls.some((l) => !l.harvestedKg && l.expectedKg > 0)
-    return { ls, ha, cost, harvested, expected, revenue, prod, pending }
+    // El rinde de lo cosechado se mide sobre los lotes que ya tienen cosecha, no sobre toda la superficie.
+    const cut = ls.filter((l) => l.harvestedKg > 0)
+    const harvestedHa = cut.reduce((s, l) => s + l.lot.hectares, 0)
+    return { ls, ha, cost, harvested, harvestedHa, cutLots: cut.length, expected, revenue, prod, pending }
   }
   const camp = db.campaigns.find((c) => c.id === sel)
   const s = sel ? summary(sel) : null
@@ -122,7 +125,7 @@ export function Campanas() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             <Metric label="Superficie sembrada" value={`${number(s.ha)} ha`} sub={`${plural(s.ls.length, 'lote', 'lotes')}`} />
             <Metric label="Costo total imputado" value={money(s.cost)} sub={`${money(s.ha ? s.cost / s.ha : 0)} por ha`} />
-            <Metric label={s.harvested ? 'Producción cosechada' : 'Producción esperada'} value={tons(s.harvested || s.expected)} sub={s.harvested ? `Rinde prom. ${number(s.harvested / s.ha)} kg/ha` : 'Según rinde esperado'} />
+            <Metric label={s.harvested ? 'Producción cosechada' : 'Producción esperada'} value={tons(s.harvested || s.expected)} sub={s.harvested ? (s.cutLots < s.ls.length ? `${s.expected ? `${Math.round((s.harvested / s.expected) * 100)} % de lo esperado · ` : ''}${plural(s.cutLots, 'lote', 'lotes')} con cosecha` : `Rinde prom. ${number(s.harvested / (s.harvestedHa || s.ha))} kg/ha`) : 'Según rinde esperado'} />
             <Metric label="Resultado estimado" value={money(s.revenue - s.cost)} tone={s.revenue - s.cost >= 0 ? 'positive' : 'negative'} sub={`Ingreso est. ${moneyShort(s.revenue)}`} />
           </div>
           <CampaignBudget camp={camp} lots={s.ls} progress={camp.status === 'Finalizada' ? 100 : progress(camp)} />
