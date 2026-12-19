@@ -113,7 +113,7 @@ export function createSeed(today = todayISO()): DB {
     party('pr-ene', 'Cooperativa de Servicios Luro', '30-72000009-9', 'Pedro Luro, Bs. As.', '02928 46-1909', 'facturacion@coopluro-demo.com.ar', 'Servicios'),
   ]
   const users: User[] = [
-    { id: 'u-1', name: 'Cristian Blanco', email: 'cristian@tiziano-demo.com.ar', role: 'Administrador', active: true, lastAccess: today },
+    { id: 'u-1', name: 'Alex Fernandez', email: 'alex@tiziano-demo.com.ar', role: 'Administrador', active: true, lastAccess: today },
     { id: 'u-2', name: 'Laura Gómez', email: 'laura@tiziano-demo.com.ar', role: 'Administrativo', active: true, lastAccess: D(1) },
     { id: 'u-3', name: 'Jorge Ríos', email: 'jorge@tiziano-demo.com.ar', role: 'Encargado', active: true, lastAccess: D(3) },
     { id: 'u-4', name: 'Estudio Contable (externo)', email: 'estudio@contable-demo.com.ar', role: 'Solo lectura', active: true, lastAccess: D(12) },

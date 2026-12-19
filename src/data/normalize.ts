@@ -114,11 +114,20 @@ export function fillDefaults(d: DB): void {
   }
 }
 
-/** La demo ahora es de Cebollas Tiziano: actualiza la que ya estaba guardada con los nombres anteriores. */
+/** La demo es de Cebollas Tiziano: carga Alex Fernandez y el dueño, Cristian Blanco, mira. Actualiza la demo guardada con nombres anteriores. */
 function renameDemo(db: DB) {
-  if (db.settings.companyName !== 'Agropecuaria Los Álamos (demo)') return
-  db.settings.companyName = 'Cebollas Tiziano'
-  const names: Record<string, string> = { 'Martín Ferreyra': 'Cristian Blanco', 'Ricardo Ferreyra (dueño)': 'Ricardo Ferreyra (contador)' }
-  db.users = db.users.map((u) => ({ ...u, name: names[u.name] ?? u.name, email: u.email.replace('martin@', 'cristian@').replace('agro-demo', 'tiziano-demo') }))
-  if (db.changeLog) db.changeLog = db.changeLog.map((c) => (names[c.userName] ? { ...c, userName: names[c.userName] } : c))
+  if (db.settings.companyName === 'Agropecuaria Los Álamos (demo)') db.settings.companyName = 'Cebollas Tiziano'
+  if (db.settings.companyName !== 'Cebollas Tiziano') return
+  const byId: Record<string, { name: string; email: string; from: string[] }> = {
+    'u-1': { name: 'Alex Fernandez', email: 'alex@tiziano-demo.com.ar', from: ['Martín Ferreyra', 'Cristian Blanco'] },
+    'u-5': { name: 'Cristian Blanco (dueño)', email: 'cristian@tiziano-demo.com.ar', from: ['Ricardo Ferreyra (dueño)', 'Ricardo Ferreyra (contador)'] },
+  }
+  const renamed = new Map<string, string>()
+  db.users = db.users.map((u) => {
+    const to = byId[u.id]
+    if (!to || !to.from.includes(u.name) || !/demo/.test(u.email)) return /agro-demo/.test(u.email) ? { ...u, email: u.email.replace('agro-demo', 'tiziano-demo') } : u
+    renamed.set(u.name, to.name)
+    return { ...u, name: to.name, email: to.email }
+  })
+  if (renamed.size && db.changeLog) db.changeLog = db.changeLog.map((c) => (renamed.has(c.userName) ? { ...c, userName: renamed.get(c.userName)! } : c))
 }

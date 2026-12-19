@@ -34,9 +34,9 @@ export function enrichDemo(db: DB, today: string): DB {
   return db
 }
 
-/** Fase 12: el contador como usuario de consulta y algo de actividad reciente de cada uno. */
+/** Fase 12: el dueño como usuario de consulta (mira resúmenes; carga Alex) y algo de actividad reciente de cada uno. */
 function fase12(db: DB, today: string) {
-  db.users.push({ id: 'u-5', name: 'Ricardo Ferreyra (contador)', email: 'ricardo@tiziano-demo.com.ar', role: 'Solo lectura', active: true, lastAccess: today })
+  db.users.push({ id: 'u-5', name: 'Cristian Blanco (dueño)', email: 'cristian@tiziano-demo.com.ar', role: 'Solo lectura', active: true, lastAccess: today })
   const by = (id: string) => db.users.find((u) => u.id === id)!
   // Sólo días anteriores: la hora de hoy depende de cuándo se abra la demo.
   const recent = <T extends { date: string }>(xs: T[]) => xs.filter((x) => x.date < today).sort((a, b) => b.date.localeCompare(a.date))
