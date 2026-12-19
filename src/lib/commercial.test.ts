@@ -88,7 +88,11 @@ describe('pagos y cobros a cuenta', () => {
     expect(() => applyOnAccount(d, m.id, 's2')).toThrow(/otro cliente/)
     applyOnAccount(d, m.id, 's1')
     expect(saleBalance(d.sales[0], buildIndex(d))).toBe(2_500_000)
-    expect(onAccountOf(d, 'cl-ave')).toHaveLength(0)
+    expect(d.sales[0].status).toBe('Entregada') // todavía debe
+    const m2 = registerOnAccount(d, { kind: 'client', partyId: 'cl-ave', date: '2026-11-12', amount: 3_000_000, accountId: 'a-nac', method: 'Transferencia', notes: '' })
+    applyOnAccount(d, m2.id, 's1')
+    expect(d.sales[0].status).toBe('Cerrada') // saldada: se cierra como con un cobro común
+    expect(onAccountOf(d, 'cl-ave').map((x) => x.amount)).toEqual([500_000])
   })
   it('anular una venta deja lo cobrado a cuenta del cliente', () => {
     const d = base()

@@ -151,15 +151,19 @@ export function applyOnAccount(d: DB, movementId: ID, opId: ID) {
   const value = settledARS(m, op)
   const link = { kind: isSale ? 'sale' : 'purchase', id: op.id } as const
   const label = `${isSale ? 'venta' : 'compra'} ${op.number}`
+  // Igual que un cobro común: la venta entregada que queda saldada pasa a cerrada.
+  const close = () => { if (isSale && (op as Sale).status === 'Entregada' && saleBalance(op as Sale, buildIndex(d)) <= 0.5) (op as Sale).status = 'Cerrada' }
   if (value <= bal + 1) {
     m.link = link
     m.description = `${m.description} — imputado a ${label}`
+    close()
     return { applied: m.amount, rest: 0 }
   }
   const usd = m.currency === 'USD'
   const part = usd ? Math.round(((m.amount * bal) / value) * 100) / 100 : Math.round((m.amount * bal) / value)
   m.amount = usd ? Math.round((m.amount - part) * 100) / 100 : m.amount - part
   d.movements.push({ ...m, id: uid('m-'), number: nextNo(d.movements, 'M-', 5), amount: part, link, description: `${m.description} — imputado a ${label}`, createdAt: new Date().toISOString() })
+  close()
   return { applied: part, rest: m.amount }
 }
 
