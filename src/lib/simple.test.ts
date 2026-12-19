@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { createSeed } from '../data/seed'
 import type { DB } from '../data/types'
+import { allDues } from './dues'
+import { buildIndex } from '../data/selectors'
 import { dayWords, listWords, ownerSummary, ownerText, periodWords, plainKg, plainMoney } from './simple'
 
 const TODAY = '2026-12-10' // jueves
@@ -88,6 +90,17 @@ describe('resumen del dueño', () => {
     expect(s.sales.text).toBe('Este mes no hubo ventas.')
     expect(s.sales.compare).toBeUndefined()
     expect(s.herd).toBe(0)
+  })
+
+  it('el aviso de lo vencido nombra al que más tiene vencido, y no se repite en el mensaje', () => {
+    const s = ownerSummary(demo, 'mes', 0, TODAY)
+    const late = new Map<string, number>()
+    for (const d of allDues(demo, buildIndex(demo), TODAY)) if (d.kind === 'cobro' && d.overdue) late.set(d.party, (late.get(d.party) ?? 0) + d.balance)
+    const worst = [...late].sort((a, b) => b[1] - a[1])[0]
+    expect(worst).toBeTruthy()
+    const alert = s.alerts.find((x) => x.includes('vencidas sin cobrar'))
+    expect(alert).toContain(`el más atrasado es ${worst[0]}`)
+    expect(ownerText(s, 'X').match(/vencid/g)?.length).toBe(1)
   })
 
   it('el mensaje de WhatsApp lleva la empresa, el semáforo y la plata', () => {

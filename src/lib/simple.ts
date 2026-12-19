@@ -165,7 +165,13 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
 
   // Avisos (como mucho tres, en palabras)
   const alerts: string[] = []
-  if (r.overdueIn && r.overdueIn >= 1) alerts.push(`Hay ${plainMoney(r.overdueIn)} de ventas vencidas sin cobrar${debtors[0] ? ` (el que más debe es ${debtors[0].label})` : ''}.`)
+  if (r.overdueIn && r.overdueIn >= 1) {
+    // El más atrasado es el que más tiene vencido, no el que más debe en total.
+    const late = new Map<string, number>()
+    for (const x of dues) if (x.kind === 'cobro' && x.overdue) late.set(x.party, (late.get(x.party) ?? 0) + x.balance)
+    const worst = [...late].sort((a, b) => b[1] - a[1])[0]
+    alerts.push(`Hay ${plainMoney(r.overdueIn)} de ventas vencidas sin cobrar${worst && worst[1] >= 1 ? ` (el más atrasado es ${worst[0]}, con ${plainMoney(worst[1])})` : ''}.`)
+  }
   if (offset === 0 && ars < 0) alerts.push('La plata en pesos está en rojo: se gastó más de lo que hay.')
   if (lowStock.length) alerts.push(`Queda poco de ${listWords(lowStock)}.`)
   if (r.cheques?.short && r.cheques.short >= 1) alerts.push(`Para los cheques que se debitan esta semana faltan ${plainMoney(r.cheques.short)} en el banco.`)
@@ -202,7 +208,9 @@ export function ownerText(s: OwnerSummary, company: string): string {
   if (s.light.prev) L.push(s.light.prev)
   L.push('', `💰 ${s.cash.text}`)
   L.push('', `🧅 ${s.sales.text}${s.sales.compare ? ` ${s.sales.compare}` : ''}`)
-  L.push('', `📥 ${s.debts.owed}${s.debts.overdue ? ` ${s.debts.overdue}` : ''} ${s.debts.owe}`)
+  // Lo vencido ya va en los avisos del final: no se repite acá.
+  const lateAlert = s.alerts.some((a) => a.includes('vencidas sin cobrar'))
+  L.push('', `📥 ${s.debts.owed}${s.debts.overdue && !lateAlert ? ` ${s.debts.overdue}` : ''} ${s.debts.owe}`)
   if (s.stock.items.length) L.push('', `📦 ${s.stock.text}`)
   if (s.field) L.push('', `🌱 ${s.field.name}: ${s.field.harvest.charAt(0).toLowerCase()}${s.field.harvest.slice(1)}${s.field.outlook ? ` ${s.field.outlook}` : ''}`)
   if (s.alerts.length) L.push('', ...s.alerts.map((a) => `⚠️ ${a}`))
