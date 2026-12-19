@@ -35,7 +35,6 @@ const P = {
   Analisis: lz(() => import('./pages/Analisis'), 'Analisis'),
   Ganaderia: lz(() => import('./pages/produccion/Ganaderia'), 'Ganaderia'),
   Reportes: lz(() => import('./pages/Reportes'), 'Reportes'),
-  Asesor: lz(() => import('./pages/Asesor'), 'Asesor'),
   Categorias: lz(() => import('./pages/config/Categorias'), 'Categorias'),
   Cuentas: lz(() => import('./pages/config/Cuentas'), 'Cuentas'),
   General: lz(() => import('./pages/config/General'), 'General'),
@@ -50,7 +49,7 @@ const routes: [string | undefined, keyof typeof P][] = [
   ['produccion/campos', 'Campos'], ['produccion/campanas', 'Campanas'], ['produccion/cuadrillas', 'Cuadrillas'],
   ['produccion/tierras', 'Tierras'], ['produccion/arrendamientos', 'Arrendamientos'], ['produccion/riego', 'Riego'],
   ['produccion/labores', 'Labores'], ['produccion/insumos', 'Insumos'], ['produccion/cosecha', 'Cosecha'], ['produccion/empaque', 'Empaque'], ['produccion/ganaderia', 'Ganaderia'],
-  ['reportes', 'Reportes'], ['asesor', 'Asesor'], ['config/categorias', 'Categorias'],
+  ['reportes', 'Reportes'], ['config/categorias', 'Categorias'],
   ['config/cuentas', 'Cuentas'], ['config/general', 'General'], ['config/usuarios', 'Usuarios'], ['config/notificaciones', 'Notificaciones'], ['*', 'NotFound'],
 ]
 

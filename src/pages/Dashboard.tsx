@@ -5,7 +5,7 @@ import type { BusinessRole } from '@/data/types'
 import { useMemo, useState } from 'react'
 import { OnboardingWizard, useIsEmptyCompany } from '@/components/Onboarding'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Beef, Boxes, CalendarDays, CalendarRange, CheckCircle2, Eye, HandCoins, Receipt, Scale, LandPlot, Rocket, ScrollText, ShoppingCart, Sprout, Wallet, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Beef, Boxes, CalendarDays, CalendarRange, CheckCircle2, Eye, HandCoins, Receipt, Scale, LandPlot, Rocket, ScrollText, ShoppingCart, Sprout, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
@@ -551,8 +551,7 @@ export function Dashboard() {
         </div>
         <p className="mt-4 text-[12.5px] text-faint">
           Período: <span className="lowercase">{label}</span> ·{' '}
-          <button type="button" onClick={() => setSimple(true)} className="inline-flex items-center gap-1 text-muted hover:text-ink underline-offset-2 hover:underline cursor-pointer" title="Lo principal en una pantalla, con palabras: la que ve el dueño"><Eye className="size-3.5" />Vista simple</button>{' · '}
-          <Link to="/asesor" className="inline-flex items-center gap-1 text-muted hover:text-ink underline-offset-2 hover:underline"><Sparkles className="size-3.5 text-lime" />Preguntale al asesor</Link>
+          <button type="button" onClick={() => setSimple(true)} className="inline-flex items-center gap-1 text-muted hover:text-ink underline-offset-2 hover:underline cursor-pointer" title="Lo principal en una pantalla, con palabras: la que ve el dueño"><Eye className="size-3.5" />Vista simple</button>
         </p>
       </section>
 

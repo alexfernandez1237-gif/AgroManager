@@ -33,3 +33,6 @@ createRoot(document.getElementById('root')!).render(
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {}) })
 }
+
+// El asesor con IA se quitó: borra la clave y la conversación que hayan quedado guardadas en el dispositivo.
+try { for (const k of ['agromanager:claude-key', 'agromanager:asesor-chat', 'agromanager:asesor-gasto', 'agromanager:asesor-tope']) localStorage.removeItem(k) } catch { /* sin acceso al almacenamiento */ }

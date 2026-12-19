@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, Check, ChevronDown, CloudOff, Eye, Monitor, Moon, Search, Sun, LayoutList, Sparkles } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, CloudOff, Eye, Monitor, Moon, Search, Sun, LayoutList } from 'lucide-react'
 import { MediaAvatar } from '@/components/media'
 import { findNav, matchPath, navFor, type NavSection } from './nav'
 import { useUI } from './ui-state'
@@ -174,24 +174,13 @@ function SearchButton({ compact }: { compact?: boolean }) {
   )
 }
 
-/** Acceso al asesor con IA: un ícono (con el nombre en pantallas grandes). */
-function AdvisorButton({ active }: { active: boolean }) {
-  return (
-    <NavLink to="/asesor" viewTransition title="Asesor: preguntale a la IA" aria-label="Asesor"
-      className={cn(pill, 'px-2.5 2xl:px-3.5', active ? pillActive : 'border border-line text-muted hover:text-ink hover:border-line-strong')}>
-      <Sparkles className="size-[17px] shrink-0" />
-      <span className="hidden 2xl:inline">Asesor</span>
-    </NavLink>
-  )
-}
-
 /** Barra flotante: en computadora, todo el menú en una isla centrada; en el celular, título de la pantalla y accesos. */
 export function Topbar() {
   const { pathname } = useLocation()
   const { db } = useStore()
   const badges = useNavBadges()
   const nav = findNav(pathname)
-  const sections = navFor(db.settings.businessRoles).filter((s) => s.section !== 'Configuración' && s.section !== 'Asesor')
+  const sections = navFor(db.settings.businessRoles).filter((s) => s.section !== 'Configuración')
   return (
     <header className="sticky top-0 z-30 pt-3 px-3 sm:px-5 print:hidden">
       {/* Computadora */}
@@ -200,7 +189,6 @@ export function Topbar() {
           <Link to="/" viewTransition aria-label="Inicio" className="shrink-0 mr-1"><BrandMark className="size-9" /></Link>
           {sections.map((s) => <SectionPill key={s.section} sec={s} badges={badges} />)}
           <span className="w-px h-6 bg-line mx-1.5" />
-          <AdvisorButton active={pathname.startsWith('/asesor')} />
           <SearchButton />
           {nav?.period && <PeriodPicker />}
           <NotificationBell />
