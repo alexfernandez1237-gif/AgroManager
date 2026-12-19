@@ -4,7 +4,7 @@
  */
 import { arsOf, buildIndex, kpis, latestRate, payablesAt, periodRange, receivablesAt, upcomingDues, type Due, type Index, type PeriodKey } from '@/data/selectors'
 import type { DB } from '@/data/types'
-import { addDays } from '@/lib/format'
+import { addDays, date } from '@/lib/format'
 import { herdBalance } from '@/lib/herd'
 import { freightDue } from '@/lib/logistics'
 import { contractorBalance, inputBalance } from '@/lib/fieldwork'
@@ -38,13 +38,13 @@ export function allDues(db: DB, idx: Index, today: string): Due[] {
     if (b <= 0.5) continue
     const dueDate = addDays(m.date, SUPPLY_DAYS)
     const input = db.inputs.find((i) => i.id === m.inputId)
-    out.push({ id: `i-${m.id}`, kind: 'pago', refId: m.id, number: input?.name ?? 'Insumos', party: (m.supplierId && idx.byId.supplier.get(m.supplierId)?.name) || 'Proveedor de insumos', partyId: m.supplierId, dueDate, balance: arsOf(b, m.currency, m.fxRate || rate), overdue: dueDate < today, what: `Compra de ${input?.name ?? 'insumos'}`, to: `/produccion/insumos?pagar=${m.id}` })
+    out.push({ id: `i-${m.id}`, kind: 'pago', refId: m.id, number: `${input?.name ?? 'insumos'} del ${date(m.date)}`, party: (m.supplierId && idx.byId.supplier.get(m.supplierId)?.name) || 'Proveedor de insumos', partyId: m.supplierId, dueDate, balance: arsOf(b, m.currency, m.fxRate || rate), overdue: dueDate < today, what: 'Compra de', to: `/produccion/insumos?pagar=${m.id}` })
   }
   for (const t of db.fieldTasks) {
     const b = contractorBalance(db, t).balance
     if (b <= 0.5) continue
     const dueDate = addDays(t.date, SUPPLY_DAYS)
-    out.push({ id: `t-${t.id}`, kind: 'pago', refId: t.id, number: t.kind, party: (t.contractorId && idx.byId.supplier.get(t.contractorId)?.name) || 'Contratista', partyId: t.contractorId, dueDate, balance: arsOf(b, t.currency, t.fxRate || rate), overdue: dueDate < today, what: `${t.kind} (contratista)`, to: `/produccion/labores?pagar=${t.id}` })
+    out.push({ id: `t-${t.id}`, kind: 'pago', refId: t.id, number: `${t.kind} del ${date(t.date)}`, party: (t.contractorId && idx.byId.supplier.get(t.contractorId)?.name) || 'Contratista', partyId: t.contractorId, dueDate, balance: arsOf(b, t.currency, t.fxRate || rate), overdue: dueDate < today, what: 'Labor:', to: `/produccion/labores?pagar=${t.id}` })
   }
   return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 }

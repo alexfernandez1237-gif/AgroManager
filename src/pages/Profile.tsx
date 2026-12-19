@@ -73,9 +73,10 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   const freightSum = freightOps.reduce((s, l) => s + freightARS(l), 0)
   // Insumos que nos vendió y labores que nos hizo como contratista.
   const rate = latestRate(db, today)
+  const ctrTasks = isC ? [] : db.fieldTasks.filter((t) => t.contractorId === party.id && t.mode === 'contratista')
   const supplyOps = isC ? [] : [
     ...db.inputMoves.filter((m) => m.supplierId === party.id && m.qty > 0 && m.unitCost).map((m) => ({ date: m.date, v: arsOf(m.qty * m.unitCost!, m.currency, m.fxRate || rate) })),
-    ...db.fieldTasks.filter((t) => t.contractorId === party.id && t.mode === 'contratista').map((t) => ({ date: t.date, v: arsOf(t.hectares * t.costPerHa, t.currency, t.fxRate || rate) })),
+    ...ctrTasks.map((t) => ({ date: t.date, v: arsOf(t.hectares * t.costPerHa, t.currency, t.fxRate || rate) })),
   ]
   const supplySum = supplyOps.reduce((s, o) => s + o.v, 0)
   const opBalance = valid.reduce((s, o) => s + o.balance, 0)
@@ -174,7 +175,10 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
       <Card padded className="mb-5">
         <StatStrip items={[
           { label: isC ? 'Total vendido' : 'Total comprado', value: money(total + herdSum + freightSum + supplySum), sub: `${plural(valid.length + herdOps.length + freightOps.length + supplyOps.length, 'operación', 'operaciones')}${herdSum && total ? ` · ${moneyShort(herdSum)} de hacienda` : herdSum ? ' de hacienda' : ''}${freightSum && (total || herdSum) ? ` · ${moneyShort(freightSum)} de fletes` : freightSum ? ' de flete' : ''}${supplySum && (total || herdSum || freightSum) ? ` · ${moneyShort(supplySum)} en insumos y labores` : supplySum ? ' en insumos y labores' : ''}${otherSpend ? ` · + ${moneyShort(otherSpend)} en otros gastos` : ''}` },
-          { label: onlyFreight ? 'Kilos transportados' : 'Kilos', value: tons(kgs), sub: kgOps ? `${kg(kgs / kgOps)} por ${onlyFreight ? 'carga' : 'operación'}` : '—' },
+          // A un contratista sin compras de mercadería, lo que importa son las hectáreas que trabajó.
+          !kgOps && ctrTasks.length
+            ? { label: 'Hectáreas trabajadas', value: `${ctrTasks.reduce((s, t) => s + t.hectares, 0).toLocaleString('es-AR')} ha`, sub: plural(ctrTasks.length, 'labor', 'labores') }
+            : { label: onlyFreight ? 'Kilos transportados' : 'Kilos', value: tons(kgs), sub: kgOps ? `${kg(kgs / kgOps)} por ${onlyFreight ? 'carga' : 'operación'}` : '—' },
           { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: herdBal > 0 ? (opBalance > 0.5 ? `incluye ${moneyShort(herdBal)} ${extraLabel(extras)}` : extraLabel(extras)) : ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${plural(valid.filter((o) => o.balance > 0).length, 'operación', 'operaciones')} abiertas` : 'Sin saldo' },
           { label: 'Vencido', value: money(overdue), tone: overdue > 0 ? 'negative' : undefined, sub: overdue ? 'Requiere seguimiento' : 'Nada vencido' },
         ]} />
@@ -220,7 +224,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
                   ))}
                   {ops.length > limit && <div className="flex justify-center py-3"><Button onClick={() => setLimit((n) => n + 20)}>Mostrar más ({ops.length - limit} restantes)</Button></div>}
                 </div>
-              ) : <div className="py-12"><EmptyState art="receipt" icon={isC ? <Receipt /> : <ShoppingCart />} title={isC ? 'Todavía no hay ventas' : 'Todavía no hay compras'} description={isC ? 'Registrá la primera venta a este cliente.' : 'Los pagos de insumos y servicios aparecen en la otra pestaña.'} action={<Button variant="primary" className="max-sm:order-first max-sm:col-span-2" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>} /></div>
+              ) : <div className="py-12"><EmptyState art="receipt" icon={isC ? <Receipt /> : <ShoppingCart />} title={isC ? 'Todavía no hay ventas' : 'Todavía no hay compras'} description={isC ? 'Registrá la primera venta a este cliente.' : supplyOps.length ? 'Sus labores e insumos, con los pagos, están en la cuenta corriente.' : 'Los pagos de insumos y servicios aparecen en la otra pestaña.'} action={<Button variant="primary" className="max-sm:order-first max-sm:col-span-2" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>} /></div>
             ) : tab === 'cc' ? (
               <LedgerTable lines={ccAll ? ledger.lines : ledger.lines.slice(-30)} hidden={ccAll ? 0 : Math.max(0, ledger.lines.length - 30)} onAll={() => setCcAll(true)} isC={isC} balance={ledger.balance}
                 onOpen={(l) => l.to ? navigate(l.to) : l.opId ? open({ kind: isC ? 'view-sale' : 'view-purchase', id: l.opId }) : l.movementId && open({ kind: 'view-movement', id: l.movementId })} />
