@@ -8,35 +8,39 @@
   --font-sans: 'Sora Variable', 'Sora', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Sora Variable', 'Sora', ui-sans-serif, system-ui, sans-serif;
 
-  /* Claro: fondo lavanda grisáceo, paneles blancos, acento violeta y turquesa.
+  /* Claro (Campo): fondo verde grisáceo, paneles blancos, verde campo con barra verde oscuro y lima.
      Los colores de texto (muted, faint y estados) cumplen contraste 4,5:1 sobre blanco. */
-  --color-canvas: #eff0f7;
-  --color-sidebar: #eff0f7;
+  --color-canvas: #eef1ec;
+  --color-sidebar: #eef1ec;
   --color-surface: #ffffff;
-  --color-subtle: #f6f6fb;
-  --color-line: #e4e5ef;
-  --color-line-strong: #d2d4e3;
+  --color-subtle: #f4f7f2;
+  --color-line: #dfe5dc;
+  --color-line-strong: #c9d3c5;
 
-  --color-ink: #161a2e;
-  --color-ink-2: #383d5a;
-  --color-muted: #585d7b;
-  --color-faint: #65698a;
+  --color-ink: #14231a;
+  --color-ink-2: #33463a;
+  --color-muted: #536457;
+  --color-faint: #5e6e62;
 
-  --color-brand-50: #f3f0ff;
-  --color-brand-100: #e8e1ff;
-  --color-brand-200: #d1c4ff;
-  --color-brand-300: #b19cff;
-  --color-brand-400: #9176ff;
-  --color-brand-500: #7c5cff;
-  --color-brand-600: #6d4af4;
-  --color-brand-700: #5a37d9;
-  --color-brand-800: #4729ad;
-  --color-brand-900: #321e7a;
+  --color-brand-50: #eef7e8;
+  --color-brand-100: #dcefd0;
+  --color-brand-200: #b8dea3;
+  --color-brand-300: #8cc56f;
+  --color-brand-400: #5fa845;
+  --color-brand-500: #3f8c2c;
+  --color-brand-600: #2f7522;
+  --color-brand-700: #265e1d;
+  --color-brand-800: #1f4a18;
+  --color-brand-900: #173612;
   /* Texto sobre fondos de marca (botones principales) */
   --color-on-brand: #ffffff;
+  /* Barra superior y cabecera del inicio: verde oscuro con acento lima */
+  --color-bar: #173a24;
+  --color-bar-2: #10291a;
+  --color-lime: #d9f99d;
 
-  --color-accent: #00bfb0;
-  --color-accent-soft: #dcf8f5;
+  --color-accent: #b8901a;
+  --color-accent-soft: #f8f0d4;
 
   --color-positive: #07714a;
   --color-positive-soft: #e2f6ed;
@@ -50,18 +54,18 @@
   --color-transfer-soft: #eceefc;
 
   /* Series de gráficos */
-  --color-s1: #7c5cff;
-  --color-s2: #00b3a6;
-  --color-s3: #f0729f;
-  --color-s4: #f0a020;
+  --color-s1: #2f7522;
+  --color-s2: #c7a224;
+  --color-s3: #e0607e;
+  --color-s4: #ef8a2b;
   --color-s5: #2e86de;
-  --color-s6: #0b9c66;
+  --color-s6: #0f9b8e;
 
-  --shadow-xs: 0 1px 2px rgb(22 26 46 / 0.05);
-  --shadow-card: 0 1px 2px rgb(22 26 46 / 0.03), 0 10px 30px -18px rgb(22 26 46 / 0.12);
-  --shadow-lift: 0 14px 34px -16px rgb(22 26 46 / 0.22), 0 1px 3px rgb(22 26 46 / 0.06);
-  --shadow-pop: 0 18px 44px -14px rgb(22 26 46 / 0.24), 0 2px 6px rgb(22 26 46 / 0.06);
-  --shadow-modal: 0 30px 70px -16px rgb(22 26 46 / 0.32);
+  --shadow-xs: 0 1px 2px rgb(20 35 26 / 0.05);
+  --shadow-card: 0 1px 2px rgb(20 35 26 / 0.03), 0 10px 30px -18px rgb(20 35 26 / 0.12);
+  --shadow-lift: 0 14px 34px -16px rgb(20 35 26 / 0.22), 0 1px 3px rgb(20 35 26 / 0.06);
+  --shadow-pop: 0 18px 44px -14px rgb(20 35 26 / 0.24), 0 2px 6px rgb(20 35 26 / 0.06);
+  --shadow-modal: 0 30px 70px -16px rgb(20 35 26 / 0.32);
 
   --animate-fade-in: fade-in 160ms ease-out;
   --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -98,6 +102,17 @@
 }
 
 @layer components {
+  /* Sobre la barra y la cabecera verde oscuro: los mismos componentes, con texto claro. */
+  /* En cifras sobre el verde oscuro (cabecera del inicio), verdes y rojos más claros. */
+  .on-bar-figures { --color-positive: #9be8b4; --color-negative: #ffb0bc; }
+  .on-bar {
+    --color-ink: #ffffff; --color-ink-2: #e6efe7; --color-muted: rgb(255 255 255 / 0.74); --color-faint: rgb(255 255 255 / 0.62);
+    --color-surface: rgb(255 255 255 / 0.09); --color-subtle: rgb(255 255 255 / 0.14);
+    --color-line: rgb(255 255 255 / 0.16); --color-line-strong: rgb(255 255 255 / 0.32);
+    --color-canvas: var(--color-bar);
+    --shadow-card: none; color: var(--color-ink);
+  }
+
   /* Avatar con iniciales: el tono sale del nombre; claro u oscuro según el tema. */
   .avatar { background: hsl(var(--h) 70% 94%); color: hsl(var(--h) 50% 29%); }
   :root[data-theme='dark'] .avatar { background: hsl(var(--h) 35% 22%); color: hsl(var(--h) 70% 82%); }
@@ -127,31 +142,31 @@
    Se activa con data-theme="dark" en <html> (ver src/lib/theme.ts).
    Los componentes usan tokens, por eso basta con redefinirlos acá. */
 :root[data-theme='dark'] {
-  /* Oscuro: azul noche con paneles un poco más claros. */
+  /* Oscuro: verde noche con paneles un poco más claros. */
   color-scheme: dark;
-  --color-canvas: #0b0c1e;
-  --color-sidebar: #0b0c1e;
-  --color-surface: #15172e;
-  --color-subtle: #1b1d38;
-  --color-line: #262946;
-  --color-line-strong: #353960;
-  --color-ink: #f2f3ff;
-  --color-ink-2: #cbcee9;
-  --color-muted: #9a9ec2;
-  --color-faint: #8286ab;
-  --color-brand-50: #1e1a45;
-  --color-brand-100: #29225c;
-  --color-brand-200: #3c3184;
-  --color-brand-300: #5d48c6;
-  --color-brand-400: #8f73ff;
-  --color-brand-500: #a28bff;
-  --color-brand-600: #7655fb;
-  --color-brand-700: #b6a5ff;
-  --color-brand-800: #cbbfff;
-  --color-brand-900: #e3dcff;
+  --color-canvas: #0a110c;
+  --color-sidebar: #0a110c;
+  --color-surface: #121b15;
+  --color-subtle: #17221b;
+  --color-line: #223128;
+  --color-line-strong: #304437;
+  --color-ink: #eef5ef;
+  --color-ink-2: #c9d8cc;
+  --color-muted: #97aa9c;
+  --color-faint: #839688;
+  --color-brand-50: #13261a;
+  --color-brand-100: #183420;
+  --color-brand-200: #22492c;
+  --color-brand-300: #357040;
+  --color-brand-400: #6bbf5a;
+  --color-brand-500: #8fd67a;
+  --color-brand-600: #3a8a2c;
+  --color-brand-700: #a9e08f;
+  --color-brand-800: #c4eaa9;
+  --color-brand-900: #e1f5d3;
   --color-on-brand: #ffffff;
-  --color-accent: #2ee0d1;
-  --color-accent-soft: #0f2f35;
+  --color-accent: #e0c04a;
+  --color-accent-soft: #2e2810;
   --color-positive: #5ee3a8;
   --color-positive-soft: #10291f;
   --color-negative: #ff7f93;
@@ -162,8 +177,8 @@
   --color-info-soft: #12223a;
   --color-transfer: #a7b0ff;
   --color-transfer-soft: #1d2045;
-  --color-s1: #9a82ff;
-  --color-s2: #2ed3c4;
+  --color-s1: #8fd67a;
+  --color-s2: #e0c04a;
   --color-s3: #ff8fb8;
   --color-s4: #f6b445;
   --color-s5: #6eb0f2;
@@ -173,11 +188,13 @@
   --shadow-lift: 0 14px 34px -14px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.05);
   --shadow-pop: 0 18px 44px -12px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.06);
   --shadow-modal: 0 30px 70px -12px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --color-bar: #12301c;
+  --color-bar-2: #0c2214;
 }
-/* Botón principal en oscuro: un brillo violeta suave. */
-:root[data-theme='dark'] .bg-brand-600 { box-shadow: 0 6px 20px -8px rgb(124 92 255 / 0.6); }
+/* Botón principal en oscuro: un brillo verde suave. */
+:root[data-theme='dark'] .bg-brand-600 { box-shadow: 0 6px 20px -8px rgb(95 168 69 / 0.55); }
 :root[data-theme='dark'] [stroke='#fff'] { stroke: var(--color-surface); }
-:root[data-theme='dark'] .leaflet-container { background: #0b0c1e; }
+:root[data-theme='dark'] .leaflet-container { background: #0a110c; }
 
 /* Títulos y cifras grandes: más ajustados */
 h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.025em; }
@@ -194,9 +211,9 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 
 /* Mapa (Leaflet) */
 .leaflet-container { font-family: var(--font-sans); }
-.leaflet-tooltip.agm-tip { background: #161a2e; color: rgb(255 255 255 / 0.92); border: 0; border-radius: 8px; box-shadow: var(--shadow-pop); font-size: 12px; padding: 6px 9px; }
+.leaflet-tooltip.agm-tip { background: #14231a; color: rgb(255 255 255 / 0.92); border: 0; border-radius: 8px; box-shadow: var(--shadow-pop); font-size: 12px; padding: 6px 9px; }
 .leaflet-tooltip.agm-tip::before { display: none; }
-.leaflet-tooltip.agm-field-label { background: rgb(22 26 46 / 0.72); color: #fff; border: 0; border-radius: 6px; box-shadow: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; }
+.leaflet-tooltip.agm-field-label { background: rgb(20 35 26 / 0.72); color: #fff; border: 0; border-radius: 6px; box-shadow: none; font-size: 11.5px; font-weight: 600; padding: 2px 7px; }
 .leaflet-tooltip.agm-field-label::before { display: none; }
 .leaflet-control-zoom a { color: var(--color-ink) !important; background: var(--color-surface) !important; border-color: var(--color-line) !important; }
 .leaflet-control-attribution { font-size: 10px; }
@@ -212,7 +229,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
   body.printing .print-target { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; box-shadow: none !important; border: 0 !important; margin: 0 !important; transform: none !important; }
   body.printing [data-layer] { position: static !important; overflow: visible !important; }
 }
-.doc-sheet { color-scheme: light; --color-ink: #161a2e; --color-muted: #5f6380; background: #fff; color: #161a2e; }
+.doc-sheet { color-scheme: light; --color-ink: #14231a; --color-muted: #536457; background: #fff; color: #14231a; }
 
 /* Transición suave entre pantallas (View Transitions API, navegadores compatibles) */
 ::view-transition-old(root) { animation: 140ms ease-out both vt-out; }

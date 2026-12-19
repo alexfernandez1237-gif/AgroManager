@@ -2,7 +2,7 @@
  *  Las facturas y documentos impresos salen siempre en blanco. */
 export type ThemePref = 'claro' | 'oscuro' | 'auto'
 const KEY = 'agromanager:tema'
-const COLORS = { light: '#eff0f7', dark: '#0b0c1e' } as const
+const COLORS = { light: '#eef1ec', dark: '#0a110c' } as const
 
 export function getThemePref(): ThemePref {
   try {

@@ -28,7 +28,7 @@ export function BottomNav() {
           {TABS.map((t0) => (t0 === null && !items.length ? REPORTS : t0)).map((t) => t === null ? (
             <div key="new" className="flex-1 grid place-items-center">
               <button type="button" onClick={() => setSheet(true)} aria-label="Nuevo registro"
-                className="size-12 rounded-full bg-brand-600 text-on-brand grid place-items-center shadow-[0_8px_20px_-6px_rgb(109_74_244/0.7)] active:scale-95 transition-transform cursor-pointer">
+                className="size-12 rounded-full bg-brand-600 text-on-brand grid place-items-center shadow-[0_8px_20px_-6px_rgb(47_117_34/0.7)] active:scale-95 transition-transform cursor-pointer">
                 <Plus className="size-6" strokeWidth={2.4} />
               </button>
             </div>

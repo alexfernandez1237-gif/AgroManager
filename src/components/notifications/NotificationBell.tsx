@@ -27,7 +27,7 @@ export function NotificationBell() {
           aria-label={unseen ? `Avisos: ${unseen} nuevos` : 'Avisos'}
           className="relative size-9 grid place-items-center rounded-full border border-line text-muted hover:text-ink hover:border-line-strong transition-colors cursor-pointer">
           {unseen ? <BellRing className="size-[17px] text-ink" /> : <Bell className="size-[17px]" />}
-          {unseen > 0 && <span aria-hidden className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-negative text-on-brand text-[10.5px] font-semibold grid place-items-center tabular ring-2 ring-surface">{unseen > 99 ? '99+' : unseen}</span>}
+          {unseen > 0 && <span aria-hidden className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-negative text-on-brand text-[10.5px] font-semibold grid place-items-center tabular ring-2 ring-canvas">{unseen > 99 ? '99+' : unseen}</span>}
         </button>
       }
     >

@@ -525,12 +525,12 @@ export function Dashboard() {
   return (
     <div className="flex flex-col gap-7">
       {/* La cifra principal: la plata disponible, grande y centrada */}
-      <section className="text-center pt-2 sm:pt-4 animate-slide-up">
+      <section className="on-bar on-bar-figures text-center rounded-[28px] sm:rounded-[32px] px-3 sm:px-4 lg:px-2 pt-7 pb-6 sm:pt-11 sm:pb-7 bg-[radial-gradient(120%_140%_at_50%_0%,#2c5a37_0%,var(--color-bar)_60%,var(--color-bar-2)_100%)] shadow-lift animate-slide-up">
         <p className="text-[14px] text-muted">
           <span className="first-letter:uppercase inline-block">{greeting}{user && `, ${user}`}</span> · {parseDate(today).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
         <h1 className="sr-only">Inicio</h1>
-        <div className="mt-3 font-display font-semibold tabular leading-[1] tracking-[-0.055em] text-[clamp(44px,9vw,104px)] bg-gradient-to-b from-ink from-35% to-brand-600 bg-clip-text text-transparent">
+        <div className="mt-3 font-display font-semibold tabular leading-[1] tracking-[-0.055em] text-[clamp(44px,9vw,104px)] bg-gradient-to-b from-white from-40% to-lime bg-clip-text text-transparent">
           <span className="text-[0.45em] align-[0.6em] mr-2 tracking-normal">$</span><CountUp value={cashNow} format={(v) => number(Math.round(v))} />
         </div>
         <p className="mt-3 text-[14px] sm:text-[15px] text-muted">disponibles entre caja, bancos y cheques en cartera</p>

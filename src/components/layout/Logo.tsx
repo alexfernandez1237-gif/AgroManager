@@ -6,12 +6,12 @@ export function LogoMark({ className = 'size-8' }: { className?: string }) {
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7c5cff" />
-          <stop offset="1" stopColor="#00bfb0" />
+          <stop offset="0" stopColor="#2f7522" />
+          <stop offset="1" stopColor="#9fd356" />
         </linearGradient>
       </defs>
       <circle cx="16" cy="16" r="16" fill={`url(#${id})`} />
-      <path d="M16 24.5c0-5.5 0-9 5.5-13.5-1 5.5-2.8 8.2-5.5 10m0 3.5c0-4.5-1-7.2-5.5-10 1 4.5 2.8 6.4 5.5 7.2" fill="none" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M16 24.5c0-5.5 0-9 5.5-13.5-1 5.5-2.8 8.2-5.5 10m0 3.5c0-4.5-1-7.2-5.5-10 1 4.5 2.8 6.4 5.5 7.2" fill="none" stroke="white" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

@@ -47,7 +47,7 @@ export function NewMenu({ align = 'right' }: { variant?: 'pill'; align?: 'left' 
           type="button"
           onClick={() => setShow(!show)}
           aria-expanded={show}
-          className="h-9 inline-flex items-center gap-1.5 rounded-full bg-brand-600 text-on-brand font-semibold text-[13.5px] px-4 shadow-[0_6px_16px_-8px_rgb(109_74_244/0.8)] hover:bg-brand-700 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+          className="h-9 inline-flex items-center gap-1.5 rounded-full bg-lime text-bar font-semibold text-[13.5px] px-4 hover:brightness-95 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
         >
           <Plus className="size-4" strokeWidth={2.4} />
           Registrar

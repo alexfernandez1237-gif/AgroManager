@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 
 const pill = 'h-9 inline-flex items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-medium whitespace-nowrap transition-colors cursor-pointer'
 const pillIdle = 'text-muted hover:text-ink hover:bg-ink/[0.045]'
-const pillActive = 'bg-ink text-canvas'
+const pillActive = 'bg-lime text-bar'
 
 function PeriodPicker() {
   const { period, setPeriod } = useUI()
@@ -185,7 +185,7 @@ export function Topbar() {
     <header className="sticky top-0 z-30 pt-3 px-3 sm:px-5 print:hidden">
       {/* Computadora */}
       <div className="hidden lg:flex justify-center">
-        <nav aria-label="Menú principal" className="flex items-center gap-1 p-1.5 rounded-full bg-surface/90 backdrop-blur-xl border border-line shadow-pop max-w-full">
+        <nav aria-label="Menú principal" className="on-bar flex items-center gap-1 p-1.5 rounded-full bg-bar border border-bar shadow-pop max-w-full">
           <Link to="/" viewTransition aria-label="Inicio" className="shrink-0 mr-1"><BrandMark className="size-9" /></Link>
           {sections.map((s) => <SectionPill key={s.section} sec={s} badges={badges} />)}
           <span className="w-px h-6 bg-line mx-1.5" />
@@ -197,7 +197,7 @@ export function Topbar() {
         </nav>
       </div>
       {/* Celular y tableta */}
-      <div className="lg:hidden flex items-center gap-2 h-14 px-2 pl-3 rounded-full bg-surface/90 backdrop-blur-xl border border-line shadow-pop">
+      <div className="on-bar lg:hidden flex items-center gap-2 h-14 px-2 pl-3 rounded-full bg-bar border border-bar shadow-pop">
         <Link to="/" viewTransition aria-label="Inicio" className={cn('shrink-0', nav?.period && 'max-[380px]:hidden')}><BrandMark className="size-8" /></Link>
         {/* Con el selector de período no entra en un celular chico: el título ya está grande en la pantalla. */}
         <div className={cn('min-w-0 flex-1 text-[15px] font-semibold text-ink truncate', nav?.period && 'max-[430px]:invisible')}>{nav?.label ?? 'AgroManager'}</div>
