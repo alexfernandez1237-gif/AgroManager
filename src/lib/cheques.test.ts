@@ -4,6 +4,8 @@ import { createSeed } from '../data/seed'
 import type { Cheque, DB } from '../data/types'
 import { chequeAlerts, chequeEvents, chequeFunds, presentBy } from './cheques'
 import { buildSchedule } from './notify'
+import { buildReport, reportText } from './report'
+import { ownerSummary } from './simple'
 
 const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
@@ -60,5 +62,13 @@ describe('recordatorios de cheques', () => {
     const d = base()
     d.cheques = [chq({ id: 'x', status: 'Acreditado' }), chq({ id: 'y', dueDate: '2026-12-20' }), chq({ id: 'z', direction: 'emitido', status: 'Emitido', dueDate: '2026-12-10' })]
     expect(chequeEvents(d, TODAY).map((e) => e.id)).toEqual(['deb-z', 'dep-y', 'pla-y'])
+  })
+  it('el reporte por WhatsApp y la vista simple cuentan los cheques de la semana', () => {
+    const d = base()
+    d.cheques = [chq({ id: 'r', dueDate: '2026-12-12' }), chq({ id: 'p', dueDate: '2026-11-12', amount: 500_000 }), chq({ id: 'e', direction: 'emitido', status: 'Emitido', dueDate: '2026-12-15', amount: 2_000_000 })]
+    const r = buildReport(d, 'semana', 0, TODAY)
+    expect(r.cheques).toMatchObject({ deposit: { count: 2, amount: 1_500_000 }, debit: { count: 1, amount: 2_000_000 }, closing: 1 })
+    expect(reportText(r, 'Demo')).toContain('🧾 Cheques esta semana: para depositar 2')
+    expect(ownerSummary(d, 'semana', 0, TODAY).alerts.join(' ')).toContain('se le termina el plazo')
   })
 })

@@ -4,6 +4,7 @@ import {
   accountBalance, buildIndex, crewJobTotal, settlementSalaryPart, expensesByCategory, flows, inRange, operatingResult, productLabel,
   purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, type Range, type Conv } from '@/data/selectors'
 import { allDues, commitmentsAt, payablesWithHerd, receivablesWithHerd } from '@/lib/dues'
+import { chequeEvents, chequeFunds } from '@/lib/cheques'
 import { addDays, deltaText, diffDays, parseDate, toISO } from '@/lib/format'
 
 export type ReportKind = 'dia' | 'semana' | 'mes' | 'anio'
@@ -86,6 +87,10 @@ export function buildReport(db: DB, kind: ReportKind, offset: number, today: str
   const overdueIn = at(dues.filter((d) => d.kind === 'cobro' && d.overdue).reduce((a, d) => a + d.balance, 0))
   const next7Conv = (xs: typeof dues) => xs.map((d) => ({ ...d, balance: at(d.balance) }))
   const next7 = dues.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7)
+  // Cheques de esta semana: los que ya se pueden depositar (aunque sean de antes) y los propios que se debitan.
+  const week = chequeEvents(db, today).filter((e) => e.type !== 'plazo' && diffDays(e.date, today) <= 7)
+  const sumEv = (t: 'depositar' | 'debito') => { const xs = week.filter((e) => e.type === t); return { count: xs.length, amount: at(xs.reduce((s, e) => s + e.amount, 0)) } }
+  const closing = chequeEvents(db, today).filter((e) => e.type === 'plazo' && diffDays(e.date, today) <= 7)
   const isCurrent = offset === 0
 
   const levels = stockByProduct(stockLevels(db, { asOf: range.to }))
@@ -104,6 +109,7 @@ export function buildReport(db: DB, kind: ReportKind, offset: number, today: str
     receivables: at(receivablesWithHerd(db, range.to)), payables: at(payablesWithHerd(db, range.to)), commitments: at(commitmentsAt(db, range.to)),
     overdueIn: isCurrent ? overdueIn : null,
     next7: isCurrent ? next7Conv(next7.slice(0, 6)) : [],
+    cheques: isCurrent ? { deposit: sumEv('depositar'), debit: sumEv('debito'), closing: closing.length, short: at(chequeFunds(db, today).reduce((s, f) => s + f.short, 0)) } : undefined,
     harvestKg, crewCost, stock,
     isCurrent,
   }
@@ -136,6 +142,10 @@ export function reportText(r: Report, company: string) {
   L.push(`📥 Nos deben: ${$(r.receivables)}${r.overdueIn ? ` (${$(r.overdueIn)} vencido)` : ''}`)
   L.push(`📤 Debemos: ${$(r.payables)}`)
   if (r.commitments >= 1) L.push(`🧾 Canon de riego y arriendos a pagar: ${$(r.commitments)}`)
+  if (r.cheques && (r.cheques.deposit.count || r.cheques.debit.count)) {
+    const c = r.cheques
+    L.push(`🧾 Cheques esta semana: ${[c.deposit.count && `para depositar ${c.deposit.count} por ${$(c.deposit.amount)}`, c.debit.count && `se ${c.debit.count === 1 ? 'debita 1' : `debitan ${c.debit.count}`} por ${$(c.debit.amount)}`].filter(Boolean).join(' · ')}${c.closing ? ` ⚠️ ${c.closing === 1 ? '1 está' : `${c.closing} están`} por vencer el plazo` : ''}${c.short >= 1 ? ` ⚠️ faltan ${$(c.short)} en el banco` : ''}`)
+  }
   if (r.next7.length) L.push(`📅 Vence esta semana: ${r.next7.map((d) => `${d.kind === 'cobro' ? 'cobrar a' : 'pagar a'} ${d.party} ${$(d.balance)}`).join('; ')}`)
   if (r.stock.length) L.push(`📦 Stock: ${r.stock.map((s) => `${s.name} ${kgs(s.kg)}${s.low ? ' ⚠️ bajo' : ''}`).join(', ')}`)
   return L.join('\n')

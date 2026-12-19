@@ -168,6 +168,8 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
   if (r.overdueIn && r.overdueIn >= 1) alerts.push(`Hay ${plainMoney(r.overdueIn)} de ventas vencidas sin cobrar${debtors[0] ? ` (el que más debe es ${debtors[0].label})` : ''}.`)
   if (offset === 0 && ars < 0) alerts.push('La plata en pesos está en rojo: se gastó más de lo que hay.')
   if (lowStock.length) alerts.push(`Queda poco de ${listWords(lowStock)}.`)
+  if (r.cheques?.short && r.cheques.short >= 1) alerts.push(`Para los cheques que se debitan esta semana faltan ${plainMoney(r.cheques.short)} en el banco.`)
+  if (r.cheques?.closing) alerts.push(r.cheques.closing === 1 ? 'Hay un cheque que hay que depositar ya: se le termina el plazo.' : `Hay ${r.cheques.closing} cheques que hay que depositar ya: se les termina el plazo.`)
   const bigPay = soon.filter((x) => x.tone === 'warn')
   if (bigPay.length) alerts.push(`En los próximos días hay ${bigPay.length === 1 ? 'un pago' : `${bigPay.length} pagos`} para hacer.`)
 
