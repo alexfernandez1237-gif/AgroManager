@@ -22,7 +22,7 @@ const kindStyle = {
   canon: { dot: 'bg-accent', chip: 'bg-accent-soft text-ink', label: 'Canon de riego' },
 }
 /** Los cheques van aparte: no son deudas (ya se cobraron o pagaron con el cheque), sino fechas a tener en cuenta. */
-const chequeStyle = { dot: 'bg-info', chip: 'bg-info-soft text-info', label: 'Cheque' }
+const chequeStyle = { dot: 'ring-[1.5px] ring-inset ring-brand-600', chip: 'bg-surface text-brand-700 ring-1 ring-inset ring-brand-300', label: 'Cheque' }
 const chequeLabel = (e: ChequeEvent) => (e.type === 'depositar' ? 'Depositar' : e.type === 'plazo' ? 'Último día para depositar' : 'Se debita')
 
 /** Agenda de vencimientos: qué hay que cobrar y pagar cada día. */
