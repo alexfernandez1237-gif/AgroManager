@@ -5,13 +5,13 @@ import { INPUT_KINDS, type InputMove } from '@/data/types'
 import { Badge, Button, Card, Drawer, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, useConfirm, useToast } from '@/components/ui'
 import { InputCountForm, InputForm, InputPurchaseForm } from '@/components/forms/fieldwork'
 import { QuickPayment } from '@/components/forms/QuickPayment'
-import { consumptionARS, INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputRows } from '@/lib/fieldwork'
-import { inCurrency } from '@/lib/land'
+import { consumptionARS, inputBalance, INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputRows } from '@/lib/fieldwork'
 import { formatMoney } from '@/lib/currency'
 import { date, money } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 import { useUndoableTransact } from '@/lib/useUndo'
 import { releaseLinks } from '@/lib/onaccount'
+import { useParamOnce } from '@/lib/useParamOnce'
 
 const nf = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n)
 
@@ -26,12 +26,18 @@ export function Insumos() {
   const [q, setQ] = useState('')
   const [form, setForm] = useState<{ k: 'input'; id?: string } | { k: 'buy'; inputId?: string } | { k: 'count'; inputId: string } | null>(null)
   const [hist, setHist] = useState<string | null>(null)
-  const [pay, setPay] = useState<{ m: InputMove; balance: number } | null>(null)
+  const pagar = useParamOnce('pagar')
+  // Desde la agenda: abre el pago de esa compra si todavía debe algo.
+  const [pay, setPay] = useState<{ m: InputMove; balance: number } | null>(() => {
+    const m = pagar ? db.inputMoves.find((x) => x.id === pagar) : undefined
+    const b = m ? inputBalance(db, m).balance : 0
+    return m && b > 0.5 ? { m, balance: b } : null
+  })
   const rows = useMemo(() => inputRows(db, current?.id), [db, current?.id])
   const byId = new Map(rows.map((r) => [r.id, r]))
   const list = db.inputs.filter((i) => (!kind || i.kind === kind) && matches(q, i.name, i.kind, i.notes)).sort((a, b) => INPUT_KINDS.indexOf(a.kind) - INPUT_KINDS.indexOf(b.kind) || a.name.localeCompare(b.name))
-  const paidOf = (m: InputMove) => db.movements.filter((x) => x.link?.kind === 'input' && x.link.id === m.id).reduce((s, x) => s + inCurrency(x, m.currency), 0)
-  const unpaid = db.inputMoves.filter((m) => m.qty > 0 && m.unitCost && m.qty * m.unitCost - paidOf(m) > 1)
+  const paidOf = (m: InputMove) => inputBalance(db, m).paid
+  const unpaid = db.inputMoves.filter((m) => inputBalance(db, m).balance > 0)
   const curLots = new Set(db.lots.filter((l) => l.campaignId === current?.id).map((l) => l.id))
   const usedValue = db.inputMoves.filter((m) => m.qty < 0 && m.lotId && curLots.has(m.lotId)).reduce((s, m) => s + consumptionARS(db, m), 0)
   const value = rows.reduce((s, r) => s + r.value, 0)

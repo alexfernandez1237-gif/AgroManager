@@ -96,6 +96,18 @@ export function contractorBalance(db: DB, t: FieldTask) {
   return { due, paid, balance: Math.max(0, due - paid) }
 }
 
+/** Lo pagado de una compra de insumos (en la moneda de la compra) y el saldo. */
+export function inputBalance(db: DB, m: InputMove) {
+  if (!(m.qty > 0) || !m.unitCost) return { due: 0, paid: 0, balance: 0 }
+  const due = m.qty * m.unitCost
+  const paid = db.movements.filter((x) => x.link?.kind === 'input' && x.link.id === m.id).reduce((s, x) => {
+    if (x.currency === m.currency) return s + x.amount
+    const ars = mvARS(x)
+    return s + (m.currency === 'ARS' ? ars : ars / (x.fxRate || 1))
+  }, 0)
+  return { due, paid, balance: due - paid > 1 ? due - paid : 0 }
+}
+
 /** Costos de labores e insumos por lote, por rubro (para sumar al costo de cada lote). */
 export function fieldworkCostsByLot(db: DB) {
   const out = new Map<ID, Map<string, number>>()

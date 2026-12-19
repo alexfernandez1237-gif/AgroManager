@@ -11,6 +11,7 @@ import { contractorBalance, CONTRACTOR_CATEGORY, INPUT_UNIT_SHORT, removeTask, t
 import { date, money, number, plural } from '@/lib/format'
 import { matches } from '@/lib/utils'
 import { useUndoableTransact } from '@/lib/useUndo'
+import { useParamOnce } from '@/lib/useParamOnce'
 
 const nf = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n)
 /** Dosis por hectárea con los decimales que importan: 251 kg/ha, 2,5 kg/ha, 0,25 L/ha. */
@@ -27,7 +28,13 @@ export function Labores() {
   const [kind, setKind] = useState('')
   const [q, setQ] = useState('')
   const [form, setForm] = useState<{ id?: string; lotId?: string } | null>(null)
-  const [pay, setPay] = useState<{ t: FieldTask; balance: number } | null>(null)
+  const pagar = useParamOnce('pagar')
+  // Desde la agenda: abre el pago al contratista si todavía debe algo.
+  const [pay, setPay] = useState<{ t: FieldTask; balance: number } | null>(() => {
+    const t = pagar ? db.fieldTasks.find((x) => x.id === pagar) : undefined
+    const b = t ? contractorBalance(db, t).balance : 0
+    return t && b > 0.5 ? { t, balance: b } : null
+  })
   const [docs, setDocs] = useState<string | null>(null)
 
   const lots = db.lots.filter((l) => !campaign || l.campaignId === campaign)
