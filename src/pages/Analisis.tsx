@@ -101,8 +101,8 @@ function Costs() {
         <Select aria-label="Campaña" value={cid} onChange={(e) => setCid(e.target.value)}>{db.campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
         <CurrencySelect value={cur} onChange={setCur} />
         <UnitSelect value={unit} onChange={setUnit} />
-        <Tabs value={by} onChange={setBy} items={[{ value: 'lote', label: 'Lotes' }, { value: 'cultivo', label: 'Cultivos' }, { value: 'campo', label: 'Campos' }]} />
-        <div className="col-span-2 lg:ml-auto flex gap-2"><ExportButtons size="md" build={() => campaignResultDoc(db, today, cid)} /></div>
+        <div className="flex gap-2 lg:order-last lg:ml-auto"><ExportButtons size="md" build={() => campaignResultDoc(db, today, cid)} /></div>
+        <Tabs className="max-lg:col-span-2 max-lg:w-fit" value={by} onChange={setBy} items={[{ value: 'lote', label: 'Lotes' }, { value: 'cultivo', label: 'Cultivos' }, { value: 'campo', label: 'Campos' }]} />
       </div>
       {running && <p className="mb-3 text-[12.5px] text-muted">Campaña en curso: los costos son los cargados hasta hoy y los lotes sin cosechar van con el rinde esperado. El margen va a bajar a medida que se carguen los gastos que faltan.</p>}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">

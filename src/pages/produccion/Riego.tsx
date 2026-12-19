@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Droplets, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { arsOf, latestRate } from '@/data/selectors'
 import type { CanonInstallment } from '@/data/types'
 import { Badge, Button, Card, CardHeader, EmptyState, Metric, PageHeader, useConfirm, useToast } from '@/components/ui'
 import { CanonForm, TurnForm, WaterRightForm } from '@/components/forms/land'
@@ -34,7 +35,11 @@ export function Riego() {
 
   const cuotas = useMemo(() => db.canonInstallments.map((c) => ({ c, ...canonStatus(db, c, today) })).sort((a, b) => a.c.dueDate.localeCompare(b.c.dueDate)), [db, today])
   const visible = cuotas.filter((x) => showPaid || x.status !== 'Pagada')
-  const owed = cuotas.filter((x) => x.c.currency === 'ARS').reduce((s, x) => s + x.balance, 0)
+  // En pesos, con la cotización del día para las cuotas en dólares (igual que en la Agenda).
+  const rate = latestRate(db, today)
+  const ars = (x: (typeof cuotas)[number]) => arsOf(x.balance, x.c.currency, rate)
+  const open = cuotas.filter((x) => x.balance > 0.5)
+  const owed = open.reduce((s, x) => s + ars(x), 0)
   const overdue = cuotas.filter((x) => x.status === 'Vencida')
   const since = addDays(today, -30)
   const turns = [...db.irrigationTurns].sort((a, b) => b.date.localeCompare(a.date))
@@ -56,8 +61,8 @@ export function Riego() {
         actions={<><Button icon={<Plus className="size-4" />} onClick={() => setCanonForm({})} disabled={!db.waterRights.length}>Cuotas de canon</Button><Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setTurn({})}>Turno de riego</Button></>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Metric label="Hectáreas con derecho" value={`${number(db.waterRights.reduce((s, w) => s + w.rightHa, 0))} ha`} sub={`${plural(db.waterRights.length, 'derecho', 'derechos')}`} />
-        <Metric label="Canon adeudado" value={formatMoney(owed, 'ARS')} />
-        <Metric label="Cuotas vencidas" value={overdue.length} tone={overdue.length ? 'negative' : undefined} sub={overdue.length ? formatMoney(overdue.reduce((s, x) => s + x.balance, 0), 'ARS') : undefined} />
+        <Metric label="Canon adeudado" value={formatMoney(owed, 'ARS')} sub={open.length ? plural(open.length, 'cuota pendiente', 'cuotas pendientes') : 'Nada pendiente'} />
+        <Metric label="Cuotas vencidas" value={overdue.length} tone={overdue.length ? 'negative' : undefined} sub={overdue.length ? formatMoney(overdue.reduce((s, x) => s + ars(x), 0), 'ARS') : undefined} />
         <Metric label="Horas de riego (30 días)" value={`${number(hours30)} h`} />
       </div>
 

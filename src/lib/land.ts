@@ -104,10 +104,13 @@ export function waterSummary(db: DB, fieldId: ID, today: string) {
   const st = cuotas.map((c) => ({ c, ...canonStatus(db, c, today) }))
   const plots = new Set(db.plots.filter((p) => p.fieldId === fieldId).map((p) => p.id))
   const lastYear = addDays(today, -365)
+  // En pesos: las cuotas en dólares se pasan con la cotización del día.
+  const rate = latestRate(db, today)
+  const ars = (x: (typeof st)[number]) => arsOf(x.balance, x.c.currency, rate)
   return {
     rightHa: rights.reduce((s, r) => s + r.rightHa, 0),
-    owed: st.reduce((s, x) => s + x.balance, 0),
-    overdue: st.filter((x) => x.status === 'Vencida').reduce((s, x) => s + x.balance, 0),
+    owed: st.reduce((s, x) => s + ars(x), 0),
+    overdue: st.filter((x) => x.status === 'Vencida').reduce((s, x) => s + ars(x), 0),
     hoursYear: db.irrigationTurns.filter((t) => plots.has(t.plotId) && t.date >= lastYear).reduce((s, t) => s + t.hours, 0),
   }
 }
