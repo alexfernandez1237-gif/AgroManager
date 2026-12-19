@@ -128,7 +128,7 @@ export function Ganaderia() {
 
           <Card>
             <CardHeader title="Movimientos" subtitle={`${moves.length} registro${moves.length === 1 ? '' : 's'}`} />
-            <Tabs className="mx-5 mb-3" value={filter} onChange={(x) => setFilter(x as Filter)} items={[{ value: 'todos', label: 'Todos' }, { value: 'Nacimiento', label: 'Nacimientos' }, { value: 'Venta', label: 'Ventas' }, { value: 'Compra', label: 'Compras' }, { value: 'Muerte', label: 'Muertes' }, { value: 'Traslado', label: 'Traslados' }]} />
+            <Tabs className="mx-5 mb-3 max-w-[calc(100%-2.5rem)]" value={filter} onChange={(x) => setFilter(x as Filter)} items={[{ value: 'todos', label: 'Todos' }, { value: 'Nacimiento', label: 'Nacimientos' }, { value: 'Venta', label: 'Ventas' }, { value: 'Compra', label: 'Compras' }, { value: 'Muerte', label: 'Muertes' }, { value: 'Traslado', label: 'Traslados' }]} />
             <ul className="divide-y divide-line/60 border-t border-line">
               {shown.map((m) => (
                 <li key={m.id}>

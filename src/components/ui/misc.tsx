@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight, Minus, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { deltaText } from '@/lib/format'
@@ -53,8 +53,29 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
 }
 
 export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[]; className?: string }) {
+  // Si no entran todas, el borde derecho se esfuma para que se note que hay más deslizando.
+  const ref = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+    check()
+    el.addEventListener('scroll', check, { passive: true })
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check)
+    ro?.observe(el)
+    return () => { el.removeEventListener('scroll', check); ro?.disconnect() }
+  }, [items.length])
+  // La pestaña elegida queda a la vista.
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('[aria-selected="true"]')
+    const box = ref.current
+    if (!el || !box || box.scrollWidth <= box.clientWidth) return
+    const l = el.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft, r = l + el.offsetWidth
+    if (l < box.scrollLeft || r > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, l - 24), behavior: 'smooth' })
+  }, [value])
   return (
-    <div role="tablist" className={cn('inline-flex items-center gap-0.5 rounded-full bg-surface border border-line p-1 max-w-full overflow-x-auto no-scrollbar', className)}>
+    <div ref={ref} role="tablist" className={cn('inline-flex items-center gap-0.5 rounded-full bg-surface border border-line p-1 max-w-full overflow-x-auto no-scrollbar', more && '[mask-image:linear-gradient(to_right,black_82%,transparent)]', className)}>
       {items.map((it) => (
         <button
           key={it.value}
