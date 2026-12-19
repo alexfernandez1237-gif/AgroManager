@@ -9,7 +9,7 @@ export type NotifyGroup = 'cobros' | 'pagos' | 'cheques' | 'stock' | 'campo' | '
 export const GROUPS: { key: NotifyGroup; label: string; hint: string }[] = [
   { key: 'cobros', label: 'Cobros', hint: 'Clientes con saldo vencido o que vence' },
   { key: 'pagos', label: 'Pagos', hint: 'Proveedores y compras por vencer' },
-  { key: 'cheques', label: 'Cheques', hint: 'Para depositar, a debitar y rechazados' },
+  { key: 'cheques', label: 'Cheques', hint: 'Para depositar, plazo por vencer, débitos, fondos y rechazados' },
   { key: 'stock', label: 'Stock', hint: 'Productos e insumos bajo el mínimo' },
   { key: 'campo', label: 'Campo', hint: 'Labores, riego, arrendamientos y hacienda' },
   { key: 'clima', label: 'Clima', hint: 'Heladas, lluvia fuerte, viento y calor' },
