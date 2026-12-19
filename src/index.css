@@ -160,7 +160,7 @@
   --color-brand-300: #357040;
   --color-brand-400: #6bbf5a;
   --color-brand-500: #8fd67a;
-  --color-brand-600: #3a8a2c;
+  --color-brand-600: #337a27;
   --color-brand-700: #a9e08f;
   --color-brand-800: #c4eaa9;
   --color-brand-900: #e1f5d3;
@@ -191,6 +191,9 @@
   --color-bar: #12301c;
   --color-bar-2: #0c2214;
 }
+/* En oscuro, lo que lleva texto blanco sobre verde o rojo usa tonos más oscuros (contraste 4,5:1). */
+:root[data-theme='dark'] .bg-brand-600:hover, :root[data-theme='dark'] .bg-brand-600:active { background-color: #2b6922; }
+:root[data-theme='dark'] .bg-negative.text-on-brand { background-color: #c22b46; }
 /* Botón principal en oscuro: un brillo verde suave. */
 :root[data-theme='dark'] .bg-brand-600 { box-shadow: 0 6px 20px -8px rgb(95 168 69 / 0.55); }
 :root[data-theme='dark'] [stroke='#fff'] { stroke: var(--color-surface); }

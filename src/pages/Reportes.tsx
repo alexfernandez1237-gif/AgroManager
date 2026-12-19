@@ -72,7 +72,7 @@ export function Reportes() {
 // ───────────────────────── Documento (blanco, para imprimir o PDF) ─────────────────────────
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="break-inside-avoid">
-    <h3 className="text-[14px] font-bold text-[#321e7a] border-b border-[#d9d9d3] pb-1 mb-2">{title}</h3>
+    <h3 className="text-[14px] font-bold text-[#1f4a18] border-b border-[#d9d9d3] pb-1 mb-2">{title}</h3>
     {children}
   </section>
 )
@@ -102,7 +102,7 @@ function ReportDocument({ r }: { r: Report }) {
       <header className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-[#151714] pb-3">
         <div>
           <h2 className="text-[20px] font-bold">{db.settings.companyName}</h2>
-          <div className="text-[15px] font-semibold text-[#321e7a]">{r.title} · {r.range.label}{r.range.partial ? ' (hasta hoy)' : ''}</div>
+          <div className="text-[15px] font-semibold text-[#1f4a18]">{r.title} · {r.range.label}{r.range.partial ? ' (hasta hoy)' : ''}</div>
         </div>
         <div className="text-[11px] text-[#5f645d] sm:text-right">Emitido el {date(todayISO())}<br />Comparado con {r.prevLabel}{r.currency === 'USD' && <><br />En dólares, al tipo de cambio de cada fecha</>}</div>
       </header>
