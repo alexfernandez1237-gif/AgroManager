@@ -572,3 +572,20 @@ export function monthlyBy<T extends { date: string }>(items: T[], months: number
   return keys.map((k) => m.get(k)!)
 }
 
+
+/**
+ * Una venta cerrada que vuelve a tener saldo (se rechazó el cheque, se borró o achicó un cobro) se reabre:
+ * pasa a «Entregada». Solo mira los cambios en movimientos; devuelve la misma base si no hay nada que reabrir.
+ */
+export function reopenSales(prev: DB, next: DB): DB {
+  if (next.movements === prev.movements && next.sales === prev.sales) return next
+  const idx = buildIndex(next)
+  const open = next.sales.filter((s) => s.status === 'Cerrada' && saleBalance(s, idx) > 0.5)
+  if (!open.length) return next
+  // solo las que este cambio dejó con saldo (no toca datos viejos que ya estaban así)
+  const before = buildIndex(prev)
+  const was = new Map(prev.sales.map((s) => [s.id, s]))
+  const ids = new Set(open.filter((s) => { const p = was.get(s.id); return !p || saleBalance(p, before) <= 0.5 }).map((s) => s.id))
+  if (!ids.size) return next
+  return { ...next, sales: next.sales.map((s) => (ids.has(s.id) ? { ...s, status: 'Entregada' as const } : s)) }
+}

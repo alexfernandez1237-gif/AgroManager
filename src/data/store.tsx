@@ -10,7 +10,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CollectionKey, DB, ID, Movement, Settings, User } from './types'
 import { fillDefaults, normalize } from './normalize'
-import { buildIndex, type Index } from './selectors'
+import { buildIndex, reopenSales, type Index } from './selectors'
 import { addBackup, getBackup, loadDatabase, prepareImport, writeState, type SyncSaved } from './persist'
 import { applyRecords, checkChange, diffDB, recordOf, restoreOrder, withLog, type Change } from './sync'
 import { canEdit, canWrite as roleCanWrite } from './permissions'
@@ -115,7 +115,7 @@ function LoadedStore({ initial, notice, readOnly, initialSync, children }: { ini
    */
   const commit = useCallback((fn: (prev: DB) => DB): Change[] => {
     const prev = latest.current
-    const next = fn(prev)
+    const next = reopenSales(prev, fn(prev))
     if (next === prev) return []
     const changes = diffDB(prev, next)
     if (!changes.length) return []

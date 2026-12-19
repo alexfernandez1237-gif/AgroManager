@@ -1,7 +1,7 @@
 /** Fase 5: comercial — consignaciones, pagos y cobros a cuenta, cuenta corriente, avisos y migración v9. */
 import { describe, expect, it } from 'vitest'
 import { createSeed } from '../data/seed'
-import { ACCRUED_LINKS, buildIndex, computeAlerts, purchaseBalance, saleBalance, saleTotal, upcomingDues } from '../data/selectors'
+import { ACCRUED_LINKS, buildIndex, reopenSales, computeAlerts, purchaseBalance, saleBalance, saleTotal, upcomingDues } from '../data/selectors'
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Movement, Purchase, Sale } from '../data/types'
 import { rejectCheque } from './cheques'
@@ -150,6 +150,19 @@ describe('pagos y cobros a cuenta', () => {
     // sin nada a cuenta, no hace nada
     d.sales.push(sale({ id: 's2', clientId: 'cl-xyz' }))
     expect(applyCredits(d, 's2')).toBe(0)
+  })
+  it('una venta cerrada que vuelve a tener saldo (cheque rechazado) se reabre', () => {
+    const prev = base()
+    prev.sales.push(sale({ status: 'Cerrada' }))
+    collect(prev, 's1', 4_000_000, '2026-11-25', { id: 'm-chq', method: 'Cheque' })
+    prev.cheques.push({ id: 'ch1', direction: 'recibido', kind: 'Cheque', number: '1', bank: 'Nación', drawer: 'X', partyId: 'cl-ave', amount: 4_000_000, currency: 'ARS', issueDate: '2026-11-25', dueDate: '2026-12-25', status: 'En cartera', movementId: 'm-chq', history: [], notes: '' })
+    const next = structuredClone(prev)
+    rejectCheque(next, 'ch1', '2026-12-01', '')
+    expect(reopenSales(prev, next).sales[0].status).toBe('Entregada')
+    // sin cambios en el saldo, no toca nada (ni siquiera datos viejos inconsistentes)
+    const odd = structuredClone(next); odd.sales[0].status = 'Cerrada'
+    const same = structuredClone(odd)
+    expect(reopenSales(odd, same)).toBe(same)
   })
   it('valida el importe y la cuenta', () => {
     const d = base()
