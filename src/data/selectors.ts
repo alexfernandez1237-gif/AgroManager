@@ -442,14 +442,6 @@ export function computeAlerts(db: DB, today: string): Alert[] {
   }
   const noReceipt = db.movements.filter((m) => m.type === 'egreso' && !m.receipt && !m.link && !isInternal(m) && diffDays(today, m.date) <= 45 && mvARS(m) >= 300000)
   if (noReceipt.length) out.push({ id: 'noreceipt', severity: 'info', kind: 'incompleto', title: `${noReceipt.length} egreso${noReceipt.length > 1 ? 's' : ''} sin comprobante`, detail: 'Cargá el comprobante para completar el registro', to: '/finanzas?sinComprobante=1' })
-  // Cheques: recibidos para depositar y propios por debitar en los próximos días
-  for (const c of db.cheques ?? []) {
-    const days = diffDays(c.dueDate, today)
-    const amount = arsOf(c.amount, c.currency, latestRate(db, today))
-    if (c.direction === 'recibido' && c.status === 'En cartera' && days <= 0) out.push({ id: `chq-${c.id}`, severity: 'warning', kind: 'cheque', title: `Depositar ${c.kind === 'Echeq' ? 'e-cheq' : 'cheque'} N° ${c.number}`, detail: `${c.drawer} · ${days === 0 ? 'vence hoy' : `se puede depositar desde hace ${plural(-days, 'día', 'días')}`}`, amount, to: `/cheques?id=${c.id}` })
-    if (c.direction === 'emitido' && c.status === 'Emitido' && days >= 0 && days <= 7) out.push({ id: `chq-${c.id}`, severity: 'warning', kind: 'cheque', title: `Fondos para ${c.kind === 'Echeq' ? 'e-cheq' : 'cheque'} N° ${c.number}`, detail: `A ${(c.partyId ? idx.byId.supplier.get(c.partyId)?.name ?? idx.byId.client.get(c.partyId)?.name : undefined) ?? (c.drawer === db.settings.companyName ? 'proveedor' : c.drawer)} · se debita ${days === 0 ? 'hoy' : `en ${plural(days, 'día', 'días')}`}`, amount, to: `/cheques?id=${c.id}` })
-    if (c.status === 'Rechazado' && diffDays(today, c.history.at(-1)?.date ?? c.dueDate) <= 30) out.push({ id: `chq-${c.id}`, severity: 'critical', kind: 'cheque', title: `Cheque rechazado N° ${c.number}`, detail: `${c.drawer} · reclamar el pago`, amount, to: `/cheques?id=${c.id}` })
-  }
   const order = { critical: 0, warning: 1, info: 2 }
   return out.sort((a, b) => order[a.severity] - order[b.severity] || (b.amount ?? 0) - (a.amount ?? 0))
 }

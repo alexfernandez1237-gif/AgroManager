@@ -39,12 +39,12 @@ type View = 'general' | BusinessRole
 type Block = 'kpis' | 'commercial' | 'month' | 'stock' | 'campaign' | 'cheques' | 'herd' | 'weather' | 'expenses'
 const VIEWS: Record<View, { label: string; blocks: Block[]; alerts: AlertSource[] | 'all' }> = {
   general: { label: 'General', blocks: ['kpis', 'commercial', 'month', 'stock', 'campaign', 'cheques', 'herd', 'weather', 'expenses'], alerts: 'all' },
-  propietario: { label: 'Propietario', blocks: ['kpis', 'campaign', 'cheques', 'weather', 'expenses'], alerts: ['base', 'land', 'price'] },
-  productor: { label: 'Producción', blocks: ['kpis', 'campaign', 'stock', 'month', 'cheques', 'weather'], alerts: ['base', 'land', 'field', 'labor', 'pack', 'price'] },
-  acopiador: { label: 'Acopio', blocks: ['kpis', 'commercial', 'month', 'stock', 'cheques'], alerts: ['base', 'com', 'log', 'price'] },
-  empacador: { label: 'Empaque', blocks: ['commercial', 'stock', 'month', 'cheques'], alerts: ['base', 'pack', 'labor', 'log'] },
-  exportador: { label: 'Ventas y exportación', blocks: ['kpis', 'commercial', 'month', 'cheques', 'stock'], alerts: ['base', 'com', 'log', 'price'] },
-  ganadero: { label: 'Ganadería', blocks: ['kpis', 'herd', 'cheques', 'weather', 'expenses'], alerts: ['base', 'herd'] },
+  propietario: { label: 'Propietario', blocks: ['kpis', 'campaign', 'cheques', 'weather', 'expenses'], alerts: ['base', 'cheq', 'land', 'price'] },
+  productor: { label: 'Producción', blocks: ['kpis', 'campaign', 'stock', 'month', 'cheques', 'weather'], alerts: ['base', 'cheq', 'land', 'field', 'labor', 'pack', 'price'] },
+  acopiador: { label: 'Acopio', blocks: ['kpis', 'commercial', 'month', 'stock', 'cheques'], alerts: ['base', 'cheq', 'com', 'log', 'price'] },
+  empacador: { label: 'Empaque', blocks: ['commercial', 'stock', 'month', 'cheques'], alerts: ['base', 'cheq', 'pack', 'labor', 'log'] },
+  exportador: { label: 'Ventas y exportación', blocks: ['kpis', 'commercial', 'month', 'cheques', 'stock'], alerts: ['base', 'cheq', 'com', 'log', 'price'] },
+  ganadero: { label: 'Ganadería', blocks: ['kpis', 'herd', 'cheques', 'weather', 'expenses'], alerts: ['base', 'cheq', 'herd'] },
 }
 const FULL: Block[] = ['kpis', 'commercial']
 const VIEW_KEY = 'agromanager:dash-view'

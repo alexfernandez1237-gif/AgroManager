@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, ChevronLeft, ChevronRight, HandCoins, Wallet } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, HandCoins, ScrollText, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { type Due } from '@/data/selectors'
 import { allDues } from '@/lib/dues'
+import { chequeEvents, type ChequeEvent } from '@/lib/cheques'
 import { Badge, Button, Card, EmptyState, PageHeader, StatStrip, Tabs } from '@/components/ui'
 import { addDays, date, diffDays, money, moneyShort, parseDate, toISO, plural } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,9 @@ const kindStyle = {
   arrendamiento: { dot: 'bg-ink', chip: 'bg-ink/[0.07] text-ink', label: 'Arrendamiento' },
   canon: { dot: 'bg-accent', chip: 'bg-accent-soft text-ink', label: 'Canon de riego' },
 }
+/** Los cheques van aparte: no son deudas (ya se cobraron o pagaron con el cheque), sino fechas a tener en cuenta. */
+const chequeStyle = { dot: 'bg-info', chip: 'bg-info-soft text-info', label: 'Cheque' }
+const chequeLabel = (e: ChequeEvent) => (e.type === 'depositar' ? 'Depositar' : e.type === 'plazo' ? 'Último día para depositar' : 'Se debita')
 
 /** Agenda de vencimientos: qué hay que cobrar y pagar cada día. */
 export function Agenda() {
@@ -31,6 +35,12 @@ export function Agenda() {
   const [allLate, setAllLate] = useState(false)
   const [filter, setFilter] = useState<'todo' | 'cobro' | 'pago'>('todo')
   const dues = useMemo(() => allDues(db, idx, today).filter((d) => filter === 'todo' || (filter === 'cobro' ? d.kind === 'cobro' : d.kind !== 'cobro')), [db, idx, today, filter])
+  const cheques = useMemo(() => chequeEvents(db, today).filter((e) => filter === 'todo' || (filter === 'cobro' ? e.type !== 'debito' : e.type === 'debito')), [db, today, filter])
+  const chequesByDay = useMemo(() => {
+    const m = new Map<string, ChequeEvent[]>()
+    for (const e of cheques) m.set(e.date, [...(m.get(e.date) ?? []), e])
+    return m
+  }, [cheques])
   const byDay = useMemo(() => {
     const m = new Map<string, Due[]>()
     for (const d of dues) m.set(d.dueDate, [...(m.get(d.dueDate) ?? []), d])
@@ -51,6 +61,7 @@ export function Agenda() {
   const next7 = dues.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7)
   const shift = (n: number) => { const d = new Date(first.getFullYear(), first.getMonth() + n, 1); setCursor(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
   const dayItems = byDay.get(selected) ?? []
+  const dayCheques = chequesByDay.get(selected) ?? []
   const monthName = first.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
 
   const act = (d: Due) => d.to ? navigate(d.to) : open(d.kind === 'jornal' ? { kind: 'payment', mode: 'pago', crewJobId: d.refId } : d.kind === 'liquidacion' ? { kind: 'payment', mode: 'pago', settlementId: d.refId } : { kind: 'payment', mode: d.kind === 'cobro' ? 'cobro' : 'pago', linkId: d.refId })
@@ -102,6 +113,7 @@ export function Agenda() {
           <div className="grid grid-cols-7">
             {days.map((d) => {
               const items = byDay.get(d) ?? []
+              const chq = chequesByDay.get(d) ?? []
               const out = !d.startsWith(cursor)
               const isToday = d === today
               const sel = d === selected
@@ -118,9 +130,12 @@ export function Agenda() {
                     {items.slice(0, 2).map((x) => (
                       <span key={x.id} className={cn('hidden md:block truncate rounded px-1 py-px text-[10.5px] font-medium', kindStyle[x.kind].chip, x.overdue && 'ring-1 ring-negative/40')}>{moneyShort(x.balance)} · {x.party.split(' ')[0]}</span>
                     ))}
-                    {items.length > 2 && <span className="hidden md:block text-[10.5px] text-muted px-1">+{items.length - 2} más</span>}
-                    {items.length > 0 && (
-                      <span className="md:hidden flex gap-0.5 mt-0.5">{items.slice(0, 4).map((x) => <span key={x.id} className={cn('size-1.5 rounded-full', kindStyle[x.kind].dot)} />)}</span>
+                    {items.length < 2 && chq.slice(0, 2 - items.length).map((e) => (
+                      <span key={e.id} className={cn('hidden md:block truncate rounded px-1 py-px text-[10.5px] font-medium', chequeStyle.chip)}>{e.type === 'debito' ? '−' : ''}{moneyShort(e.amount)} · cheque</span>
+                    ))}
+                    {items.length + chq.length > 2 && <span className="hidden md:block text-[10.5px] text-muted px-1">+{items.length + chq.length - 2} más</span>}
+                    {items.length + chq.length > 0 && (
+                      <span className="md:hidden flex gap-0.5 mt-0.5">{[...items.map((x) => ({ id: x.id, dot: kindStyle[x.kind].dot })), ...chq.map((e) => ({ id: e.id, dot: chequeStyle.dot }))].slice(0, 4).map((x) => <span key={x.id} className={cn('size-1.5 rounded-full', x.dot)} />)}</span>
                     )}
                   </div>
                   {items.length > 0 && <span className={cn('hidden lg:block absolute top-1.5 right-1.5 text-[10px] tabular', net >= 0 ? 'text-positive' : 'text-warning')}>{net >= 0 ? '+' : '−'}{moneyShort(Math.abs(net)).replace(/^\$\s/, '')}</span>}
@@ -129,7 +144,7 @@ export function Agenda() {
             })}
           </div>
           <div className="flex flex-wrap gap-4 px-5 py-3 text-[12px] text-muted border-t border-line/70">
-            {Object.values(kindStyle).map((k) => <span key={k.label} className="inline-flex items-center gap-1.5"><span className={cn('size-2 rounded-full', k.dot)} />{k.label}</span>)}
+            {[...Object.values(kindStyle), chequeStyle].map((k) => <span key={k.label} className="inline-flex items-center gap-1.5"><span className={cn('size-2 rounded-full', k.dot)} />{k.label}</span>)}
             <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full ring-1 ring-negative" />Vencido</span>
           </div>
         </Card>
@@ -141,7 +156,17 @@ export function Agenda() {
           </div>
           <div className="flex-1 p-3 flex flex-col gap-2 overflow-y-auto scrollbar-thin max-h-[560px]">
             {dayItems.map((d) => <DueCard key={d.id} d={d} onAct={act} onView={(x) => open({ kind: x.kind === 'cobro' ? 'view-sale' : 'view-purchase', id: x.refId })} />)}
-            {!dayItems.length && <div className="py-8"><EmptyState art="calendar" title="Sin vencimientos este día" description="Elegí otro día del calendario." /></div>}
+            {dayCheques.map((e) => (
+              <button key={e.id} onClick={() => navigate(`/cheques?id=${e.chequeId}`)} className="rounded-xl border border-line p-3 text-left hover:bg-ink/[0.02] cursor-pointer">
+                <div className="flex items-center gap-2">
+                  <span className={cn('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium', chequeStyle.chip)}><ScrollText className="size-3" />{chequeLabel(e)}</span>
+                  <span className={cn('ml-auto text-[14px] font-semibold tabular', e.type === 'debito' ? 'text-ink' : 'text-positive')}>{e.type === 'debito' ? '−' : '+'}{'\u00a0'}{money(e.amount)}</span>
+                </div>
+                <div className="mt-2 text-[13px] font-medium text-ink truncate">{e.title.match(/(e-cheq|cheque) N° \S+/)?.[0]}</div>
+                <div className="text-[12px] text-muted line-clamp-2">{e.detail}</div>
+              </button>
+            ))}
+            {!dayItems.length && !dayCheques.length && <div className="py-8"><EmptyState art="calendar" title="Sin vencimientos este día" description="Elegí otro día del calendario." /></div>}
           </div>
         </Card>
       </div>

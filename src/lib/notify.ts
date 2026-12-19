@@ -9,7 +9,7 @@
  *   (Android con la app instalada) sin tener que cargar la app entera.
  */
 import type { DB } from '@/data/types'
-import { arsOf, buildIndex, pendingConsignment, computeAlerts, latestRate, type Alert } from '@/data/selectors'
+import { buildIndex, pendingConsignment, computeAlerts, type Alert } from '@/data/selectors'
 import { allDues } from '@/lib/dues'
 import { landAlerts } from './land'
 import { fieldworkAlerts } from './fieldwork'
@@ -19,14 +19,15 @@ import { packAlerts } from './packing'
 import { logisticsAlerts } from './logistics'
 import { herdAlerts } from './herd'
 import { priceAlerts } from './prices'
+import { chequeEvents, chequeAlerts } from './cheques'
 import type { WeatherAlert } from './weather'
 import type { NotifyGroup, Scheduled } from './notify-core'
 import { addDays, diffDays, money } from './format'
 
-export type AlertSource = 'base' | 'land' | 'field' | 'labor' | 'com' | 'pack' | 'log' | 'herd' | 'price'
+export type AlertSource = 'base' | 'cheq' | 'land' | 'field' | 'labor' | 'com' | 'pack' | 'log' | 'herd' | 'price'
 
 export const ALERT_SOURCES: Record<AlertSource, (db: DB, today: string) => Alert[]> = {
-  base: computeAlerts, land: landAlerts, field: fieldworkAlerts, labor: laborAlerts,
+  base: computeAlerts, cheq: chequeAlerts, land: landAlerts, field: fieldworkAlerts, labor: laborAlerts,
   com: commercialAlerts, pack: packAlerts, log: logisticsAlerts, herd: herdAlerts, price: priceAlerts,
 }
 
@@ -90,13 +91,16 @@ export function buildSchedule(db: DB, today: string, alerts: Alert[], weather: W
     // Canon de riego y cuotas de arrendamiento: también se avisan el día anterior (los jornales no tienen vencimiento).
     if (d.kind === 'canon' || d.kind === 'arrendamiento') out.push({ id: `d:${d.id}:${d.dueDate}`, on: addDays(d.dueDate, -1), title: `${d.kind === 'canon' ? 'Canon de riego' : 'Arrendamiento'}: ${d.party}`, body: `${d.number} vence ${fmtDay(d.dueDate, addDays(d.dueDate, -1))} · ${money(d.balance)}`, url: d.to ?? '/agenda', group: 'campo', urgent: false })
   }
-  const rate = latestRate(db, today)
-  for (const c of db.cheques ?? []) {
-    if (c.dueDate < today || c.dueDate > horizon) continue
-    const amount = money(arsOf(c.amount, c.currency, rate))
-    const what = c.kind === 'Echeq' ? 'e-cheq' : 'cheque'
-    if (c.direction === 'recibido' && c.status === 'En cartera') out.push({ id: `c:${c.id}:${c.dueDate}`, on: c.dueDate, title: `Ya podés depositar el ${what} N° ${c.number}`, body: `${c.drawer} · ${amount}`, url: `/cheques?id=${c.id}`, group: 'cheques', urgent: false })
-    if (c.direction === 'emitido' && c.status === 'Emitido') out.push({ id: `c:${c.id}:${c.dueDate}`, on: addDays(c.dueDate, -1), title: `Mañana se debita el ${what} N° ${c.number}`, body: `Revisá que haya fondos · ${amount}`, url: `/cheques?id=${c.id}`, group: 'cheques', urgent: true })
+  // Cheques: el día anterior a que se puedan depositar, al último día del plazo de 30 días y al débito de uno propio.
+  // (El mismo día llegan por los avisos: "Depositar…", "Depositar ya…", "Fondos para…".)
+  for (const e of chequeEvents(db, today)) {
+    if (e.date <= today || e.date > horizon) continue
+    const on = addDays(e.date, -1)
+    const amount = money(e.amount)
+    const url = `/cheques?id=${e.chequeId}`
+    if (e.type === 'depositar') out.push({ id: `c:${e.id}:${e.date}`, on, title: `Mañana ya podés depositar el ${e.title.replace('Depositar ', '')}`, body: `${e.detail} · ${amount}`, url, group: 'cheques', urgent: false })
+    if (e.type === 'plazo') out.push({ id: `c:${e.id}:${e.date}`, on, title: `Mañana es el último día para depositar el ${e.title.split(' el ').pop()}`, body: `${e.detail.split(' · ')[0]} · ${amount}`, url, group: 'cheques', urgent: true })
+    if (e.type === 'debito') out.push({ id: `c:${e.id}:${e.date}`, on, title: `Mañana ${e.title.charAt(0).toLowerCase()}${e.title.slice(1)}`, body: `Revisá que haya fondos · ${amount}`, url, group: 'cheques', urgent: true })
   }
   for (const w of weather) {
     if (w.date < today) continue
