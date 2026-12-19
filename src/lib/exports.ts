@@ -5,7 +5,8 @@
  */
 import type { Cheque, DB, ID, Load, Movement, Purchase, Sale } from '@/data/types'
 import { LOAD_DOCS } from '@/data/types'
-import { buildIndex, type Due, mvARS, payStatus, productLabel, purchaseBalance, purchaseTotal, saleAmount, saleBalance, saleTotal, stockLevels } from '@/data/selectors'
+import { arsOf, buildIndex, type Due, latestRate, mvARS, payStatus, productLabel, purchaseBalance, purchaseTotal, saleAmount, saleBalance, saleTotal, stockLevels } from '@/data/selectors'
+import { presentBy, PRESENT_DAYS } from '@/lib/cheques'
 import { COST_GROUPS, groupResults, lotResults, adminShare, usdConverter, type GroupResult, type LotResult } from '@/lib/analysis'
 import { partyLedger } from '@/lib/commercial'
 import { inputRows } from '@/lib/fieldwork'
@@ -373,23 +374,28 @@ export function movementsDoc(db: DB, today: string, movements: Movement[], label
 // ───────────────────────── Cheques ─────────────────────────
 export function chequesDoc(db: DB, today: string, cheques: Cheque[], label = 'Cheques'): ExportDoc {
   const idx = buildIndex(db)
+  const rate = latestRate(db, today)
   const list = [...cheques].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number))
   const party = (c: Cheque) => (c.partyId ? idx.byId.client.get(c.partyId)?.name ?? idx.byId.supplier.get(c.partyId)?.name ?? '' : '')
+  // Hasta cuándo se puede depositar: sólo para los recibidos que siguen en la cartera.
+  const until = (c: Cheque) => (c.direction === 'recibido' && c.status === 'En cartera' ? presentBy(c) : '')
   const rows = list.map((c): XCell[] => [
-    c.dueDate, c.number, c.direction === 'recibido' ? 'Recibido' : 'Emitido', c.kind, c.bank, c.drawer, party(c), c.issueDate, c.currency, r2(c.amount), c.status,
+    c.dueDate, until(c), c.number, c.direction === 'recibido' ? 'Recibido' : 'Emitido', c.kind, c.bank, c.drawer, party(c), c.issueDate, c.currency, r2(c.amount), c.status,
   ])
+  const usd = list.some((c) => c.currency !== 'ARS')
+  const total = list.reduce((s, c) => s + arsOf(c.amount, c.currency, rate), 0)
   return {
     title: label, fileName: `${slug(label)}_${today}`, date: today,
     sheets: [{
       name: 'Cheques', title: label,
       info: [['Cheques', String(list.length)]],
       columns: [
-        { label: 'Vence', type: 'date' }, { label: 'Número' }, { label: 'Dirección' }, { label: 'Tipo', pdf: false }, { label: 'Banco' }, { label: 'Librador', pdf: false },
+        { label: 'Fecha de pago', type: 'date' }, { label: 'Depositar hasta', type: 'date' }, { label: 'Número' }, { label: 'Dirección' }, { label: 'Tipo', pdf: false }, { label: 'Banco' }, { label: 'Librador', pdf: false },
         { label: 'Cliente o proveedor' }, { label: 'Emisión', type: 'date', pdf: false }, { label: 'Moneda', pdf: false }, { label: 'Importe', type: 'dec' }, { label: 'Estado' },
       ],
       rows,
-      total: ['Total', '', '', '', '', '', '', '', '', r2(sum(rows, (r) => r[9] as number)), ''],
-      note: 'Ordenados por fecha de pago.',
+      total: [usd ? 'Total en pesos' : 'Total', '', '', '', '', '', '', '', '', '', r2(total), ''],
+      note: `Ordenados por fecha de pago. Un cheque se puede depositar hasta ${PRESENT_DAYS} días después de su fecha de pago.${usd ? ' Los cheques en dólares se suman en pesos a la cotización del día.' : ''}`,
     }],
   }
 }

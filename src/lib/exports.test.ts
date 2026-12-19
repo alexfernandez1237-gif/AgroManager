@@ -1,4 +1,5 @@
 /** Fase 11: planillas de Excel y documentos de exportación (resultado por campaña, cuenta corriente, stock, ventas y trazabilidad). */
+import { presentBy } from './cheques'
 import { describe, expect, it } from 'vitest'
 import { createSeed } from '../data/seed'
 import { buildIndex, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels } from '../data/selectors'
@@ -161,7 +162,12 @@ describe('compras, movimientos y cheques', () => {
   it('cheques: recibidos y emitidos con su estado', () => {
     const sh = chequesDoc(demo, TODAY, demo.cheques).sheets[0]
     expect(sh.rows.length).toBe(demo.cheques.length)
-    expect(new Set(sh.rows.map((r) => r[2]))).toEqual(new Set(demo.cheques.map((c) => (c.direction === 'recibido' ? 'Recibido' : 'Emitido'))))
+    const dir = sh.columns.findIndex((c) => c.label === 'Dirección')
+    expect(new Set(sh.rows.map((r) => r[dir]))).toEqual(new Set(demo.cheques.map((c) => (c.direction === 'recibido' ? 'Recibido' : 'Emitido'))))
+    // Los que siguen en cartera dicen hasta cuándo se pueden depositar (30 días después de la fecha de pago).
+    const until = sh.columns.findIndex((c) => c.label === 'Depositar hasta')
+    const wallet = demo.cheques.find((c) => c.direction === 'recibido' && c.status === 'En cartera')!
+    expect(sh.rows.find((r) => r[2] === wallet.number)![until]).toBe(presentBy(wallet))
   })
 })
 
