@@ -3,17 +3,17 @@ import { useStore } from '@/data/store'
 import { MediaGallery } from '@/components/media'
 import { CBTE, cbteNumber } from '@/lib/fiscal'
 import { useUndoableRemove } from '@/lib/useUndo'
-import { voidSale as voidSaleOp } from '@/lib/commercial'
+import { useVoidSale } from './useVoidSale'
 import { useUI } from '@/components/layout/ui-state'
 import {
-  Badge, Button, Card, DetailRow, Drawer, EmptyState, IconBox, Ring, useConfirm, useToast,
+  Badge, Button, Card, DetailRow, Drawer, EmptyState, IconBox, Ring, useConfirm,
 } from '@/components/ui'
 import {
   payStatus, productLabel, purchaseBalance, purchaseGoods, purchaseTotal, saleBalance, saleTotal, balanceInOpCurrency, type Index, } from '@/data/selectors'
 import type { DB, Movement, Purchase, Sale } from '@/data/types'
 import { date, kg, money, money2, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
-import { consignmentInfo, mvARS, pendingConsignment } from '@/data/selectors'
+import { consignmentInfo, pendingConsignment } from '@/data/selectors'
 import { diffDays } from '@/lib/format'
 import { unitInfo } from '@/lib/units'
 import { MovementTypeBadge, PayBadge, SaleStatusBadge } from './StatusBadges'
@@ -139,11 +139,10 @@ export function MovementDetail({ id, onClose }: { id: string; onClose: () => voi
 }
 
 function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'purchase' | 'sale'; onClose: () => void }) {
-  const { db, idx, today, transact } = useStore()
+  const { db, idx, today } = useStore()
   const { open } = useUI()
   const confirm = useConfirm()
   const undoRemove = useUndoableRemove()
-  const toast = useToast()
   const isP = kind === 'purchase'
   const p = op as Purchase
   const s = op as Sale
@@ -212,20 +211,8 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
       onClose()
     }
   }
-  const voidSale = async () => {
-    // Lo ya cobrado no se pierde: queda a cuenta del cliente (saldo a favor), para imputarlo a otra venta o devolverlo.
-    const paid = db.movements.filter((m) => m.type === 'ingreso' && m.link?.kind === 'sale' && m.link.id === s.id && !db.cheques.some((c) => c.movementId === m.id && c.status === 'Rechazado'))
-    const paidTotal = paid.reduce((t, m) => t + mvARS(m), 0)
-    if (await confirm({ title: `Anular venta ${s.number}`, description: paid.length ? <>La mercadería vuelve al stock y el saldo del cliente se cancela. Lo ya cobrado (<b>{money(paidTotal)}</b>) queda a cuenta de {party?.name ?? 'el cliente'}, como saldo a favor.</> : 'La mercadería vuelve al stock y el saldo del cliente se cancela.', confirmLabel: 'Anular venta', danger: true })) {
-      transact((d) => {
-        voidSaleOp(d, s.id)
-      })
-      toast({ tone: 'success', title: `Venta ${s.number} anulada`, description: paid.length ? `${money(paidTotal)} quedan a cuenta de ${party?.name ?? 'el cliente'}.` : undefined })
-      // Si estaba facturada, la factura sigue vigente en ARCA hasta que se emita la nota de crédito.
-      const billed = db.invoices.find((x) => x.saleId === s.id && !x.asoc && !db.invoices.some((y) => y.asoc?.invoiceId === x.id))
-      if (billed) toast({ tone: 'info', sticky: true, title: 'Falta la nota de crédito', description: `La venta tenía la factura ${String(billed.ptoVta).padStart(5, '0')}-${String(billed.numero).padStart(8, '0')}: sigue vigente en ARCA hasta que la anules con una nota de crédito.`, action: { label: 'Emitir nota de crédito', run: () => { onClose(); setTimeout(() => open({ kind: 'invoice', creditFor: billed.id }), 50) } } })
-    }
-  }
+  const voidSaleFlow = useVoidSale()
+  const voidSale = () => voidSaleFlow(s.id, onClose)
 
   return (
     <Drawer

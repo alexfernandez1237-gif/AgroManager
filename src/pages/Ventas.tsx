@@ -7,11 +7,12 @@ import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { inRange, payStatus, periodRange, productLabel, saleBalance, saleTotal, opRate, pendingConsignment, type PayStatus } from '@/data/selectors'
 import { SALE_STATUSES, SALE_TYPES, type Sale, type SaleStatus } from '@/data/types'
-import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar, useConfirm, useToast } from '@/components/ui'
+import { Badge, Button, Card, EmptyState, FilterSelect, PageHeader, Ring, SearchInput, StatStrip, SwipeRow, Tabs, Toolbar, useToast } from '@/components/ui'
 import { CalendarHeatmap } from '@/components/charts/money'
 import { HBarList, SERIES } from '@/components/charts'
 import { CommercialChart } from '@/components/CommercialChart'
 import { InlineSelect, OperationRow } from '@/components/operations'
+import { useVoidSale } from '@/components/useVoidSale'
 import { diffDays, kg, money, money2, monthLabel, moneyShort, number, tons, plural } from '@/lib/format'
 import { matches } from '@/lib/utils'
 
@@ -35,11 +36,11 @@ export function Ventas() {
   const month = params.get('mes') ?? ''
   const setMonth = (m: string) => { const p = new URLSearchParams(params); if (m) p.set('mes', m); else p.delete('mes'); setParams(p, { replace: true }); if (m) setTimeout(() => document.getElementById('historial')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
   const { transact } = useStore()
-  const confirm = useConfirm()
   const toast = useToast()
+  const voidSale = useVoidSale()
   const changeStatus = async (r: Row, st: SaleStatus) => {
     if (st === r.status) return
-    if (st === 'Anulada' && !(await confirm({ title: `Anular venta ${r.number}`, description: 'La mercadería vuelve al stock y el saldo del cliente se cancela.', confirmLabel: 'Anular', danger: true }))) return
+    if (st === 'Anulada') { await voidSale(r.id); return }
     if (st === 'Cerrada' && r.balance > 0) {
       transact((d) => { d.sales.find((x) => x.id === r.id)!.status = 'Entregada' })
       toast({ tone: 'info', title: 'Para cerrarla falta cobrar el saldo', description: `Registrá el cobro de ${money(r.balance)}.` })

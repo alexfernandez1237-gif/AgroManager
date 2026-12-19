@@ -211,8 +211,13 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       }
       transact((d) => {
         Object.assign(d.sales.find((x) => x.id === existing.id)!, data)
-        // gastos asociados: sincroniza el egreso vinculado
-        const expMov = d.movements.find((m) => m.link?.id === existing.id && m.type === 'egreso')
+        // si cambió el cliente, los cobros de la venta pasan a ser de ese cliente
+        if (existing.clientId !== data.clientId) {
+          for (const m of d.movements) if (m.link?.kind === 'sale' && m.link.id === existing.id && m.partyId) m.partyId = data.clientId
+          for (const c of d.cheques) if (c.direction === 'recibido' && c.partyId === existing.clientId && d.movements.some((m) => m.id === c.movementId && m.link?.kind === 'sale' && m.link.id === existing.id)) c.partyId = data.clientId
+        }
+        // gastos asociados: sincroniza el egreso vinculado (no el contraasiento de un cheque rechazado)
+        const expMov = d.movements.find((m) => m.link?.kind === 'sale' && m.link.id === existing.id && m.type === 'egreso' && !m.reversal)
         if (expMov && data.expenses > 0) expMov.amount = data.expenses
         else if (expMov && data.expenses === 0) d.movements = d.movements.filter((m) => m !== expMov)
         else if (!expMov && data.expenses > 0) {
@@ -414,9 +419,9 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
               <Input type="date" value={v.dueDate} onChange={(e) => f.set('dueDate', e.target.value)} />
             </Field>
           )}
-          <Field label="Estado de la operación">
+          <Field label="Estado de la operación" hint={existing && existing.status !== 'Anulada' ? 'Para anularla usá «Anular venta» en el detalle: lo cobrado queda a cuenta del cliente.' : undefined}>
             <Select value={v.status} onChange={(e) => f.set('status', e.target.value as SaleStatus)}>
-              {SALE_STATUSES.map((s) => <option key={s}>{s}</option>)}
+              {SALE_STATUSES.filter((s) => s !== 'Anulada' || existing?.status === 'Anulada').map((s) => <option key={s}>{s}</option>)}
             </Select>
           </Field>
           <Field label="Observaciones" className="sm:col-span-2">
