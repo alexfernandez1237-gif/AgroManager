@@ -4,7 +4,7 @@ import { createSeed } from '../data/seed'
 import { ACCRUED_LINKS, buildIndex, computeAlerts, purchaseBalance, saleBalance, saleTotal, upcomingDues } from '../data/selectors'
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Movement, Purchase, Sale } from '../data/types'
-import { applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, partyUsage, registerOnAccount, settleConsignment, typeFromName, unusualKg } from './commercial'
+import { applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, partyUsage, registerOnAccount, settleConsignment, voidSale, typeFromName, unusualKg } from './commercial'
 
 const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
@@ -88,6 +88,25 @@ describe('pagos y cobros a cuenta', () => {
     applyOnAccount(d, m.id, 's1')
     expect(saleBalance(d.sales[0], buildIndex(d))).toBe(2_500_000)
     expect(onAccountOf(d, 'cl-ave')).toHaveLength(0)
+  })
+  it('anular una venta deja lo cobrado a cuenta del cliente', () => {
+    const d = base()
+    d.sales.push(sale()) // 4.000.000
+    collect(d, 's1', 1_000_000)
+    collect(d, 's1', 500_000)
+    expect(voidSale(d, 's1')).toEqual({ paid: 1_500_000 })
+    expect(d.sales[0].status).toBe('Anulada')
+    expect(onAccountOf(d, 'cl-ave').map((m) => m.amount)).toEqual([1_000_000, 500_000])
+    // la venta anulada no suma al debe; lo cobrado queda como saldo a favor
+    expect(partyLedger(d, 'cl-ave', 'client')).toMatchObject({ balance: -1_500_000, onAccount: 1_500_000 })
+    expect(() => voidSale(d, 's1')).toThrow(/ya está anulada/)
+    // el saldo a favor se imputa a una venta nueva del mismo cliente
+    d.sales.push(sale({ id: 's2', number: 'V-0002', kg: 2_000 })) // 800.000
+    const [a, b] = onAccountOf(d, 'cl-ave')
+    expect(applyOnAccount(d, a.id, 's2')).toEqual({ applied: 800_000, rest: 200_000 })
+    expect(saleBalance(d.sales[1], buildIndex(d))).toBe(0)
+    expect(onAccountOf(d, 'cl-ave').reduce((t, m) => t + m.amount, 0)).toBe(700_000)
+    expect(b.link?.kind).toBe('onAccount')
   })
   it('valida el importe y la cuenta', () => {
     const d = base()

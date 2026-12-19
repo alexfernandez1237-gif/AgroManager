@@ -161,6 +161,25 @@ export function applyOnAccount(d: DB, movementId: ID, opId: ID) {
   return { applied: part, rest: m.amount }
 }
 
+/**
+ * Anula una venta: la mercadería vuelve al stock (las anuladas no cuentan) y lo ya cobrado no se pierde:
+ * queda a cuenta del cliente, como saldo a favor, para imputarlo a otra venta o devolverlo.
+ */
+export function voidSale(d: DB, saleId: ID) {
+  const s = d.sales.find((x) => x.id === saleId)
+  if (!s) throw new CommercialError('No se encontró la venta.')
+  if (s.status === 'Anulada') throw new CommercialError(`La venta ${s.number} ya está anulada.`)
+  s.status = 'Anulada'
+  let paid = 0
+  for (const m of d.movements) {
+    if (m.type !== 'ingreso' || m.link?.kind !== 'sale' || m.link.id !== s.id) continue
+    m.link = { kind: 'onAccount', id: s.clientId }
+    m.partyId = s.clientId
+    paid += mvARS(m)
+  }
+  return { paid }
+}
+
 export interface LedgerLine { date: string; concept: string; detail?: string; debit: number; credit: number; balance: number; opId?: ID; movementId?: ID; /** Pantalla donde está la operación (p. ej. hacienda). */ to?: string }
 
 /**

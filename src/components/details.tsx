@@ -3,6 +3,7 @@ import { useStore } from '@/data/store'
 import { MediaGallery } from '@/components/media'
 import { CBTE, cbteNumber } from '@/lib/fiscal'
 import { useUndoableRemove } from '@/lib/useUndo'
+import { voidSale as voidSaleOp } from '@/lib/commercial'
 import { useUI } from '@/components/layout/ui-state'
 import {
   Badge, Button, Card, DetailRow, Drawer, EmptyState, IconBox, Ring, useConfirm, useToast,
@@ -217,8 +218,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
     const paidTotal = paid.reduce((t, m) => t + mvARS(m), 0)
     if (await confirm({ title: `Anular venta ${s.number}`, description: paid.length ? <>La mercadería vuelve al stock y el saldo del cliente se cancela. Lo ya cobrado (<b>{money(paidTotal)}</b>) queda a cuenta de {party?.name ?? 'el cliente'}, como saldo a favor.</> : 'La mercadería vuelve al stock y el saldo del cliente se cancela.', confirmLabel: 'Anular venta', danger: true })) {
       transact((d) => {
-        d.sales.find((x) => x.id === s.id)!.status = 'Anulada'
-        for (const m of d.movements) if (m.type === 'ingreso' && m.link?.kind === 'sale' && m.link.id === s.id) { m.link = { kind: 'onAccount', id: s.clientId }; m.partyId = s.clientId }
+        voidSaleOp(d, s.id)
       })
       toast({ tone: 'success', title: `Venta ${s.number} anulada`, description: paid.length ? `${money(paidTotal)} quedan a cuenta de ${party?.name ?? 'el cliente'}.` : undefined })
       // Si estaba facturada, la factura sigue vigente en ARCA hasta que se emita la nota de crédito.
