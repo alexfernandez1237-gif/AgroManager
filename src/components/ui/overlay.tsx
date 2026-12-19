@@ -58,7 +58,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' }[size]
   return createPortal(
     <div data-layer ref={layer} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6">
-      <div className="absolute inset-0 bg-[#161a2e]/35 backdrop-blur-[3px] animate-fade-in" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#14231a]/35 backdrop-blur-[3px] animate-fade-in" onClick={onClose} />
       <div role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={`${id}-t`} aria-describedby={description ? `${id}-d` : undefined} className={cn('relative w-full outline-none bg-surface rounded-t-3xl sm:rounded-3xl shadow-modal border border-line animate-pop-in flex flex-col max-h-[94dvh] sm:max-h-[90dvh]', w)}>
         <div className="flex items-start gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-line">
           {icon && <div className="size-10 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0">{icon}</div>}
@@ -86,7 +86,7 @@ export function Drawer({ open, onClose, title, subtitle, children, actions, widt
   if (!open) return null
   return createPortal(
     <div data-layer ref={layer} className="fixed inset-0 z-40 flex justify-end">
-      <div className="absolute inset-0 bg-[#161a2e]/30 animate-fade-in" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#14231a]/30 animate-fade-in" onClick={onClose} />
       <div role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby={`${id}-t`} className={cn('relative h-full w-full outline-none bg-canvas shadow-modal border-l border-line animate-slide-in flex flex-col', width)}>
         {/* En el celular las acciones bajan a su propia fila: si no, aplastan el título hasta dejarlo ilegible. */}
         <div className="flex flex-wrap items-start gap-x-3 gap-y-3 px-5 sm:px-6 py-4 bg-surface border-b border-line">

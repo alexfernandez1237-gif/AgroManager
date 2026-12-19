@@ -82,7 +82,7 @@ export function GlobalSearch() {
   let lastGroup = ''
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:pt-[12vh]">
-      <div className="absolute inset-0 bg-[#161a2e]/35 backdrop-blur-[3px] animate-fade-in" onClick={() => setSearchOpen(false)} />
+      <div className="absolute inset-0 bg-[#14231a]/35 backdrop-blur-[3px] animate-fade-in" onClick={() => setSearchOpen(false)} />
       <div role="dialog" aria-modal="true" aria-label="Buscar" className="relative w-full max-w-xl bg-surface rounded-2xl shadow-modal border border-line animate-pop-in overflow-hidden" onKeyDown={onKey}>
         <div className="flex items-center gap-3 px-4 h-13 border-b border-line">
           <Search aria-hidden className="size-4.5 text-muted" />

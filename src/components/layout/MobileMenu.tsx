@@ -16,7 +16,7 @@ export function MobileMenu() {
   const close = () => setMobileNav(false)
   return (
     <div className="lg:hidden fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-[#161a2e]/35 backdrop-blur-[3px] animate-fade-in" onClick={close} />
+      <div className="absolute inset-0 bg-[#14231a]/35 backdrop-blur-[3px] animate-fade-in" onClick={close} />
       <div role="dialog" aria-modal="true" aria-label="Menú" className="absolute bottom-0 inset-x-0 max-h-[88dvh] flex flex-col bg-canvas rounded-t-[28px] shadow-modal animate-slide-up">
         <div className="flex items-center gap-3 px-5 pt-4 pb-3">
           <BrandMark className="size-9" />

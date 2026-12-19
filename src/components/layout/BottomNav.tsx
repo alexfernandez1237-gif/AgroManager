@@ -42,7 +42,7 @@ export function BottomNav() {
       </nav>
       {sheet && (
         <div className="lg:hidden fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-[#161a2e]/35 backdrop-blur-[3px] animate-fade-in" onClick={() => setSheet(false)} />
+          <div className="absolute inset-0 bg-[#14231a]/35 backdrop-blur-[3px] animate-fade-in" onClick={() => setSheet(false)} />
           <div role="dialog" aria-label="Registrar" className="absolute bottom-0 inset-x-0 bg-surface rounded-t-[28px] shadow-modal p-3 pb-[calc(12px+env(safe-area-inset-bottom))] animate-slide-up">
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-ink/15" />
             <div className="px-2 pb-2 text-[13px] font-medium text-muted">¿Qué querés registrar?</div>
