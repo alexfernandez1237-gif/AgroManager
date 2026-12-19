@@ -12,7 +12,7 @@ import {
 import type { DB, Movement, Purchase, Sale } from '@/data/types'
 import { date, kg, money, money2, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
-import { consignmentInfo, pendingConsignment } from '@/data/selectors'
+import { consignmentInfo, mvARS, pendingConsignment } from '@/data/selectors'
 import { diffDays } from '@/lib/format'
 import { unitInfo } from '@/lib/units'
 import { MovementTypeBadge, PayBadge, SaleStatusBadge } from './StatusBadges'
@@ -212,9 +212,15 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
     }
   }
   const voidSale = async () => {
-    if (await confirm({ title: `Anular venta ${s.number}`, description: 'La mercadería vuelve al stock y el saldo del cliente se cancela. Los cobros registrados se mantienen.', confirmLabel: 'Anular venta', danger: true })) {
-      transact((d) => { d.sales.find((x) => x.id === s.id)!.status = 'Anulada' })
-      toast({ tone: 'success', title: `Venta ${s.number} anulada` })
+    // Lo ya cobrado no se pierde: queda a cuenta del cliente (saldo a favor), para imputarlo a otra venta o devolverlo.
+    const paid = db.movements.filter((m) => m.type === 'ingreso' && m.link?.kind === 'sale' && m.link.id === s.id)
+    const paidTotal = paid.reduce((t, m) => t + mvARS(m), 0)
+    if (await confirm({ title: `Anular venta ${s.number}`, description: paid.length ? <>La mercadería vuelve al stock y el saldo del cliente se cancela. Lo ya cobrado (<b>{money(paidTotal)}</b>) queda a cuenta de {party?.name ?? 'el cliente'}, como saldo a favor.</> : 'La mercadería vuelve al stock y el saldo del cliente se cancela.', confirmLabel: 'Anular venta', danger: true })) {
+      transact((d) => {
+        d.sales.find((x) => x.id === s.id)!.status = 'Anulada'
+        for (const m of d.movements) if (m.type === 'ingreso' && m.link?.kind === 'sale' && m.link.id === s.id) { m.link = { kind: 'onAccount', id: s.clientId }; m.partyId = s.clientId }
+      })
+      toast({ tone: 'success', title: `Venta ${s.number} anulada`, description: paid.length ? `${money(paidTotal)} quedan a cuenta de ${party?.name ?? 'el cliente'}.` : undefined })
     }
   }
 
