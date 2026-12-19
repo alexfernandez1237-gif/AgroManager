@@ -70,6 +70,7 @@ export function normalize(db: DB): DB {
     for (let i = 0; i < lots.length; i++) if (!lots[i].coords && geo.has(lots[i].id)) lots[i] = { ...lots[i], coords: geo.get(lots[i].id) }
   }
   next.lots = lots
+  renameDemo(next)
   uniqueIds(next)
   return next
 }
@@ -111,4 +112,13 @@ export function fillDefaults(d: DB): void {
     if (!x.currency) x.currency = 'ARS'
     if (!x.unit) { x.unit = 'kg'; x.unitKg = 1 }
   }
+}
+
+/** La demo ahora es de Cebollas Tiziano: actualiza la que ya estaba guardada con los nombres anteriores. */
+function renameDemo(db: DB) {
+  if (db.settings.companyName !== 'Agropecuaria Los Álamos (demo)') return
+  db.settings.companyName = 'Cebollas Tiziano'
+  const names: Record<string, string> = { 'Martín Ferreyra': 'Cristian Blanco', 'Ricardo Ferreyra (dueño)': 'Ricardo Ferreyra (contador)' }
+  db.users = db.users.map((u) => ({ ...u, name: names[u.name] ?? u.name, email: u.email.replace('martin@', 'cristian@').replace('agro-demo', 'tiziano-demo') }))
+  if (db.changeLog) db.changeLog = db.changeLog.map((c) => (names[c.userName] ? { ...c, userName: names[c.userName] } : c))
 }

@@ -113,9 +113,9 @@ export function createSeed(today = todayISO()): DB {
     party('pr-ene', 'Cooperativa de Servicios Luro', '30-72000009-9', 'Pedro Luro, Bs. As.', '02928 46-1909', 'facturacion@coopluro-demo.com.ar', 'Servicios'),
   ]
   const users: User[] = [
-    { id: 'u-1', name: 'Martín Ferreyra', email: 'martin@agro-demo.com.ar', role: 'Administrador', active: true, lastAccess: today },
-    { id: 'u-2', name: 'Laura Gómez', email: 'laura@agro-demo.com.ar', role: 'Administrativo', active: true, lastAccess: D(1) },
-    { id: 'u-3', name: 'Jorge Ríos', email: 'jorge@agro-demo.com.ar', role: 'Encargado', active: true, lastAccess: D(3) },
+    { id: 'u-1', name: 'Cristian Blanco', email: 'cristian@tiziano-demo.com.ar', role: 'Administrador', active: true, lastAccess: today },
+    { id: 'u-2', name: 'Laura Gómez', email: 'laura@tiziano-demo.com.ar', role: 'Administrativo', active: true, lastAccess: D(1) },
+    { id: 'u-3', name: 'Jorge Ríos', email: 'jorge@tiziano-demo.com.ar', role: 'Encargado', active: true, lastAccess: D(3) },
     { id: 'u-4', name: 'Estudio Contable (externo)', email: 'estudio@contable-demo.com.ar', role: 'Solo lectura', active: true, lastAccess: D(12) },
   ]
 
@@ -476,7 +476,7 @@ export function createSeed(today = todayISO()): DB {
     version: 4,
     seededAt: today,
     settings: {
-      companyName: 'Agropecuaria Los Álamos (demo)', cuit: '30-70000000-0', address: 'Ruta Nacional 3 km 845, Pedro Luro, Bs. As.',
+      companyName: 'Cebollas Tiziano', cuit: '30-70000000-0', address: 'Ruta Nacional 3 km 845, Pedro Luro, Bs. As.',
       currency: 'ARS', fiscalYearStartMonth: 7, lowStockAlerts: true, overdueDays: 30,
       units: { ...DEFAULT_UNITS }, businessRoles: [...DEFAULT_ROLES],
     },

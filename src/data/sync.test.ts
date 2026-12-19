@@ -10,7 +10,7 @@ import { uniqueIds } from './normalize'
 
 const TODAY = '2026-12-10'
 const demo = createSeed(TODAY)
-const admin = { id: 'u-1', name: 'Martín Ferreyra' }
+const admin = { id: 'u-1', name: 'Cristian Blanco' }
 
 describe('permisos por rol', () => {
   it('todas las tablas de los datos tienen área asignada', () => {
@@ -151,7 +151,7 @@ describe('registro de actividad', () => {
     db = step(db, 'AB', '2026-12-10T10:00:05.000Z')
     db = step(db, 'ABC', '2026-12-10T10:00:09.000Z')
     expect(db.changeLog).toHaveLength(1)
-    expect(db.changeLog[0]).toMatchObject({ userId: 'u-1', userName: 'Martín Ferreyra', at: '2026-12-10T10:00:09.000Z' })
+    expect(db.changeLog[0]).toMatchObject({ userId: 'u-1', userName: 'Cristian Blanco', at: '2026-12-10T10:00:09.000Z' })
     db = step(db, 'ABCD', '2026-12-10T11:00:00.000Z')
     expect(db.changeLog).toHaveLength(2)
   })
