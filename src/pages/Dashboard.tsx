@@ -89,6 +89,7 @@ export function Dashboard() {
   const alerts = useMemo(() => collectAlerts(db, today, cfg.alerts === 'all' ? undefined : cfg.alerts), [db, today, cfg])
   const urgent = alerts.filter((a) => a.severity !== 'info')
   const [allAlerts, setAllAlerts] = useState(false)
+  const [viewsMore, setViewsMore] = useState(false)
   // Mismo criterio que la Agenda y Finanzas: saldo real, sin consignaciones a liquidar (no vencen).
   const overdueRec = useMemo(() => db.sales.filter((s) => s.dueDate < today && !pendingConsignment(s)).reduce((t, s) => t + saleBalance(s, idx), 0) + herdOverdue(db, today, 'Venta'), [db, idx, today])
 
@@ -556,7 +557,7 @@ export function Dashboard() {
       </section>
 
       {views.length > 0 && (
-        <div className="flex items-center sm:justify-center gap-3 overflow-x-auto scrollbar-thin -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div onScroll={(e) => { const t = e.currentTarget; setViewsMore(t.scrollLeft + t.clientWidth < t.scrollWidth - 4) }} ref={(el) => { if (el) setViewsMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4) }} className={cn('flex items-center sm:justify-center gap-3 overflow-x-auto scrollbar-thin -mx-4 px-4 sm:mx-0 sm:px-0', viewsMore && '[mask-image:linear-gradient(to_right,black_80%,transparent)]')}>
           <span className="text-[12.5px] text-muted shrink-0">Ver como</span>
           <Tabs className="shrink-0 max-w-none" value={view} onChange={pickView} items={views.map((v) => ({ value: v, label: VIEWS[v].label }))} />
         </div>
