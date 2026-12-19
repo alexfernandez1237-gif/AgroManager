@@ -1,5 +1,7 @@
 import { HandCoins } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { herdBalance } from '@/lib/herd'
 import { useStore } from '@/data/store'
 import { cat, pickAccount } from '@/data/defaults'
 import { useUI } from '@/components/layout/ui-state'
@@ -96,6 +98,10 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
   /** Cuánto cancela el pago, en la moneda de la operación. */
   const cancels = needsRate && rate > 0 ? convert(num(v.amount), accCur, opCur, rate) : num(v.amount)
   const parties = mode === 'pago' ? db.suppliers : db.clients
+  // La hacienda se cobra y se paga desde Ganadería: acá solo se muestra y se lleva ahí.
+  const navigate = useNavigate()
+  const herdOpen = (pid: string) => db.herdMoves.filter((h) => h.partyId === pid && h.kind === (mode === 'pago' ? 'Compra' : 'Venta')).map((h) => ({ h, b: herdBalance(db, h) })).filter((x) => x.b > 0.5)
+  const herdHere = v.partyId ? herdOpen(v.partyId) : []
   const partyBalance = (pid: string) =>
     mode === 'pago'
       ? db.purchases.filter((p) => p.supplierId === pid).reduce((s, p) => s + purchaseBalance(p, idx), 0)
@@ -217,7 +223,8 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
             <Select value={v.partyId} onChange={(e) => { f.set('partyId', e.target.value); f.set('linkId', ''); f.set('amount', '') }} placeholder="Seleccioná…" invalid={!!f.errors.partyId}>
               {parties.map((p) => {
                 const b = partyBalance(p.id)
-                return <option key={p.id} value={p.id}>{p.name}{b > 0 ? ` — saldo ${money(b)}` : ''}</option>
+                const hb = herdOpen(p.id).reduce((t, x) => t + (x.h.currency === 'USD' ? 0 : x.b), 0)
+                return <option key={p.id} value={p.id}>{p.name}{b > 0 ? ` — saldo ${money(b)}` : ''}{hb > 0 ? ` — hacienda ${money(hb)}` : ''}</option>
               })}
             </Select>
           </Field>
@@ -232,6 +239,18 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
             ) : (
               <div className={cn('rounded-xl border divide-y divide-line overflow-hidden max-h-56 overflow-y-auto scrollbar-thin', f.errors.linkId ? 'border-negative/60' : 'border-line')}>
                 {open.length === 0 && <div className="px-3.5 py-2.5 text-[12.5px] text-muted">{mode === 'pago' ? 'Este proveedor no tiene compras impagas.' : 'Este cliente no tiene ventas pendientes de cobro.'}</div>}
+                {herdHere.map(({ h, b }) => (
+                  <button key={h.id} type="button" onClick={() => { onClose(); navigate(`/produccion/ganaderia?pagar=${h.id}`) }} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-[13px] hover:bg-subtle cursor-pointer">
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-ink">{h.kind} de hacienda {h.number} <span className="text-muted font-normal">· {date(h.date)}</span></div>
+                      <div className="text-[12px] text-brand-700">{mode === 'pago' ? 'Se paga' : 'Se cobra'} desde Ganadería: tocá para ir</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[11.5px] text-muted">Saldo</div>
+                      <div className="font-semibold text-ink tabular">{formatMoney(b, h.currency ?? 'ARS')}</div>
+                    </div>
+                  </button>
+                ))}
                 {open.map((o) => (
                   <label key={o.id} className={cn('flex items-center gap-3 px-3.5 py-2.5 cursor-pointer text-[13px]', v.linkId === o.id ? 'bg-brand-50' : 'hover:bg-subtle')}>
                     <input type="radio" name="op" className="accent-brand-600" checked={v.linkId === o.id} onChange={() => pick(o.id)} />
