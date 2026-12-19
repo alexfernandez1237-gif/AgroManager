@@ -43,10 +43,14 @@ export function Insumos() {
   }
   const delMove = async (m: InputMove) => {
     if (m.taskId) return toast({ tone: 'info', title: 'Es un consumo de una labor', description: 'Editalo o borralo desde Labores.' })
-    if (await confirm({ title: 'Eliminar movimiento', description: `${m.qty > 0 ? 'Entrada' : 'Salida'} de ${nf(Math.abs(m.qty))} del ${date(m.date)}. Si tenía un pago, queda en Finanzas sin vínculo.`, danger: true, confirmLabel: 'Eliminar' })) {
+    const sup = m.supplierId ? db.suppliers.find((x) => x.id === m.supplierId) : undefined
+    if (await confirm({ title: 'Eliminar movimiento', description: `${m.qty > 0 ? 'Entrada' : 'Salida'} de ${nf(Math.abs(m.qty))} del ${date(m.date)}. ${sup ? `Si tenía un pago, queda como anticipo a ${sup.name}, para imputarlo a otra compra.` : 'Si tenía un pago, queda en Finanzas sin vínculo.'}`, danger: true, confirmLabel: 'Eliminar' })) {
       undoTransact((d) => {
         d.inputMoves = d.inputMoves.filter((x) => x.id !== m.id)
-        for (const x of d.movements) if (x.link?.kind === 'input' && x.link.id === m.id) x.link = undefined
+        for (const x of d.movements) {
+          if (x.link?.kind !== 'input' || x.link.id !== m.id) continue
+          if (sup && x.type === 'egreso') { x.link = { kind: 'onAccount', id: sup.id }; x.partyId = sup.id } else x.link = undefined
+        }
       }, 'Movimiento eliminado')
     }
   }
