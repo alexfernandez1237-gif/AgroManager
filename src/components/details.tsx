@@ -221,6 +221,9 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
         for (const m of d.movements) if (m.type === 'ingreso' && m.link?.kind === 'sale' && m.link.id === s.id) { m.link = { kind: 'onAccount', id: s.clientId }; m.partyId = s.clientId }
       })
       toast({ tone: 'success', title: `Venta ${s.number} anulada`, description: paid.length ? `${money(paidTotal)} quedan a cuenta de ${party?.name ?? 'el cliente'}.` : undefined })
+      // Si estaba facturada, la factura sigue vigente en ARCA hasta que se emita la nota de crédito.
+      const billed = db.invoices.find((x) => x.saleId === s.id && !x.asoc && !db.invoices.some((y) => y.asoc?.invoiceId === x.id))
+      if (billed) toast({ tone: 'info', sticky: true, title: 'Falta la nota de crédito', description: `La venta tenía la factura ${String(billed.ptoVta).padStart(5, '0')}-${String(billed.numero).padStart(8, '0')}: sigue vigente en ARCA hasta que la anules con una nota de crédito.`, action: { label: 'Emitir nota de crédito', run: () => { onClose(); setTimeout(() => open({ kind: 'invoice', creditFor: billed.id }), 50) } } })
     }
   }
 
