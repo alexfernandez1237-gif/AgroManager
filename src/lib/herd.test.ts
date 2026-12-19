@@ -66,9 +66,12 @@ describe('rodeo', () => {
     expect(herdAlerts(d, TODAY).find((a) => a.id === 'herd-Venta')?.amount).toBe(2_384_000)
     const c = saveHerdMove(d, mv({ date: '2026-05-02', kind: 'Compra', category: 'Toros', heads: 1, kg: 750, pricePerKg: 4_000, commissionPct: 2 }))
     expect(herdTotal(c)).toBe(3_060_000)
-    // Borrar la venta deja el cobro como movimiento suelto.
+    // Borrar la venta deja el cobro a cuenta del cliente; sin cliente, como movimiento suelto.
     removeHerdMove(d, v.id)
-    expect(d.movements[0].link).toBeUndefined()
+    expect(d.movements[0]).toMatchObject({ link: { kind: 'onAccount', id: 'cl-fri' }, partyId: 'cl-fri' })
+    d.movements.push({ ...d.movements[0], id: 'p1', type: 'egreso', amount: 1_000_000, link: { kind: 'herd', id: c.id }, partyId: undefined })
+    removeHerdMove(d, c.id)
+    expect(d.movements[1].link).toBeUndefined()
   })
 
   it('indicadores del período: nacimientos, mortandad, kilos y precio promedio', () => {

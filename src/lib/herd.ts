@@ -173,14 +173,21 @@ export function saveHerdMove(d: DB, x: HerdInput): HerdMove {
   return m
 }
 
-/** Borra un movimiento si el rodeo no queda negativo después. Sus cobros o pagos quedan como movimientos sueltos. */
+/**
+ * Borra un movimiento si el rodeo no queda negativo después. Sus cobros o pagos quedan a cuenta del cliente o
+ * proveedor (para imputarlos a otra operación); si no tenía, quedan como movimientos sueltos.
+ */
 export function removeHerdMove(d: DB, id: ID) {
   const m = d.herdMoves.find((x) => x.id === id)
   if (!m) return
   const neg = firstNegative(d.herdMoves.filter((x) => x.id !== id))
   if (neg) throw new HerdError(`No se puede borrar: el ${date(neg.m.date)} (${neg.m.number}) salen cabezas que dependen de este movimiento.`)
   d.herdMoves = d.herdMoves.filter((x) => x.id !== id)
-  for (const x of d.movements) if (x.link?.kind === 'herd' && x.link.id === id) delete x.link
+  for (const x of d.movements) {
+    if (x.link?.kind !== 'herd' || x.link.id !== id) continue
+    const party = x.type === 'ingreso' ? d.clients.find((c) => c.id === m.partyId) : d.suppliers.find((p) => p.id === m.partyId)
+    if (party && !x.reversal) { x.link = { kind: 'onAccount', id: party.id }; x.partyId = party.id } else delete x.link
+  }
 }
 
 /** Indicadores de un período: nacimientos, muertes y mortandad, compras, ventas con kilos y precio promedio. */

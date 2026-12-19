@@ -129,8 +129,9 @@ function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kin
   }
   const del = async () => {
     if (!ex) return
+    const partyName = (ex.kind === 'Venta' ? db.clients : db.suppliers).find((p) => p.id === ex.partyId)?.name
     try { removeHerdMove(structuredClone(db), ex.id) } catch (e) { if (e instanceof HerdError) { setErr(e.message); return } throw e }
-    if (!(await confirm({ title: `Eliminar ${ex.number}`, danger: true, confirmLabel: 'Eliminar', description: <>Se recalculan las existencias del rodeo.{trade && settled > 0 && <> Los {v.kind === 'Venta' ? 'cobros' : 'pagos'} registrados quedan como movimientos sueltos.</>}</> }))) return
+    if (!(await confirm({ title: `Eliminar ${ex.number}`, danger: true, confirmLabel: 'Eliminar', description: <>Se recalculan las existencias del rodeo.{trade && settled > 0 && <> Los {v.kind === 'Venta' ? 'cobros' : 'pagos'} registrados quedan {partyName ? <>a cuenta de {partyName}, para imputarlos a otra operación</> : 'como movimientos sueltos'}.</>}</> }))) return
     undoTransact((d) => removeHerdMove(d, ex.id), `${ex.number} eliminado`)
     onClose()
   }
