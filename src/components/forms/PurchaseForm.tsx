@@ -226,7 +226,6 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
         <Steps steps={STEPS} current={step} onJump={setStep} />
         <div key={step} className="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start animate-fade-in">
           <div className={step === 0 ? 'contents' : 'hidden'}>
-          <SectionTitle>Operación</SectionTitle>
           <Field label="Proveedor" required error={f.errors.supplierId} className="sm:col-span-2">
             <Select value={v.supplierId} onChange={(e) => { if (e.target.value === '__new') { setNewSupplier(true); return } onSupplier(e.target.value) }} placeholder="Seleccioná un proveedor" invalid={!!f.errors.supplierId}>
               {db.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.type}</option>)}

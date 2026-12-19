@@ -266,7 +266,6 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
         <Steps steps={STEPS} current={step} onJump={setStep} />
         <div key={step} className="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start animate-fade-in">
           <div className={step === 0 ? 'contents' : 'hidden'}>
-          <SectionTitle>Operación</SectionTitle>
           <Field label="Cliente" required error={f.errors.clientId} className="sm:col-span-2">
             <Select value={v.clientId} onChange={(e) => { if (e.target.value === '__new') { setNewClient(true); return } onClient(e.target.value) }} placeholder="Seleccioná un cliente" invalid={!!f.errors.clientId}>
               {db.clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.city ? ` — ${c.city}` : ''}</option>)}
