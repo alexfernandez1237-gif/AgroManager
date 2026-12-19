@@ -5,7 +5,7 @@ import { useStore } from '@/data/store'
 import { useSearchParams } from 'react-router-dom'
 import { Button, Card, Field, Input, PageHeader, Tabs } from '@/components/ui'
 import { ReportTables } from '@/components/ReportTables'
-import { buildReport, pctDelta, REPORT_KINDS, reportText, type Report, type ReportKind } from '@/lib/report'
+import { buildReport, dueWhat, pctDelta, REPORT_KINDS, reportText, type Report, type ReportKind } from '@/lib/report'
 import { printDocument, shareWhatsApp } from '@/lib/print'
 import { date, deltaText, kg, todayISO, plural } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
@@ -146,7 +146,7 @@ function ReportDocument({ r }: { r: Report }) {
           <Row l="Debemos (proveedores, personal, hacienda y fletes)" r={fm(r.payables)} strong />
           {r.commitments >= 1 && <Row l="Canon de riego y arriendos a pagar" r={fm(r.commitments)} />}
           {r.next7.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Vence en los próximos 7 días</div>}
-          {r.next7.map((d) => <Row key={d.id} l={`${date(d.dueDate)} · ${d.kind === 'cobro' ? 'Cobrar a' : 'Pagar a'} ${d.party}`} r={fm(d.balance)} />)}
+          {r.next7.map((d) => <Row key={d.id} l={`${date(d.dueDate)} · ${dueWhat(d).replace(/^./, (c) => c.toUpperCase())}`} r={fm(d.balance)} />)}
         </Section>
         <Section title="Plata y stock">
           {r.accounts.map((a) => <Row key={a.name} l={a.name} r={formatMoney(a.balance, a.currency)} />)}

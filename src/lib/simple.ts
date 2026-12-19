@@ -155,7 +155,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
     field = {
       name: camp.name,
       text: `${n1(ha)} hectáreas sembradas en ${lots.length} ${lots.length === 1 ? 'lote' : 'lotes'}.`,
-      harvest: got ? `Se cosecharon ${plainKg(got)}: el ${pct} % de lo que se espera sacar.` : 'Todavía no se empezó a cosechar.',
+      harvest: got ? `Se cosecharon ${plainKg(got)}, el ${pct} % de lo que se espera sacar.` : 'Todavía no se empezó a cosechar.',
       outlook: m ? (m.usd >= 0 ? `Con los precios de hoy, se espera ganar unos ${plainMoney(m.usd, 'USD')} en la campaña.` : `Con los precios de hoy, la campaña daría una pérdida de unos ${plainMoney(-m.usd, 'USD')}.`) : undefined,
       tone: m ? (m.usd >= 0 ? 'good' : 'bad') : undefined,
       pct,

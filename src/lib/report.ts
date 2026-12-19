@@ -146,7 +146,17 @@ export function reportText(r: Report, company: string) {
     const c = r.cheques
     L.push(`🧾 Cheques esta semana: ${[c.deposit.count && `para depositar ${c.deposit.count} por ${$(c.deposit.amount)}`, c.debit.count && `se ${c.debit.count === 1 ? 'debita 1' : `debitan ${c.debit.count}`} por ${$(c.debit.amount)}`].filter(Boolean).join(' · ')}${c.closing ? ` ⚠️ ${c.closing === 1 ? '1 está' : `${c.closing} están`} por vencer el plazo` : ''}${c.short >= 1 ? ` ⚠️ faltan ${$(c.short)} en el banco` : ''}`)
   }
-  if (r.next7.length) L.push(`📅 Vence esta semana: ${r.next7.map((d) => `${d.kind === 'cobro' ? 'cobrar a' : 'pagar a'} ${d.party} ${$(d.balance)}`).join('; ')}`)
+  if (r.next7.length) L.push(`📅 Vence esta semana: ${r.next7.map((d) => `${dueWhat(d)} ${$(d.balance)}`).join('; ')}`)
   if (r.stock.length) L.push(`📦 Stock: ${r.stock.map((s) => `${s.name} ${kgs(s.kg)}${s.low ? ' ⚠️ bajo' : ''}`).join(', ')}`)
   return L.join('\n')
+}
+
+/** Qué hay que hacer con un vencimiento, en palabras: «cobrar a…», «pagar a…» o, el canon, «pagar el riego de <campo> (<consorcio>)». */
+export function dueWhat(d: { kind: string; party: string; number: string }): string {
+  if (d.kind === 'cobro') return `cobrar a ${d.party}`
+  if (d.kind === 'canon') {
+    const field = d.number.includes(' · ') ? d.number.split(' · ').pop() : ''
+    return field ? `pagar el riego de ${field} (${d.party})` : `pagar el riego (${d.party})`
+  }
+  return `pagar a ${d.party}`
 }
