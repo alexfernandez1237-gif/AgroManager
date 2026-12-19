@@ -141,7 +141,7 @@ export function Cheques() {
             <div>
               <div className="text-[13px] font-semibold text-ink mb-2">Historial</div>
               <ol className="flex flex-col gap-2">
-                {selected.history.map((h, i) => <li key={i} className="flex gap-3 text-[13px]"><span className="w-24 text-muted tabular">{date(h.date)}</span><Badge tone={TONE[h.status]}>{h.status}</Badge><span className="text-ink-2">{h.note}</span></li>)}
+                {selected.history.map((h, i) => <li key={i} className="flex flex-wrap items-start gap-x-3 gap-y-1 text-[13px]"><span className="w-[5.5rem] shrink-0 text-muted tabular leading-6">{date(h.date)}</span><Badge tone={TONE[h.status]} className="shrink-0 whitespace-nowrap">{h.status}</Badge><span className="min-w-0 flex-1 basis-40 text-ink-2 leading-6">{h.note}</span></li>)}
               </ol>
             </div>
             <MediaGallery kind="cheque" refId={selected.id} title="Foto o PDF del cheque" accept="image/*,application/pdf" emptyText="Todavía no adjuntaste la imagen del cheque." />
