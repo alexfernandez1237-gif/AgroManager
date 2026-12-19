@@ -9,7 +9,8 @@ import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currenc
 import { formatQty } from '@/lib/units'
 import { RefPriceLine } from './prices'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
-import { nextNo, productLabel, saleTotal, stockAt, stockLevels } from '@/data/selectors'
+import { buildIndex, nextNo, productLabel, saleBalance, saleTotal, settledARS, stockAt, stockLevels } from '@/data/selectors'
+import { applyOnAccount, onAccountOf } from '@/lib/commercial'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { mixupHint, perUnitLabel, referenceFor } from '@/lib/prices'
 import { duplicateSales } from '@/lib/duplicates'
@@ -52,6 +53,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
     fxRate: (existing?.fxRate ?? suggestedRate(db.fxRates, existing?.date ?? today) ?? '') as number | '',
     expenses: (existing?.expenses ?? '') as number | '',
     collected: '' as number | '',
+    useCredits: true,
     status: (existing?.status ?? 'Entregada') as SaleStatus,
     activity: (existing?.activity ?? defaultActivity(pickProduct(db, 'p-val'), bestLocation(pickProduct(db, 'p-val')))) as Activity,
     method: 'Transferencia' as PaymentMethod,
@@ -71,7 +73,11 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
   const fm = (n: number) => formatMoney(n, v.currency)
   const available = stockAt(levels, v.productId, v.locationId)
   const total = usd ? Math.round(kgV * ppk * 100) / 100 : Math.round(kgV * ppk)
-  const collected = existing ? collectedSoFar / (usd ? existing.fxRate || rate || 1 : 1) : num(v.collected)
+  // Cobros a cuenta de este cliente (adelantos): se imputan a la venta nueva, los más viejos primero.
+  const credits = existing || !v.clientId || v.saleType === 'Consignación' ? [] : onAccountOf(db, v.clientId).filter((m) => m.type === 'ingreso')
+  const creditValue = credits.reduce((t, m) => t + settledARS(m, { currency: v.currency, fxRate: rate }), 0) / (usd ? rate || 1 : 1)
+  const creditApplied = v.useCredits ? Math.min(usd ? Math.round(creditValue * 100) / 100 : Math.round(creditValue), total) : 0
+  const collected = existing ? collectedSoFar / (usd ? existing.fxRate || rate || 1 : 1) : num(v.collected) + creditApplied
   const balance = v.status === 'Anulada' ? 0 : Math.max(0, total - collected)
   const net = total - num(v.expenses)
   const overStock = kgV > available + 0.001 && v.status !== 'Anulada'
@@ -143,13 +149,13 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       commissionPct: (x) => (consig && (num(x) < 0 || num(x) > 30) ? 'La comisión va de 0 a 30 %' : undefined),
       pricePerKg: positive('El precio'),
       fxRate: (x) => (usd ? validateRate(x === '' ? '' : Number(x)) : undefined),
-      collected: (x) => (existing ? undefined : num(x) > total ? 'El cobro no puede superar el total' : cash && num(x) < total - 0.5 ? 'En una venta de contado se cobra el total en el momento' : undefined),
+      collected: (x) => (existing ? undefined : num(x) > total - creditApplied + 0.001 ? (creditApplied > 0 ? `Con lo cobrado a cuenta, el saldo es ${fm(total - creditApplied)}` : 'El cobro no puede superar el total') : cash && num(x) + creditApplied < total - 0.5 ? 'En una venta de contado se cobra el total en el momento' : undefined),
   }) as Parameters<typeof f.validate>[0]
   const pick = (keys: string[]) => Object.fromEntries(Object.entries(allRules()).filter(([k]) => keys.includes(k))) as Parameters<typeof f.validate>[0]
   const next = () => {
     if (f.validate(pick(STEP_KEYS[step]))) {
       // De contado se cobra todo: se propone el total al llegar al cobro.
-      if (step === 1 && cash && !existing && v.collected === '') f.set('collected', total)
+      if (step === 1 && cash && !existing && v.collected === '') f.set('collected', Math.max(0, total - creditApplied))
       setStep(step + 1)
     }
     else toast({ tone: 'error', title: 'Completá los datos marcados para continuar' })
@@ -222,6 +228,12 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       const sid = uid('sa-')
       transact((d) => {
         d.sales.push({ ...data, id: sid, number, createdAt: now } as Sale)
+        if (creditApplied > 0) {
+          for (const m of onAccountOf(d, v.clientId).filter((x) => x.type === 'ingreso')) {
+            if (saleBalance(d.sales.find((x) => x.id === sid)!, buildIndex(d)) <= 0.5) break
+            applyOnAccount(d, m.id, sid)
+          }
+        }
         if (num(v.collected) > 0 && !consig) {
           const acc = d.accounts.find((a) => a.id === v.accountId)!
           const dayRate = rate || suggestedRate(d.fxRates, v.date) || 0
@@ -376,7 +388,13 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
             </div>
           ) : (
             <>
-              <Field label={`Importe cobrado${usd ? ' (en dólares)' : ''}`} error={f.errors.collected} hint={total > 0 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('collected', total)}>Cobrar total ({fm(total)})</button> : undefined}>
+              {credits.length > 0 && (
+                <label className="sm:col-span-2 flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 text-[12.5px] text-brand-800 cursor-pointer">
+                  <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={v.useCredits} onChange={(e) => f.set('useCredits', e.target.checked)} />
+                  <span>Imputar a esta venta lo que el cliente dejó a cuenta: <b className="tabular">{fm(creditValue)}</b> ({credits.length} {credits.length === 1 ? 'cobro' : 'cobros'} a cuenta).{creditValue > total && total > 0 ? ` Se usan ${fm(total)}; el resto sigue a cuenta.` : ''}</span>
+                </label>
+              )}
+              <Field label={`Importe cobrado${usd ? ' (en dólares)' : ''}`} error={f.errors.collected} hint={total > 0 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('collected', Math.max(0, total - creditApplied))}>Cobrar {creditApplied > 0 ? 'el resto' : 'total'} ({fm(Math.max(0, total - creditApplied))})</button> : undefined}>
                 <NumberInput value={v.collected} onChange={(x) => f.set('collected', x)} prefix={usd ? 'US$' : '$'} invalid={!!f.errors.collected} />
               </Field>
               <Field label="Medio de cobro">
@@ -416,7 +434,8 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
               ...(consig && !settledConsig ? [{ label: `Comisión estimada (${num(v.commissionPct)} %)`, value: `− ${fm(estCommission)}` }, { label: 'Neto estimado', value: fm(total - estCommission) }] : []),
               ...(usd ? [{ label: 'Equivale a', value: rate ? money(total * rate) : 'falta el tipo de cambio' }] : []),
               ...(consig && !existing ? [] : [
-                { label: existing ? 'Cobrado' : 'Importe cobrado', value: fm(collected), tone: 'positive' as const },
+                ...(creditApplied > 0 ? [{ label: 'Cobrado a cuenta, imputado', value: fm(creditApplied), tone: 'positive' as const }] : []),
+                { label: existing ? 'Cobrado' : 'Importe cobrado', value: fm(existing ? collected : num(v.collected)), tone: 'positive' as const },
                 { label: 'Saldo pendiente', value: fm(balance), tone: balance > 0 ? 'warning' as const : 'muted' as const },
               ]),
             ]}
