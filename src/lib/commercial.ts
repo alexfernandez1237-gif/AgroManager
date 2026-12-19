@@ -9,13 +9,14 @@
  */
 import type { Cheque, Currency, DB, HerdMove, ID, Movement, PaymentMethod, Purchase, Sale, SaleType } from '@/data/types'
 import {
-  buildIndex, consignmentInfo, mvARS, nextNo, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, settledARS, type Alert,
+  arsOf, buildIndex, consignmentInfo, latestRate, mvARS, nextNo, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, settledARS, type Alert,
 } from '@/data/selectors'
 import { addDays, date, diffDays, kg as fmtKg, plural } from '@/lib/format'
 import { convert, formatMoney } from '@/lib/currency'
 import { uid } from '@/lib/utils'
 import { headsLabel, herdBalance, herdTotal, herdTotalARS } from '@/lib/herd'
 import { freightARS } from '@/lib/logistics'
+import { INPUT_UNIT_SHORT } from '@/lib/fieldwork'
 
 export class CommercialError extends Error {}
 
@@ -303,6 +304,28 @@ export function partyLedger(db: DB, partyId: ID, kind: 'client' | 'supplier') {
       for (const m of db.movements) {
         if (m.link?.kind === 'load' && m.link.id === l.id && m.type === 'egreso') raw.push({ date: m.date, concept: `Pago flete ${l.number}`, detail: payDetail(m), debit: mvARS(m), credit: 0, movementId: m.id })
       }
+    }
+  }
+  // Insumos comprados a este proveedor y labores que nos hizo como contratista, con sus pagos.
+  if (!isC) {
+    const rate = latestRate(db)
+    const paidLines = (kind: 'input' | 'task', id: ID, label: string) => {
+      for (const m of db.movements) {
+        if (m.link?.kind === kind && m.link.id === id && m.type === 'egreso') raw.push({ date: m.date, concept: `Pago ${label}`, detail: payDetail(m), debit: mvARS(m), credit: 0, movementId: m.id })
+      }
+    }
+    for (const m of db.inputMoves) {
+      if (m.supplierId !== partyId || !(m.qty > 0) || !m.unitCost) continue
+      const i = db.inputs.find((x) => x.id === m.inputId)
+      const label = `insumo ${i?.name ?? ''}`.trim()
+      raw.push({ date: m.date, concept: `Compra de ${label}`, detail: [`${m.qty.toLocaleString('es-AR')} ${INPUT_UNIT_SHORT[i?.unit ?? 'kg']}`, m.currency === 'USD' ? formatMoney(m.qty * m.unitCost, 'USD') : ''].filter(Boolean).join(' · '), debit: 0, credit: arsOf(m.qty * m.unitCost, m.currency, m.fxRate || rate), to: '/produccion/insumos' })
+      paidLines('input', m.id, label)
+    }
+    for (const t of db.fieldTasks) {
+      if (t.contractorId !== partyId || t.mode !== 'contratista') continue
+      const label = `labor ${t.kind.toLowerCase()}`
+      raw.push({ date: t.date, concept: `Labor: ${t.kind}`, detail: [`${t.hectares.toLocaleString('es-AR')} ha`, t.currency === 'USD' ? formatMoney(t.hectares * t.costPerHa, 'USD') : ''].filter(Boolean).join(' · '), debit: 0, credit: arsOf(t.hectares * t.costPerHa, t.currency, t.fxRate || rate), to: '/produccion/labores' })
+      paidLines('task', t.id, label)
     }
   }
   raw.sort((a, b) => a.date.localeCompare(b.date) || (a.opId ? -1 : 1) - (b.opId ? -1 : 1))

@@ -102,10 +102,11 @@ export function kpisWithHerd(db: DB, period: PeriodKey, today: string) {
  * para sumarlos a su saldo. Cada uno lleva la pantalla donde se cobra o paga.
  */
 export function partyExtraDues(db: DB, idx: Index, today: string, isClient: boolean): Due[] {
-  return allDues(db, idx, today).filter((d) => d.partyId && (d.id.startsWith('h-') || d.id.startsWith('f-')) && (isClient ? d.kind === 'cobro' : d.kind !== 'cobro'))
+  return allDues(db, idx, today).filter((d) => d.partyId && /^[hfit]-/.test(d.id) && (isClient ? d.kind === 'cobro' : d.kind !== 'cobro'))
 }
-/** "de hacienda", "de fletes" o "de hacienda y fletes", según qué haya. */
+/** "de hacienda", "de fletes", "de insumos y labores"…, según qué haya. */
 export function extraLabel(ds: Due[]) {
-  const h = ds.some((d) => d.id.startsWith('h-')), f = ds.some((d) => d.id.startsWith('f-'))
-  return h && f ? 'de hacienda y fletes' : h ? 'de hacienda' : 'de fletes'
+  const names: [string, string][] = [['h-', 'hacienda'], ['f-', 'fletes'], ['i-', 'insumos'], ['t-', 'labores']]
+  const has = names.filter(([p]) => ds.some((d) => d.id.startsWith(p))).map(([, n]) => n)
+  return has.length ? `de ${has.length > 1 ? `${has.slice(0, -1).join(', ')} y ${has.at(-1)}` : has[0]}` : ''
 }

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, HandCoins, Plus, Users, Wallet, Truck, Receipt, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
-import { monthlyBy, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type Due } from '@/data/selectors'
+import { arsOf, latestRate, monthlyBy, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type Due } from '@/data/selectors'
 import { extraLabel, partyExtraDues } from '@/lib/dues'
 import { herdTotalARS } from '@/lib/herd'
 import { freightARS } from '@/lib/logistics'
@@ -42,10 +42,14 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
     return m
   }, [db, idx, isC, today])
   const rows = useMemo<Row[]>(() => {
+    const rate = latestRate(db, today)
     // Operaciones de hacienda (y fletes, para un transportista) con esta persona.
     const extraOps = (id: string) => [
       ...db.herdMoves.filter((h) => h.partyId === id && h.kind === (isC ? 'Venta' : 'Compra')).map((h) => ({ date: h.date, v: herdTotalARS(h) })),
       ...(isC ? [] : db.loads.filter((l) => l.carrierId === id && l.status !== 'Anulada' && l.status !== 'Programada' && l.freight.payer === 'Nosotros' && !l.freight.inSale).map((l) => ({ date: l.date, v: freightARS(l) }))),
+      // Insumos comprados y labores de contratista.
+      ...(isC ? [] : db.inputMoves.filter((m) => m.supplierId === id && m.qty > 0 && m.unitCost).map((m) => ({ date: m.date, v: arsOf(m.qty * m.unitCost!, m.currency, m.fxRate || rate) }))),
+      ...(isC ? [] : db.fieldTasks.filter((t) => t.contractorId === id && t.mode === 'contratista').map((t) => ({ date: t.date, v: arsOf(t.hectares * t.costPerHa, t.currency, t.fxRate || rate) }))),
     ]
     const withHerd = (id: string, r: Omit<Row, 'extra' | 'extraLabel'>): Row => {
       const ds = extraOf.get(id) ?? []

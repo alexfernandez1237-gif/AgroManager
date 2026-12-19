@@ -308,3 +308,13 @@ describe('uso de clientes y proveedores', () => {
     if (carrier) expect(partyUsage(db, carrier).join(' ')).toMatch(/transportista/)
   })
 })
+
+describe('cuenta corriente de un contratista', () => {
+  it('incluye las labores y los insumos con sus pagos, y el saldo coincide con lo que falta pagar', () => {
+    const d = createSeed('2026-12-19')
+    const { lines, balance } = partyLedger(d, 'pr-ctr', 'supplier')
+    expect(lines.some((l) => l.concept.startsWith('Labor: '))).toBe(true)
+    expect(lines.some((l) => l.concept.startsWith('Pago labor'))).toBe(true)
+    expect(balance).toBe(4_125_000)
+  })
+})

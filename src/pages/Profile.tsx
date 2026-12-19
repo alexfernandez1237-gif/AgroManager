@@ -12,7 +12,7 @@ import {
 import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
-import { monthlyBy, mvARS, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
+import { arsOf, latestRate, monthlyBy, mvARS, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
 import { onAccountOf, partyLedger, partyUsage } from '@/lib/commercial'
 import { ApplyOnAccountForm } from '@/components/forms/commercial'
 import { Avatar, Badge, Button, ButtonLink, buttonClass, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
@@ -71,6 +71,13 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   // Fletes a nuestro cargo con este transportista: cuentan como lo que se le compró.
   const freightOps = isC ? [] : db.loads.filter((l) => l.carrierId === party.id && l.status !== 'Anulada' && l.status !== 'Programada' && l.freight.payer === 'Nosotros' && !l.freight.inSale)
   const freightSum = freightOps.reduce((s, l) => s + freightARS(l), 0)
+  // Insumos que nos vendió y labores que nos hizo como contratista.
+  const rate = latestRate(db, today)
+  const supplyOps = isC ? [] : [
+    ...db.inputMoves.filter((m) => m.supplierId === party.id && m.qty > 0 && m.unitCost).map((m) => ({ date: m.date, v: arsOf(m.qty * m.unitCost!, m.currency, m.fxRate || rate) })),
+    ...db.fieldTasks.filter((t) => t.contractorId === party.id && t.mode === 'contratista').map((t) => ({ date: t.date, v: arsOf(t.hectares * t.costPerHa, t.currency, t.fxRate || rate) })),
+  ]
+  const supplySum = supplyOps.reduce((s, o) => s + o.v, 0)
   const opBalance = valid.reduce((s, o) => s + o.balance, 0)
   const balance = opBalance + herdBal
   const overdue = valid.filter((o) => o.status === 'Vencido').reduce((s, o) => s + o.balance, 0) + extras.filter((d) => d.overdue).reduce((s, d) => s + d.balance, 0)
@@ -86,7 +93,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
       ? { tone: 'warning' as const, icon: <Clock className="size-4" />, text: `Saldo ${isC ? 'a cobrar' : 'a pagar'} de ${money(balance)}, sin vencimientos` }
       : { tone: 'positive' as const, icon: <CheckCircle2 className="size-4" />, text: 'Cuenta al día' }
 
-  const monthsOps = monthlyBy([...valid.map((o) => ({ date: o.date, v: o.total })), ...herdOps.map((h) => ({ date: h.date, v: herdTotalARS(h) })), ...freightOps.map((l) => ({ date: l.date, v: freightARS(l) }))], 12, today, (o) => o.v)
+  const monthsOps = monthlyBy([...valid.map((o) => ({ date: o.date, v: o.total })), ...herdOps.map((h) => ({ date: h.date, v: herdTotalARS(h) })), ...freightOps.map((l) => ({ date: l.date, v: freightARS(l) })), ...supplyOps], 12, today, (o) => o.v)
   const monthsPay = monthlyBy(movs.filter((m) => (isC ? m.type === 'ingreso' : m.type === 'egreso')), 12, today, (m) => mvARS(m))
   const t = parseDate(today)
   const chart = monthsOps.map((v, i) => {
@@ -166,7 +173,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
 
       <Card padded className="mb-5">
         <StatStrip items={[
-          { label: isC ? 'Total vendido' : 'Total comprado', value: money(total + herdSum + freightSum), sub: `${plural(valid.length + herdOps.length + freightOps.length, 'operación', 'operaciones')}${herdSum && total ? ` · ${moneyShort(herdSum)} de hacienda` : herdSum ? ' de hacienda' : ''}${freightSum && (total || herdSum) ? ` · ${moneyShort(freightSum)} de fletes` : freightSum ? ' de flete' : ''}${otherSpend ? ` · + ${moneyShort(otherSpend)} en otros gastos` : ''}` },
+          { label: isC ? 'Total vendido' : 'Total comprado', value: money(total + herdSum + freightSum + supplySum), sub: `${plural(valid.length + herdOps.length + freightOps.length + supplyOps.length, 'operación', 'operaciones')}${herdSum && total ? ` · ${moneyShort(herdSum)} de hacienda` : herdSum ? ' de hacienda' : ''}${freightSum && (total || herdSum) ? ` · ${moneyShort(freightSum)} de fletes` : freightSum ? ' de flete' : ''}${supplySum && (total || herdSum || freightSum) ? ` · ${moneyShort(supplySum)} en insumos y labores` : supplySum ? ' en insumos y labores' : ''}${otherSpend ? ` · + ${moneyShort(otherSpend)} en otros gastos` : ''}` },
           { label: onlyFreight ? 'Kilos transportados' : 'Kilos', value: tons(kgs), sub: kgOps ? `${kg(kgs / kgOps)} por ${onlyFreight ? 'carga' : 'operación'}` : '—' },
           { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: herdBal > 0 ? (opBalance > 0.5 ? `incluye ${moneyShort(herdBal)} ${extraLabel(extras)}` : extraLabel(extras)) : ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${plural(valid.filter((o) => o.balance > 0).length, 'operación', 'operaciones')} abiertas` : 'Sin saldo' },
           { label: 'Vencido', value: money(overdue), tone: overdue > 0 ? 'negative' : undefined, sub: overdue ? 'Requiere seguimiento' : 'Nada vencido' },
