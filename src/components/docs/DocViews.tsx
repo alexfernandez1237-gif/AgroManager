@@ -1,7 +1,7 @@
 import { FileText, Package, Route, Truck, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { DocModal } from './DocModal'
-import { EstadoCuentaDocument, ReciboDocument, RemitoDocument } from './BusinessDocs'
+import { EstadoCuentaDocument, receiptParts, ReciboDocument, RemitoDocument } from './BusinessDocs'
 import { date, kg, money } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { productLabel, purchaseBalance, saleBalance } from '@/data/selectors'
@@ -56,9 +56,12 @@ export function DocView({ doc, id, onClose }: { doc: DocKind; id: string; onClos
     )
   }
   if (doc === 'recibo') {
-    const m = db.movements.find((x) => x.id === id)
-    if (!m) return null
-    const sale = m.link?.kind === 'sale' ? db.sales.find((x) => x.id === m.link!.id) : undefined
+    const parts = receiptParts(db.movements, id)
+    const m0 = parts.find((x) => x.splitFrom === undefined) ?? parts[0]
+    if (!m0) return null
+    const m = { ...m0, amount: parts.reduce((t, x) => t + x.amount, 0) }
+    const saleMv = parts.find((x) => x.link?.kind === 'sale')
+    const sale = saleMv ? db.sales.find((x) => x.id === saleMv.link!.id) : undefined
     const c = m.partyId ? idx.byId.client.get(m.partyId) : sale ? idx.byId.client.get(sale.clientId) : undefined
     return (
       <DocModal onClose={onClose} icon={<Wallet className="size-4.5" />} title={`Recibo ${m.number.replace('M-', 'RC-')}`} description={`${c?.name ?? ''} · ${date(m.date)} · ${formatMoney(m.amount, m.currency)}`} fileName={`Recibo_${m.number}`} phone={c?.phone}

@@ -77,6 +77,8 @@ describe('pagos y cobros a cuenta', () => {
     expect(r).toEqual({ applied: 600_000, rest: 400_000 })
     expect(purchaseBalance(d.purchases[0], buildIndex(d))).toBe(0)
     expect(onAccountOf(d, 'pr-fer').map((x) => x.amount)).toEqual([400_000])
+    // la parte imputada recuerda de qué pago salió (para el recibo)
+    expect(d.movements.find((x) => x.link?.kind === 'purchase')?.splitFrom).toBe(m.id)
     // el total de los movimientos no cambia
     expect(d.movements.reduce((t, x) => t + x.amount, 0)).toBe(1_000_000)
     expect(() => applyOnAccount(d, onAccountOf(d, 'pr-fer')[0].id, 'p1')).toThrow(/ya está saldada/)

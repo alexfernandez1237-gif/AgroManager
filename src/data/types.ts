@@ -109,6 +109,8 @@ export interface Movement {
   fxRate?: number
   /** Contraasiento de un cobro (p. ej. cheque rechazado): resta de lo cobrado en la operación vinculada. */
   reversal?: boolean
+  /** Parte de un cobro o pago que se dividió al imputarlo (el resto quedó a cuenta): id del movimiento original. */
+  splitFrom?: ID
 }
 
 /** Datos comerciales comunes a compras y ventas (desde la versión 5). */

@@ -162,7 +162,7 @@ export function applyOnAccount(d: DB, movementId: ID, opId: ID) {
   const usd = m.currency === 'USD'
   const part = usd ? Math.round(((m.amount * bal) / value) * 100) / 100 : Math.round((m.amount * bal) / value)
   m.amount = usd ? Math.round((m.amount - part) * 100) / 100 : m.amount - part
-  d.movements.push({ ...m, id: uid('m-'), number: nextNo(d.movements, 'M-', 5), amount: part, link, description: `${m.description} — imputado a ${label}`, createdAt: new Date().toISOString() })
+  d.movements.push({ ...m, id: uid('m-'), number: nextNo(d.movements, 'M-', 5), amount: part, link, splitFrom: m.splitFrom ?? m.id, description: `${m.description} — imputado a ${label}`, createdAt: new Date().toISOString() })
   close()
   return { applied: part, rest: m.amount }
 }
@@ -228,7 +228,7 @@ function applyToHerd(d: DB, m: Movement, h: HerdMove) {
   const usd = m.currency === 'USD'
   const part = usd ? Math.round(((m.amount * bal) / value) * 100) / 100 : Math.round((m.amount * bal) / value)
   m.amount = usd ? Math.round((m.amount - part) * 100) / 100 : m.amount - part
-  d.movements.push({ ...m, id: uid('m-'), number: nextNo(d.movements, 'M-', 5), amount: part, link, description: `${m.description} — imputado a ${label}`, createdAt: new Date().toISOString() })
+  d.movements.push({ ...m, id: uid('m-'), number: nextNo(d.movements, 'M-', 5), amount: part, link, splitFrom: m.splitFrom ?? m.id, description: `${m.description} — imputado a ${label}`, createdAt: new Date().toISOString() })
   return { applied: part, rest: m.amount }
 }
 

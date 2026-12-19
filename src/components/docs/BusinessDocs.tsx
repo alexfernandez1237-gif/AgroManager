@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Movement } from '@/data/types'
 import { useStore } from '@/data/store'
 import { lineLabel, packUnitLabel, traceSale } from '@/lib/packing'
 import { productLabel, saleBalance, purchaseBalance } from '@/data/selectors'
@@ -74,28 +75,46 @@ export function RemitoDocument({ saleId }: { saleId: string }) {
   )
 }
 
+/** Un cobro y sus partes (si se dividió al imputarlo: una parte a la venta y el resto a cuenta). */
+export function receiptParts(movements: Movement[], id: string) {
+  const m = movements.find((x) => x.id === id)
+  if (!m) return []
+  const root = m.splitFrom ?? m.id
+  return movements.filter((x) => x.id === root || x.splitFrom === root).sort((x, y) => (x.link?.kind === 'onAccount' ? 1 : 0) - (y.link?.kind === 'onAccount' ? 1 : 0))
+}
+
 export function ReciboDocument({ movementId }: { movementId: string }) {
   const { db, idx } = useStore()
-  const m = db.movements.find((x) => x.id === movementId)
+  const parts = receiptParts(db.movements, movementId)
+  const m = parts.find((x) => x.splitFrom === undefined) ?? parts[0]
   if (!m) return null
-  const sale = m.link?.kind === 'sale' ? db.sales.find((x) => x.id === m.link!.id) : undefined
+  const total = parts.reduce((t, x) => t + x.amount, 0)
+  const saleOf = (x: Movement) => (x.link?.kind === 'sale' ? db.sales.find((s) => s.id === x.link!.id) : undefined)
+  const sales = parts.map(saleOf).filter((s): s is NonNullable<typeof s> => !!s)
+  const sale = sales[0]
   const party = m.partyId ? idx.byId.client.get(m.partyId) : sale ? idx.byId.client.get(sale.clientId) : undefined
   const inv = sale ? db.invoices.find((i) => i.saleId === sale.id && CBTE[i.cbteTipo]?.kind === 'Factura') : undefined
+  const fmt = (n: number) => (m.currency === 'USD' ? `US$\u00a0${n.toLocaleString('es-AR', { minimumFractionDigits: 2 })}` : money2(n))
+  const what = (x: Movement) => { const s = saleOf(x); return s ? `Venta ${s.number}` : x.link?.kind === 'onAccount' ? 'A cuenta (saldo a favor)' : x.link?.kind === 'herd' ? `Hacienda ${db.herdMoves.find((h) => h.id === x.link!.id)?.number ?? ''}` : '' }
   return (
     <Sheet>
       <Header title="RECIBO" number={m.number.replace('M-', 'RC-')} fecha={m.date} />
       <div className="px-4 py-4 flex flex-col gap-2 text-[13px] leading-relaxed">
         <div>Recibimos de <b>{party?.name ?? '—'}</b>{party?.cuit && <> (CUIT {party.cuit})</>}</div>
-        <div>la suma de <b>{m.currency === 'USD' ? 'DÓLARES ESTADOUNIDENSES' : 'PESOS'} {toWords(m.amount)}</b></div>
-        <div>en concepto de: <b>{m.description}</b>{inv && <> · {CBTE[inv.cbteTipo].kind} {CBTE[inv.cbteTipo].letra} {cbteNumber(inv.ptoVta, inv.numero)}</>}</div>
+        <div>la suma de <b>{m.currency === 'USD' ? 'DÓLARES ESTADOUNIDENSES' : 'PESOS'} {toWords(total)}</b></div>
+        <div>en concepto de: <b>{parts.length > 1 ? parts.map(what).filter(Boolean).join(' y ') : m.description}</b>{inv && <> · {CBTE[inv.cbteTipo].kind} {CBTE[inv.cbteTipo].letra} {cbteNumber(inv.ptoVta, inv.numero)}</>}</div>
       </div>
       <table className="w-full border-collapse border-t border-[#d9d9d3]">
         <thead><tr className="bg-[#efefea] text-[11px]"><th className="text-left px-4 py-1.5">Forma de pago</th><th className="text-left px-4 py-1.5">Cuenta / Detalle</th><th className="text-right px-4 py-1.5">Importe</th></tr></thead>
-        <tbody><tr><td className="px-4 py-2">{m.method}</td><td className="px-4 py-2">{idx.byId.account.get(m.accountId)?.name}{m.receipt ? ` · ${m.receipt}` : ''}</td><td className="text-right px-4 py-2 tabular">{m.currency === 'USD' ? `US$\u00a0${m.amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}` : money2(m.amount)}</td></tr></tbody>
+        <tbody>
+          {parts.map((x) => (
+            <tr key={x.id}><td className="px-4 py-2">{x.method}</td><td className="px-4 py-2">{[idx.byId.account.get(x.accountId)?.name, x.receipt, parts.length > 1 ? what(x) : ''].filter(Boolean).join(' · ')}</td><td className="text-right px-4 py-2 tabular">{fmt(x.amount)}</td></tr>
+          ))}
+        </tbody>
       </table>
       <div className="flex justify-between items-end border-t border-[#d9d9d3] px-4 py-3">
-        <div className="text-[11.5px] text-[#5f645d]">{sale ? <>Saldo pendiente de la venta {sale.number} luego de este pago: <b>{money2(saleBalance(sale, idx))}</b></> : null}</div>
-        <div className="text-[15px] font-bold">TOTAL {m.currency === 'USD' ? `US$\u00a0${m.amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}` : money2(m.amount)}</div>
+        <div className="text-[11.5px] text-[#5f645d]">{sales.length ? sales.map((s) => <div key={s.id}>Saldo pendiente de la venta {s.number} luego de este pago: <b>{money2(saleBalance(s, idx))}</b></div>) : null}</div>
+        <div className="text-[15px] font-bold">TOTAL {fmt(total)}</div>
       </div>
       <div className="grid grid-cols-2 pb-4 border-t border-[#d9d9d3]"><span /><Sign label="Firma y aclaración" /></div>
     </Sheet>
