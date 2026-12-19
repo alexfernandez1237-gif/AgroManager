@@ -135,6 +135,13 @@ describe('registro de actividad', () => {
     const sale = { ...demo.sales[0], id: 'sa-n', number: 'V-0301' }
     const next: DB = { ...demo, sales: [...demo.sales, sale], movements: [...demo.movements, { ...demo.movements[0], id: 'a' }, { ...demo.movements[0], id: 'b' }] }
     expect(summarize(demo, diffDB(demo, next)).summary).toBe('Venta V-0301 nueva, con 2 cobros')
+    // un cobro de una venta que ya existía (dividido: parte a la venta y el resto a cuenta)
+    const s0 = demo.sales[0]
+    const cobro = { ...demo.movements[0], id: 'c1', type: 'ingreso' as const, link: { kind: 'sale' as const, id: s0.id } }
+    const pay: DB = { ...demo, movements: [...demo.movements, cobro] }
+    expect(summarize(demo, diffDB(demo, pay)).summary).toBe(`Cobro de la venta ${s0.number}`)
+    const split: DB = { ...demo, sales: demo.sales.map((x) => (x.id === s0.id ? { ...x, status: 'Cerrada' as const } : x)), movements: [...demo.movements, cobro, { ...cobro, id: 'c2', link: { kind: 'onAccount' as const, id: s0.clientId } }] }
+    expect(summarize(demo, diffDB(demo, split)).summary).toBe(`Cobro de la venta ${s0.number}, y el resto a cuenta`)
     const del: DB = { ...demo, lots: demo.lots.slice(1) }
     expect(summarize(demo, diffDB(demo, del)).summary).toMatch(/^Lote .+ borrado$/)
     const cfg: DB = { ...demo, settings: { ...demo.settings, companyName: 'X' } }

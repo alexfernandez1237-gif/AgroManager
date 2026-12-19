@@ -136,6 +136,21 @@ const refOf = (r: unknown) => {
 }
 const VERBS = { added: ['nuevo', 'nueva', 'nuevos', 'nuevas'], changed: ['modificado', 'modificada', 'modificados', 'modificadas'], removed: ['borrado', 'borrada', 'borrados', 'borradas'] } as const
 
+function paymentSummary(prev: DB, changes: Change[], items: Map<string, ChangeLogItem>) {
+  const mov = items.get('movements')
+  if (!mov || mov.changed || mov.removed || !mov.added) return undefined
+  for (const [coll, it] of items) if (coll !== 'movements' && !((coll === 'sales' || coll === 'purchases' || coll === 'cheques') && !it.removed && (coll === 'cheques' || !it.added))) return undefined
+  const ms = changes.filter((c) => c.coll === 'movements').map((c) => c.data as Record<string, unknown> | null)
+  const links = ms.map((m) => m?.link as { kind: string; id: string } | undefined)
+  const target = links.find((l) => l?.kind === 'sale' || l?.kind === 'purchase')
+  if (!target || !links.every((l) => l && (l.kind === 'onAccount' || (l.kind === target.kind && l.id === target.id)))) return undefined
+  const isSale = target.kind === 'sale'
+  const op = (isSale ? prev.sales : prev.purchases).find((x) => x.id === target.id)
+  if (!op) return undefined
+  const rest = links.some((l) => l?.kind === 'onAccount')
+  return `${isSale ? 'Cobro' : 'Pago'} de la ${isSale ? 'venta' : 'compra'} ${op.number}${rest ? ', y el resto a cuenta' : ''}`
+}
+
 /** Resume un conjunto de cambios: "Venta V-0301 nueva, con su cobro" o "Lote 3 modificado y 2 labores nuevas". */
 export function summarize(prev: DB, changes: Change[]): { summary: string; items: ChangeLogItem[] } {
   const items = new Map<string, ChangeLogItem>()
@@ -151,6 +166,9 @@ export function summarize(prev: DB, changes: Change[]): { summary: string; items
     it.ref ??= refOf(c.data ?? before)
     items.set(c.coll, it)
   }
+  // Un cobro o pago de una venta o compra (a veces dividido: una parte a la operación y el resto a cuenta).
+  const pay = paymentSummary(prev, changes, items)
+  if (pay) return { summary: pay, items: [...items.values()] }
   // Primero lo puntual ("Venta V-0301 nueva") y después lo que vino con eso ("2 movimientos nuevos").
   // Los movimientos que se cargan junto con una venta o una compra son su cobro o su pago: se dice así.
   const mov = items.get('movements')
