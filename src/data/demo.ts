@@ -43,7 +43,7 @@ function fase12(db: DB, today: string) {
   const log: DB['changeLog'] = []
   const add = (date: string, time: string, userId: string, coll: string, kind: 'added' | 'changed', ref: string | undefined, summary: string, id?: string) =>
     log.push({ id: `log-demo-${log.length + 1}`, at: new Date(`${date}T${time}:00-03:00`).toISOString(), userId, userName: by(userId).name, summary, items: [{ coll, id, added: kind === 'added' ? 1 : 0, changed: kind === 'changed' ? 1 : 0, removed: 0, ref }] })
-  for (const [i, s] of recent(db.sales).slice(0, 4).entries()) add(s.date, ['17:40', '12:15', '10:05', '16:30'][i], 'u-2', 'sales', 'added', s.number, `Venta ${s.number} nueva y movimiento nuevo`, s.id)
+  for (const [i, s] of recent(db.sales).slice(0, 4).entries()) add(s.date, ['17:40', '12:15', '10:05', '16:30'][i], 'u-2', 'sales', 'added', s.number, `Venta ${s.number} nueva, con su cobro`, s.id)
   for (const [i, h] of recent(db.harvests).slice(0, 3).entries()) add(h.date, ['18:20', '19:05', '18:45'][i], 'u-3', 'harvests', 'added', undefined, 'Cosecha nueva', h.id)
   for (const [i, m] of recent(db.movements.filter((x) => x.type === 'egreso' && !x.link)).slice(0, 3).entries()) add(m.date, ['09:10', '11:30', '15:50'][i], 'u-2', 'movements', 'added', m.number, `Movimiento ${m.number} nuevo`, m.id)
   for (const l of recent(db.loads).slice(0, 2)) add(l.date, '07:30', 'u-3', 'loads', 'changed', l.number, `Carga ${l.number} modificada`, l.id)

@@ -136,7 +136,7 @@ const refOf = (r: unknown) => {
 }
 const VERBS = { added: ['nuevo', 'nueva', 'nuevos', 'nuevas'], changed: ['modificado', 'modificada', 'modificados', 'modificadas'], removed: ['borrado', 'borrada', 'borrados', 'borradas'] } as const
 
-/** Resume un conjunto de cambios: "Venta V-0301 nueva y 2 movimientos nuevos". */
+/** Resume un conjunto de cambios: "Venta V-0301 nueva, con su cobro" o "Lote 3 modificado y 2 labores nuevas". */
 export function summarize(prev: DB, changes: Change[]): { summary: string; items: ChangeLogItem[] } {
   const items = new Map<string, ChangeLogItem>()
   for (const c of changes) {
@@ -152,6 +152,14 @@ export function summarize(prev: DB, changes: Change[]): { summary: string; items
     items.set(c.coll, it)
   }
   // Primero lo puntual ("Venta V-0301 nueva") y después lo que vino con eso ("2 movimientos nuevos").
+  // Los movimientos que se cargan junto con una venta o una compra son su cobro o su pago: se dice así.
+  const mov = items.get('movements')
+  const owner = items.get('sales')?.added ? 'cobro' : items.get('purchases')?.added ? 'pago' : null
+  let tail = ''
+  if (mov && owner && mov.added && !mov.changed && !mov.removed) {
+    tail = mov.added === 1 ? `, con su ${owner}` : `, con ${mov.added} ${owner}s`
+    items.delete('movements')
+  }
   const ordered = [...items.values()].sort((a, b) => (a.added + a.changed + a.removed) - (b.added + b.changed + b.removed))
   const parts = ordered.map((it) => {
     if (it.coll === 'settings') return 'configuración modificada'
@@ -161,8 +169,8 @@ export function summarize(prev: DB, changes: Change[]): { summary: string; items
     const verb = VERBS[kind][(n === 1 ? 0 : 2) + g]
     return n === 1 ? `${collLabel(it.coll)}${it.ref ? ` ${it.ref}` : ''} ${verb}` : `${n} ${collLabel(it.coll, n)} ${verb}`
   })
-  const summary = parts.length ? parts[0][0].toUpperCase() + parts[0].slice(1) + (parts.length > 1 ? `${parts.length > 2 ? `, ${parts.slice(1, -1).join(', ')}` : ''} y ${parts.at(-1)}` : '') : ''
-  return { summary, items: [...items.values()] }
+  const summary = parts.length ? parts[0][0].toUpperCase() + parts[0].slice(1) + (parts.length > 1 ? `${parts.length > 2 ? `, ${parts.slice(1, -1).join(', ')}` : ''} y ${parts.at(-1)}` : '') + tail : ''
+  return { summary, items: [...items.values(), ...(tail && mov ? [mov] : [])] }
 }
 
 export const MAX_LOG = 400

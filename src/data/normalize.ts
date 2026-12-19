@@ -134,5 +134,7 @@ function renameDemo(db: DB) {
     renamed.set(u.name, to.name)
     return { ...u, name: to.name, email: to.email }
   })
+  // Textos viejos de la actividad de la demo.
+  if (db.changeLog?.some((c) => c.summary?.endsWith(' nueva y movimiento nuevo'))) db.changeLog = db.changeLog.map((c) => (c.summary?.endsWith(' nueva y movimiento nuevo') ? { ...c, summary: c.summary.replace(' nueva y movimiento nuevo', ' nueva, con su cobro') } : c))
   if (renamed.size && db.changeLog) db.changeLog = db.changeLog.map((c) => (renamed.has(c.userName) ? { ...c, userName: renamed.get(c.userName)! } : c))
 }

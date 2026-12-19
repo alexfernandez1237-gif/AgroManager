@@ -134,7 +134,7 @@ describe('registro de actividad', () => {
   it('resume en castellano, con género y plural', () => {
     const sale = { ...demo.sales[0], id: 'sa-n', number: 'V-0301' }
     const next: DB = { ...demo, sales: [...demo.sales, sale], movements: [...demo.movements, { ...demo.movements[0], id: 'a' }, { ...demo.movements[0], id: 'b' }] }
-    expect(summarize(demo, diffDB(demo, next)).summary).toBe('Venta V-0301 nueva y 2 movimientos nuevos')
+    expect(summarize(demo, diffDB(demo, next)).summary).toBe('Venta V-0301 nueva, con 2 cobros')
     const del: DB = { ...demo, lots: demo.lots.slice(1) }
     expect(summarize(demo, diffDB(demo, del)).summary).toMatch(/^Lote .+ borrado$/)
     const cfg: DB = { ...demo, settings: { ...demo.settings, companyName: 'X' } }
