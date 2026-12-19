@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, HandCoins, Plus, Users, Wallet, Truck, Receipt, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
-import { monthlyBy, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type Due } from '@/data/selectors'
+import { monthlyBy, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type Due } from '@/data/selectors'
 import { extraLabel, partyExtraDues } from '@/lib/dues'
 import { herdTotalARS } from '@/lib/herd'
 import { freightARS } from '@/lib/logistics'
@@ -62,7 +62,7 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
     }
     const ps = db.purchases.filter((x) => x.supplierId === p.id)
     const other = db.movements.filter((m) => m.partyId === p.id && !m.link && m.type === 'egreso')
-    return { ...p, spark: monthlyBy([...ps.map((x) => ({ date: x.date, v: purchaseTotal(x) })), ...other.map((m) => ({ date: m.date, v: m.amount }))], 12, today, (x) => x.v), ops: ps.length + other.length, total: ps.reduce((a, x) => a + purchaseTotal(x), 0) + other.reduce((a, m) => a + m.amount, 0), kgs: ps.reduce((a, x) => a + x.kg, 0), balance: ps.reduce((a, x) => a + purchaseBalance(x, idx), 0), overdue: ps.filter((x) => x.dueDate < today).reduce((a, x) => a + purchaseBalance(x, idx), 0), last: [...ps.map((x) => x.date), ...other.map((m) => m.date)].reduce((m, d) => (d > m ? d : m), '') }
+    return { ...p, spark: monthlyBy([...ps.map((x) => ({ date: x.date, v: purchaseTotal(x) })), ...other.map((m) => ({ date: m.date, v: mvARS(m) }))], 12, today, (x) => x.v), ops: ps.length + other.length, total: ps.reduce((a, x) => a + purchaseTotal(x), 0) + other.reduce((a, m) => a + mvARS(m), 0), kgs: ps.reduce((a, x) => a + x.kg, 0), balance: ps.reduce((a, x) => a + purchaseBalance(x, idx), 0), overdue: ps.filter((x) => x.dueDate < today).reduce((a, x) => a + purchaseBalance(x, idx), 0), last: [...ps.map((x) => x.date), ...other.map((m) => m.date)].reduce((m, d) => (d > m ? d : m), '') }
   })()) as Row)
   }, [list, db, idx, isC, today, extraOf])
 

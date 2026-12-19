@@ -5,7 +5,7 @@ import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
 import { ACTIVITIES, PAYMENT_METHODS, type Movement } from '@/data/types'
-import { accountBalance, cashSeries, isInternal, periodRange, totalCash as totalCashARS } from '@/data/selectors'
+import { accountBalance, cashSeries, isInternal, mvARS, periodRange, totalCash as totalCashARS } from '@/data/selectors'
 import { allDues } from '@/lib/dues'
 import { FitValue } from '@/components/ui/FitValue'
 import { Badge, Button, Card, EmptyState, FilterSelect, IconBox, Input, MenuItem, PageHeader, Popover, SearchInput, Sparkline, StackBar, StatStrip, Tabs, Toolbar, useConfirm, type IconTone } from '@/components/ui'
@@ -84,8 +84,8 @@ export function Finanzas() {
     [inDates, type, cat, act, method, account, q, idx, noReceipt],
   )
   const real = rows.filter((m) => !isInternal(m))
-  const income = real.filter((m) => m.type === 'ingreso').reduce((s, m) => s + m.amount, 0)
-  const expense = real.filter((m) => m.type === 'egreso').reduce((s, m) => s + m.amount, 0)
+  const income = real.filter((m) => m.type === 'ingreso').reduce((s, m) => s + mvARS(m), 0)
+  const expense = real.filter((m) => m.type === 'egreso').reduce((s, m) => s + mvARS(m), 0)
   const transfers = inDates.filter((m) => m.transferId && m.type === 'egreso')
 
   const days = Math.min(365, Math.max(14, from ? diffDays(to, from) + 1 : 365))
@@ -108,7 +108,7 @@ export function Finanzas() {
 
   const catTotals = useMemo(() => {
     const m = new Map<string, number>()
-    for (const x of real) if (x.type === 'egreso') m.set(x.categoryId, (m.get(x.categoryId) ?? 0) + x.amount)
+    for (const x of real) if (x.type === 'egreso') m.set(x.categoryId, (m.get(x.categoryId) ?? 0) + mvARS(x))
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [real])
   const catSegs = topSegments(catTotals.map(([id, v]) => ({ label: idx.byId.category.get(id)?.name ?? '—', value: v, onClick: () => { setType('egreso'); setCat(id) } })), 5, 'Otras categorías')
@@ -198,7 +198,7 @@ export function Finanzas() {
           { label: 'Ingresos', value: money(income), sub: `${plural(real.filter((m) => m.type === 'ingreso').length, 'movimiento', 'movimientos')}`, tone: 'positive' },
           { label: 'Egresos', value: money(expense), sub: `${plural(real.filter((m) => m.type === 'egreso').length, 'movimiento', 'movimientos')}` },
           { label: 'Diferencia de caja', value: money(income - expense), sub: 'Lo que entró menos lo que salió', tone: income - expense >= 0 ? 'positive' : 'negative' },
-          { label: 'Transferencias internas', value: transfers.length, sub: transfers.length ? moneyShort(transfers.reduce((s, m) => s + m.amount, 0)) + ' movidos' : 'No afectan el resultado' },
+          { label: 'Transferencias internas', value: transfers.length, sub: transfers.length ? moneyShort(transfers.reduce((s, m) => s + mvARS(m), 0)) + ' movidos' : 'No afectan el resultado' },
         ]} />
       </Card>
 

@@ -12,7 +12,7 @@ import {
 import { useStore } from '@/data/store'
 import { useUndoableRemove } from '@/lib/useUndo'
 import { useUI } from '@/components/layout/ui-state'
-import { monthlyBy, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
+import { monthlyBy, mvARS, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type PayStatus } from '@/data/selectors'
 import { onAccountOf, partyLedger, partyUsage } from '@/lib/commercial'
 import { ApplyOnAccountForm } from '@/components/forms/commercial'
 import { Avatar, Badge, Button, ButtonLink, buttonClass, Card, EmptyState, MenuItem, Popover, StackBar, StatStrip, Tabs, Timeline, useConfirm, useToast, type TimelineItem } from '@/components/ui'
@@ -79,7 +79,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
   const kgOps = onlyFreight ? freightOps.length : valid.length + herdOps.filter((h) => h.kg).length
   const kgs = onlyFreight ? freightOps.reduce((s, l) => s + l.kg, 0) : valid.reduce((s, o) => s + o.kg, 0) + herdOps.reduce((s, h) => s + (h.kg ?? 0), 0)
   const last = valid[0]?.date
-  const otherSpend = !isC ? movs.filter((m) => !m.link && m.type === 'egreso').reduce((s, m) => s + m.amount, 0) : 0
+  const otherSpend = !isC ? movs.filter((m) => !m.link && m.type === 'egreso').reduce((s, m) => s + mvARS(m), 0) : 0
   const situation = overdue > 0
     ? { tone: 'negative' as const, icon: <AlertCircle className="size-4" />, text: `Tiene ${money(overdue)} vencido${isC ? ' de cobro' : ' a pagar'}` }
     : balance > 0
@@ -87,7 +87,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
       : { tone: 'positive' as const, icon: <CheckCircle2 className="size-4" />, text: 'Cuenta al día' }
 
   const monthsOps = monthlyBy([...valid.map((o) => ({ date: o.date, v: o.total })), ...herdOps.map((h) => ({ date: h.date, v: herdTotalARS(h) })), ...freightOps.map((l) => ({ date: l.date, v: freightARS(l) }))], 12, today, (o) => o.v)
-  const monthsPay = monthlyBy(movs.filter((m) => (isC ? m.type === 'ingreso' : m.type === 'egreso')), 12, today, (m) => m.amount)
+  const monthsPay = monthlyBy(movs.filter((m) => (isC ? m.type === 'ingreso' : m.type === 'egreso')), 12, today, (m) => mvARS(m))
   const t = parseDate(today)
   const chart = monthsOps.map((v, i) => {
     const d = new Date(t.getFullYear(), t.getMonth() - 11 + i, 1)
