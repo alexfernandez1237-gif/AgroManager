@@ -227,7 +227,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           {onAcc.length > 0 && (
             <Card padded>
               <h2 className="text-[15px] font-semibold text-ink">{isC ? 'Cobrado a cuenta' : 'Anticipos a cuenta'}</h2>
-              <p className="text-[12.5px] text-muted mb-3">{money(ledger.onAccount)} sin imputar a {isC ? 'una venta' : 'una compra'}</p>
+              <p className="text-[12.5px] text-muted mb-3">{money(ledger.onAccount)} sin imputar a ninguna operación</p>
               <ul className="flex flex-col divide-y divide-line/70">
                 {onAcc.map((m) => (
                   <li key={m.id} className="flex items-center gap-3 py-2 text-[13px]">

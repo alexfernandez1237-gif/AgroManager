@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import { ArrowRightLeft, Scale } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { balanceInOpCurrency, mvARS, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, settledARS } from '@/data/selectors'
+import { balanceInOpCurrency, productLabel, purchaseBalance, saleBalance, settledARS } from '@/data/selectors'
+import type { Purchase, Sale } from '@/data/types'
 import { useUI } from '@/components/layout/ui-state'
 import { Button, Field, Input, Modal, NumberInput, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { applyOnAccount, CommercialError, settleConsignment, type ConsignmentInput } from '@/lib/commercial'
-import { formatMoney } from '@/lib/currency'
+import { convert, formatMoney } from '@/lib/currency'
+import { headsLabel, herdBalance } from '@/lib/herd'
 import { unitInfo } from '@/lib/units'
 import { addDays, date, kg, number as fmtNum } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -119,26 +121,36 @@ export function ApplyOnAccountForm({ movementId, onClose }: { movementId: string
   const ops = useMemo(() => {
     if (!m?.link) return []
     const pid = m.link.id
-    return isSale
-      ? db.sales.filter((s) => s.clientId === pid && saleBalance(s, idx) > 0.5).map((s) => ({ id: s.id, number: s.number, date: s.date, label: `${kg(s.kg)} ${productLabel(idx.byId.product.get(s.productId))}`, total: saleTotal(s), balance: saleBalance(s, idx), op: s }))
-      : db.purchases.filter((p) => p.supplierId === pid && purchaseBalance(p, idx) > 0.5).map((p) => ({ id: p.id, number: p.number, date: p.date, label: `${kg(p.kg)} ${productLabel(idx.byId.product.get(p.productId))}`, total: purchaseTotal(p), balance: purchaseBalance(p, idx), op: p }))
+    const trade = (op: Sale | Purchase, balance: number) => ({ id: op.id, date: op.date, label: `${kg(op.kg)} ${productLabel(idx.byId.product.get(op.productId))}`, bal: balanceInOpCurrency(balance, op), cur: op.currency, over: settledARS(m, op) > balance + 0.5 })
+    const list = isSale
+      ? db.sales.filter((s) => s.clientId === pid && s.status !== 'Anulada' && saleBalance(s, idx) > 0.5).map((s) => ({ ...trade(s, saleBalance(s, idx)), number: `Venta ${s.number}` }))
+      : db.purchases.filter((p) => p.supplierId === pid && purchaseBalance(p, idx) > 0.5).map((p) => ({ ...trade(p, purchaseBalance(p, idx)), number: `Compra ${p.number}` }))
+    // ventas y compras de hacienda del mismo cliente o proveedor
+    for (const h of db.herdMoves) {
+      if (h.partyId !== pid || h.kind !== (isSale ? 'Venta' : 'Compra')) continue
+      const bal = herdBalance(db, h)
+      if (bal <= 0.005) continue
+      const cur = h.currency ?? 'ARS'
+      const rate = m.fxRate || h.fxRate || 0
+      const val = m.currency === cur ? m.amount : rate ? convert(m.amount, m.currency, cur, rate) : 0
+      list.push({ id: h.id, number: `${h.kind} de hacienda ${h.number}`, date: h.date, label: headsLabel(h.heads, h.category), bal, cur, over: val > bal + 0.5 })
+    }
+    return list.sort((x, y) => x.date.localeCompare(y.date))
   }, [db, idx, m, isSale])
   const [pick, setPick] = useState(ops[0]?.id ?? '')
   if (!m) return null
   const sel = ops.find((o) => o.id === pick)
-  const value = sel ? settledARS(m, sel.op) : mvARS(m)
-  const rest = sel ? Math.max(0, value - sel.balance) : 0
   const save = () => {
     if (!sel) return
     try { applyOnAccount(structuredClone(db), m.id, sel.id) } catch (e) { if (e instanceof CommercialError) return toast({ tone: 'error', title: 'No se pudo imputar', description: e.message }); throw e }
     let r = { applied: 0, rest: 0 }
     transact((d) => { r = applyOnAccount(d, m.id, sel.id) })
-    toast({ tone: 'success', title: `Imputado a la ${isSale ? 'venta' : 'compra'} ${sel.number}`, description: r.rest > 0 ? `Quedan ${formatMoney(r.rest, m.currency)} a cuenta.` : `${formatMoney(r.applied, m.currency)} aplicados.` })
+    toast({ tone: 'success', title: `Imputado a: ${sel.number.charAt(0).toLowerCase()}${sel.number.slice(1)}`, description: r.rest > 0 ? `Quedan ${formatMoney(r.rest, m.currency)} a cuenta.` : `${formatMoney(r.applied, m.currency)} aplicados.` })
     onClose()
   }
   return (
     <Modal open onClose={onClose} icon={<ArrowRightLeft className="size-4.5" />} title={isSale ? 'Imputar cobro a cuenta' : 'Imputar anticipo'}
-      description={`${formatMoney(m.amount, m.currency)} del ${date(m.date)}. Elegí la ${isSale ? 'venta' : 'compra'} que cancela.`}
+      description={`${formatMoney(m.amount, m.currency)} del ${date(m.date)}. Elegí la operación que cancela.`}
       footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save} disabled={!sel}>Imputar</Button></>}>
       {ops.length === 0 ? (
         <p className="text-[13px] text-muted">No hay {isSale ? 'ventas pendientes de cobro' : 'compras pendientes de pago'}. Queda a cuenta hasta que cargues una.</p>
@@ -154,12 +166,12 @@ export function ApplyOnAccountForm({ movementId, onClose }: { movementId: string
                 </div>
                 <div className="text-right">
                   <div className="text-[11.5px] text-muted">Saldo</div>
-                  <div className="font-semibold text-ink tabular">{formatMoney(balanceInOpCurrency(o.balance, o.op), o.op.currency)}</div>
+                  <div className="font-semibold text-ink tabular">{formatMoney(o.bal, o.cur)}</div>
                 </div>
               </label>
             ))}
           </div>
-          {sel && rest > 0.5 && <p className="text-[12.5px] text-muted">El importe supera el saldo: se imputa lo que cancela la {isSale ? 'venta' : 'compra'} y el resto sigue a cuenta.</p>}
+          {sel?.over && <p className="text-[12.5px] text-muted">El importe supera el saldo: se imputa lo que cancela la {isSale ? 'venta' : 'compra'} y el resto sigue a cuenta.</p>}
         </div>
       )}
     </Modal>

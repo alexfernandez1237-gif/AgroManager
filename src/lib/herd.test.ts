@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createSeed } from '../data/seed'
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB } from '../data/types'
+import { applyOnAccount, onAccountOf } from './commercial'
 import { headsLabel, herdAlerts, herdBalance, HerdError, herdSettled, herdStats, herdStock, herdTotal, herdTotals, removeHerdMove, saveHerdMove, type HerdInput } from './herd'
 
 const TODAY = '2026-12-10'
@@ -69,9 +70,14 @@ describe('rodeo', () => {
     // Borrar la venta deja el cobro a cuenta del cliente; sin cliente, como movimiento suelto.
     removeHerdMove(d, v.id)
     expect(d.movements[0]).toMatchObject({ link: { kind: 'onAccount', id: 'cl-fri' }, partyId: 'cl-fri' })
+    // ese saldo a favor se imputa a otra venta de hacienda del mismo cliente; lo que sobra sigue a cuenta
+    const v2 = saveHerdMove(d, mv({ date: '2026-06-10', kind: 'Venta', category: 'Novillos', heads: 5, kg: 2_000, pricePerKg: 3_000, partyId: 'cl-fri' }))
+    expect(applyOnAccount(d, 'c1', v2.id)).toEqual({ applied: 6_000_000, rest: 4_000_000 })
+    expect(herdBalance(d, v2)).toBe(0)
+    expect(onAccountOf(d, 'cl-fri').map((x) => x.amount)).toEqual([4_000_000])
     d.movements.push({ ...d.movements[0], id: 'p1', type: 'egreso', amount: 1_000_000, link: { kind: 'herd', id: c.id }, partyId: undefined })
     removeHerdMove(d, c.id)
-    expect(d.movements[1].link).toBeUndefined()
+    expect(d.movements.find((x) => x.id === 'p1')!.link).toBeUndefined()
   })
 
   it('indicadores del período: nacimientos, mortandad, kilos y precio promedio', () => {

@@ -7,14 +7,14 @@
  *   se imputó a ninguna operación. Se imputa después; si sobra, el resto queda a cuenta.
  * - Cuenta corriente: debe y haber en pesos (las operaciones en dólares al tipo de cambio de la operación).
  */
-import type { Cheque, Currency, DB, ID, Movement, PaymentMethod, Purchase, Sale, SaleType } from '@/data/types'
+import type { Cheque, Currency, DB, HerdMove, ID, Movement, PaymentMethod, Purchase, Sale, SaleType } from '@/data/types'
 import {
   buildIndex, consignmentInfo, mvARS, nextNo, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, settledARS, type Alert,
 } from '@/data/selectors'
 import { addDays, date, diffDays, kg as fmtKg, plural } from '@/lib/format'
-import { formatMoney } from '@/lib/currency'
+import { convert, formatMoney } from '@/lib/currency'
 import { uid } from '@/lib/utils'
-import { headsLabel, herdTotal, herdTotalARS } from '@/lib/herd'
+import { headsLabel, herdBalance, herdTotal, herdTotalARS } from '@/lib/herd'
 import { freightARS } from '@/lib/logistics'
 
 export class CommercialError extends Error {}
@@ -140,6 +140,8 @@ export function applyOnAccount(d: DB, movementId: ID, opId: ID) {
   const m = d.movements.find((x) => x.id === movementId)
   if (!m || m.link?.kind !== 'onAccount') throw new CommercialError('El movimiento no está a cuenta.')
   const isSale = m.type === 'ingreso'
+  const herd = d.herdMoves.find((h) => h.id === opId && h.kind === (isSale ? 'Venta' : 'Compra'))
+  if (herd) return applyToHerd(d, m, herd)
   const op: Purchase | Sale | undefined = isSale ? d.sales.find((s) => s.id === opId) : d.purchases.find((p) => p.id === opId)
   if (!op) throw new CommercialError('No se encontró la operación.')
   if ((isSale ? (op as Sale).clientId : (op as Purchase).supplierId) !== m.link.id) throw new CommercialError('La operación es de otro cliente o proveedor.')
@@ -180,6 +182,29 @@ export function voidSale(d: DB, saleId: ID) {
     paid += mvARS(m)
   }
   return { paid }
+}
+
+/** Imputación a una venta o compra de hacienda (mismo criterio: si sobra, el resto queda a cuenta). */
+function applyToHerd(d: DB, m: Movement, h: HerdMove) {
+  if (h.partyId !== m.link!.id) throw new CommercialError('La operación es de otro cliente o proveedor.')
+  const bal = herdBalance(d, h)
+  if (bal <= 0.005) throw new CommercialError(`La ${h.kind.toLowerCase()} de hacienda ${h.number} ya está saldada.`)
+  const cur: Currency = h.currency ?? 'ARS'
+  const rate = m.fxRate || h.fxRate || 0
+  const value = m.currency === cur ? m.amount : rate ? convert(m.amount, m.currency, cur, rate) : 0
+  if (!value) throw new CommercialError('Falta el tipo de cambio para imputar este importe.')
+  const link = { kind: 'herd', id: h.id } as const
+  const label = `${h.kind.toLowerCase()} de hacienda ${h.number}`
+  if (value <= bal + (cur === 'USD' ? 0.01 : 1)) {
+    m.link = link
+    m.description = `${m.description} — imputado a ${label}`
+    return { applied: m.amount, rest: 0 }
+  }
+  const usd = m.currency === 'USD'
+  const part = usd ? Math.round(((m.amount * bal) / value) * 100) / 100 : Math.round((m.amount * bal) / value)
+  m.amount = usd ? Math.round((m.amount - part) * 100) / 100 : m.amount - part
+  d.movements.push({ ...m, id: uid('m-'), number: nextNo(d.movements, 'M-', 5), amount: part, link, description: `${m.description} — imputado a ${label}`, createdAt: new Date().toISOString() })
+  return { applied: part, rest: m.amount }
 }
 
 export interface LedgerLine { date: string; concept: string; detail?: string; debit: number; credit: number; balance: number; opId?: ID; movementId?: ID; /** Pantalla donde está la operación (p. ej. hacienda). */ to?: string }
