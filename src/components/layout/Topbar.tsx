@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, Check, ChevronDown, CloudOff, Eye, Monitor, Moon, Search, Sun, LayoutList } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, CloudOff, Eye, Monitor, Moon, Search, Sun, LayoutList, Sparkles } from 'lucide-react'
 import { MediaAvatar } from '@/components/media'
 import { findNav, matchPath, navFor, type NavSection } from './nav'
 import { useUI } from './ui-state'
@@ -15,7 +15,7 @@ import { getThemePref, setThemePref, type ThemePref } from '@/lib/theme'
 import { syncLabel } from '@/lib/sync-status'
 import { cn } from '@/lib/utils'
 
-const pill = 'h-9 inline-flex items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-medium whitespace-nowrap transition-colors cursor-pointer'
+const pill = 'h-9 inline-flex items-center gap-1.5 rounded-full px-2.5 xl:px-3.5 text-[13.5px] font-medium whitespace-nowrap transition-colors cursor-pointer'
 const pillIdle = 'text-muted hover:text-ink hover:bg-ink/[0.045]'
 const pillActive = 'bg-lime text-bar'
 
@@ -75,8 +75,8 @@ function SectionPill({ sec, badges }: { sec: NavSection; badges: Record<string, 
       anchor={
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" className={cn(pill, active ? pillActive : pillIdle, 'relative')}>
           {sec.section}
-          <ChevronDown className={cn('size-3.5 transition-transform', active ? 'opacity-70' : 'opacity-50', open && 'rotate-180')} />
-          {alert && !active && <span className="absolute top-1.5 right-2 size-1.5 rounded-full bg-negative" />}
+          <ChevronDown className={cn('size-3.5 transition-transform max-xl:hidden', active ? 'opacity-70' : 'opacity-50', open && 'rotate-180')} />
+          {alert && !active && <span className="absolute top-1.5 right-1 xl:right-2 size-1.5 rounded-full bg-negative" />}
         </button>
       }
     >
@@ -169,8 +169,19 @@ function SearchButton({ compact }: { compact?: boolean }) {
     <button type="button" onClick={() => setSearchOpen(true)} aria-label={compact ? 'Buscar' : undefined} title="Buscar (Ctrl K)"
       className={cn(compact ? 'size-9 shrink-0 grid place-items-center rounded-full cursor-pointer transition-colors' : pill, 'border border-line text-muted hover:text-ink hover:border-line-strong')}>
       <Search className="size-[17px] shrink-0" />
-      {!compact && <><span className="hidden xl:inline">Buscar</span><kbd aria-hidden className="hidden xl:inline text-[11px] font-sans text-faint">Ctrl K</kbd></>}
+      {!compact && <><span className="hidden 2xl:inline">Buscar</span><kbd aria-hidden className="hidden 2xl:inline text-[11px] font-sans text-faint">Ctrl K</kbd></>}
     </button>
+  )
+}
+
+/** Acceso al asesor con IA: un ícono (con el nombre en pantallas grandes). */
+function AdvisorButton({ active }: { active: boolean }) {
+  return (
+    <NavLink to="/asesor" viewTransition title="Asesor: preguntale a la IA" aria-label="Asesor"
+      className={cn(pill, 'px-2.5 2xl:px-3.5', active ? pillActive : 'border border-line text-muted hover:text-ink hover:border-line-strong')}>
+      <Sparkles className="size-[17px] shrink-0" />
+      <span className="hidden 2xl:inline">Asesor</span>
+    </NavLink>
   )
 }
 
@@ -180,7 +191,7 @@ export function Topbar() {
   const { db } = useStore()
   const badges = useNavBadges()
   const nav = findNav(pathname)
-  const sections = navFor(db.settings.businessRoles).filter((s) => s.section !== 'Configuración')
+  const sections = navFor(db.settings.businessRoles).filter((s) => s.section !== 'Configuración' && s.section !== 'Asesor')
   return (
     <header className="sticky top-0 z-30 pt-3 px-3 sm:px-5 print:hidden">
       {/* Computadora */}
@@ -189,6 +200,7 @@ export function Topbar() {
           <Link to="/" viewTransition aria-label="Inicio" className="shrink-0 mr-1"><BrandMark className="size-9" /></Link>
           {sections.map((s) => <SectionPill key={s.section} sec={s} badges={badges} />)}
           <span className="w-px h-6 bg-line mx-1.5" />
+          <AdvisorButton active={pathname.startsWith('/asesor')} />
           <SearchButton />
           {nav?.period && <PeriodPicker />}
           <NotificationBell />

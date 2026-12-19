@@ -47,10 +47,11 @@ export function NewMenu({ align = 'right' }: { variant?: 'pill'; align?: 'left' 
           type="button"
           onClick={() => setShow(!show)}
           aria-expanded={show}
-          className="h-9 inline-flex items-center gap-1.5 rounded-full bg-lime text-bar font-semibold text-[13.5px] px-4 hover:brightness-95 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+          aria-label="Registrar"
+          className="h-9 inline-flex items-center gap-1.5 rounded-full bg-lime text-bar font-semibold text-[13.5px] px-2.5 xl:px-4 hover:brightness-95 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
         >
           <Plus className="size-4" strokeWidth={2.4} />
-          Registrar
+          <span className="max-xl:hidden">Registrar</span>
         </button>
       }
     >

@@ -6,8 +6,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CloudOff, FileText, HandCoins, History,
-  LayoutGrid, MessageCircle, Receipt, Scale, Sprout, ThumbsUp, TrendingDown, TriangleAlert, Wallet, Warehouse,
-} from 'lucide-react'
+  LayoutGrid, MessageCircle, Receipt, Scale, Sprout, ThumbsUp, TrendingDown, TriangleAlert, Wallet, Warehouse, Sparkles } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import { REPORT_KINDS, type ReportKind } from '@/lib/report'
@@ -202,6 +201,9 @@ export function SimpleHome() {
       )}
 
       <div className="grid gap-2.5 mt-2">
+        <button type="button" onClick={() => navigate('/asesor')} className="h-14 rounded-full bg-bar text-white text-[17px] font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.99]">
+          <Sparkles className="size-5 text-lime" />Preguntale al asesor
+        </button>
         <button type="button" onClick={share} className="h-14 rounded-full bg-[#25d366] text-[#0b2614] text-[17px] font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.99]">
           <MessageCircle className="size-5" />Mandar este resumen por WhatsApp
         </button>
