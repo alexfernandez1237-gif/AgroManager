@@ -4,6 +4,7 @@ import { createSeed } from '../data/seed'
 import { ACCRUED_LINKS, buildIndex, computeAlerts, purchaseBalance, saleBalance, saleTotal, upcomingDues } from '../data/selectors'
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Movement, Purchase, Sale } from '../data/types'
+import { rejectCheque } from './cheques'
 import { applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, partyUsage, registerOnAccount, settleConsignment, voidSale, typeFromName, unusualKg } from './commercial'
 
 const TODAY = '2026-12-09'
@@ -107,6 +108,25 @@ describe('pagos y cobros a cuenta', () => {
     expect(saleBalance(d.sales[1], buildIndex(d))).toBe(0)
     expect(onAccountOf(d, 'cl-ave').reduce((t, m) => t + m.amount, 0)).toBe(700_000)
     expect(b.link?.kind).toBe('onAccount')
+  })
+  it('un cobro con cheque rechazado no queda a favor del cliente', () => {
+    const cheque = (id: string, movementId: string) => ({ id, direction: 'recibido' as const, kind: 'Cheque' as const, number: id, bank: 'Nación', drawer: 'Avellaneda', partyId: 'cl-ave', amount: 0, currency: 'ARS' as const, issueDate: '2026-11-25', dueDate: '2026-12-25', status: 'En cartera' as const, movementId, history: [], notes: '' })
+    // venta anulada después del rechazo: el cobro y su contraasiento se cancelan dentro de la venta
+    const d = base()
+    d.sales.push(sale())
+    collect(d, 's1', 1_000_000, '2026-11-25', { id: 'm-chq', method: 'Cheque' })
+    collect(d, 's1', 300_000)
+    d.cheques.push({ ...cheque('ch1', 'm-chq'), amount: 1_000_000 })
+    rejectCheque(d, 'ch1', '2026-12-01', '')
+    expect(voidSale(d, 's1')).toEqual({ paid: 300_000 })
+    expect(partyLedger(d, 'cl-ave', 'client')).toMatchObject({ balance: -300_000, onAccount: 300_000 })
+    // rechazo de un cobro a cuenta sin imputar
+    const e = base()
+    const m = registerOnAccount(e, { kind: 'client', partyId: 'cl-ave', date: '2026-11-10', amount: 500_000, accountId: 'a-nac', method: 'Cheque', notes: '' })
+    e.cheques.push({ ...cheque('ch2', m.id), amount: 500_000 })
+    rejectCheque(e, 'ch2', '2026-12-01', '')
+    expect(onAccountOf(e, 'cl-ave')).toHaveLength(0)
+    expect(partyLedger(e, 'cl-ave', 'client').balance).toBe(0)
   })
   it('valida el importe y la cuenta', () => {
     const d = base()

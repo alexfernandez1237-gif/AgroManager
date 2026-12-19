@@ -168,6 +168,8 @@ export function rejectCheque(d: DB, chequeId: string, date: string, reason: stri
     ...(origin?.link?.kind === 'sale' ? { link: origin.link, reversal: true } : {}),
     createdAt: new Date().toISOString(),
   })
+  // Si era un cobro a cuenta todavía sin imputar, deja de ser saldo a favor del cliente.
+  if (origin?.link?.kind === 'onAccount') { origin.link = undefined; origin.description = `${origin.description} (cheque rechazado)` }
   c.status = 'Rechazado'
   c.history.push({ date, status: 'Rechazado', note: reason || 'Rechazado por el banco', movementId: id })
 }

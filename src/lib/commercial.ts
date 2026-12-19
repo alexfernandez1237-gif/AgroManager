@@ -170,9 +170,11 @@ export function voidSale(d: DB, saleId: ID) {
   if (!s) throw new CommercialError('No se encontró la venta.')
   if (s.status === 'Anulada') throw new CommercialError(`La venta ${s.number} ya está anulada.`)
   s.status = 'Anulada'
+  // Un cobro con cheque rechazado ya tiene su contraasiento: los dos quedan en la venta y se cancelan.
+  const bounced = new Set(d.cheques.filter((c) => c.status === 'Rechazado' && c.movementId).map((c) => c.movementId))
   let paid = 0
   for (const m of d.movements) {
-    if (m.type !== 'ingreso' || m.link?.kind !== 'sale' || m.link.id !== s.id) continue
+    if (m.type !== 'ingreso' || m.link?.kind !== 'sale' || m.link.id !== s.id || bounced.has(m.id)) continue
     m.link = { kind: 'onAccount', id: s.clientId }
     m.partyId = s.clientId
     paid += mvARS(m)

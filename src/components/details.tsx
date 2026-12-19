@@ -214,7 +214,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
   }
   const voidSale = async () => {
     // Lo ya cobrado no se pierde: queda a cuenta del cliente (saldo a favor), para imputarlo a otra venta o devolverlo.
-    const paid = db.movements.filter((m) => m.type === 'ingreso' && m.link?.kind === 'sale' && m.link.id === s.id)
+    const paid = db.movements.filter((m) => m.type === 'ingreso' && m.link?.kind === 'sale' && m.link.id === s.id && !db.cheques.some((c) => c.movementId === m.id && c.status === 'Rechazado'))
     const paidTotal = paid.reduce((t, m) => t + mvARS(m), 0)
     if (await confirm({ title: `Anular venta ${s.number}`, description: paid.length ? <>La mercadería vuelve al stock y el saldo del cliente se cancela. Lo ya cobrado (<b>{money(paidTotal)}</b>) queda a cuenta de {party?.name ?? 'el cliente'}, como saldo a favor.</> : 'La mercadería vuelve al stock y el saldo del cliente se cancela.', confirmLabel: 'Anular venta', danger: true })) {
       transact((d) => {
