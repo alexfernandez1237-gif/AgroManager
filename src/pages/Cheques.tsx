@@ -56,6 +56,10 @@ export function Cheques() {
       const pend = (c: Cheque) => (c.status === 'En cartera' || c.status === 'Emitido' ? 0 : 1)
       return pend(a) - pend(b) || a.dueDate.localeCompare(b.dueDate)
     })
+  // La lista se muestra de a 25 (los pendientes van primero); el cheque abierto desde un aviso siempre queda a la vista.
+  const [limit, setLimit] = useState(25)
+  const selAt = sel ? rows.findIndex((c) => c.id === sel) : -1
+  const shown = rows.slice(0, Math.max(limit, selAt + 1))
   const statuses: ChequeStatus[] = tab === 'recibido' ? ['En cartera', 'Acreditado', 'Endosado', 'Rechazado'] : ['Emitido', 'Debitado', 'Anulado']
   /** Ensaya la acción sobre una copia (para mostrar el error sin tocar nada) y, si es válida, la aplica. */
   const run = (fn: (d: DB) => void, ok: string, description?: string) => {
@@ -94,7 +98,7 @@ export function Cheques() {
           <div className="py-14"><EmptyState icon={<ScrollText />} title="No hay cheques" description="Se agregan solos al registrar un cobro o pago con medio Cheque o Echeq." /></div>
         ) : (
           <ul className="divide-y divide-line/70">
-            {rows.map((c) => {
+            {shown.map((c) => {
               const d = daysToDue(c, today)
               const pending = c.status === 'En cartera' || c.status === 'Emitido'
               return (
@@ -123,6 +127,7 @@ export function Cheques() {
             })}
           </ul>
         )}
+        {rows.length > shown.length && <div className="flex justify-center py-3 border-t border-line/70"><Button onClick={() => setLimit((n) => n + 50)}>Mostrar más ({rows.length - shown.length} restantes)</Button></div>}
       </Card>
       <p className="mt-3 text-[12px] text-faint">Los cheques emitidos se descuentan de la cuenta al registrar el pago; acá sólo se sigue si ya se debitaron. Para endosar uno de la cartera, registrá un pago con medio Cheque y elegilo de la lista.</p>
 

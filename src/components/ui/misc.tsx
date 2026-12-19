@@ -118,7 +118,7 @@ export function Metric({ label, value, sub, tone, icon }: { label: string; value
         <span className="min-w-0 leading-snug line-clamp-2">{label}</span>
       </div>
       <div className={cn('font-display mt-1.5 text-[clamp(15px,10.5cqi,22px)] font-semibold tracking-[-0.03em] tabular truncate', tone === 'positive' ? 'text-positive' : tone === 'negative' ? 'text-negative' : tone === 'warning' ? 'text-warning' : 'text-ink')}><FitValue value={value} /></div>
-      {sub && <div className="text-[12px] text-muted mt-0.5 leading-snug line-clamp-2">{sub}</div>}
+      {sub && <div className="text-[12px] text-muted mt-0.5 leading-snug line-clamp-3">{sub}</div>}
     </div>
   )
 }
