@@ -20,6 +20,7 @@ import { Badge, Button, Card, IconBox, KpiTile, Ring, StackBar, Tabs, Timeline, 
 import { AreaTrend, EXPENSE, INCOME, MirrorBars, OTHER, SERIES } from '@/components/charts'
 import { topSegments } from '@/lib/palette'
 import { addDays, date, dateShort, dayLabel, diffDays, kg, money, money2, monthLabel, moneyShort, number, parseDate, tons, plural } from '@/lib/format'
+import { presentBy } from '@/lib/cheques'
 import { formatMoney } from '@/lib/currency'
 import { cn, pctChange } from '@/lib/utils'
 
@@ -372,17 +373,17 @@ export function Dashboard() {
             <Link to="/cheques" className="text-[12.5px] text-brand-700 hover:underline">Ver cheques</Link>
           </div>
           <div className="grid grid-cols-2 gap-3 mb-3">
-            <div className="rounded-xl bg-positive-soft px-3.5 py-2.5"><div className="text-[12px] text-positive">A cobrar · {chIn.length}</div><div className="text-[17px] font-semibold tabular text-ink">{moneyShort(chIn.reduce((t, c) => t + chequeArs(c), 0))}</div></div>
-            <div className="rounded-xl bg-negative-soft px-3.5 py-2.5"><div className="text-[12px] text-negative">A pagar · {chOut.length}</div><div className="text-[17px] font-semibold tabular text-ink">{moneyShort(chOut.reduce((t, c) => t + chequeArs(c), 0))}</div></div>
+            <div className="rounded-xl bg-positive-soft px-3.5 py-2.5"><div className="text-[12px] text-positive">Para depositar · {chIn.length}</div><div className="text-[17px] font-semibold tabular text-ink">{moneyShort(chIn.reduce((t, c) => t + chequeArs(c), 0))}</div></div>
+            <div className="rounded-xl bg-negative-soft px-3.5 py-2.5"><div className="text-[12px] text-negative">Se debitan · {chOut.length}</div><div className="text-[17px] font-semibold tabular text-ink">{moneyShort(chOut.reduce((t, c) => t + chequeArs(c), 0))}</div></div>
           </div>
           {chNext.length === 0 ? <p className="text-[13px] text-muted py-4 text-center">No vence ningún cheque en los próximos 30 días.</p> : (
             <ul className="flex flex-col gap-1.5">
               {chNext.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 text-[12.5px]">
+                <li key={c.id}><Link to={`/cheques?id=${c.id}`} className="flex items-center gap-3 text-[12.5px] rounded-lg -mx-1.5 px-1.5 py-0.5 hover:bg-ink/[0.03]">
                   <span className="w-[42px] shrink-0 tabular text-muted">{c.dueDate.slice(8, 10)}/{c.dueDate.slice(5, 7)}</span>
-                  <span className="flex-1 min-w-0 truncate text-ink-2">{c.direction === 'recibido' ? c.drawer : (idx.byId.supplier.get(c.partyId ?? '')?.name ?? c.drawer)} <span className="text-faint">· {c.bank}</span>{c.dueDate < today && c.status === 'En cartera' && <Badge tone="warning" className="ml-1.5">depositar</Badge>}</span>
-                  <span className={cn('tabular whitespace-nowrap', c.direction === 'recibido' ? 'text-positive' : 'text-negative')}>{c.direction === 'recibido' ? '+' : '−'} {formatMoney(c.amount, c.currency)}</span>
-                </li>
+                  <span className="flex-1 min-w-0 truncate text-ink-2">{c.direction === 'recibido' ? c.drawer : (idx.byId.supplier.get(c.partyId ?? '')?.name ?? c.drawer)} <span className="text-faint">· {c.bank}</span>{c.status === 'En cartera' && c.dueDate <= today && (diffDays(presentBy(c), today) <= 7 ? <Badge tone="negative" className="ml-1.5">{diffDays(presentBy(c), today) < 0 ? 'plazo vencido' : 'vence el plazo'}</Badge> : <Badge tone="warning" className="ml-1.5">depositar</Badge>)}</span>
+                  <span className={cn('tabular whitespace-nowrap', c.direction === 'recibido' ? 'text-positive' : 'text-negative')}>{c.direction === 'recibido' ? '+' : '−'}{'\u00a0'}{formatMoney(c.amount, c.currency)}</span>
+                </Link></li>
               ))}
             </ul>
           )}
