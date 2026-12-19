@@ -79,7 +79,7 @@ export function Campos() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
           <Tabs value={campaign} onChange={setCampaign} items={[...db.campaigns.map((c) => ({ value: c.id, label: c.name })), { value: '', label: 'Todas' }]} />
           <Tabs value={mapView} onChange={setMapViewP} items={[{ value: 'mapa', label: 'Mapa satelital' }, { value: 'esquema', label: 'Esquema' }]} />
         </div>

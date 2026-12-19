@@ -2,7 +2,7 @@
  * Piezas visuales livianas (SVG/HTML puro): sparklines, anillos de progreso, barras
  * apiladas, tooltips, línea de tiempo, skeletons y tarjetas de indicadores.
  */
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -61,11 +61,23 @@ export function Ring({ value, size = 56, stroke = 6, color = POSITIVE, track = '
 
 // ───────────────────────── Tooltip ─────────────────────────
 export function Tip({ content, children, className, side = 'top', style }: { content: ReactNode; children: ReactNode; className?: string; side?: 'top' | 'bottom'; style?: React.CSSProperties }) {
+  // El globito se corre lo necesario para no quedar cortado por el borde de la pantalla.
+  const tip = useRef<HTMLSpanElement>(null)
+  const [shift, setShift] = useState(0)
+  const place = () => {
+    const el = tip.current
+    if (!el) return
+    const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth, m = 8
+    const left = r.left - shift, right = r.right - shift
+    setShift(left < m ? m - left : right > vw - m ? vw - m - right : 0)
+  }
   return (
-    <span className={cn('relative inline-flex group/tip', className)} style={style} tabIndex={-1}>
+    <span className={cn('relative inline-flex group/tip', className)} style={style} tabIndex={-1} onMouseEnter={place} onFocus={place} onTouchStart={place}>
       {children}
       <span
+        ref={tip}
         role="tooltip"
+        style={shift ? { marginLeft: shift } : undefined}
         className={cn(
           'pointer-events-none absolute left-1/2 -translate-x-1/2 z-40 w-max max-w-[260px] rounded-xl bg-[#14231a] px-2.5 py-1.5 text-[12px] leading-snug text-white/90 shadow-pop',
           'opacity-0 translate-y-1 group-hover/tip:opacity-100 group-hover/tip:translate-y-0 group-focus-within/tip:opacity-100 transition-all duration-150',
