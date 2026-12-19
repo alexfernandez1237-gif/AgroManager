@@ -124,7 +124,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
 
   // Próximos días
   const soon = r.next7.map((x) => ({
-    label: `${cap(dayWords(x.dueDate, today))}: ${x.kind === 'cobro' ? 'cobrar a' : 'pagarle a'} ${x.party}`,
+    label: `${cap(dayWords(x.dueDate, today))}: ${x.kind === 'cobro' ? `cobrar a ${x.party}` : x.kind === 'canon' ? `pagar el riego${x.number.includes(' · ') ? ` de ${x.number.split(' · ').pop()}` : ''}` : `pagarle a ${x.party}`}`,
     value: plainMoney(x.balance),
     tone: (x.kind === 'cobro' ? 'good' : 'warn') as Tone,
   }))

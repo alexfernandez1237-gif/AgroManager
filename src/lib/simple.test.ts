@@ -63,7 +63,7 @@ describe('resumen del dueño', () => {
 
   it('los próximos días dicen cuándo y qué hacer', () => {
     const s = ownerSummary(demo, 'semana', 0, TODAY)
-    for (const x of s.soon) expect(x.label).toMatch(/^(Hoy|Mañana|El \p{L}+( \d+)?): (cobrar a|pagarle a) /u)
+    for (const x of s.soon) expect(x.label).toMatch(/^(Hoy|Mañana|El \p{L}+( \d+)?): (cobrar a|pagarle a|pagar el riego)/u)
   })
 
   it('el galpón ordena de más a menos y habla de bolsas o toneladas', () => {

@@ -118,6 +118,11 @@ export function fillDefaults(d: DB): void {
 function renameDemo(db: DB) {
   if (db.settings.companyName === 'Agropecuaria Los Álamos (demo)') db.settings.companyName = 'Cebollas Tiziano'
   if (db.settings.companyName !== 'Cebollas Tiziano') return
+  // Los nombres de la demo ya no llevan "(demo)": el dueño los lee en su resumen.
+  const plain = (n: string) => n.replace(/ \(demo\)$/, '')
+  if (db.waterRights.some((w) => w.consortium === 'Consorcio de riego del valle (demo)')) db.waterRights = db.waterRights.map((w) => (w.consortium === 'Consorcio de riego del valle (demo)' ? { ...w, consortium: 'CORFO Río Colorado' } : w))
+  if (db.suppliers.some((x) => x.id === 'pr-ctr' && x.name.endsWith(' (demo)'))) db.suppliers = db.suppliers.map((x) => (x.id === 'pr-ctr' ? { ...x, name: plain(x.name) } : x))
+  if (db.clients.some((x) => x.id === 'cl-bra' && x.name.endsWith(' (demo)'))) db.clients = db.clients.map((x) => (x.id === 'cl-bra' ? { ...x, name: plain(x.name) } : x))
   const byId: Record<string, { name: string; email: string; from: string[] }> = {
     'u-1': { name: 'Alex Fernandez', email: 'alex@tiziano-demo.com.ar', from: ['Martín Ferreyra', 'Cristian Blanco'] },
     'u-5': { name: 'Cristian Blanco (dueño)', email: 'cristian@tiziano-demo.com.ar', from: ['Ricardo Ferreyra (dueño)', 'Ricardo Ferreyra (contador)'] },

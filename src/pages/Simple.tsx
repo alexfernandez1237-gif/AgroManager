@@ -201,14 +201,14 @@ export function SimpleHome() {
       )}
 
       <div className="grid gap-2.5 mt-2">
-        <button type="button" onClick={share} className="h-14 rounded-full bg-[#25d366] text-[#0b2614] text-[17px] font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.99]">
-          <MessageCircle className="size-5" />Mandar este resumen por WhatsApp
+        <button type="button" onClick={share} className="h-14 px-4 rounded-full bg-[#25d366] text-[#0b2614] text-[17px] font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.99]">
+          <MessageCircle className="size-5 shrink-0" /><span>Mandar<span className="max-[400px]:hidden"> este resumen</span> por WhatsApp</span>
         </button>
         <button type="button" onClick={() => navigate('/reportes')} className="h-12 rounded-full border border-line bg-surface text-[16px] font-medium text-ink inline-flex items-center justify-center gap-2 cursor-pointer">
           <FileText className="size-5 text-muted" />Ver el reporte con más detalle
         </button>
         <button type="button" onClick={() => { setSimple(false); navigate('/') }} className="h-12 rounded-full text-[15px] text-muted inline-flex items-center justify-center gap-2 cursor-pointer hover:text-ink">
-          <LayoutGrid className="size-4" />Ver la app completa (con todos los números)
+          <LayoutGrid className="size-4" />Ver la app completa
         </button>
       </div>
     </div>

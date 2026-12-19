@@ -177,7 +177,7 @@ function fase2(db: DB, today: string) {
   const START = db.fxRates[0]?.date ?? addDays(today, -450)
   for (const f of db.fields) {
     const ha = f.irrigableHa ?? f.hectares
-    const w = { id: `ri-${f.id}`, fieldId: f.id, consortium: 'Consorcio de riego del valle (demo)', rightHa: ha, notes: 'Riego gravitacional por canal secundario.' }
+    const w = { id: `ri-${f.id}`, fieldId: f.id, consortium: 'CORFO Río Colorado', rightHa: ha, notes: 'Riego gravitacional por canal secundario.' }
     db.waterRights.push(w)
     for (let d = new Date(START + 'T00:00:00'), i = 0; d.toISOString().slice(0, 10) <= addDays(today, 90); d.setMonth(d.getMonth() + 3), i++) {
       const due = d.toISOString().slice(0, 10)
@@ -217,7 +217,7 @@ function fase3(db: DB, today: string) {
     { id: 'p-tri', name: 'Trigo', variety: 'Pan', minStockKg: 0, own: true, line: 'Otros', crop: 'Cereal', ivaRate: 10.5 },
     { id: 'p-gis', name: 'Girasol', variety: 'Semilla bajo contrato', minStockKg: 0, own: true, line: 'Otros', crop: 'Oleaginosa', ivaRate: 10.5 },
   )
-  db.suppliers.push({ id: 'pr-ctr', name: 'Servicios Agrícolas Ascasubi (demo)', cuit: '30-71555444-2', city: 'Hilario Ascasubi', phone: '2914 55-0101', email: '', type: 'Contratista', notes: 'Preparación de suelo, siembra y cosecha de granos.', createdAt: `${addDays(today, -400)}T10:00:00.000Z` })
+  db.suppliers.push({ id: 'pr-ctr', name: 'Servicios Agrícolas Ascasubi', cuit: '30-71555444-2', city: 'Hilario Ascasubi', phone: '2914 55-0101', email: '', type: 'Contratista', notes: 'Preparación de suelo, siembra y cosecha de granos.', createdAt: `${addDays(today, -400)}T10:00:00.000Z` })
   if (!db.categories.some((c) => /labores contratadas/i.test(c.name))) db.categories.push({ id: 'c-lab', name: 'Labores contratadas', type: 'egreso' })
   const labCat = db.categories.find((c) => /labores contratadas/i.test(c.name))!.id
 
@@ -489,7 +489,7 @@ function fase5(db: DB, today: string) {
   }
 
   // Comprador de Brasil: la última exportación que no está facturada pasa a él, con destino.
-  db.clients.push({ id: 'cl-bra', name: 'Hortifruti Paulista Ltda. (demo)', cuit: '', city: 'São Paulo, Brasil', phone: '+55 11 3643-0000', email: '', type: 'Comprador del exterior', notes: 'Compra cebolla calibre 3 y 4 por camión completo, en dólares. Recibe en el CEAGESP.', createdAt: `${addDays(today, -200)}T10:00:00.000Z` })
+  db.clients.push({ id: 'cl-bra', name: 'Hortifruti Paulista Ltda.', cuit: '', city: 'São Paulo, Brasil', phone: '+55 11 3643-0000', email: '', type: 'Comprador del exterior', notes: 'Compra cebolla calibre 3 y 4 por camión completo, en dólares. Recibe en el CEAGESP.', createdAt: `${addDays(today, -200)}T10:00:00.000Z` })
   const exports = db.sales.filter((s) => s.currency === 'USD' && s.clientId === 'cl-atl').sort((a, b) => a.date.localeCompare(b.date))
   for (const s of exports) { s.saleType = 'Exportación'; s.destination = hash01(s.id + 'dst') < 0.5 ? 'Brasil — São Paulo (CEAGESP)' : 'Brasil — Porto Alegre (CEASA)' }
   const toBra = [...exports].reverse().find((s) => !db.invoices.some((i) => i.saleId === s.id))
