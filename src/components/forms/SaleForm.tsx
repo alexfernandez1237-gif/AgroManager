@@ -396,7 +396,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
                   <span>Imputar a esta venta lo que el cliente dejó a cuenta: <b className="tabular">{fm(creditValue)}</b> ({credits.length} {credits.length === 1 ? 'cobro' : 'cobros'} a cuenta).{creditValue > total && total > 0 ? ` Se usan ${fm(total)}; el resto sigue a cuenta.` : ''}</span>
                 </label>
               )}
-              <Field label={`Importe cobrado${usd ? ' (en dólares)' : ''}`} error={f.errors.collected} hint={total > 0 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('collected', Math.max(0, total - creditApplied))}>Cobrar {creditApplied > 0 ? 'el resto' : 'total'} ({fm(Math.max(0, total - creditApplied))})</button> : undefined}>
+              <Field label={`Importe cobrado${usd ? ' (en dólares)' : ''}`} error={f.errors.collected} hint={total - creditApplied > 0.005 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('collected', Math.max(0, total - creditApplied))}>Cobrar {creditApplied > 0 ? 'el resto' : 'total'} ({fm(Math.max(0, total - creditApplied))})</button> : undefined}>
                 <NumberInput value={v.collected} onChange={(x) => f.set('collected', x)} prefix={usd ? 'US$' : '$'} invalid={!!f.errors.collected} />
               </Field>
               <Field label="Medio de cobro">

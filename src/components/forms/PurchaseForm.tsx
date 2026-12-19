@@ -291,7 +291,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
             </div>
           ) : (
             <>
-              <Field label={`Importe pagado${usd ? " (en dólares)" : ""}`} error={f.errors.paid} hint={total > 0 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('paid', total)}>Pagar total ({fm(total)})</button> : undefined}>
+              <Field label={`Importe pagado${usd ? " (en dólares)" : ""}`} error={f.errors.paid} hint={total - advanceApplied > 0.005 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('paid', rnd(total - advanceApplied))}>Pagar {advanceApplied > 0 ? 'el resto' : 'total'} ({fm(total - advanceApplied)})</button> : undefined}>
                 <NumberInput value={v.paid} onChange={(x) => f.set('paid', x)} prefix={usd ? "US$" : "$"} invalid={!!f.errors.paid} />
               </Field>
               <Field label="Medio de pago">
