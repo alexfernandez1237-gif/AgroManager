@@ -2,6 +2,7 @@ import { HandCoins } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { herdBalance } from '@/lib/herd'
+import { applyOnAccount } from '@/lib/commercial'
 import { useStore } from '@/data/store'
 import { cat, pickAccount } from '@/data/defaults'
 import { useUI } from '@/components/layout/ui-state'
@@ -97,6 +98,10 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
   const endorse = endorsable.find((c) => c.id === v.endorseId)
   /** Cuánto cancela el pago, en la moneda de la operación. */
   const cancels = needsRate && rate > 0 ? convert(num(v.amount), accCur, opCur, rate) : num(v.amount)
+  /** Un cobro o pago que supera el saldo de la venta o compra: se imputa lo que la salda y el resto queda a cuenta (no con cheques). */
+  const over = !!selected && !isCrew && cancels > selected.balance * 1.005 + 1
+  const split = over && !isCheque
+  const restOp = over ? cancels - selected!.balance : 0
   const parties = mode === 'pago' ? db.suppliers : db.clients
   // La hacienda se cobra y se paga desde Ganadería: acá solo se muestra y se lleva ahí.
   const navigate = useNavigate()
@@ -147,7 +152,7 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
     const ok = f.validate({
       partyId: (x) => (isCrew ? undefined : required(mode === 'pago' ? 'El proveedor' : 'El cliente')(x)),
       linkId: required('La operación'),
-      amount: (x) => positive()(x) || (selected && cancels > selected.balance * 1.005 + 1 ? `Supera el saldo (${formatMoney(selected.balance, opCur)}). Si es un adelanto, registralo a cuenta.` : undefined),
+      amount: (x) => positive()(x) || (selected && over && !split ? `Supera el saldo (${formatMoney(selected.balance, opCur)}). Un cheque se imputa entero: cargá el importe del saldo o registralo a cuenta.` : undefined),
       date: required('La fecha'),
       fxRate: (x) => (needsRate ? validateRate(x === '' ? '' : Number(x)) : undefined),
       chequeNumber: (x) => (isCheque && !endorse && !String(x).trim() ? 'Ingresá el número del cheque' : undefined),
@@ -188,6 +193,14 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
         if (cancels >= sel.balance - 0.01 && s.status === 'Entregada') s.status = 'Cerrada'
       }
       d.movements.push({ ...m, id: newId, number: nextNo(d.movements, 'M-', 5), date: v.date, amount, currency: accCur, fxRate: rate || undefined, accountId: v.accountId, method: v.method, receipt: v.receipt || (isCheque && !endorse ? `${v.method === 'Echeq' ? 'E-cheq' : 'Cheque'} N° ${v.chequeNumber}` : ''), notes: '', createdAt: new Date().toISOString() } as Movement)
+      if (split) {
+        // Se registra a cuenta y se imputa a la operación: lo que sobra queda a cuenta (se divide en dos movimientos).
+        const mv = d.movements.find((x) => x.id === newId)!
+        mv.link = { kind: 'onAccount', id: v.partyId }
+        mv.partyId = v.partyId
+        mv.description = mode === 'pago' ? `Pago a ${partyName}` : `Cobro de ${partyName}`
+        applyOnAccount(d, newId, v.linkId)
+      }
       if (endorse) {
         const c = d.cheques.find((x) => x.id === endorse.id)!
         c.status = 'Endosado'
@@ -203,7 +216,7 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
       }
     })
     toast({ tone: 'success', title: aCuenta ? (mode === 'pago' ? 'Anticipo registrado' : 'Cobro a cuenta registrado') : mode === 'pago' ? 'Pago registrado' : 'Cobro registrado',
-      description: aCuenta || !selected ? `${formatMoney(amount, accCur)} a cuenta de ${partyName} — se imputa a una ${mode === 'pago' ? 'compra' : 'venta'} desde la cuenta corriente` : `${formatMoney(amount, accCur)} imputado a ${selected.number}. Saldo restante: ${formatMoney(Math.max(0, selected.balance - cancels), opCur)}`,
+      description: aCuenta || !selected ? `${formatMoney(amount, accCur)} a cuenta de ${partyName} — se imputa a una ${mode === 'pago' ? 'compra' : 'venta'} desde la cuenta corriente` : split ? `${selected.number} quedó saldada; ${formatMoney(restOp, opCur)} quedan a cuenta de ${partyName}${partyName?.endsWith('.') ? '' : '.'}` : `${formatMoney(amount, accCur)} imputado a ${selected.number}. Saldo restante: ${formatMoney(Math.max(0, selected.balance - cancels), opCur)}`,
       action: mode === 'cobro' && !isCrew ? { label: 'Ver recibo', run: () => openO({ kind: 'doc', doc: 'recibo', id: newId }) } : undefined })
     onClose()
   }
@@ -307,7 +320,7 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
           </Select>
         </Field>
         <Field label={`Importe${accCur === 'USD' ? ' (en dólares)' : ''}`} required error={f.errors.amount}
-          hint={selected && needsRate && rate > 0 && accCur !== opCur ? `Cancela ${formatMoney(cancels, opCur)} de la operación` : undefined}>
+          hint={split ? `Salda ${selected!.number} (${formatMoney(selected!.balance, opCur)}) y ${formatMoney(restOp, opCur)} quedan a cuenta de ${(mode === 'pago' ? idx.byId.supplier.get(v.partyId) : idx.byId.client.get(v.partyId))?.name ?? (mode === 'pago' ? 'el proveedor' : 'el cliente')}`.replace(/\.?$/, '.') : selected && needsRate && rate > 0 && accCur !== opCur ? `Cancela ${formatMoney(cancels, opCur)} de la operación` : undefined}>
           <NumberInput value={v.amount} onChange={(x) => f.set('amount', x)} prefix={accCur === 'USD' ? 'US$' : '$'} invalid={!!f.errors.amount} disabled={!!endorse} />
         </Field>
         {needsRate && (
