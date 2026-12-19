@@ -8,12 +8,14 @@ import { OverlayHost } from './OverlayHost'
 import { BottomNav } from './BottomNav'
 import { SimpleShell } from './SimpleShell'
 import { useUI } from './ui-state'
+import { useScrollHints } from './useScrollHints'
 import { NotifyProvider } from '../notifications/NotifyProvider'
 
 export function AppLayout() {
   const { pathname } = useLocation()
   const { simple } = useUI()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useScrollHints()
   return <NotifyProvider>{simple ? <SimpleShell /> : <FullShell pathname={pathname} />}</NotifyProvider>
 }
 
