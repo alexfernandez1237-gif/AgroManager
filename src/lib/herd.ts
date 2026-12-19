@@ -8,6 +8,7 @@ import { nextNo, type Alert } from '@/data/selectors'
 import { convert, formatMoney, validateRate } from '@/lib/currency'
 import { addDays, date, diffDays, plural } from '@/lib/format'
 import { uid } from '@/lib/utils'
+import { releaseLinks } from '@/lib/onaccount'
 
 export class HerdError extends Error {}
 
@@ -183,11 +184,7 @@ export function removeHerdMove(d: DB, id: ID) {
   const neg = firstNegative(d.herdMoves.filter((x) => x.id !== id))
   if (neg) throw new HerdError(`No se puede borrar: el ${date(neg.m.date)} (${neg.m.number}) salen cabezas que dependen de este movimiento.`)
   d.herdMoves = d.herdMoves.filter((x) => x.id !== id)
-  for (const x of d.movements) {
-    if (x.link?.kind !== 'herd' || x.link.id !== id) continue
-    const party = x.type === 'ingreso' ? d.clients.find((c) => c.id === m.partyId) : d.suppliers.find((p) => p.id === m.partyId)
-    if (party && !x.reversal) { x.link = { kind: 'onAccount', id: party.id }; x.partyId = party.id } else delete x.link
-  }
+  releaseLinks(d, 'herd', id, m.partyId)
 }
 
 /** Indicadores de un período: nacimientos, muertes y mortandad, compras, ventas con kilos y precio promedio. */

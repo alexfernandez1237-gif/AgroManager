@@ -14,6 +14,7 @@ import { formatQty } from '@/lib/units'
 import { date } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useUndoableTransact } from '@/lib/useUndo'
+import { releaseLinks } from '@/lib/onaccount'
 
 const PRICE_LABEL: Record<Lease['priceType'], string> = { fijo: 'Monto fijo', especie: 'En especie', porcentaje: '% de la cosecha' }
 
@@ -48,11 +49,11 @@ export function Arrendamientos() {
   const overdue = rows.filter((r) => r.s.overdue > 0.5)
 
   const remove = async (l: Lease) => {
-    if (!(await confirm({ title: `Eliminar ${l.number}`, description: <>Se elimina el contrato con <b>{l.partyName}</b>. Los pagos y entregas ya registrados quedan en Finanzas y Stock, sin vínculo al contrato.</>, danger: true, confirmLabel: 'Eliminar' }))) return
+    if (!(await confirm({ title: `Eliminar ${l.number}`, description: <>Se elimina el contrato con <b>{l.partyName}</b>. Las entregas ya registradas quedan en Stock. Los pagos quedan {l.partyId ? <>a cuenta de <b>{l.partyName}</b></> : 'en Finanzas, sin vínculo al contrato'}.</>, danger: true, confirmLabel: 'Eliminar' }))) return
     setDetail(null)
     undoTransact((d) => {
       d.leases = d.leases.filter((x) => x.id !== l.id)
-      for (const m of d.movements) if (m.link?.kind === 'lease' && m.link.id === l.id) m.link = undefined
+      releaseLinks(d, 'lease', l.id, l.partyId)
       for (const a of d.adjustments) if (a.ref?.id === l.id) a.ref = undefined
       for (const t of d.tenancies) if (t.leaseId === l.id) t.leaseId = undefined
     }, 'Contrato eliminado')

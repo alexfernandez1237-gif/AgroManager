@@ -302,7 +302,7 @@ export function LoadDetail({ id, onClose }: { id: string; onClose: () => void })
     toast({ tone: 'success', title: `Carga ${l.number} entregada`, description: sales.some((s) => s.status === 'Pendiente de entrega') ? 'Las ventas pasaron a entregadas.' : undefined })
   }
   const del = async () => {
-    const ok = await confirm({ title: `Eliminar la carga ${l.number}`, danger: true, confirmLabel: 'Eliminar', description: 'Las ventas no se modifican. Los pagos del flete quedan como egresos sueltos.' })
+    const ok = await confirm({ title: `Eliminar la carga ${l.number}`, danger: true, confirmLabel: 'Eliminar', description: `Las ventas no se modifican. Los pagos del flete quedan ${l.carrierId ? 'como anticipo al transportista, para imputarlos a otro flete o compra' : 'como egresos sueltos'}.` })
     if (!ok) return
     undoTransact((d) => removeLoad(d, l.id), `Carga ${l.number} eliminada`)
     onClose()

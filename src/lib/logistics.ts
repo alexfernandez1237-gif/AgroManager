@@ -8,6 +8,7 @@ import { arsOf, latestRate, nextNo, type Alert } from '@/data/selectors'
 import { convert, formatMoney, validateRate } from '@/lib/currency'
 import { addDays, date, diffDays, plural } from '@/lib/format'
 import { uid } from '@/lib/utils'
+import { releaseLinks } from '@/lib/onaccount'
 
 export class LoadError extends Error {
   missing?: LoadDocKey[]
@@ -182,10 +183,11 @@ export function cancelLoad(d: DB, id: ID) {
   if (l) l.status = 'Anulada'
 }
 
-/** Borra la carga. Los pagos del flete quedan como egresos sueltos. */
+/** Borra la carga. Los pagos del flete quedan como anticipo al transportista (o sueltos, si no está cargado). */
 export function removeLoad(d: DB, id: ID) {
-  d.loads = d.loads.filter((l) => l.id !== id)
-  for (const m of d.movements) if (m.link?.kind === 'load' && m.link.id === id) delete m.link
+  const l = d.loads.find((x) => x.id === id)
+  d.loads = d.loads.filter((x) => x.id !== id)
+  releaseLinks(d, 'load', id, l?.carrierId)
 }
 
 /** Totales de un conjunto de cargas. */

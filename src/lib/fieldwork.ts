@@ -8,6 +8,7 @@
 import type { DB, FieldTask, ID, InputKind, InputMove, InputUnit } from '@/data/types'
 import { arsOf, mvARS, productLabel, stockAt, stockLevels, type Alert } from '@/data/selectors'
 import { uid } from '@/lib/utils'
+import { releaseLinks } from '@/lib/onaccount'
 
 export const INPUT_UNIT_LABEL: Record<InputUnit, string> = { kg: 'kg', l: 'litros', unidad: 'unidades' }
 export const INPUT_UNIT_SHORT: Record<InputUnit, string> = { kg: 'kg', l: 'L', unidad: 'u.' }
@@ -139,11 +140,12 @@ export function saveTask(d: DB, task: FieldTask, uses: { inputId: ID; qty: numbe
 }
 const fmt = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n)
 
-/** Elimina una labor y devuelve los insumos al stock. Los pagos al contratista quedan sin vínculo. */
+/** Elimina una labor y devuelve los insumos al stock. Los pagos al contratista quedan como anticipo (o sueltos). */
 export function removeTask(d: DB, taskId: ID) {
-  d.fieldTasks = d.fieldTasks.filter((t) => t.id !== taskId)
+  const t = d.fieldTasks.find((x) => x.id === taskId)
+  d.fieldTasks = d.fieldTasks.filter((x) => x.id !== taskId)
   d.inputMoves = d.inputMoves.filter((m) => m.taskId !== taskId)
-  for (const m of d.movements) if (m.link?.kind === 'task' && m.link.id === taskId) m.link = undefined
+  releaseLinks(d, 'task', taskId, t?.contractorId)
 }
 
 /** Stock de mercadería en ubicaciones de campo (pilas, big bags) por producto. */

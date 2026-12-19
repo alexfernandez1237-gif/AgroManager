@@ -5,6 +5,7 @@ import { ACCRUED_LINKS, buildIndex, reopenSales, computeAlerts, purchaseBalance,
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Movement, Purchase, Sale } from '../data/types'
 import { rejectCheque } from './cheques'
+import { releaseLinks } from './onaccount'
 import { applyCredits, applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, partyUsage, registerOnAccount, settleConsignment, voidSale, typeFromName, unusualKg } from './commercial'
 
 const TODAY = '2026-12-09'
@@ -165,6 +166,18 @@ describe('pagos y cobros a cuenta', () => {
     const odd = structuredClone(next); odd.sales[0].status = 'Cerrada'
     const same = structuredClone(odd)
     expect(reopenSales(odd, same)).toBe(same)
+  })
+  it('al borrar una operación, sus pagos quedan a cuenta de la parte (o sueltos si no hay a quién)', () => {
+    const d = base()
+    collect(d, 'x', 100, '2026-11-25', { id: 'a', link: { kind: 'herd', id: 'h1' } }) // cobro de cliente
+    collect(d, 'x', 200, '2026-11-25', { id: 'b', type: 'egreso', link: { kind: 'herd', id: 'h1' }, reversal: true }) // contraasiento
+    collect(d, 'x', 300, '2026-11-25', { id: 'c', type: 'egreso', link: { kind: 'task', id: 't1' } }) // pago a contratista
+    releaseLinks(d, 'herd', 'h1', 'cl-ave')
+    releaseLinks(d, 'task', 't1', 'pr-fer')
+    expect(d.movements.map((m) => [m.id, m.link?.kind ?? null])).toEqual([['a', 'onAccount'], ['b', null], ['c', 'onAccount']])
+    collect(d, 'x', 400, '2026-11-25', { id: 'e', type: 'egreso', link: { kind: 'load', id: 'l1' } })
+    releaseLinks(d, 'load', 'l1', 'cl-ave') // un egreso no puede quedar a cuenta de un cliente: queda suelto
+    expect(d.movements.find((m) => m.id === 'e')!.link).toBeUndefined()
   })
   it('valida el importe y la cuenta', () => {
     const d = base()

@@ -44,7 +44,7 @@ export function Labores() {
 
   const del = async (t: FieldTask) => {
     const paid = contractorBalance(db, t).paid > 0
-    if (!(await confirm({ title: 'Eliminar labor', description: <>{t.kind} del {date(t.date)} en <b>{name(t.lotId)}</b>. Los insumos vuelven al stock.{paid && ' Los pagos al contratista quedan en Finanzas sin vínculo.'}</>, danger: true, confirmLabel: 'Eliminar' }))) return
+    if (!(await confirm({ title: 'Eliminar labor', description: <>{t.kind} del {date(t.date)} en <b>{name(t.lotId)}</b>. Los insumos vuelven al stock.{paid && (t.contractorId ? ' Los pagos al contratista quedan como anticipo, para imputarlos a otra operación.' : ' Los pagos quedan en Finanzas sin vínculo.')}</>, danger: true, confirmLabel: 'Eliminar' }))) return
     undoTransact((d) => removeTask(d, t.id), 'Labor eliminada', 'Los insumos volvieron al stock.')
   }
 

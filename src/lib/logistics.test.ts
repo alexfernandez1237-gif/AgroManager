@@ -124,7 +124,7 @@ describe('cargas', () => {
     d.movements.push({ id: 'mf', number: 'M-1', type: 'egreso', date: '2026-12-10', amount: 1, currency: 'ARS', categoryId: 'c-fle', activity: 'Reventa de cebolla', accountId: 'a-gal', method: 'Transferencia', description: '', receipt: '', notes: '', link: { kind: 'load', id: l.id }, createdAt: '' })
     removeLoad(d, l.id)
     expect(d.loads).toHaveLength(0)
-    expect(d.movements.find((m) => m.id === 'mf')!.link).toBeUndefined()
+    expect(d.movements.find((m) => m.id === 'mf')!.link).toEqual({ kind: 'onAccount', id: 'pr-tra' }) // queda como anticipo al transportista
   })
 })
 

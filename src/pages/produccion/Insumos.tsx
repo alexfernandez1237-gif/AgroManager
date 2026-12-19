@@ -11,6 +11,7 @@ import { formatMoney } from '@/lib/currency'
 import { date, money } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 import { useUndoableTransact } from '@/lib/useUndo'
+import { releaseLinks } from '@/lib/onaccount'
 
 const nf = (n: number) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n)
 
@@ -47,10 +48,7 @@ export function Insumos() {
     if (await confirm({ title: 'Eliminar movimiento', description: `${m.qty > 0 ? 'Entrada' : 'Salida'} de ${nf(Math.abs(m.qty))} del ${date(m.date)}. ${sup ? `Si tenía un pago, queda como anticipo a ${sup.name}, para imputarlo a otra compra.` : 'Si tenía un pago, queda en Finanzas sin vínculo.'}`, danger: true, confirmLabel: 'Eliminar' })) {
       undoTransact((d) => {
         d.inputMoves = d.inputMoves.filter((x) => x.id !== m.id)
-        for (const x of d.movements) {
-          if (x.link?.kind !== 'input' || x.link.id !== m.id) continue
-          if (sup && x.type === 'egreso') { x.link = { kind: 'onAccount', id: sup.id }; x.partyId = sup.id } else x.link = undefined
-        }
+        releaseLinks(d, 'input', m.id, sup?.id)
       }, 'Movimiento eliminado')
     }
   }
