@@ -199,7 +199,8 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
         mv.link = { kind: 'onAccount', id: v.partyId }
         mv.partyId = v.partyId
         mv.description = mode === 'pago' ? `Pago a ${partyName}` : `Cobro de ${partyName}`
-        applyOnAccount(d, newId, v.linkId)
+        const r = applyOnAccount(d, newId, v.linkId)
+        if (r.rest > 0) mv.description = `${mv.description} — resto a cuenta`
       }
       if (endorse) {
         const c = d.cheques.find((x) => x.id === endorse.id)!
