@@ -96,7 +96,7 @@ export function Campos() {
           <Suspense fallback={<div className="skeleton h-[440px] rounded-2xl" />}>
             <FieldMap lots={db.lots.filter((l) => (!campaign || l.campaignId === campaign) && (!field || l.fieldId === field))} onLotClick={(id) => setHist(id)} height={440} />
           </Suspense>
-          <p className="text-[12px] text-faint mt-2">Pasá el cursor por un lote para ver sus datos y hacé clic para editarlo. Los contornos de la demo son ficticios: dibujá los tuyos con “Dibujar contorno de…”.</p>
+          <p className="text-[12px] text-faint mt-2">Pasá el cursor por un lote para ver sus datos y hacé clic para editarlo. Los contornos de la demo son ficticios: dibujá los tuyos con “Dibujar lote…”.</p>
         </div>
       )}
       {/* Esquema de campos: cada campo dividido por sus lotes según superficie */}

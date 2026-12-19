@@ -174,10 +174,10 @@ export default function FieldMap({ lots: rawLots, onLotClick, height = 420 }: { 
       <div className="absolute top-3 right-3 left-14 sm:left-auto z-[500] flex flex-col items-end gap-2">
         {mode.kind === 'view' && (
           <div className="flex gap-1.5 bg-surface/95 backdrop-blur rounded-xl p-1 shadow-pop w-full sm:w-auto [&>div]:flex-1 [&>div]:min-w-0 sm:[&>div]:flex-none">
-            <Select aria-label="Dibujar contorno" value="" onChange={(e) => e.target.value && setMode({ kind: 'draw', lotId: e.target.value, pts: [] })} placeholder="Dibujar contorno de…" className="h-8 text-[12.5px] w-full sm:w-[200px]">
+            <Select aria-label="Dibujar contorno" value="" onChange={(e) => e.target.value && setMode({ kind: 'draw', lotId: e.target.value, pts: [] })} placeholder="Dibujar lote…" className="h-8 text-[12.5px] max-sm:text-[12px] max-sm:tracking-[-0.01em] w-full sm:w-[200px] max-sm:pl-2.5 max-sm:pr-7">
               {lotOptions.map((l) => <option key={l.id} value={l.id}>{idx.byId.field.get(l.fieldId)?.name} · {l.name}</option>)}
             </Select>
-            <Select aria-label="Ubicar campo" value="" onChange={(e) => e.target.value && setMode({ kind: 'locate', fieldId: e.target.value })} placeholder="Ubicar campo…" className="h-8 text-[12.5px] w-full sm:w-[150px]">
+            <Select aria-label="Ubicar campo" value="" onChange={(e) => e.target.value && setMode({ kind: 'locate', fieldId: e.target.value })} placeholder="Ver campo…" className="h-8 text-[12.5px] max-sm:text-[12px] max-sm:tracking-[-0.01em] w-full sm:w-[150px] max-sm:pl-2.5 max-sm:pr-7">
               {db.fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </Select>
             <button onClick={() => setLabels(!labels)} title="Mostrar/ocultar nombres de lugares" className={cn('h-8 w-8 shrink-0 grid place-items-center rounded-xl cursor-pointer', labels ? 'bg-brand-50 text-brand-700' : 'text-muted hover:bg-ink/[0.05]')}><Layers className="size-4" /></button>
@@ -220,7 +220,7 @@ export default function FieldMap({ lots: rawLots, onLotClick, height = 420 }: { 
       )}
       {!shown.length && mode.kind === 'view' && (
         <div className="absolute inset-x-0 bottom-3 z-[500] flex justify-center">
-          <div className="flex items-center gap-2 bg-surface/95 backdrop-blur rounded-xl px-3 py-2 text-[12.5px] text-ink-2 shadow-pop"><MapPin className="size-4 text-brand-700" />Ningún lote tiene contorno todavía. Usá “Dibujar contorno de…”.</div>
+          <div className="flex items-center gap-2 bg-surface/95 backdrop-blur rounded-xl px-3 py-2 text-[12.5px] text-ink-2 shadow-pop"><MapPin className="size-4 text-brand-700" />Ningún lote tiene contorno todavía. Usá “Dibujar lote…”.</div>
         </div>
       )}
     </div>

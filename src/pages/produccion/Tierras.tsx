@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Droplets, LandPlot, Pencil, Plus } from 'lucide-react'
+import { Droplets, FileText, LandPlot, Pencil, Plus } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { productLabel } from '@/data/selectors'
 import { TENURE_LABEL, type TenureKind } from '@/data/types'
@@ -64,7 +64,7 @@ export function Tierras() {
                     <div className="text-[12.5px] text-muted mt-0.5">{f.location} · RENSPA {f.renspa || <span className="text-warning">sin cargar</span>}</div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Button size="sm" variant="ghost" onClick={() => setDocs(docs === f.id ? null : f.id)}>Documentos</Button>
+                    <Button size="sm" icon={<FileText className="size-3.5" />} aria-expanded={docs === f.id} onClick={() => setDocs(docs === f.id ? null : f.id)}>Documentos</Button>
                     <Button size="sm" icon={<Pencil className="size-3.5" />} onClick={() => setForm({ k: 'field', id: f.id })}>Editar</Button>
                     <Button size="sm" icon={<Plus className="size-3.5" />} onClick={() => setForm({ k: 'plot', fieldId: f.id })}>Lote</Button>
                   </div>
