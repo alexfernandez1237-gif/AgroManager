@@ -184,6 +184,27 @@ export function voidSale(d: DB, saleId: ID) {
   return { paid }
 }
 
+/**
+ * Imputa a una operación nueva (venta, compra o hacienda) lo que la misma parte dejó a cuenta,
+ * los más viejos primero, hasta saldarla. Lo que sobra sigue a cuenta. Devuelve cuántos movimientos se usaron.
+ */
+export function applyCredits(d: DB, opId: ID) {
+  const sale = d.sales.find((x) => x.id === opId)
+  const purchase = sale ? undefined : d.purchases.find((x) => x.id === opId)
+  const herd = sale || purchase ? undefined : d.herdMoves.find((x) => x.id === opId && (x.kind === 'Venta' || x.kind === 'Compra'))
+  const partyId = sale?.clientId ?? purchase?.supplierId ?? herd?.partyId
+  if (!partyId) return 0
+  const type = sale || herd?.kind === 'Venta' ? 'ingreso' : 'egreso'
+  const open = () => sale ? saleBalance(sale, buildIndex(d)) > 0.5 : purchase ? purchaseBalance(purchase, buildIndex(d)) > 0.5 : herdBalance(d, herd!) > 0.005
+  let used = 0
+  for (const m of onAccountOf(d, partyId).filter((x) => x.type === type)) {
+    if (!open()) break
+    applyOnAccount(d, m.id, opId)
+    used++
+  }
+  return used
+}
+
 /** Imputación a una venta o compra de hacienda (mismo criterio: si sobra, el resto queda a cuenta). */
 function applyToHerd(d: DB, m: Movement, h: HerdMove) {
   if (h.partyId !== m.link!.id) throw new CommercialError('La operación es de otro cliente o proveedor.')

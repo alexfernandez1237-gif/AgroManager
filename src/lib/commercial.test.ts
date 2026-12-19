@@ -5,7 +5,7 @@ import { ACCRUED_LINKS, buildIndex, computeAlerts, purchaseBalance, saleBalance,
 import { migrateTo, type RawData } from '../data/migrations'
 import type { DB, Movement, Purchase, Sale } from '../data/types'
 import { rejectCheque } from './cheques'
-import { applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, partyUsage, registerOnAccount, settleConsignment, voidSale, typeFromName, unusualKg } from './commercial'
+import { applyCredits, applyOnAccount, CommercialError, commercialAlerts, defaultSaleType, onAccountOf, partyLedger, partyUsage, registerOnAccount, settleConsignment, voidSale, typeFromName, unusualKg } from './commercial'
 
 const TODAY = '2026-12-09'
 const demo = createSeed(TODAY)
@@ -127,6 +127,25 @@ describe('pagos y cobros a cuenta', () => {
     rejectCheque(e, 'ch2', '2026-12-01', '')
     expect(onAccountOf(e, 'cl-ave')).toHaveLength(0)
     expect(partyLedger(e, 'cl-ave', 'client').balance).toBe(0)
+  })
+  it('una operación nueva usa lo que la parte dejó a cuenta, los más viejos primero', () => {
+    const d = base()
+    const reg = (date: string, amount: number, kind: 'client' | 'supplier' = 'client', partyId = 'cl-ave') => registerOnAccount(d, { kind, partyId, date, amount, accountId: 'a-nac', method: 'Transferencia', notes: '' })
+    reg('2026-11-05', 300_000); reg('2026-11-01', 500_000); reg('2026-11-02', 900_000, 'client', 'cl-sur')
+    d.sales.push(sale({ kg: 1_500, pricePerKg: 400 })) // 600.000
+    expect(applyCredits(d, 's1')).toBe(2)
+    expect(saleBalance(d.sales[0], buildIndex(d))).toBe(0)
+    expect(onAccountOf(d, 'cl-ave').map((m) => [m.date, m.amount])).toEqual([['2026-11-05', 200_000]])
+    expect(onAccountOf(d, 'cl-sur').map((m) => m.amount)).toEqual([900_000]) // de otro cliente: no se toca
+    // compra: usa anticipos (egresos), no cobros
+    reg('2026-11-03', 1_000_000, 'supplier', 'pr-fer')
+    d.purchases.push(purchase({ kg: 2_000, pricePerKg: 300 }))
+    expect(applyCredits(d, 'p1')).toBe(1)
+    expect(purchaseBalance(d.purchases[0], buildIndex(d))).toBe(0)
+    expect(onAccountOf(d, 'pr-fer').map((m) => m.amount)).toEqual([400_000])
+    // sin nada a cuenta, no hace nada
+    d.sales.push(sale({ id: 's2', clientId: 'cl-xyz' }))
+    expect(applyCredits(d, 's2')).toBe(0)
   })
   it('valida el importe y la cuenta', () => {
     const d = base()

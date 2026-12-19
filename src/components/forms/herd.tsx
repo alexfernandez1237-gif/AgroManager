@@ -6,8 +6,8 @@ import { CATTLE_CATEGORIES, DEATH_CAUSES, HERD_CHANNELS, HERD_KINDS, PAYMENT_MET
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { MediaGallery } from '@/components/media'
 import { useForm, num } from '@/lib/useForm'
-import { applyOnAccount, onAccountOf } from '@/lib/commercial'
-import { headsAt, headsLabel, HerdError, herdBalance, herdSettled, herdStock, herdTotal, removeHerdMove, saveHerdMove, type HerdInput } from '@/lib/herd'
+import { applyCredits, onAccountOf } from '@/lib/commercial'
+import { headsAt, headsLabel, HerdError, herdSettled, herdStock, herdTotal, removeHerdMove, saveHerdMove, type HerdInput } from '@/lib/herd'
 import { convert, formatMoney, suggestedRate } from '@/lib/currency'
 import { addDays, date } from '@/lib/format'
 import { cn, uid } from '@/lib/utils'
@@ -129,10 +129,7 @@ function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kin
         })
       }
       if (!ex && trade && v.useCredits && v.partyId) {
-        for (const c of onAccountOf(d, v.partyId).filter((x) => x.type === (v.kind === 'Venta' ? 'ingreso' : 'egreso'))) {
-          if (herdBalance(d, m) <= 0.005) break
-          applyOnAccount(d, c.id, m.id)
-        }
+        applyCredits(d, m.id)
       }
     })
     const what = v.kind === 'Cambio de categoría' ? `${headsLabel(heads, v.category)} pasaron a ${v.toCategory.toLowerCase()}` : v.kind === 'Traslado' ? `${headsLabel(heads, v.category)} a ${fieldName(v.toFieldId)}` : `${headsLabel(heads, v.category)} · ${fieldName(v.fieldId)}`

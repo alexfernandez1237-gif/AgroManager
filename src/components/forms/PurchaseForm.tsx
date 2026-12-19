@@ -7,8 +7,8 @@ import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currenc
 import { formatQty } from '@/lib/units'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
 import { PartyForm } from './PartyForm'
-import { nextNo, productLabel, purchaseBalance, purchaseTotal, buildIndex, settledARS } from '@/data/selectors'
-import { applyOnAccount, onAccountOf, unusualKg } from '@/lib/commercial'
+import { nextNo, productLabel, purchaseTotal, settledARS } from '@/data/selectors'
+import { applyCredits, onAccountOf, unusualKg } from '@/lib/commercial'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { mixupHint, perUnitLabel, purchasePriceCheck } from '@/lib/prices'
 import { duplicatePurchase } from '@/lib/duplicates'
@@ -184,10 +184,7 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
         d.purchases.push({ ...data, id: pid, number, createdAt: new Date().toISOString() } as Purchase)
         // Primero se imputan los anticipos (los más viejos primero); si sobra, queda a cuenta.
         if (advanceApplied > 0) {
-          for (const m of onAccountOf(d, v.supplierId).filter((x) => x.type === 'egreso')) {
-            if (purchaseBalance(d.purchases.find((x) => x.id === pid)!, buildIndex(d)) <= 0.5) break
-            applyOnAccount(d, m.id, pid)
-          }
+          applyCredits(d, pid)
         }
         if (num(v.paid) > 0) {
           const acc = d.accounts.find((a) => a.id === v.accountId)!

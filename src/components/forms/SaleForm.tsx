@@ -9,8 +9,8 @@ import { convert, formatMoney, suggestedRate, validateRate } from '@/lib/currenc
 import { formatQty } from '@/lib/units'
 import { RefPriceLine } from './prices'
 import { CurrencyFields, PriceField, QtyField, unitWeight } from './trade-inputs'
-import { buildIndex, nextNo, productLabel, saleBalance, saleTotal, settledARS, stockAt, stockLevels } from '@/data/selectors'
-import { applyOnAccount, onAccountOf } from '@/lib/commercial'
+import { nextNo, productLabel, saleTotal, settledARS, stockAt, stockLevels } from '@/data/selectors'
+import { applyCredits, onAccountOf } from '@/lib/commercial'
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { mixupHint, perUnitLabel, referenceFor } from '@/lib/prices'
 import { duplicateSales } from '@/lib/duplicates'
@@ -234,10 +234,7 @@ export function SaleForm({ id, clientId, onClose }: { id?: string; clientId?: st
       transact((d) => {
         d.sales.push({ ...data, id: sid, number, createdAt: now } as Sale)
         if (creditApplied > 0) {
-          for (const m of onAccountOf(d, v.clientId).filter((x) => x.type === 'ingreso')) {
-            if (saleBalance(d.sales.find((x) => x.id === sid)!, buildIndex(d)) <= 0.5) break
-            applyOnAccount(d, m.id, sid)
-          }
+          applyCredits(d, sid)
         }
         if (num(v.collected) > 0 && !consig) {
           const acc = d.accounts.find((a) => a.id === v.accountId)!
