@@ -172,6 +172,8 @@ export function PurchaseForm({ id, supplierId, onClose }: { id?: string; supplie
       transact((d) => {
         const p = d.purchases.find((x) => x.id === existing.id)!
         Object.assign(p, data)
+        // si cambió el proveedor, los pagos de la compra pasan a ser de ese proveedor
+        if (existing.supplierId !== data.supplierId) for (const m of d.movements) if (m.link?.kind === 'purchase' && m.link.id === existing.id && m.partyId) m.partyId = data.supplierId
       })
       toast({ tone: 'success', title: `Compra ${existing.number} actualizada` })
     } else {
