@@ -35,7 +35,7 @@ export function Notificaciones() {
   const on = prefs.enabled && sup?.permission === 'granted'
 
   return (
-    <div className="flex flex-col gap-5 max-w-3xl">
+    <div className="flex flex-col gap-5 max-w-3xl [&>:first-child]:mb-3">
       <PageHeader title="Notificaciones" description="Avisos en el celular de vencimientos, cheques, stock y clima. Se configuran en cada dispositivo." />
 
       <Card padded>

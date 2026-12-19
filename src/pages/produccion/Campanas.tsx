@@ -86,7 +86,7 @@ export function Campanas() {
             <table className="w-full text-[13px]">
               <thead>
                 <tr className="bg-subtle text-[12px] text-muted">
-                  <th className="text-left font-medium px-5 py-2.5 border-y border-line">Indicador</th>
+                  <th className="sticky left-0 z-[1] bg-subtle text-left font-medium px-5 py-2.5 border-y border-line">Indicador</th>
                   {db.campaigns.map((c) => <th key={c.id} className="text-right font-medium px-5 py-2.5 border-y border-line whitespace-nowrap">{c.name}</th>)}
                 </tr>
               </thead>
@@ -101,9 +101,9 @@ export function Campanas() {
                   ['Costo por kg', (x: ReturnType<typeof summary>) => (x.prod ? money2(x.cost / x.prod) : '—')],
                   ['Resultado estimado', (x: ReturnType<typeof summary>) => money(x.revenue - x.cost)],
                 ] as [string, (x: ReturnType<typeof summary>) => string][]).map(([l, f]) => (
-                  <tr key={l} className="hover:bg-subtle/60">
-                    <td className="px-5 py-2.5 border-b border-line/60 text-muted">{l}</td>
-                    {db.campaigns.map((c) => <td key={c.id} className={cn('px-5 py-2.5 border-b border-line/60 text-right tabular font-medium', c.id === sel ? 'text-ink' : 'text-ink-2')}>{f(summary(c.id))}</td>)}
+                  <tr key={l} className="group hover:bg-subtle/60">
+                    <td className="sticky left-0 z-[1] bg-surface group-hover:bg-subtle px-5 py-2.5 border-b border-line/60 text-muted whitespace-nowrap max-sm:pr-3">{l}</td>
+                    {db.campaigns.map((c) => <td key={c.id} className={cn('px-5 py-2.5 border-b border-line/60 text-right tabular font-medium whitespace-nowrap', c.id === sel ? 'text-ink' : 'text-ink-2')}>{f(summary(c.id))}</td>)}
                   </tr>
                 ))}
               </tbody>

@@ -61,6 +61,13 @@ describe('notificaciones', () => {
     expect(toNotifications([sch({ id: '1' }), sch({ id: '2' }), sch({ id: '3', group: 'pagos' }), sch({ id: '4', group: 'campo' })])[0].body).toBe('2 cobros, 1 pago y 1 de campo')
   })
 
+  it('el canon de riego que vence se avisa el día anterior, en Campo', () => {
+    const d = base(); d.canonInstallments = [{ id: 'cn1', waterRightId: demo.waterRights?.[0]?.id ?? 'x', period: '2026-12', dueDate: '2026-12-15', amount: 500_000, currency: 'ARS' }]
+    const s = buildSchedule(d, TODAY, [], []).find((x) => x.id.startsWith('d:r-cn1'))!
+    expect(s).toMatchObject({ on: '2026-12-14', group: 'campo', url: '/produccion/riego?pagar=cn1' })
+    expect(s.title).toMatch(/^Canon de riego: /)
+  })
+
   it('las consignaciones sin liquidar no se avisan como vencimiento', () => {
     const d = base(); d.sales = [sale({ saleType: 'Consignación' } as Partial<Sale>)]
     expect(buildSchedule(d, TODAY, [], []).filter((x) => x.id.startsWith('d:'))).toEqual([])

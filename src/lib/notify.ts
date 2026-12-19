@@ -87,6 +87,8 @@ export function buildSchedule(db: DB, today: string, alerts: Alert[], weather: W
     if (d.overdue || d.dueDate < today || d.dueDate > horizon || consigned.has(d.refId)) continue
     if (d.kind === 'cobro') out.push({ id: `d:${d.id}:${d.dueDate}`, on: addDays(d.dueDate, -1), title: `Cobro de ${d.party}`, body: `${d.number} vence ${fmtDay(d.dueDate, addDays(d.dueDate, -1))} · ${money(d.balance)}`, url: d.to ?? `/clientes/${d.partyId}`, group: 'cobros', urgent: false })
     if (d.kind === 'pago') out.push({ id: `d:${d.id}:${d.dueDate}`, on: addDays(d.dueDate, -1), title: `Pago a ${d.party}`, body: `${d.number} vence ${fmtDay(d.dueDate, addDays(d.dueDate, -1))} · ${money(d.balance)}`, url: d.to ?? `/proveedores/${d.partyId}`, group: 'pagos', urgent: false })
+    // Canon de riego y cuotas de arrendamiento: también se avisan el día anterior (los jornales no tienen vencimiento).
+    if (d.kind === 'canon' || d.kind === 'arrendamiento') out.push({ id: `d:${d.id}:${d.dueDate}`, on: addDays(d.dueDate, -1), title: `${d.kind === 'canon' ? 'Canon de riego' : 'Arrendamiento'}: ${d.party}`, body: `${d.number} vence ${fmtDay(d.dueDate, addDays(d.dueDate, -1))} · ${money(d.balance)}`, url: d.to ?? '/agenda', group: 'campo', urgent: false })
   }
   const rate = latestRate(db, today)
   for (const c of db.cheques ?? []) {
