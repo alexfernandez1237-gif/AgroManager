@@ -5,7 +5,7 @@ import type { BusinessRole } from '@/data/types'
 import { useMemo, useState } from 'react'
 import { OnboardingWizard, useIsEmptyCompany } from '@/components/Onboarding'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Beef, Boxes, CalendarDays, CalendarRange, CheckCircle2, Eye, HandCoins, Receipt, Scale, Rocket, ScrollText, ShoppingCart, Sprout, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Beef, Boxes, CalendarDays, CalendarRange, CheckCircle2, Eye, HandCoins, Receipt, Scale, LandPlot, Rocket, ScrollText, ShoppingCart, Sprout, Wallet } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
 import {
@@ -37,15 +37,19 @@ function monthEnds(today: string, n: number) {
 
 /** Vistas del inicio según el rol del negocio: qué bloques y qué avisos se muestran. */
 type View = 'general' | BusinessRole
-type Block = 'kpis' | 'commercial' | 'month' | 'stock' | 'campaign' | 'cheques' | 'herd' | 'weather' | 'expenses'
-const VIEWS: Record<View, { label: string; blocks: Block[]; alerts: AlertSource[] | 'all' }> = {
-  general: { label: 'General', blocks: ['kpis', 'commercial', 'month', 'stock', 'campaign', 'cheques', 'herd', 'weather', 'expenses'], alerts: 'all' },
-  propietario: { label: 'Propietario', blocks: ['kpis', 'campaign', 'cheques', 'weather', 'expenses'], alerts: ['base', 'cheq', 'land', 'price'] },
-  productor: { label: 'Producción', blocks: ['kpis', 'campaign', 'stock', 'month', 'cheques', 'weather'], alerts: ['base', 'cheq', 'land', 'field', 'labor', 'pack', 'price'] },
-  acopiador: { label: 'Acopio', blocks: ['kpis', 'commercial', 'month', 'stock', 'cheques'], alerts: ['base', 'cheq', 'com', 'log', 'price'] },
-  empacador: { label: 'Empaque', blocks: ['commercial', 'stock', 'month', 'cheques'], alerts: ['base', 'cheq', 'pack', 'labor', 'log'] },
-  exportador: { label: 'Ventas y exportación', blocks: ['kpis', 'commercial', 'month', 'cheques', 'stock'], alerts: ['base', 'cheq', 'com', 'log', 'price'] },
-  ganadero: { label: 'Ganadería', blocks: ['kpis', 'herd', 'cheques', 'weather', 'expenses'], alerts: ['base', 'cheq', 'herd'] },
+type Block = 'kpis' | 'commercial' | 'month' | 'stock' | 'campaign' | 'cheques' | 'herd' | 'weather' | 'expenses' | 'land'
+/**
+ * `lead`: los bloques propios de la vista, que van arriba de todo (apenas se elige la vista se ve el cambio).
+ * `blocks`: el resto, debajo de los avisos y la plata.
+ */
+const VIEWS: Record<View, { label: string; desc: string; lead: Block[]; blocks: Block[]; alerts: AlertSource[] | 'all' }> = {
+  general: { label: 'General', desc: 'Todo el negocio: plata, ventas, stock, campaña, cheques, hacienda y clima.', lead: [], blocks: ['kpis', 'commercial', 'month', 'stock', 'campaign', 'cheques', 'herd', 'weather', 'expenses'], alerts: 'all' },
+  propietario: { label: 'Propietario', desc: 'Tierras, arriendos y canon de riego, la campaña, los cheques y el clima.', lead: ['land', 'campaign'], blocks: ['kpis', 'cheques', 'weather', 'expenses'], alerts: ['base', 'cheq', 'land', 'price'] },
+  productor: { label: 'Producción', desc: 'La campaña en curso, el stock, la actividad del mes y el clima.', lead: ['campaign', 'stock'], blocks: ['kpis', 'month', 'cheques', 'weather'], alerts: ['base', 'cheq', 'land', 'field', 'labor', 'pack', 'price'] },
+  acopiador: { label: 'Acopio', desc: 'Compras y ventas, el stock en cada depósito y los cheques.', lead: ['commercial', 'stock'], blocks: ['kpis', 'month', 'cheques'], alerts: ['base', 'cheq', 'com', 'log', 'price'] },
+  empacador: { label: 'Empaque', desc: 'El stock del galpón, el movimiento del mes y las ventas.', lead: ['stock', 'month'], blocks: ['commercial', 'cheques'], alerts: ['base', 'cheq', 'pack', 'labor', 'log'] },
+  exportador: { label: 'Ventas y exportación', desc: 'Ventas y cobros, el movimiento del mes, el stock y los cheques.', lead: ['commercial', 'month'], blocks: ['kpis', 'cheques', 'stock'], alerts: ['base', 'cheq', 'com', 'log', 'price'] },
+  ganadero: { label: 'Ganadería', desc: 'El rodeo y la hacienda a cobrar y pagar, los cheques y el clima.', lead: ['herd'], blocks: ['kpis', 'cheques', 'weather', 'expenses'], alerts: ['base', 'cheq', 'herd'] },
 }
 const FULL: Block[] = ['kpis', 'commercial']
 const VIEW_KEY = 'agromanager:dash-view'
@@ -168,6 +172,14 @@ export function Dashboard() {
   const herd = useMemo(() => herdTotals(db, today), [db, today])
   // Hacienda con saldo: lo que falta cobrar o pagar de ventas y compras de ganado.
   const dues = useMemo(() => allDues(db, idx, today), [db, idx, today])
+  // Tierras: arriendos a pagar (tomados) y a cobrar (cedidos) y canon de riego, con lo vencido.
+  const landDues = dues.filter((d) => d.kind === 'canon' || d.kind === 'arrendamiento' || (d.kind === 'cobro' && d.what === 'Arrendamiento'))
+  const landSum = (f: (d: (typeof dues)[number]) => boolean) => { const xs = landDues.filter(f); return { v: xs.reduce((t, d) => t + d.balance, 0), late: xs.filter((d) => d.overdue).reduce((t, d) => t + d.balance, 0), n: xs.length } }
+  const leasePay = landSum((d) => d.kind === 'arrendamiento')
+  const leaseIn = landSum((d) => d.kind === 'cobro')
+  const canonDue = landSum((d) => d.kind === 'canon')
+  const landNext = [...landDues].sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5)
+  const landHa = db.fields.reduce((t, f) => t + f.hectares, 0)
   const herdDues = useMemo(() => dues.filter((d) => d.id.startsWith('h-')), [dues])
   // Vencido a pagar con el mismo alcance que "Por pagar": proveedores, personal, hacienda y fletes.
   const overduePay = useMemo(() => dues.filter((d) => d.overdue && d.kind !== 'cobro' && /^[pjlhf]-/.test(d.id)).reduce((t, d) => t + d.balance, 0), [dues])
@@ -448,6 +460,39 @@ export function Dashboard() {
           )}
         </Card>
     ),
+    land: (
+        <Card padded>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2.5"><IconBox tone="positive" size="sm"><LandPlot /></IconBox><h2 className="text-[15px] font-semibold text-ink">Tierras y arriendos</h2></div>
+            <Link to="/produccion/tierras" className="text-[12.5px] text-brand-700 hover:underline">Ver tierras</Link>
+          </div>
+          <p className="text-[12.5px] text-muted mb-3">{number(landHa)} ha en {plural(db.fields.length, 'establecimiento', 'establecimientos')} · {plural((db.leases ?? []).filter((l) => l.endDate >= today).length, 'contrato de arrendamiento vigente', 'contratos de arrendamiento vigentes')}</p>
+          <div className="grid grid-cols-3 gap-2 mb-3">
+            {[
+              { l: 'Arriendos a pagar', x: leasePay, to: '/produccion/arrendamientos' },
+              { l: 'Arriendos a cobrar', x: leaseIn, to: '/produccion/arrendamientos' },
+              { l: 'Canon de riego', x: canonDue, to: '/produccion/riego' },
+            ].map(({ l, x, to }) => (
+              <Link key={l} to={to} className="rounded-xl bg-subtle px-3 py-2.5 hover:bg-ink/[0.05] min-w-0">
+                <div className="text-[12px] text-muted leading-tight">{l}</div>
+                <div className="text-[16px] font-semibold tabular text-ink mt-1">{moneyShort(x.v)}</div>
+                <div className={cn('text-[11.5px] leading-tight', x.late > 0.5 ? 'text-negative' : 'text-faint')}>{x.late > 0.5 ? `${moneyShort(x.late)} vencido` : x.n ? 'al día' : 'nada pendiente'}</div>
+              </Link>
+            ))}
+          </div>
+          {landNext.length === 0 ? <p className="text-[13px] text-muted py-3 text-center">No hay cuotas de arriendo ni de canon pendientes.</p> : (
+            <ul className="flex flex-col gap-1.5">
+              {landNext.map((d) => (
+                <li key={d.id}><Link to={d.to ?? '/agenda'} className="flex items-center gap-3 text-[12.5px] rounded-lg -mx-1.5 px-1.5 py-0.5 hover:bg-ink/[0.03]">
+                  <span className={cn('w-[42px] shrink-0 tabular', d.overdue ? 'text-negative' : 'text-muted')}>{d.dueDate.slice(8, 10)}/{d.dueDate.slice(5, 7)}</span>
+                  <span className="flex-1 min-w-0 truncate text-ink-2">{d.kind === 'canon' ? d.number : `Arriendo · ${d.party}`}</span>
+                  <span className={cn('tabular whitespace-nowrap', d.kind === 'cobro' ? 'text-positive' : 'text-ink')}>{d.kind === 'cobro' ? '+' : '−'}{'\u00a0'}{money(d.balance)}</span>
+                </Link></li>
+              ))}
+            </ul>
+          )}
+        </Card>
+    ),
     expenses: (
         <Card padded>
           <div className="flex items-center justify-between mb-1">
@@ -459,11 +504,21 @@ export function Dashboard() {
     ),
   }
   // Bloques de la vista: primero los anchos y después los chicos, de a dos por fila.
+  const group = (list: Block[]) => {
+    const half = list.filter((b) => !FULL.includes(b) && W[b])
+    return (
+      <>
+        {list.filter((b) => FULL.includes(b)).map((b) => <div key={b}>{W[b]}</div>)}
+        {half.length > 0 && <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">{half.map((b) => <div key={b} className={cn('min-w-0 [&>*]:h-full', half.length === 1 && 'lg:col-span-2')}>{W[b]}</div>)}</div>}
+      </>
+    )
+  }
+  // Lo propio de la vista va arriba de todo; después los avisos y la plata, y el resto.
   const blocks = (
     <>
+      {group(cfg.lead)}
       {W.hero}
-      {cfg.blocks.filter((b) => FULL.includes(b)).map((b) => <div key={b}>{W[b]}</div>)}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">{cfg.blocks.filter((b) => !FULL.includes(b) && W[b]).map((b) => <div key={b} className="min-w-0 [&>*]:h-full">{W[b]}</div>)}</div>
+      {group(cfg.blocks)}
     </>
   )
 
@@ -506,6 +561,7 @@ export function Dashboard() {
           <Tabs className="shrink-0 max-w-none" value={view} onChange={pickView} items={views.map((v) => ({ value: v, label: VIEWS[v].label }))} />
         </div>
       )}
+      {views.length > 0 && <p className="-mt-4 text-[12.5px] text-muted sm:text-center">{cfg.desc}</p>}
       {empty && (
         <Card className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 border-brand-200 bg-gradient-to-br from-brand-50/80 to-surface">
           <IconBox tone="brand" size="lg"><Rocket /></IconBox>
