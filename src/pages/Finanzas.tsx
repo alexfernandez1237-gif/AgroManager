@@ -206,7 +206,7 @@ export function Finanzas() {
         <div className="px-5 pt-5 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-[15px] font-semibold text-ink">¿De dónde viene y a dónde va el dinero?</h2>
-            <p className="text-[12.5px] text-muted mt-0.5">Ingresos que entran a caja y bancos, y en qué se usan. Pasá el cursor por cada flujo.{from && ` · ${date(from)} al ${date(to)}`}</p>
+            <p className="text-[12.5px] text-muted mt-0.5">Ingresos que entran a caja y bancos, y en qué se usan.<span className="max-sm:hidden"> Pasá el cursor por cada flujo.</span>{from && ` · ${date(from)} al ${date(to)}`}</p>
           </div>
         </div>
         <div className="px-2 pb-4 pt-2">

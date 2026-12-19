@@ -3,7 +3,7 @@
  * Gráficos que usan recharts. Este archivo se descarga aparte (pesa ~400 KB):
  * las páginas importan los envoltorios diferidos de ./index, no este archivo.
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Sankey, Tooltip, XAxis, YAxis } from 'recharts'
 import type { DB } from '@/data/types'
 import type { Range } from '@/data/selectors'
@@ -163,8 +163,47 @@ export function MoneySankey({ db, range, height = 360 }: { db: DB; range: Range;
     return { nodes, links, totalIn, totalOut }
   }, [db, range])
 
-  if (!data.links.length) return <p className="text-[13px] text-muted py-10 text-center">Sin movimientos en el período.</p>
   const color = (k: string, i: number) => (k === 'in' ? INCOME : k === 'hub' ? 'var(--color-ink)' : k === 'save' ? SERIES[1] : k === 'deficit' ? 'var(--color-negative)' : [EXPENSE, SERIES[2], SERIES[3], SERIES[5], SERIES[4], OTHER][i % 6])
+  // En pantallas angostas el diagrama no entra: se muestra como dos listas con barras.
+  const box = useRef<HTMLDivElement>(null)
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const check = () => setNarrow(el.clientWidth < 560)
+    check()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check)
+    ro?.observe(el)
+    return () => ro?.disconnect()
+  }, [data.links.length, narrow])
+  if (!data.links.length) return <p className="text-[13px] text-muted py-10 text-center">Sin movimientos en el período.</p>
+  if (narrow) {
+    const ins = data.nodes.map((n, i) => ({ ...n, i })).filter((n) => n.kind === 'in')
+    const deficit = data.nodes.findIndex((n) => n.kind === 'deficit')
+    const outs = data.nodes.map((n, i) => ({ ...n, i })).filter((n) => n.kind === 'out' || n.kind === 'save')
+    const val = (i: number) => data.links.find((l) => l.source === i || l.target === i)?.value ?? 0
+    const max = Math.max(...[...ins, ...outs].map((n) => val(n.i)), 1)
+    const group = (title: string, total: number, xs: typeof ins, colorOf: (n: (typeof ins)[number], k: number) => string) => (
+      <div>
+        <div className="flex items-baseline justify-between text-[13px] mb-2"><span className="font-semibold text-ink">{title}</span><span className="font-semibold tabular text-ink">{money(total)}</span></div>
+        <ul className="grid gap-2.5">
+          {xs.map((n, k) => (
+            <li key={n.name}>
+              <div className="flex items-baseline justify-between gap-3 text-[12.5px]"><span className="text-ink-2 min-w-0">{n.name}</span><span className="tabular text-muted shrink-0">{moneyShort(val(n.i))}</span></div>
+              <div className="mt-1 h-2 rounded-full bg-ink/[0.05] overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(2, (val(n.i) / max) * 100)}%`, background: colorOf(n, k) }} /></div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+    return (
+      <div ref={box} className="grid gap-5 py-1">
+        {group('Entró a caja y bancos', ins.reduce((t, n) => t + val(n.i), 0), ins, () => INCOME)}
+        {group('Salió', data.totalOut, outs, (n, k) => color(n.kind, k))}
+        {deficit >= 0 && <p className="text-[12.5px] text-muted -mt-1">Salió más de lo que entró: <span className="font-medium text-negative tabular">{moneyShort(val(deficit))}</span> se pagaron con plata que ya había en las cuentas.</p>}
+      </div>
+    )
+  }
   const outIndex = (name: string) => data.nodes.filter((x) => x.kind === 'out').findIndex((x) => x.name === name)
   const NodeShape = (p: any) => {
     const n = p.payload as { name: string; kind: string; value: number }
@@ -197,6 +236,7 @@ export function MoneySankey({ db, range, height = 360 }: { db: DB; range: Range;
     )
   }
   return (
+    <div ref={box}>
     <ResponsiveContainer width="100%" height={height}>
       <Sankey data={data} nodePadding={18} nodeWidth={10} margin={{ top: 22, right: 170, bottom: 10, left: 170 }} node={<NodeShape />} link={<LinkShape />} iterations={0} sort={false}>
         <Tooltip content={({ active, payload }: any) => {
@@ -207,5 +247,6 @@ export function MoneySankey({ db, range, height = 360 }: { db: DB; range: Range;
         }} />
       </Sankey>
     </ResponsiveContainer>
+    </div>
   )
 }
