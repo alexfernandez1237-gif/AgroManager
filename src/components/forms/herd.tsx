@@ -6,7 +6,8 @@ import { CATTLE_CATEGORIES, DEATH_CAUSES, HERD_CHANNELS, HERD_KINDS, PAYMENT_MET
 import { Button, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { MediaGallery } from '@/components/media'
 import { useForm, num } from '@/lib/useForm'
-import { headsAt, headsLabel, HerdError, herdSettled, herdStock, herdTotal, removeHerdMove, saveHerdMove, type HerdInput } from '@/lib/herd'
+import { applyOnAccount, onAccountOf } from '@/lib/commercial'
+import { headsAt, headsLabel, HerdError, herdBalance, herdSettled, herdStock, herdTotal, removeHerdMove, saveHerdMove, type HerdInput } from '@/lib/herd'
 import { convert, formatMoney, suggestedRate } from '@/lib/currency'
 import { addDays, date } from '@/lib/format'
 import { cn, uid } from '@/lib/utils'
@@ -60,6 +61,7 @@ function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kin
     settleNow: '' as number | '',
     accountId: db.accounts.find((a) => a.kind === 'Banco' && a.currency === 'ARS')?.id ?? db.accounts[0]?.id ?? '',
     method: 'Transferencia' as PaymentMethod,
+    useCredits: true,
   })
   const v = f.values
   const [err, setErr] = useState('')
@@ -72,7 +74,12 @@ function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kin
   const gross = kgT * num(v.pricePerKg)
   const comm = (gross * num(v.commissionPct)) / 100
   const total = herdTotal({ kind: v.kind, kg: kgT, pricePerKg: num(v.pricePerKg), commissionPct: num(v.commissionPct), currency: v.currency })
-  const settled = ex ? herdSettled(db, ex) : num(v.settleNow)
+  // Lo que el cliente (o proveedor) dejó a cuenta se puede imputar a esta operación nueva.
+  const credits = !ex && trade && v.partyId ? onAccountOf(db, v.partyId).filter((m) => m.type === (v.kind === 'Venta' ? 'ingreso' : 'egreso')) : []
+  const rateNow = num(v.fxRate) || suggestedRate(db.fxRates, v.date) || 0
+  const creditValue = credits.reduce((t, m) => t + (m.currency === v.currency ? m.amount : convert(m.amount, m.currency, v.currency, m.fxRate || rateNow)), 0)
+  const creditApplied = v.useCredits ? Math.min(creditValue, Math.max(0, total - num(v.settleNow))) : 0
+  const settled = ex ? herdSettled(db, ex) : num(v.settleNow) + creditApplied
   const fm = (n: number) => formatMoney(n, v.currency)
   const fieldName = (fid: string) => db.fields.find((x) => x.id === fid)?.name ?? ''
   const fieldHeads = (fid: string) => [...stock.entries()].filter(([k]) => k.startsWith(`${fid}|`)).reduce((t, [, n]) => t + Math.max(0, n), 0)
@@ -120,6 +127,12 @@ function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kin
           categoryId: ensureCategory(d, /hacienda/i, v.kind === 'Venta' ? 'Venta de hacienda' : 'Compra de hacienda', type), activity: 'Ganadería', accountId: acc.id, method: v.method,
           description: `${v.kind === 'Venta' ? 'Cobro venta' : 'Pago compra'} de hacienda ${m.number}${party ? ` — ${party.name}` : ''}`, receipt: '', notes: '', link: { kind: 'herd', id: m.id }, partyId: v.partyId || undefined, createdAt: new Date().toISOString(),
         })
+      }
+      if (!ex && trade && v.useCredits && v.partyId) {
+        for (const c of onAccountOf(d, v.partyId).filter((x) => x.type === (v.kind === 'Venta' ? 'ingreso' : 'egreso'))) {
+          if (herdBalance(d, m) <= 0.005) break
+          applyOnAccount(d, c.id, m.id)
+        }
       }
     })
     const what = v.kind === 'Cambio de categoría' ? `${headsLabel(heads, v.category)} pasaron a ${v.toCategory.toLowerCase()}` : v.kind === 'Traslado' ? `${headsLabel(heads, v.category)} a ${fieldName(v.toFieldId)}` : `${headsLabel(heads, v.category)} · ${fieldName(v.fieldId)}`
@@ -203,9 +216,15 @@ function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kin
                 <Field label={v.kind === 'Venta' ? 'Se cobra el' : 'Se paga el'}><Input type="date" value={v.dueDate} onChange={(e) => f.set('dueDate', e.target.value)} /></Field>
                 {!ex && (
                   <>
-                    <Field label={v.kind === 'Venta' ? 'Cobrado ahora' : 'Pagado ahora'} hint={total > 0 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('settleNow', total)}>Todo ({fm(total)})</button> : undefined}>
+                    <Field label={v.kind === 'Venta' ? 'Cobrado ahora' : 'Pagado ahora'} hint={total > 0 && total - (v.useCredits ? Math.min(creditValue, total) : 0) > 0.5 ? <button type="button" className="text-brand-700 hover:underline cursor-pointer" onClick={() => f.set('settleNow', Math.max(0, total - (v.useCredits ? Math.min(creditValue, total) : 0)))}>{creditValue > 0 && v.useCredits ? 'El resto' : 'Todo'} ({fm(Math.max(0, total - (v.useCredits ? Math.min(creditValue, total) : 0)))})</button> : undefined}>
                       <NumberInput value={v.settleNow} onChange={(x) => f.set('settleNow', x)} prefix={v.currency === 'USD' ? 'US$' : '$'} />
                     </Field>
+                    {credits.length > 0 && (
+                      <label className="sm:col-span-2 flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 text-[12.5px] text-brand-800 cursor-pointer">
+                        <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={v.useCredits} onChange={(e) => f.set('useCredits', e.target.checked)} />
+                        <span>Imputar lo que {v.kind === 'Venta' ? 'el cliente' : 'el proveedor'} dejó a cuenta: <b className="tabular">{fm(creditValue)}</b>.{creditValue > creditApplied + 0.5 && total > 0 ? ` Se usan ${fm(creditApplied)}; el resto sigue a cuenta.` : ''}</span>
+                      </label>
+                    )}
                     {num(v.settleNow) > 0 && (
                       <Field label="Cuenta y medio">
                         <div className="grid grid-cols-2 gap-1.5">
