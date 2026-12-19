@@ -91,7 +91,7 @@ export function ReciboDocument({ movementId }: { movementId: string }) {
       </div>
       <table className="w-full border-collapse border-t border-[#d9d9d3]">
         <thead><tr className="bg-[#efefea] text-[11px]"><th className="text-left px-4 py-1.5">Forma de pago</th><th className="text-left px-4 py-1.5">Cuenta / Detalle</th><th className="text-right px-4 py-1.5">Importe</th></tr></thead>
-        <tbody><tr><td className="px-4 py-2">{m.method}</td><td className="px-4 py-2">{idx.byId.account.get(m.accountId)?.name}{m.receipt ? ` · ${m.receipt}` : ''}</td><td className="text-right px-4 py-2 tabular">{money2(m.amount)}</td></tr></tbody>
+        <tbody><tr><td className="px-4 py-2">{m.method}</td><td className="px-4 py-2">{idx.byId.account.get(m.accountId)?.name}{m.receipt ? ` · ${m.receipt}` : ''}</td><td className="text-right px-4 py-2 tabular">{m.currency === 'USD' ? `US$\u00a0${m.amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}` : money2(m.amount)}</td></tr></tbody>
       </table>
       <div className="flex justify-between items-end border-t border-[#d9d9d3] px-4 py-3">
         <div className="text-[11.5px] text-[#5f645d]">{sale ? <>Saldo pendiente de la venta {sale.number} luego de este pago: <b>{money2(saleBalance(sale, idx))}</b></> : null}</div>

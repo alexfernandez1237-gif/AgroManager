@@ -129,7 +129,7 @@ export function Finanzas() {
     const out: { day: string; items: Movement[]; net: number }[] = []
     for (const m of sorted.slice(0, showAll)) {
       const g = out[out.length - 1]
-      const v = isInternal(m) ? 0 : m.type === 'ingreso' ? m.amount : -m.amount
+      const v = isInternal(m) ? 0 : m.type === 'ingreso' ? mvARS(m) : -mvARS(m)
       if (g && g.day === m.date) { g.items.push(m); g.net += v } else out.push({ day: m.date, items: [m], net: v })
     }
     return out
@@ -284,7 +284,7 @@ export function Finanzas() {
               <div key={g.day} className="mb-3">
                 <div className="flex items-center justify-between px-2 py-1.5 sticky top-[60px] bg-surface/95 backdrop-blur z-[1]">
                   <span className="text-[12.5px] font-medium text-muted">{label(g.day)}</span>
-                  <span className={cn('text-[12px] tabular', g.net >= 0 ? 'text-positive' : 'text-muted')}>{g.net >= 0 ? '+' : '−'} {money(Math.abs(g.net))}</span>
+                  <span className={cn('text-[12px] tabular', g.net >= 0 ? 'text-positive' : 'text-muted')}>{g.net >= 0 ? '+' : '−'}&nbsp;{money(Math.abs(g.net))}</span>
                 </div>
                 {g.items.map((m) => {
                   const v = movementVisual(m)

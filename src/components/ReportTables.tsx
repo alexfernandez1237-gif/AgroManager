@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Download, FileBarChart, Scale, Users, Truck, Package, LineChart } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { type Range, activityBreakdown, buildIndex, inRange, isInternal, monthlySeries, operatingResult, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
+import { type Range, activityBreakdown, buildIndex, inRange, isInternal, monthlySeries, mvARS, operatingResult, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal } from '@/data/selectors'
 import { ACTIVITIES } from '@/data/types'
 import { Card, Button } from '@/components/ui'
 import { date, diffDays, kg, money, money2, monthLabel } from '@/lib/format'
@@ -34,7 +34,7 @@ export function ReportTables({ current, label }: { current: Range; label: string
         rows.push([a, money(r.income), money(r.expense), money(r.result)])
       }
       const cats = new Map<string, { t: string; v: number }>()
-      for (const m of db.movements) if (inRange(m.date, current) && !isInternal(m)) { const c = idx.byId.category.get(m.categoryId); const x = cats.get(m.categoryId) ?? { t: c?.type ?? '', v: 0 }; x.v += m.amount; cats.set(m.categoryId, x) }
+      for (const m of db.movements) if (inRange(m.date, current) && !isInternal(m)) { const c = idx.byId.category.get(m.categoryId); const x = cats.get(m.categoryId) ?? { t: c?.type ?? '', v: 0 }; x.v += mvARS(m); cats.set(m.categoryId, x) }
       rows.push(['', '', '', ''])
       for (const [id, x] of [...cats].sort((a, b) => (a[1].t === b[1].t ? b[1].v - a[1].v : a[1].t === 'ingreso' ? -1 : 1))) rows.push([`   ${idx.byId.category.get(id)?.name}`, x.t === 'ingreso' ? money(x.v) : '', x.t === 'egreso' ? money(x.v) : '', ''])
       const inc = acts.reduce((s, a) => s + a.income, 0), exp = acts.reduce((s, a) => s + a.expense, 0)
