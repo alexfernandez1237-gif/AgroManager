@@ -181,8 +181,8 @@ export function Dashboard() {
   const landNext = [...landDues].sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5)
   const landHa = db.fields.reduce((t, f) => t + f.hectares, 0)
   const herdDues = useMemo(() => dues.filter((d) => d.id.startsWith('h-')), [dues])
-  // Vencido a pagar con el mismo alcance que "Por pagar": proveedores, personal, hacienda y fletes.
-  const overduePay = useMemo(() => dues.filter((d) => d.overdue && d.kind !== 'cobro' && /^[pjlhf]-/.test(d.id)).reduce((t, d) => t + d.balance, 0), [dues])
+  // Vencido a pagar con el mismo alcance que "Por pagar": proveedores, personal, hacienda, fletes, insumos y labores.
+  const overduePay = useMemo(() => dues.filter((d) => d.overdue && d.kind !== 'cobro' && /^[pjlhfit]-/.test(d.id)).reduce((t, d) => t + d.balance, 0), [dues])
   // Canon de riego y cuotas de arrendamiento: no son deudas, pero hay que pagarlos ("Por pagar" los suma; "Debemos" no).
   const commit = useMemo(() => dues.filter(isCommitment).reduce((t, d) => t + d.balance, 0), [dues])
   const commitOverdue = useMemo(() => dues.filter((d) => isCommitment(d) && d.overdue).reduce((t, d) => t + d.balance, 0), [dues])
@@ -280,7 +280,7 @@ export function Dashboard() {
         <KpiTile to="/finanzas?tipo=egreso" icon={<ArrowUpRight />} label="Egresos" value={<CountUp value={k.expense.value} />} delta={delta(k.expense.value, k.expense.prev)} inverse spark={series.map((s) => s.egresos)} sparkColor={EXPENSE} hint="Pagos a proveedores, gastos y jornales pagados." />
         <KpiTile to="/reportes" icon={<Scale />} label="Resultado operativo" value={<CountUp value={k.result.value} />} tone={k.result.value < 0 ? 'negative' : undefined} delta={comparable && k.result.prev ? ((k.result.value - k.result.prev) / Math.abs(k.result.prev)) * 100 : null} spark={series.map((s) => s.ventas - s.compras)} sparkColor={SERIES[3]} hint="Estimado por devengado: ventas − compras − jornales − gastos del período, aunque no estén cobrados o pagados." />
         <KpiTile to="/clientes" icon={<HandCoins />} label="Por cobrar" value={<CountUp value={k.receivables.value} />} delta={pctChange(k.receivables.value, k.receivables.prev)} inverse spark={balanceTrend.rec} sparkColor={SERIES[1]} foot={overdueRec ? <span className="text-negative">{moneyShort(overdueRec)} vencido</span> : 'Sin vencimientos'} />
-        <KpiTile to="/agenda" icon={<Wallet />} label="Por pagar" value={<CountUp value={toPay} />} delta={pctChange(toPay, k.payables.prev + commitPrev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} hint="Deudas con proveedores y personal, hacienda y fletes, más el canon de riego y las cuotas de arrendamiento."
+        <KpiTile to="/agenda" icon={<Wallet />} label="Por pagar" value={<CountUp value={toPay} />} delta={pctChange(toPay, k.payables.prev + commitPrev)} inverse spark={balanceTrend.pay} sparkColor={SERIES[2]} hint="Deudas con proveedores y personal, hacienda, fletes, insumos y labores de contratistas, más el canon de riego y las cuotas de arrendamiento."
           foot={<>{toPayOverdue ? <span className="text-negative">{moneyShort(toPayOverdue)} vencido</span> : 'Sin vencimientos'}{commit > 0.5 && <span className="block">{moneyShort(commit)} de canon y arriendos</span>}</>} className="col-span-2 lg:col-span-1 xl:col-span-1" />
       </div>
     ),
