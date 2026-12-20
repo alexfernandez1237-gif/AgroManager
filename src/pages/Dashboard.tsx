@@ -57,7 +57,7 @@ const VIEW_KEY = 'agromanager:dash-view'
 export function Dashboard() {
   const empty = useIsEmptyCompany()
   const [wizard, setWizard] = useState(false)
-  const { db, idx, today, user: active } = useStore()
+  const { db, idx, today, user: active, can } = useStore()
   const { period, open, setSimple } = useUI()
   const navigate = useNavigate()
   const { current, label } = periodRange(period, today)
@@ -209,6 +209,7 @@ export function Dashboard() {
 
   const alertAction = (a: Alert): { label: string; run: () => void } | null => {
     const id = a.id.split('-').slice(1).join('-')
+    if (!can('movements')) return null // el encargado o el dueño ven el aviso, pero no registran cobros ni pagos
     if (a.kind === 'cobro') return { label: 'Cobrar', run: () => open({ kind: 'payment', mode: 'cobro', partyId: id }) }
     if (a.kind === 'pago') return { label: 'Pagar', run: () => open({ kind: 'payment', mode: 'pago', partyId: id }) }
     return null
