@@ -131,6 +131,15 @@ export function saveLoad(d: DB, x: LoadInput): Load {
   if (ex) {
     // Una carga despachada no puede quedar sin camión ni chofer.
     if (ex.status !== 'Programada' && ex.status !== 'Anulada' && (!data.truck || !data.driver)) throw new LoadError('La carga ya salió: no se puede borrar el chofer ni la patente.')
+    // Lo ya pagado del flete: el importe no puede quedar por debajo, ni el flete dejar de ser nuestro.
+    const paid = freightPaid(d, ex)
+    if (paid > 0.5) {
+      const fm = (n: number) => formatMoney(n, ex.freight.currency)
+      if (data.freight.payer !== 'Nosotros' || data.freight.inSale) throw new LoadError(`Al transportista ya se le pagaron ${fm(paid)} de este flete: no puede pasar a pagarlo otro.`)
+      if (data.freight.currency === ex.freight.currency && data.freight.amount < paid - 1) throw new LoadError(`El flete no puede ser menor a lo ya pagado (${fm(paid)}).`)
+    }
+    // Si cambia el transportista, los pagos del flete pasan al nuevo.
+    if (data.carrierId !== ex.carrierId) for (const m of d.movements) if (m.link?.kind === 'load' && m.link.id === ex.id) m.partyId = data.carrierId
     Object.assign(ex, data)
     return ex
   }

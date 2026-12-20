@@ -116,6 +116,16 @@ describe('cargas', () => {
     expect(loadStats(d, d.loads).freightARS).toBe(650_000 + 2_000_000 + 90_000)
   })
 
+  it('al editar, el flete no baja de lo pagado y los pagos siguen al transportista', () => {
+    const d = base()
+    const l = saveLoad(d, input())
+    d.movements.push({ id: 'mf', number: 'M-1', type: 'egreso', date: '2026-12-10', amount: 400_000, currency: 'ARS', categoryId: 'c-fle', activity: 'Reventa de cebolla', accountId: 'a-gal', method: 'Transferencia', description: '', receipt: '', notes: '', partyId: 'pr-tra', link: { kind: 'load', id: l.id }, createdAt: '' })
+    expect(() => saveLoad(d, input({ id: l.id, freight: { amount: 300_000, currency: 'ARS', payer: 'Nosotros' } }))).toThrow(/menor a lo ya pagado/)
+    expect(() => saveLoad(d, input({ id: l.id, freight: { amount: 650_000, currency: 'ARS', payer: 'Cliente' } }))).toThrow(/ya se le pagaron/)
+    saveLoad(d, input({ id: l.id, carrierId: 'pr-tra2' }))
+    expect(d.movements.find((m) => m.id === 'mf')!.partyId).toBe('pr-tra2')
+  })
+
   it('ventas disponibles para cargar y borrar la carga', () => {
     const d = base()
     const l = saveLoad(d, input())
