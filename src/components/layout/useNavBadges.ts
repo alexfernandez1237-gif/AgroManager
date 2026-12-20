@@ -16,7 +16,7 @@ export function useNavBadges(): Record<string, NavBadge | undefined> {
     const byProd = stockByProduct(stockLevels(db))
     const low = db.products.filter((p) => (byProd.get(p.id) ?? 0) < p.minStockKg).length
     const crew = db.crewJobs.filter((j) => crewJobBalance(j, idx) > 0).length + db.settlements.filter((x) => settlementBalance(x, idx) > 0).length
-    const week = allDues(db, idx, today).filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7).length
+    const week = allDues(db, idx, today).filter((d) => !d.overdue && d.dueDate >= today && diffDays(d.dueDate, today) <= 7).length
     const mk = (count: number, tone: NavBadge['tone'], title: string) => (count ? { count, tone, title } : undefined)
     return {
       '/agenda': mk(week, 'neutral', 'Vencimientos en los próximos 7 días'),

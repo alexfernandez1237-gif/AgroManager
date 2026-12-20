@@ -58,7 +58,7 @@ export function Agenda() {
   const overIn = overdue.filter((d) => d.kind === 'cobro').reduce((s, d) => s + d.balance, 0)
   const overOut = overdue.filter((d) => d.kind !== 'cobro').reduce((s, d) => s + d.balance, 0)
   const overdueSub = !overdue.length ? 'Nada vencido' : [overIn > 0 && `${moneyShort(overIn)} a cobrar`, overOut > 0 && `${moneyShort(overOut)} a pagar`].filter(Boolean).join(' · ')
-  const next7 = dues.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7)
+  const next7 = dues.filter((d) => !d.overdue && d.dueDate >= today && diffDays(d.dueDate, today) <= 7)
   const shift = (n: number) => { const d = new Date(first.getFullYear(), first.getMonth() + n, 1); setCursor(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
   const dayItems = byDay.get(selected) ?? []
   const dayCheques = chequesByDay.get(selected) ?? []

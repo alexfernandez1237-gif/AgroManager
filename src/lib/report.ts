@@ -86,7 +86,7 @@ export function buildReport(db: DB, kind: ReportKind, offset: number, today: str
   const dues = allDues(db, buildIndex(db), today)
   const overdueIn = at(dues.filter((d) => d.kind === 'cobro' && d.overdue).reduce((a, d) => a + d.balance, 0))
   const next7Conv = (xs: typeof dues) => xs.map((d) => ({ ...d, balance: at(d.balance) }))
-  const next7 = dues.filter((d) => !d.overdue && diffDays(d.dueDate, today) <= 7)
+  const next7 = dues.filter((d) => !d.overdue && d.dueDate >= today && diffDays(d.dueDate, today) <= 7)
   // Cheques de esta semana: los que ya se pueden depositar (aunque sean de antes) y los propios que se debitan.
   const week = chequeEvents(db, today).filter((e) => e.type !== 'plazo' && diffDays(e.date, today) <= 7)
   const sumEv = (t: 'depositar' | 'debito') => { const xs = week.filter((e) => e.type === t); return { count: xs.length, amount: at(xs.reduce((s, e) => s + e.amount, 0)) } }
