@@ -4,6 +4,7 @@ import { stockDoc } from '@/lib/exports'
 import { StockSimulator } from '@/components/production/StockSimulator'
 import { StockAdjustForm } from '@/components/forms/StockAdjustForm'
 import { useMemo, useState } from 'react'
+import { useParamOnce } from '@/lib/useParamOnce'
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, PackageCheck, ShoppingCart, SlidersHorizontal, Receipt, Tractor, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
@@ -44,10 +45,12 @@ export function Stock() {
   const [view, setView] = useState<'lista' | 'tabla'>('lista')
   const [adjust, setAdjust] = useState(false)
   const [q, setQ] = useState('')
-  const [prod, setProd] = useState('')
-  const [loc, setLoc] = useState('')
+  // Desde la búsqueda: ?producto=… o ?ubicacion=… abren la lista ya filtrada.
+  const prodParam = useParamOnce('producto'), locParam = useParamOnce('ubicacion')
+  const [prod, setProd] = useState(prodParam ?? '')
+  const [loc, setLoc] = useState(locParam ?? '')
   const [kind, setKind] = useState('')
-  const [trendProd, setTrendProd] = useState('')
+  const [trendProd, setTrendProd] = useState(prodParam ?? '')
   const [limit, setLimit] = useState(15)
 
   const levels = useMemo(() => stockLevels(db), [db])

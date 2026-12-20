@@ -62,6 +62,10 @@ export function GlobalSearch() {
     const herdParty = (id?: string) => (id ? idx.byId.client.get(id)?.name ?? idx.byId.supplier.get(id)?.name : undefined)
     for (const h of db.herdMoves.filter((h) => (h.kind === 'Venta' || h.kind === 'Compra') && matches(q, h.number, herdParty(h.partyId), h.category, h.dte)).slice(-4).reverse())
       out.push({ id: h.id, group: 'Hacienda', title: `${h.kind} ${h.number}${herdParty(h.partyId) ? ` · ${herdParty(h.partyId)}` : ''}`, sub: `${date(h.date)} · ${h.heads} ${h.category.toLowerCase()}`, right: formatMoney(herdTotal(h), h.currency ?? 'ARS'), action: to(herdBalance(db, h) > 0.5 ? `/produccion/ganaderia?pagar=${h.id}` : '/produccion/ganaderia') })
+    for (const pr of db.products.filter((p) => matches(q, p.name, p.variety, productLabel(p))).slice(0, 4))
+      out.push({ id: pr.id, group: 'Productos', title: productLabel(pr), sub: 'Stock y movimientos', action: to(`/stock?producto=${pr.id}`) })
+    for (const lo of db.locations.filter((l) => matches(q, l.name, l.kind, l.format)).slice(0, 4))
+      out.push({ id: lo.id, group: 'Depósitos', title: lo.name, sub: [lo.kind, lo.format].filter(Boolean).join(' · '), action: to(`/stock?ubicacion=${lo.id}`) })
     for (const i of db.inputs.filter((i) => matches(q, i.name, i.kind)).slice(0, 4))
       out.push({ id: i.id, group: 'Insumos', title: i.name, sub: i.kind, action: to('/produccion/insumos') })
     const lotName = (id: string) => { const l = idx.byId.lot.get(id); return l ? `${idx.byId.field.get(l.fieldId)?.name ?? ''} · ${l.name}` : '' }
