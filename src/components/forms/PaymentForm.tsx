@@ -1,7 +1,7 @@
 import { HandCoins } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { herdBalance } from '@/lib/herd'
+import { extraLabel, partyExtraDues } from '@/lib/dues'
 import { applyOnAccount } from '@/lib/commercial'
 import { useStore } from '@/data/store'
 import { cat, pickAccount } from '@/data/defaults'
@@ -28,6 +28,9 @@ interface OpenItem { id: string; number: string; label: string; date: string; cu
 const ON_ACCOUNT = '__a-cuenta'
 
 type PaymentProps = { mode: 'pago' | 'cobro'; partyId?: string; linkId?: string; crewJobId?: string; settlementId?: string; onAccount?: boolean; onClose: () => void }
+
+/** Pantalla donde se paga o cobra cada saldo que no es una compra o venta común. */
+const EXTRA_SCREEN: Record<string, string> = { 'h-': 'Ganadería', 'f-': 'Logística', 'i-': 'Insumos', 't-': 'Labores' }
 
 export function PaymentForm(props: PaymentProps) {
   const { db } = useStore()
@@ -105,8 +108,10 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
   const parties = mode === 'pago' ? db.suppliers : db.clients
   // La hacienda se cobra y se paga desde Ganadería: acá solo se muestra y se lleva ahí.
   const navigate = useNavigate()
-  const herdOpen = (pid: string) => db.herdMoves.filter((h) => h.partyId === pid && h.kind === (mode === 'pago' ? 'Compra' : 'Venta')).map((h) => ({ h, b: herdBalance(db, h) })).filter((x) => x.b > 0.5)
-  const herdHere = v.partyId ? herdOpen(v.partyId) : []
+  // Hacienda, fletes, insumos y labores: se pagan (o cobran) desde su pantalla; acá se muestran y se lleva ahí.
+  const extrasAll = useMemo(() => (isCrew ? [] : partyExtraDues(db, idx, today, mode === 'cobro')), [db, idx, today, mode, isCrew])
+  const extrasOf = (pid: string) => extrasAll.filter((d) => d.partyId === pid)
+  const extrasHere = v.partyId ? extrasOf(v.partyId) : []
   const partyBalance = (pid: string) =>
     mode === 'pago'
       ? db.purchases.filter((p) => p.supplierId === pid).reduce((s, p) => s + purchaseBalance(p, idx), 0)
@@ -237,8 +242,9 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
             <Select value={v.partyId} onChange={(e) => { f.set('partyId', e.target.value); f.set('linkId', ''); f.set('amount', '') }} placeholder="Seleccioná…" invalid={!!f.errors.partyId}>
               {parties.map((p) => {
                 const b = partyBalance(p.id)
-                const hb = herdOpen(p.id).reduce((t, x) => t + (x.h.currency === 'USD' ? 0 : x.b), 0)
-                return <option key={p.id} value={p.id}>{p.name}{b > 0 ? ` — saldo ${money(b)}` : ''}{hb > 0 ? ` — hacienda ${money(hb)}` : ''}</option>
+                const ds = extrasOf(p.id)
+                const hb = ds.reduce((t, d) => t + d.balance, 0)
+                return <option key={p.id} value={p.id}>{p.name}{b > 0 ? ` — saldo ${money(b)}` : ''}{hb > 0 ? ` — ${extraLabel(ds).replace(/^de /, '')} ${money(hb)}` : ''}</option>
               })}
             </Select>
           </Field>
@@ -252,16 +258,16 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
               </div>
             ) : (
               <div className={cn('rounded-xl border divide-y divide-line overflow-hidden max-h-56 overflow-y-auto scrollbar-thin', f.errors.linkId ? 'border-negative/60' : 'border-line')}>
-                {open.length === 0 && <div className="px-3.5 py-2.5 text-[12.5px] text-muted">{mode === 'pago' ? 'Este proveedor no tiene compras impagas.' : 'Este cliente no tiene ventas pendientes de cobro.'}</div>}
-                {herdHere.map(({ h, b }) => (
-                  <button key={h.id} type="button" onClick={() => { onClose(); navigate(`/produccion/ganaderia?pagar=${h.id}`) }} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-[13px] hover:bg-subtle cursor-pointer">
+                {open.length === 0 && !extrasHere.length && <div className="px-3.5 py-2.5 text-[12.5px] text-muted">{mode === 'pago' ? 'Este proveedor no tiene compras impagas.' : 'Este cliente no tiene ventas pendientes de cobro.'}</div>}
+                {extrasHere.map((d) => (
+                  <button key={d.id} type="button" onClick={() => { onClose(); navigate(d.to ?? '/agenda') }} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-[13px] hover:bg-subtle cursor-pointer">
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium text-ink">{h.kind} de hacienda {h.number} <span className="text-muted font-normal">· {date(h.date)}</span></div>
-                      <div className="text-[12px] text-brand-700">{mode === 'pago' ? 'Se paga' : 'Se cobra'} desde Ganadería: tocá para ir</div>
+                      <div className="font-medium text-ink">{d.what} {d.number} <span className="text-muted font-normal">· vence {date(d.dueDate)}</span></div>
+                      <div className="text-[12px] text-brand-700">{mode === 'pago' ? 'Se paga' : 'Se cobra'} desde {EXTRA_SCREEN[d.id.slice(0, 2)] ?? 'su pantalla'}: tocá para ir</div>
                     </div>
                     <div className="text-right">
                       <div className="text-[11.5px] text-muted">Saldo</div>
-                      <div className="font-semibold text-ink tabular">{formatMoney(b, h.currency ?? 'ARS')}</div>
+                      <div className="font-semibold text-ink tabular">{money(d.balance)}</div>
                     </div>
                   </button>
                 ))}
