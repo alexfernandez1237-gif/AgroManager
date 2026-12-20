@@ -10,7 +10,7 @@ import { ensureCategory } from './QuickPayment'
 import { useOverdraftGuard } from './guards'
 import { NeedsFirst } from './shared'
 import { useForm, num, positive, required } from '@/lib/useForm'
-import { contractorBalance, doseCheck, INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputAvgCost, inputStock, saveTask, StockError, transferStock, usualDose } from '@/lib/fieldwork'
+import { contractorBalance, doseCheck, inputBalance, INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputAvgCost, inputStock, saveTask, StockError, transferStock, usualDose } from '@/lib/fieldwork'
 import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { kg as fmtKg, money } from '@/lib/format'
 import { uid } from '@/lib/utils'
@@ -221,13 +221,18 @@ export function InputPurchaseForm({ inputId, onClose }: { inputId?: string; onCl
   const sup = db.suppliers.filter((s) => /insumo|agro|semill|combust|servicio/i.test(s.type + s.name))
   const f = useForm({
     inputId: inputId ?? db.inputs[0]?.id ?? '', date: today, qty: '' as number | '', unitCost: '' as number | '', currency: 'ARS' as Currency, fxRate: (suggestedRate(db.fxRates, today) ?? '') as number | '',
-    supplierId: sup[0]?.id ?? db.suppliers[0]?.id ?? '', pay: true, accountId: db.accounts.find((a) => a.kind === 'Banco' && a.currency === 'ARS')?.id ?? db.accounts[0]?.id ?? '', receipt: '',
+    supplierId: sup[0]?.id ?? db.suppliers[0]?.id ?? '', pay: true, useCredits: true, accountId: db.accounts.find((a) => a.kind === 'Banco' && a.currency === 'ARS')?.id ?? db.accounts[0]?.id ?? '', receipt: '',
   })
   const v = f.values
   const input = db.inputs.find((i) => i.id === v.inputId)
   const unit = INPUT_UNIT_SHORT[input?.unit ?? 'kg']
   const total = num(v.qty) * num(v.unitCost)
   const acc = db.accounts.find((a) => a.id === v.accountId)
+  // Anticipos del proveedor sin imputar (en pesos): se ofrece descontarlos de esta compra.
+  const credit = v.supplierId ? onAccountOf(db, v.supplierId).filter((m) => m.type === 'egreso').reduce((t, m) => t + mvARS(m), 0) : 0
+  const totalARS = v.currency === 'USD' ? total * (num(v.fxRate) || 1) : total
+  const creditUse = credit > 0.5 && v.useCredits ? Math.min(credit, totalARS) : 0
+  const toPay = Math.max(0, total - (v.currency === 'USD' ? creditUse / (num(v.fxRate) || 1) : creditUse))
   const save = async () => {
     const ok = f.validate({
       inputId: required('El insumo'), qty: positive('La cantidad'), unitCost: positive('El precio'),
@@ -237,11 +242,14 @@ export function InputPurchaseForm({ inputId, onClose }: { inputId?: string; onCl
     if (!ok || !input) return
     const id = uid('im-')
     const rate = num(v.fxRate) || undefined
-    if (v.pay && acc && !(await guard(acc.id, acc.currency === v.currency ? total : v.currency === 'USD' ? total * (rate ?? 1) : total / (rate ?? 1)))) return
+    const pays = v.pay && acc && toPay > 0.005
+    if (pays && !(await guard(acc.id, acc.currency === v.currency ? toPay : v.currency === 'USD' ? toPay * (rate ?? 1) : toPay / (rate ?? 1)))) return
     transact((d) => {
       d.inputMoves.push({ id, inputId: input.id, date: v.date, qty: num(v.qty), unitCost: num(v.unitCost), currency: v.currency, fxRate: v.currency === 'USD' ? rate : undefined, supplierId: v.supplierId || undefined, notes: 'Compra' })
-      if (v.pay && acc) {
-        const amount = acc.currency === v.currency ? total : v.currency === 'USD' ? total * (rate ?? 1) : total / (rate ?? 1)
+      if (creditUse > 0) applyCredits(d, id)
+      const rest = inputBalance(d, d.inputMoves.find((m) => m.id === id)!).balance
+      if (v.pay && acc && rest > 0.005) {
+        const amount = acc.currency === v.currency ? rest : v.currency === 'USD' ? rest * (rate ?? 1) : rest / (rate ?? 1)
         d.movements.push({
           id: uid('m-'), number: nextNo(d.movements, 'M-', 5), type: 'egreso', date: v.date, amount: acc.currency === 'USD' ? Math.round(amount * 100) / 100 : Math.round(amount), currency: acc.currency,
           fxRate: rate, categoryId: ensureCategory(d, INPUT_EXPENSE[input.kind], INPUT_CATEGORY[input.kind], 'egreso'), activity: 'Producción propia', accountId: acc.id, method: 'Transferencia',
@@ -249,7 +257,7 @@ export function InputPurchaseForm({ inputId, onClose }: { inputId?: string; onCl
         })
       }
     })
-    toast({ tone: 'success', title: 'Compra registrada', description: `${nf(num(v.qty))} ${unit} de ${input.name}${v.pay ? ' · pago registrado' : ''}` })
+    toast({ tone: 'success', title: 'Compra registrada', description: `${nf(num(v.qty))} ${unit} de ${input.name}${creditUse > 0 ? ` · ${money(creditUse)} del anticipo` : ''}${pays ? ' · pago registrado' : ''}` })
     onClose()
   }
   return (
@@ -261,8 +269,11 @@ export function InputPurchaseForm({ inputId, onClose }: { inputId?: string; onCl
         <Field label="Fecha"><Input type="date" value={v.date} max={today} onChange={(e) => { f.set('date', e.target.value); const r = suggestedRate(db.fxRates, e.target.value); if (r) f.set('fxRate', r) }} /></Field>
         <Field label="Proveedor"><Select value={v.supplierId} onChange={(e) => f.set('supplierId', e.target.value)}><option value="">Sin proveedor</option>{db.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
         <CurrencyFields currency={v.currency} onCurrency={(c) => f.set('currency', c)} fxRate={v.fxRate} onFxRate={(x) => f.set('fxRate', x)} rates={db.fxRates} date={v.date} error={f.errors.fxRate} alwaysRate={v.pay && !!acc && acc.currency !== v.currency} />
-        <div className="sm:col-span-2"><Checkbox checked={v.pay} onChange={(x) => f.set('pay', x)} label="Se pagó en el momento" description="Registra el egreso en Finanzas. Si no, lo podés pagar después desde Insumos." /></div>
-        {v.pay && (
+        {credit > 0.5 && (
+          <div className="sm:col-span-2"><Checkbox checked={v.useCredits} onChange={(x) => f.set('useCredits', x)} label={`Descontar el anticipo al proveedor: ${money(credit)} a cuenta`} description={total > 0 && v.useCredits ? (credit > totalARS + 0.5 ? `Se usan ${money(creditUse)}; el resto sigue a cuenta.` : `Cubre ${money(creditUse)}; quedan ${formatMoney(toPay, v.currency)} por pagar.`) : 'Lo que se le adelantó se imputa a esta compra.'} /></div>
+        )}
+        {toPay > 0.005 || !total ? <div className="sm:col-span-2"><Checkbox checked={v.pay} onChange={(x) => f.set('pay', x)} label={creditUse > 0 ? 'El resto se pagó en el momento' : 'Se pagó en el momento'} description="Registra el egreso en Finanzas. Si no, lo podés pagar después desde Insumos." /></div> : null}
+        {v.pay && (toPay > 0.005 || !total) && (
           <>
             <Field label="Cuenta" error={f.errors.accountId}><Select value={v.accountId} onChange={(e) => f.set('accountId', e.target.value)}>{db.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.currency === 'USD' ? ' (US$)' : ''}</option>)}</Select></Field>
             <Field label="Comprobante"><Input value={v.receipt} onChange={(e) => f.set('receipt', e.target.value)} placeholder="Factura, remito…" /></Field>
