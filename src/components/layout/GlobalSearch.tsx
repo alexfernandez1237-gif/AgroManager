@@ -16,7 +16,7 @@ interface Hit { id: string; group: string; title: string; sub: string; right?: s
 
 export function GlobalSearch() {
   const { searchOpen, setSearchOpen, open } = useUI()
-  const { db, idx } = useStore()
+  const { db, idx, can } = useStore()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [sel, setSel] = useState(0)
@@ -35,9 +35,10 @@ export function GlobalSearch() {
     const pages = navFor(db.settings.businessRoles).flatMap((x) => x.items).filter((n) => matches(q, n.label)).slice(0, q ? 4 : 6)
     for (const n of pages) out.push({ id: `nav-${n.to}`, group: 'Ir a', title: n.label, sub: 'Módulo', action: () => { setSearchOpen(false); navigate(n.to) } })
     if (!q.trim()) {
-      out.push({ id: 'qa-sale', group: 'Acciones', title: 'Nueva venta', sub: 'Registrar venta de mercadería', action: go({ kind: 'sale' }) })
-      out.push({ id: 'qa-pur', group: 'Acciones', title: 'Nueva compra', sub: 'Registrar compra a proveedor', action: go({ kind: 'purchase' }) })
-      out.push({ id: 'qa-mov', group: 'Acciones', title: 'Nuevo movimiento', sub: 'Ingreso o egreso de dinero', action: go({ kind: 'movement' }) })
+      // Sólo las acciones que el usuario puede hacer (el encargado no vende; el dueño sólo consulta).
+      if (can('sales')) out.push({ id: 'qa-sale', group: 'Acciones', title: 'Nueva venta', sub: 'Registrar venta de mercadería', action: go({ kind: 'sale' }) })
+      if (can('purchases')) out.push({ id: 'qa-pur', group: 'Acciones', title: 'Nueva compra', sub: 'Registrar compra a proveedor', action: go({ kind: 'purchase' }) })
+      if (can('movements')) out.push({ id: 'qa-mov', group: 'Acciones', title: 'Nuevo movimiento', sub: 'Ingreso o egreso de dinero', action: go({ kind: 'movement' }) })
       return out
     }
     for (const c of db.clients.filter((c) => matches(q, c.name, c.cuit, c.city, c.type)).slice(0, 5)) out.push({ id: c.id, group: 'Clientes', title: c.name, sub: `${c.type} · ${c.city}`, action: go({ kind: 'view-client', id: c.id }) })
@@ -80,7 +81,7 @@ export function GlobalSearch() {
     for (const m of db.movements.filter((m) => matches(q, m.number, m.description, m.receipt)).slice(-6).reverse())
       out.push({ id: m.id, group: 'Movimientos', title: m.description, sub: `${m.number} · ${date(m.date)}`, right: `${m.type === 'ingreso' ? '+' : '−'} ${formatMoney(m.amount, m.currency)}`, action: go({ kind: 'view-movement', id: m.id }) })
     return out
-  }, [q, db, idx, navigate, open, setSearchOpen])
+  }, [q, db, idx, can, navigate, open, setSearchOpen])
 
   useEffect(() => setSel(0), [q])
 
