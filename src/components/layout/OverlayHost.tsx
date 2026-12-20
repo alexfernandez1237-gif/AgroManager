@@ -66,7 +66,7 @@ function render(o: Overlay, close: () => void) {
     case 'invoice': return <InvoiceForm saleId={o.saleId} creditFor={o.creditFor} onClose={close} />
     case 'view-invoice': return <InvoiceView id={o.id} onClose={close} />
     case 'harvest': return <HarvestForm lotId={o.lotId} onClose={close} />
-    case 'task': return <TaskForm id={o.id} lotId={o.lotId} onClose={close} />
+    case 'task': return <TaskForm id={o.id} lotId={o.lotId} contractorId={o.contractorId} onClose={close} />
     case 'crewJob': return <CrewJobForm onClose={close} />
     case 'packRun': return <PackRunForm id={o.id} onClose={close} />
     case 'view-packRun': return <PackRunDetail id={o.id} onClose={close} />

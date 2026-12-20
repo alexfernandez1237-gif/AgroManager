@@ -24,14 +24,14 @@ const roundDose = (d: number) => (d >= 10 ? Math.round(d) : d >= 1 ? Math.round(
 type Use = { key: string; inputId: string; dose: number | ''; total: number | '' }
 
 /** Labor del cuaderno de campo: qué se hizo, en qué lote, quién (propio o contratista) y qué insumos se usaron. */
-export function TaskForm(props: { id?: string; lotId?: string; onClose: () => void }) {
+export function TaskForm(props: { id?: string; lotId?: string; contractorId?: string; onClose: () => void }) {
   const { db } = useStore()
   if (!props.id && !db.lots.length) return <NeedsFirst title="Registrar labor" icon={<ClipboardList className="size-4.5" />} onClose={props.onClose} to="/produccion/campos" action="Cargar campos y lotes"
     text="Las labores se registran por lote (siembra, riego, pulverización…) y su costo se imputa al lote. Primero cargá el campo y sus lotes." />
   return <TaskFormInner {...props} />
 }
 
-function TaskFormInner({ id, lotId, onClose }: { id?: string; lotId?: string; onClose: () => void }) {
+function TaskFormInner({ id, lotId, contractorId, onClose }: { id?: string; lotId?: string; contractorId?: string; onClose: () => void }) {
   const { db, today, transact } = useStore()
   const toast = useToast()
   const confirm = useConfirm()
@@ -41,8 +41,8 @@ function TaskFormInner({ id, lotId, onClose }: { id?: string; lotId?: string; on
   const firstLot = db.lots.find((l) => l.id === (ex?.lotId ?? lotId)) ?? lots[0]
   const contractors = [...db.suppliers].sort((a, b) => Number(/contrat/i.test(b.type)) - Number(/contrat/i.test(a.type)))
   const f = useForm({
-    lotId: firstLot?.id ?? '', date: ex?.date ?? today, kind: ex?.kind ?? ('Pulverización' as TaskKind), mode: ex?.mode ?? ('propio' as FieldTask['mode']),
-    contractorId: ex?.contractorId ?? contractors[0]?.id ?? '', hectares: (ex?.hectares ?? firstLot?.hectares ?? '') as number | '', costPerHa: (ex?.costPerHa || '') as number | '',
+    lotId: firstLot?.id ?? '', date: ex?.date ?? today, kind: ex?.kind ?? ('Pulverización' as TaskKind), mode: ex?.mode ?? ((contractorId ? 'contratista' : 'propio') as FieldTask['mode']),
+    contractorId: ex?.contractorId ?? contractorId ?? contractors[0]?.id ?? '', hectares: (ex?.hectares ?? firstLot?.hectares ?? '') as number | '', costPerHa: (ex?.costPerHa || '') as number | '',
     currency: ex?.currency ?? ('ARS' as Currency), fxRate: (ex?.fxRate ?? '') as number | '', notes: ex?.notes ?? '', updateLot: false, useCredits: true,
   })
   const v = f.values

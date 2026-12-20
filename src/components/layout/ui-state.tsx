@@ -20,7 +20,7 @@ export type Overlay =
   | { kind: 'invoice'; saleId?: ID; creditFor?: ID }
   | { kind: 'view-invoice'; id: ID }
   | { kind: 'harvest'; lotId?: ID }
-  | { kind: 'task'; id?: ID; lotId?: ID }
+  | { kind: 'task'; id?: ID; lotId?: ID; contractorId?: ID }
   | { kind: 'crewJob' }
   | { kind: 'packRun'; id?: ID }
   | { kind: 'view-packRun'; id: ID }

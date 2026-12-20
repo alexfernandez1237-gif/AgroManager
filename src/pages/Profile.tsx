@@ -79,6 +79,8 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
     ...ctrTasks.map((t) => ({ date: t.date, v: arsOf(t.hectares * t.costPerHa, t.currency, t.fxRate || rate) })),
   ]
   const supplySum = supplyOps.reduce((s, o) => s + o.v, 0)
+  // Un contratista sin compras de mercadería: lo habitual es cargarle una labor, no una compra.
+  const laborFirst = !isC && !valid.length && (ctrTasks.length > 0 || /contrat/i.test(party.type))
   const opBalance = valid.reduce((s, o) => s + o.balance, 0)
   const balance = opBalance + herdBal
   const overdue = valid.filter((o) => o.status === 'Vencido').reduce((s, o) => s + o.balance, 0) + extras.filter((d) => d.overdue).reduce((s, d) => s + d.balance, 0)
@@ -161,11 +163,12 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           {party.phone && <a href={`tel:${party.phone.replace(/[^\d+]/g, '')}`} className={buttonClass()}><Phone className="size-4" />Llamar</a>}
           {party.email && <a href={`mailto:${party.email}`} className={buttonClass()}><Mail className="size-4" />Email</a>}
           {opBalance > 0 && <Button icon={isC ? <HandCoins className="size-4" /> : <Wallet className="size-4" />} onClick={() => open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: party.id })}><span className="sm:hidden">{isC ? 'Cobrar' : 'Pagar'}</span><span className="max-sm:hidden">{isC ? 'Registrar cobro' : 'Registrar pago'}</span></Button>}
-          <Button variant="primary" className="max-sm:order-first max-sm:col-span-2" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : 'Nueva compra'}</Button>
+          <Button variant="primary" className="max-sm:order-first max-sm:col-span-2" icon={<Plus className="size-4" />} onClick={() => open(isC ? { kind: 'sale', clientId: party.id } : laborFirst ? { kind: 'task', contractorId: party.id } : { kind: 'purchase', supplierId: party.id })}>{isC ? 'Nueva venta' : laborFirst ? 'Registrar labor' : 'Nueva compra'}</Button>
           <Button icon={<FileText className="size-4" />} onClick={() => open({ kind: 'doc', doc: isC ? 'estado-cliente' : 'estado-proveedor', id: party.id })}><span className="sm:hidden">Resumen</span><span className="max-sm:hidden">Estado de cuenta</span></Button>
           <ExportButtons size="md" only="excel" build={() => ledgerDoc(db, party.id, isC ? 'client' : 'supplier', today)} />
           <Popover open={menu} onClose={() => setMenu(false)} anchor={<Button size="icon" aria-label="Más acciones" onClick={() => setMenu(!menu)}><MoreHorizontal className="size-4" /></Button>}>
             <MenuItem icon={<Wallet />} onClick={() => { setMenu(false); open({ kind: 'payment', mode: isC ? 'cobro' : 'pago', partyId: party.id, onAccount: true }) }}>{isC ? 'Cobro a cuenta' : 'Anticipo a cuenta'}</MenuItem>
+            {laborFirst && <MenuItem icon={<ShoppingCart />} onClick={() => { setMenu(false); open({ kind: 'purchase', supplierId: party.id }) }}>Nueva compra</MenuItem>}
             <MenuItem icon={<Pencil />} onClick={() => { setMenu(false); open({ kind, id: party.id }) }}>Editar datos</MenuItem>
             <MenuItem danger icon={<Trash2 />} onClick={() => { setMenu(false); del() }}>Eliminar</MenuItem>
           </Popover>
