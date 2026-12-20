@@ -62,7 +62,7 @@ export function StockSimulator({ byProduct }: { byProduct: Map<string, number> }
     <Card className="mb-6">
       <CardHeader title={<span className="inline-flex items-center gap-2"><FlaskConical className="size-4 text-brand-600" /> ¿Qué pasa si…? Simulador de precio</span>}
         subtitle="Mové el precio y mirá cuánto deja el stock que tenés hoy. Es sólo un escenario: no guarda nada."
-        actions={<FilterSelect label="Producto" value={pid} onChange={(v) => v && setPid(v)} options={db.products.map((p) => ({ value: p.id, label: `${productLabel(p)} · ${kg(byProduct.get(p.id) ?? 0)}` }))} />} />
+        actions={<FilterSelect required label="Producto" value={pid} onChange={(v) => v && setPid(v)} options={db.products.map((p) => ({ value: p.id, label: `${productLabel(p)} · ${kg(byProduct.get(p.id) ?? 0)}` }))} />} />
       <div className="px-5 pb-5 grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_1fr] gap-6">
         <div className="flex flex-col gap-4">
           <div>

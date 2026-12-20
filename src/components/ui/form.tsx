@@ -134,8 +134,10 @@ export function SearchInput({ value, onChange, placeholder = 'Buscar…', classN
 }
 
 /** Select compacto para barras de filtros. */
-export function FilterSelect({ value, onChange, label, options, className }: {
+export function FilterSelect({ value, onChange, label, options, className, required }: {
   value: string; onChange: (v: string) => void; label: string; options: { value: string; label: string }[]; className?: string
+  /** Sin la opción "todos": siempre hay uno elegido. */
+  required?: boolean
 }) {
   const active = value !== ''
   return (
@@ -150,7 +152,7 @@ export function FilterSelect({ value, onChange, label, options, className }: {
           active ? 'border-brand-300 bg-brand-50 text-brand-800 font-medium' : 'border-line bg-surface text-ink-2 hover:border-line-strong',
         )}
       >
-        <option value="">{label}: todos</option>
+        {!required && <option value="">{label}: todos</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}

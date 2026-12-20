@@ -45,7 +45,7 @@ export function Tierras() {
         <Metric label="Arrendado / cedido" value={`${number(totals.rented)} / ${number(totals.ceded)} ha`} />
       </div>
       <div className="flex items-center gap-2 mb-3">
-        <FilterSelect label="Tenencia de la campaña" value={campaignId} onChange={(v) => v && setCampaignId(v)} options={db.campaigns.map((c) => ({ value: c.id, label: c.name }))} />
+        <FilterSelect required label="Tenencia de la campaña" value={campaignId} onChange={(v) => v && setCampaignId(v)} options={db.campaigns.map((c) => ({ value: c.id, label: c.name }))} />
       </div>
 
       {db.fields.length === 0 ? (
