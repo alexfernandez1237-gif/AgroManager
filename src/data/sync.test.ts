@@ -142,6 +142,10 @@ describe('registro de actividad', () => {
     expect(summarize(demo, diffDB(demo, pay)).summary).toBe(`Cobro de la venta ${s0.number}`)
     const split: DB = { ...demo, sales: demo.sales.map((x) => (x.id === s0.id ? { ...x, status: 'Cerrada' as const } : x)), movements: [...demo.movements, cobro, { ...cobro, id: 'c2', link: { kind: 'onAccount' as const, id: s0.clientId } }] }
     expect(summarize(demo, diffDB(demo, split)).summary).toBe(`Cobro de la venta ${s0.number}, y el resto a cuenta`)
+    // el pago de una labor de contratista
+    const t0 = demo.fieldTasks.find((t) => t.mode === 'contratista')!
+    const labor: DB = { ...demo, movements: [...demo.movements, { ...demo.movements[0], id: 'p1', type: 'egreso' as const, link: { kind: 'task' as const, id: t0.id } }] }
+    expect(summarize(demo, diffDB(demo, labor)).summary).toBe(`Pago de la labor ${t0.kind.toLowerCase()} del ${t0.date.split('-').reverse().slice(0, 2).join('/')}`)
     const del: DB = { ...demo, lots: demo.lots.slice(1) }
     expect(summarize(demo, diffDB(demo, del)).summary).toMatch(/^Lote .+ borrado$/)
     const cfg: DB = { ...demo, settings: { ...demo.settings, companyName: 'X' } }

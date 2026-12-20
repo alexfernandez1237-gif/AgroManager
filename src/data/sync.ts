@@ -142,6 +142,8 @@ function paymentSummary(prev: DB, changes: Change[], items: Map<string, ChangeLo
   for (const [coll, it] of items) if (coll !== 'movements' && !((coll === 'sales' || coll === 'purchases' || coll === 'cheques') && !it.removed && (coll === 'cheques' || !it.added))) return undefined
   const ms = changes.filter((c) => c.coll === 'movements').map((c) => c.data as Record<string, unknown> | null)
   const links = ms.map((m) => m?.link as { kind: string; id: string } | undefined)
+  const other = otherPayment(prev, items, links)
+  if (other) return other
   const target = links.find((l) => l?.kind === 'sale' || l?.kind === 'purchase')
   if (!target || !links.every((l) => l && (l.kind === 'onAccount' || (l.kind === target.kind && l.id === target.id)))) return undefined
   const isSale = target.kind === 'sale'
@@ -149,6 +151,19 @@ function paymentSummary(prev: DB, changes: Change[], items: Map<string, ChangeLo
   if (!op) return undefined
   const rest = links.some((l) => l?.kind === 'onAccount')
   return `${isSale ? 'Cobro' : 'Pago'} de la ${isSale ? 'venta' : 'compra'} ${op.number}${rest ? ', y el resto a cuenta' : ''}`
+}
+
+/** Un pago (o cobro) de una labor, una compra de insumos, una operación de hacienda o un flete. */
+function otherPayment(prev: DB, items: Map<string, ChangeLogItem>, links: ({ kind: string; id: string } | undefined)[]) {
+  if (items.size !== 1) return undefined
+  const t = links[0]
+  if (!t || !links.every((l) => l && l.kind === t.kind && l.id === t.id)) return undefined
+  const day = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/')
+  if (t.kind === 'task') { const x = prev.fieldTasks.find((y) => y.id === t.id); return x && `Pago de la labor ${x.kind.toLowerCase()} del ${day(x.date)}` }
+  if (t.kind === 'input') { const x = prev.inputMoves.find((y) => y.id === t.id); const i = x && prev.inputs.find((y) => y.id === x.inputId); return x && `Pago de la compra de ${i?.name ?? 'insumos'} del ${day(x.date)}` }
+  if (t.kind === 'herd') { const x = prev.herdMoves.find((y) => y.id === t.id); return x && `${x.kind === 'Venta' ? 'Cobro' : 'Pago'} de la ${x.kind.toLowerCase()} de hacienda ${x.number}` }
+  if (t.kind === 'load') { const x = prev.loads.find((y) => y.id === t.id); return x && `Pago del flete de la carga ${x.number}` }
+  return undefined
 }
 
 /** Resume un conjunto de cambios: "Venta V-0301 nueva, con su cobro" o "Lote 3 modificado y 2 labores nuevas". */
