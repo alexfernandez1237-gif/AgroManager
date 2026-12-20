@@ -152,7 +152,7 @@ function OperationDetail({ op, kind, onClose }: { op: Purchase | Sale; kind: 'pu
   const party = isP ? idx.byId.supplier.get(p.supplierId) : idx.byId.client.get(s.clientId)
   const product = idx.byId.product.get(op.productId)
   const movs = linkedMovements(db, op.id)
-  const status = payStatus(total, settled, op.dueDate, today)
+  const status = !isP && pendingConsignment(s) ? 'Pendiente' : payStatus(total, settled, op.dueDate, today)
   // Importes en la moneda de la operación (las de dólares se siguen en dólares).
   const usd = op.currency === 'USD'
   const fm = (ars: number) => formatMoney(balanceInOpCurrency(ars, op), op.currency)

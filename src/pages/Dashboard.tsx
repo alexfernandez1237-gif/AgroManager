@@ -119,7 +119,7 @@ export function Dashboard() {
     type Row = TimelineItem & { created: string }
     const rows: Row[] = []
     for (const s of db.sales) {
-      const st = s.status === 'Anulada' ? null : payStatus(saleTotal(s), idx.collected.get(s.id) ?? 0, s.dueDate, today)
+      const st = s.status === 'Anulada' ? null : pendingConsignment(s) ? 'Pendiente' : payStatus(saleTotal(s), idx.collected.get(s.id) ?? 0, s.dueDate, today)
       rows.push({ id: s.id, date: s.date, created: s.createdAt, icon: <Receipt />, tone: 'brand', title: <>Venta <b className="font-medium">{s.number}</b> a {idx.byId.client.get(s.clientId)?.name}</>, sub: `${kg(s.kg)} de ${productLabel(idx.byId.product.get(s.productId))}`, amount: <span className="text-ink">{money(saleTotal(s))}</span>, badge: st && st !== 'Pagado' ? <Badge tone={st === 'Vencido' ? 'negative' : 'warning'}>{st === 'Pendiente' ? 'A cobrar' : st}</Badge> : undefined, onClick: () => open({ kind: 'view-sale', id: s.id }) })
     }
     for (const p of db.purchases) {

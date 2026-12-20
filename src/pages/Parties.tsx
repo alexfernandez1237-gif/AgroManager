@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, HandCoins, Plus, Users, Wallet, Truck, Receipt, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUI } from '@/components/layout/ui-state'
-import { arsOf, latestRate, monthlyBy, mvARS, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type Due } from '@/data/selectors'
+import { arsOf, latestRate, monthlyBy, mvARS, pendingConsignment, purchaseBalance, purchaseTotal, saleBalance, saleTotal, type Due } from '@/data/selectors'
 import { extraLabel, partyExtraDues } from '@/lib/dues'
 import { herdTotalARS } from '@/lib/herd'
 import { freightARS } from '@/lib/logistics'
@@ -62,7 +62,7 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
     return list.map((p) => withHerd(p.id, (() => {
     if (isC) {
       const ss = db.sales.filter((s) => s.clientId === p.id && s.status !== 'Anulada')
-      return { ...p, spark: monthlyBy(ss, 12, today, (s) => saleTotal(s)), ops: ss.length, total: ss.reduce((a, s) => a + saleTotal(s), 0), kgs: ss.reduce((a, s) => a + s.kg, 0), balance: ss.reduce((a, s) => a + saleBalance(s, idx), 0), overdue: ss.filter((s) => s.dueDate < today).reduce((a, s) => a + saleBalance(s, idx), 0), last: ss.reduce((m, s) => (s.date > m ? s.date : m), '') }
+      return { ...p, spark: monthlyBy(ss, 12, today, (s) => saleTotal(s)), ops: ss.length, total: ss.reduce((a, s) => a + saleTotal(s), 0), kgs: ss.reduce((a, s) => a + s.kg, 0), balance: ss.reduce((a, s) => a + saleBalance(s, idx), 0), overdue: ss.filter((s) => s.dueDate < today && !pendingConsignment(s)).reduce((a, s) => a + saleBalance(s, idx), 0), last: ss.reduce((m, s) => (s.date > m ? s.date : m), '') }
     }
     const ps = db.purchases.filter((x) => x.supplierId === p.id)
     const other = db.movements.filter((m) => m.partyId === p.id && !m.link && m.type === 'egreso')
