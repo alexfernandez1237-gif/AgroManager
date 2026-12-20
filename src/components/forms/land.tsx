@@ -50,6 +50,10 @@ export function LeaseForm({ id, onClose }: { id?: string; onClose: () => void })
     if (!ok) return
     if (plotIds.length === 0) return toast({ tone: 'warning', title: 'Marcá al menos un lote', description: 'El contrato tiene que decir qué tierra incluye.' })
     if (v.priceType !== 'porcentaje' && (cuotas.length === 0 || cuotas.some((c) => !(c.amount > 0) || !c.dueDate))) return toast({ tone: 'warning', title: 'Revisá las cuotas', description: 'Cada cuota necesita fecha y un importe mayor a cero.' })
+    // Un contrato con pagos o cobros no puede cambiar de sentido: lo pagado pasaría a ser cobrado.
+    if (ex && v.direction !== ex.direction && db.movements.some((m) => m.link?.kind === 'lease' && m.link.id === ex.id)) {
+      return toast({ tone: 'error', title: 'El contrato ya tiene movimientos', description: `Ya se ${ex.direction === 'tomado' ? 'pagaron' : 'cobraron'} cuotas de este contrato: no puede pasar a ser ${v.direction === 'tomado' ? 'tomado' : 'cedido'}. Creá un contrato nuevo.` })
+    }
     const unitKg = kgPerUnit(v.kindUnit, db.settings.units) ?? 1
     const data: Omit<Lease, 'id' | 'number'> = {
       direction: v.direction, partyName: v.partyName.trim(), plotIds, campaignId: v.campaignId, startDate: v.startDate, endDate: v.endDate,
