@@ -4,7 +4,7 @@
  */
 import type { DB } from '@/data/types'
 import { buildIndex } from '@/data/selectors'
-import { allDues } from '@/lib/dues'
+import { allDues, isCommitment } from '@/lib/dues'
 import { lotStats } from '@/data/production'
 import { groupResults, lotResults } from '@/lib/analysis'
 import { herdTotals } from '@/lib/herd'
@@ -117,7 +117,8 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
   const idx = buildIndex(db)
   const dues = r.isCurrent ? allDues(db, idx, today) : []
   const debtors = group(dues.filter((x) => x.kind === 'cobro'))
-  const creditors = group(dues.filter((x) => x.kind !== 'cobro'))
+  const creditors = group(dues.filter((x) => x.kind !== 'cobro' && !isCommitment(x)))
+  const commitments = group(dues.filter((x) => x.kind !== 'cobro' && isCommitment(x)))
   const owedText = r.receivables >= 1 ? `Nos deben ${plainMoney(r.receivables)}.` : 'Nadie nos debe plata.'
   const overdueText = r.overdueIn && r.overdueIn >= 1 ? `De eso, ${plainMoney(r.overdueIn)} ya se tendría que haber cobrado.` : undefined
   const oweText = (r.payables >= 1 ? `Nosotros debemos ${plainMoney(r.payables)}.` : 'No le debemos plata a nadie.') + (r.commitments >= 1 ? ` Aparte, hay ${plainMoney(r.commitments)} de canon de riego y arriendos para pagar.` : '')
@@ -185,7 +186,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
     cash: { text: cashText, ars, usd, accounts },
     sales: { text: salesText, compare: salesCompare, price: salesPrice, top: topClients, count: r.sales.count },
     expenses: topExpenses,
-    debts: { owed: owedText, overdue: overdueText, owe: oweText, debtors: debtors.slice(0, 4), creditors: creditors.slice(0, 4) },
+    debts: { owed: owedText, overdue: overdueText, owe: oweText, debtors: debtors.slice(0, 4), creditors: creditors.slice(0, 4), commitments: commitments.slice(0, 4) },
     soon,
     stock: { text: stockText, items: stock },
     field, herd,

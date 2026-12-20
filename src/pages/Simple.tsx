@@ -154,7 +154,7 @@ export function SimpleHome() {
       </Section>
 
       <Section icon={<HandCoins />} title="¿Quién nos debe y a quién le debemos?"
-        details={(s.debts.debtors.length || s.debts.creditors.length) ? <><Lines items={s.debts.debtors} title="Nos deben" /><Lines items={s.debts.creditors} title="Debemos" /></> : undefined} detailsLabel="Ver quiénes">
+        details={(s.debts.debtors.length || s.debts.creditors.length || s.debts.commitments.length) ? <><Lines items={s.debts.debtors} title="Nos deben" /><Lines items={s.debts.creditors} title="Debemos" /><Lines items={s.debts.commitments} title="Canon de riego y arriendos" /></> : undefined} detailsLabel="Ver quiénes">
         <p>{s.debts.owed}</p>
         {s.debts.overdue && <p className="text-warning text-[16px]">{s.debts.overdue}</p>}
         <p>{s.debts.owe}</p>
