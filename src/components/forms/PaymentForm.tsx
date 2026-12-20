@@ -157,7 +157,7 @@ function PaymentFormInner({ mode, partyId, linkId, crewJobId, settlementId, onAc
     const ok = f.validate({
       partyId: (x) => (isCrew ? undefined : required(mode === 'pago' ? 'El proveedor' : 'El cliente')(x)),
       linkId: required('La operación'),
-      amount: (x) => positive()(x) || (selected && over && !split ? `Supera el saldo (${formatMoney(selected.balance, opCur)}). Un cheque se imputa entero: cargá el importe del saldo o registralo a cuenta.` : undefined),
+      amount: (x) => positive()(x) || (selected && isCrew && cancels > selected.balance + 1 ? `Supera lo que se debe (${formatMoney(selected.balance, opCur)}). Si es un adelanto, cargá la diferencia como anticipo al personal, en Mano de obra.` : undefined) || (selected && over && !split ? `Supera el saldo (${formatMoney(selected.balance, opCur)}). Un cheque se imputa entero: cargá el importe del saldo o registralo a cuenta.` : undefined),
       date: required('La fecha'),
       fxRate: (x) => (needsRate ? validateRate(x === '' ? '' : Number(x)) : undefined),
       chequeNumber: (x) => (isCheque && !endorse && !String(x).trim() ? 'Ingresá el número del cheque' : undefined),
