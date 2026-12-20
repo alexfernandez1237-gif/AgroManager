@@ -195,17 +195,23 @@ export function voidSale(d: DB, saleId: ID) {
 }
 
 /**
- * Imputa a una operación nueva (venta, compra o hacienda) lo que la misma parte dejó a cuenta,
+ * Imputa a una operación nueva (venta, compra, hacienda, labor de contratista o compra de insumos) lo que la misma parte dejó a cuenta,
  * los más viejos primero, hasta saldarla. Lo que sobra sigue a cuenta. Devuelve cuántos movimientos se usaron.
  */
 export function applyCredits(d: DB, opId: ID) {
   const sale = d.sales.find((x) => x.id === opId)
   const purchase = sale ? undefined : d.purchases.find((x) => x.id === opId)
   const herd = sale || purchase ? undefined : d.herdMoves.find((x) => x.id === opId && (x.kind === 'Venta' || x.kind === 'Compra'))
-  const partyId = sale?.clientId ?? purchase?.supplierId ?? herd?.partyId
+  const task = sale || purchase || herd ? undefined : d.fieldTasks.find((x) => x.id === opId && x.mode === 'contratista')
+  const input = sale || purchase || herd || task ? undefined : d.inputMoves.find((x) => x.id === opId && x.qty > 0 && x.unitCost)
+  const partyId = sale?.clientId ?? purchase?.supplierId ?? herd?.partyId ?? task?.contractorId ?? input?.supplierId
   if (!partyId) return 0
   const type = sale || herd?.kind === 'Venta' ? 'ingreso' : 'egreso'
-  const open = () => sale ? saleBalance(sale, buildIndex(d)) > 0.5 : purchase ? purchaseBalance(purchase, buildIndex(d)) > 0.5 : herdBalance(d, herd!) > 0.005
+  const open = () => sale ? saleBalance(sale, buildIndex(d)) > 0.5
+    : purchase ? purchaseBalance(purchase, buildIndex(d)) > 0.5
+      : herd ? herdBalance(d, herd) > 0.005
+        : task ? contractorBalance(d, task).balance > 0.5
+          : inputBalance(d, input!).balance > 0.5
   let used = 0
   for (const m of onAccountOf(d, partyId).filter((x) => x.type === type)) {
     if (!open()) break
@@ -215,7 +221,6 @@ export function applyCredits(d: DB, opId: ID) {
   return used
 }
 
-/** Imputación a una venta o compra de hacienda (mismo criterio: si sobra, el resto queda a cuenta). */
 /** Imputa un movimiento a cuenta a una operación que no es venta ni compra común (hacienda, labor, insumo). */
 function applyToOther(d: DB, m: Movement, o: { partyId?: ID; bal: number; cur: Currency; fxRate?: number; link: { kind: 'herd' | 'task' | 'input'; id: ID }; label: string }) {
   if (o.partyId !== m.link!.id) throw new CommercialError('La operación es de otro cliente o proveedor.')

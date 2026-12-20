@@ -331,3 +331,14 @@ describe('anticipo a un contratista', () => {
     expect(() => applyOnAccount(d, id, t.id)).toThrow(/ya está saldada/)
   })
 })
+
+describe('labor nueva de un contratista con anticipo', () => {
+  it('applyCredits usa el anticipo y deja el resto a cuenta', () => {
+    const d = createSeed('2026-12-19')
+    registerOnAccount(d, { kind: 'supplier', partyId: 'pr-ctr', date: '2026-12-01', amount: 1_000_000, accountId: d.accounts.find((a) => a.currency === 'ARS')!.id, method: 'Transferencia', notes: '' })
+    d.fieldTasks.push({ id: 'ft-new', lotId: d.lots[0].id, date: '2026-12-19', kind: 'Pulverización', mode: 'contratista', contractorId: 'pr-ctr', hectares: 10, costPerHa: 60_000, currency: 'ARS', notes: '' })
+    expect(applyCredits(d, 'ft-new')).toBe(1)
+    expect(d.movements.filter((m) => m.link?.kind === 'task' && m.link.id === 'ft-new').reduce((s, m) => s + m.amount, 0)).toBe(600_000)
+    expect(onAccountOf(d, 'pr-ctr').reduce((s, m) => s + m.amount, 0)).toBe(400_000)
+  })
+})

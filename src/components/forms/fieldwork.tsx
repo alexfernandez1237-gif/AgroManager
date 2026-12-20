@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ArrowRightLeft, ClipboardList, FlaskConical, PackageMinus, PackagePlus, Plus, Scale, Trash2, Warehouse } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { nextNo, productLabel, stockLevels } from '@/data/selectors'
+import { applyCredits, onAccountOf } from '@/lib/commercial'
+import { mvARS, nextNo, productLabel, stockLevels } from '@/data/selectors'
 import { INPUT_KINDS, TASK_KINDS, type Currency, type FieldStockFormat, type FieldTask, type InputKind, type InputUnit, type TaskKind, type UnitKey } from '@/data/types'
 import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, useConfirm, useToast } from '@/components/ui'
 import { CurrencyFields, QtyField, unitWeight } from './trade-inputs'
@@ -42,7 +43,7 @@ function TaskFormInner({ id, lotId, onClose }: { id?: string; lotId?: string; on
   const f = useForm({
     lotId: firstLot?.id ?? '', date: ex?.date ?? today, kind: ex?.kind ?? ('Pulverización' as TaskKind), mode: ex?.mode ?? ('propio' as FieldTask['mode']),
     contractorId: ex?.contractorId ?? contractors[0]?.id ?? '', hectares: (ex?.hectares ?? firstLot?.hectares ?? '') as number | '', costPerHa: (ex?.costPerHa || '') as number | '',
-    currency: ex?.currency ?? ('ARS' as Currency), fxRate: (ex?.fxRate ?? '') as number | '', notes: ex?.notes ?? '', updateLot: false,
+    currency: ex?.currency ?? ('ARS' as Currency), fxRate: (ex?.fxRate ?? '') as number | '', notes: ex?.notes ?? '', updateLot: false, useCredits: true,
   })
   const v = f.values
   const lot = db.lots.find((l) => l.id === v.lotId)
@@ -60,6 +61,8 @@ function TaskFormInner({ id, lotId, onClose }: { id?: string; lotId?: string; on
   const own = (inputId: string) => -prevUses.filter((m) => m.inputId === inputId).reduce((s, m) => s + m.qty, 0)
   const inputsCost = uses.reduce((s, u) => s + num(u.total) * inputAvgCost(db, u.inputId, v.date), 0)
   const contractor = v.mode === 'contratista' ? ha * num(v.costPerHa) : 0
+  // Lo que el contratista tiene a cuenta (anticipos sin imputar), en pesos: se ofrece imputarlo a la labor nueva.
+  const credit = !ex && v.mode === 'contratista' && v.contractorId ? onAccountOf(db, v.contractorId).filter((m) => m.type === 'egreso').reduce((t, m) => t + mvARS(m), 0) : 0
   const sowingUpdate = (v.kind === 'Siembra' || v.kind === 'Trasplante') && lot && (!lot.sowingDate || lot.status === 'En preparación')
 
   const pickInput = (key: string, inputId: string) => {
@@ -110,6 +113,7 @@ function TaskFormInner({ id, lotId, onClose }: { id?: string; lotId?: string; on
     }
     transact((d) => {
       saveTask(d, task, list)
+      if (credit > 0.5 && v.useCredits) applyCredits(d, task.id)
       if (v.updateLot && sowingUpdate) { const l = d.lots.find((x) => x.id === lot.id)!; l.sowingDate = v.date; l.status = 'Sembrado' }
     })
     toast({ tone: 'success', title: ex ? 'Labor actualizada' : 'Labor registrada', description: `${v.kind} · ${lot.name} · ${money(contractor + inputsCost)}` })
@@ -137,6 +141,12 @@ function TaskFormInner({ id, lotId, onClose }: { id?: string; lotId?: string; on
             <Field label="Contratista"><Select value={v.contractorId} onChange={(e) => f.set('contractorId', e.target.value)}>{contractors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
             <Field label="Precio por hectárea" required error={f.errors.costPerHa} hint={contractor > 0 ? `Total: ${formatMoney(contractor, v.currency)}` : undefined}><NumberInput value={v.costPerHa} onChange={(x) => f.set('costPerHa', x)} prefix={v.currency === 'USD' ? 'US$' : '$'} invalid={!!f.errors.costPerHa} /></Field>
             <CurrencyFields currency={v.currency} onCurrency={(c) => f.set('currency', c)} fxRate={v.fxRate} onFxRate={(x) => f.set('fxRate', x)} rates={db.fxRates} date={v.date} error={f.errors.fxRate} />
+            {credit > 0.5 && (
+              <label className="sm:col-span-2 flex items-start gap-2 text-[12.5px] text-ink-2 cursor-pointer">
+                <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={v.useCredits} onChange={(e) => f.set('useCredits', e.target.checked)} />
+                <span>Imputar lo que se le adelantó al contratista: <b className="tabular">{money(credit)}</b> a cuenta.{v.currency === 'ARS' && contractor > 0 && credit > contractor + 0.5 ? ` Se usan ${money(contractor)}; el resto sigue a cuenta.` : ''}</span>
+              </label>
+            )}
           </>
         )}
         <div className="sm:col-span-2 rounded-xl border border-line p-3">
