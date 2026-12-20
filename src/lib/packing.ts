@@ -53,7 +53,10 @@ export function originInfo(db: DB, o: PackOrigin): OriginInfo {
     const hs = db.harvests.filter((h) => h.lotId === o.lotId).map((h) => h.date).sort()
     const campaign = db.campaigns.find((c) => c.id === lot?.campaignId)?.name
     const place = [field?.name, lot?.name].filter(Boolean).join(' · ')
-    return { kind: 'lot', label: `Lote propio · ${place || 'sin lote'}`, producer: db.settings.companyName, renspa: field?.renspa, place: [place, field?.location].filter(Boolean).join(' — '), lot, field, campaign, harvest: hs.length ? { from: hs[0], to: hs.at(-1)! } : undefined }
+    // Los lotes repiten nombre de una campaña a otra: si no es la que está en curso, se dice cuál.
+    const camp = db.campaigns.find((c) => c.id === lot?.campaignId)
+    const tag = camp && camp.status !== 'En curso' ? ` (${camp.name.replace(/^Campaña\s*/i, '')})` : ''
+    return { kind: 'lot', label: `Lote propio · ${place || 'sin lote'}${tag}`, producer: db.settings.companyName, renspa: field?.renspa, place: [place, field?.location].filter(Boolean).join(' — '), lot, field, campaign, harvest: hs.length ? { from: hs[0], to: hs.at(-1)! } : undefined }
   }
   if (o.kind === 'purchase') {
     const purchase = db.purchases.find((p) => p.id === o.purchaseId)
