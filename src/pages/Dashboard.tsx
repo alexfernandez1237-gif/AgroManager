@@ -536,8 +536,8 @@ export function Dashboard() {
         <p className="mt-3 text-[14px] sm:text-[15px] text-muted">disponibles entre caja, bancos y cheques en cartera</p>
         <div className="mt-6 grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-2 sm:gap-2.5">
           {[
-            { l: 'Entró', v: `+ ${moneyShort(k.income.value)}`, c: 'text-positive', to: '/finanzas?tipo=ingreso' },
-            { l: 'Salió', v: `− ${moneyShort(k.expense.value)}`, c: 'text-ink', to: '/finanzas?tipo=egreso' },
+            { l: 'Entró', v: `${k.income.value >= 0.5 ? '+ ' : ''}${moneyShort(k.income.value)}`, c: 'text-positive', to: '/finanzas?tipo=ingreso' },
+            { l: 'Salió', v: `${k.expense.value >= 0.5 ? '− ' : ''}${moneyShort(k.expense.value)}`, c: 'text-ink', to: '/finanzas?tipo=egreso' },
             { l: 'Nos deben', v: moneyShort(k.receivables.value), c: 'text-ink', to: '/clientes', note: overdueRec > 0 ? `${moneyShort(overdueRec)} vencido` : undefined },
             { l: 'Debemos', v: moneyShort(k.payables.value), c: 'text-ink', to: '/proveedores', note: overduePay > 0 ? `${moneyShort(overduePay)} vencido` : undefined, extra: commit > 0.5 ? `+ ${moneyShort(commit)} de canon y arriendos` : undefined },
           ].map((x) => (
