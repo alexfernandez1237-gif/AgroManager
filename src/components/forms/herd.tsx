@@ -105,6 +105,8 @@ function HerdMoveFormInner({ id, kind: presetKind, onClose }: { id?: string; kin
     const x = input()
     if (trade && num(v.avgKg) > 1500) { fail(`${num(v.avgKg).toLocaleString('es-AR')} kg por cabeza es demasiado: el peso promedio es por animal (un novillo pesa entre 300 y 600 kg).`); return }
     if (trade && num(v.settleNow) > total + 1) { fail(`Lo ${v.kind === 'Venta' ? 'cobrado' : 'pagado'} no puede superar el total (${fm(total)}).`); return }
+    // Al editar: el total no puede quedar por debajo de lo ya cobrado o pagado.
+    if (ex && trade) { const done = herdSettled(db, ex); if (total < done - 1) { fail(`El total no puede ser menor a lo ya ${v.kind === 'Venta' ? 'cobrado' : 'pagado'} (${fm(done)}).`); return } }
     try { saveHerdMove(structuredClone(db), x) } catch (e) { if (e instanceof HerdError) { fail(e.message); return } throw e }
     if (!ex && trade && v.kind === 'Compra' && num(v.settleNow) > 0) {
       const acc = db.accounts.find((a) => a.id === v.accountId)

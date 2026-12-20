@@ -93,6 +93,11 @@ function TaskFormInner({ id, lotId, contractorId, onClose }: { id?: string; lotI
       })
       if (!go) return
     }
+    // Al editar: lo que se le debe al contratista no puede quedar por debajo de lo ya pagado.
+    if (ex?.mode === 'contratista' && v.mode === 'contratista' && v.currency === ex.currency) {
+      const paid = contractorBalance(db, ex).paid
+      if (contractor < paid - 1) return toast({ tone: 'error', title: 'El total no puede ser menor a lo ya pagado', description: `Pagado: ${formatMoney(paid, ex.currency)}` })
+    }
     // Una labor de contratista con pagos que pasa a ser propia: los pagos quedan a cuenta del contratista.
     if (ex?.mode === 'contratista' && v.mode !== 'contratista') {
       const paid = contractorBalance(db, ex).paid
