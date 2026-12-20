@@ -8,6 +8,11 @@ function mark(el: HTMLElement) {
   if (el.getAttribute('role') === 'tablist') return // las pestañas tienen su propio aviso
   const more = !fits(el)
   if (more !== el.hasAttribute('data-more')) el.toggleAttribute('data-more', more)
+  // Si se desliza y no tiene nada enfocable adentro, que se pueda mover con el teclado.
+  const scrolls = el.scrollWidth > el.clientWidth + 4
+  const needsTab = scrolls && !el.querySelector('a[href], button, input, select, textarea, [tabindex]')
+  if (needsTab && !el.hasAttribute('tabindex')) { el.tabIndex = 0; el.dataset.kbScroll = '' }
+  else if (!needsTab && el.dataset.kbScroll !== undefined) { el.removeAttribute('tabindex'); delete el.dataset.kbScroll }
 }
 
 /**
