@@ -29,12 +29,13 @@ function UserMenu() {
   const go = (to: string) => { setOpen(false); navigate(to) }
   return (
     <Popover open={open} onClose={() => setOpen(false)} className="w-72 p-1.5" anchor={
-      <button type="button" onClick={() => setOpen(!open)} aria-label={`${user?.name ?? 'Usuario'}: ${status}`} className="flex items-center gap-2.5 h-11 pl-1.5 pr-2.5 rounded-xl hover:bg-ink/[0.05] cursor-pointer">
+      <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-2.5 h-11 pl-1.5 pr-2.5 rounded-xl hover:bg-ink/[0.05] cursor-pointer">
         <span className="relative">
           <MediaAvatar kind="user" refId={user?.id ?? ''} name={user?.name ?? 'Usuario'} className="size-8 text-[12px]" />
           {sync.on && <span className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full ring-2 ring-canvas ${bad ? 'bg-warning' : 'bg-positive'}`} />}
         </span>
-        <span className="hidden sm:flex flex-col items-start leading-tight">
+        <span className="sr-only">{user?.name ?? 'Usuario'}: {status}</span>
+        <span aria-hidden className="hidden sm:flex flex-col items-start leading-tight">
           <span className="text-[14px] font-medium text-ink">{user?.name.split(' ')[0]}</span>
           <span className="text-[12px] text-muted">{status}</span>
         </span>
