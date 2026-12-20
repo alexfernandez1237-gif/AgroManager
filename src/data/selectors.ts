@@ -202,6 +202,8 @@ export interface StockMove {
   kg: number // siempre positivo
   ref: string
   detail: string
+  /** Traslado entre ubicaciones (o del campo al galpón al empacar): no entra ni sale nada de la empresa. */
+  internal?: boolean
 }
 
 export function stockMoves(db: DB, idx: Index): StockMove[] {
@@ -216,7 +218,7 @@ export function stockMoves(db: DB, idx: Index): StockMove[] {
     if (s.status === 'Anulada') continue
     out.push({ id: s.id, date: s.date, kind: 'Venta', direction: 'Salida', productId: s.productId, locationId: s.locationId, kg: s.kg, ref: s.number, detail: idx.byId.client.get(s.clientId)?.name ?? '' })
   }
-  for (const a of db.adjustments) out.push({ id: a.id, date: a.date, kind: 'Ajuste', direction: a.kg >= 0 ? 'Entrada' : 'Salida', productId: a.productId, locationId: a.locationId, kg: Math.abs(a.kg), ref: 'Ajuste', detail: a.reason })
+  for (const a of db.adjustments) out.push({ id: a.id, date: a.date, kind: 'Ajuste', direction: a.kg >= 0 ? 'Entrada' : 'Salida', productId: a.productId, locationId: a.locationId, kg: Math.abs(a.kg), ref: 'Ajuste', detail: a.reason, internal: a.kind === 'traslado' || undefined })
   return out.sort((a, b) => (a.date === b.date ? b.id.localeCompare(a.id) : b.date.localeCompare(a.date)))
 }
 

@@ -56,10 +56,12 @@ export function Stock() {
   const series = useMemo(() => stockSeries(db, 26, today), [db, today])
   const total = [...byProduct.values()].reduce((s, v) => s + v, 0)
   const periodMoves = moves.filter((m) => inRange(m.date, current))
-  const entries = periodMoves.filter((m) => m.direction === 'Entrada').reduce((s, m) => s + m.kg, 0)
-  const exits = periodMoves.filter((m) => m.direction === 'Salida').reduce((s, m) => s + m.kg, 0)
+  // Los traslados mueven mercadería de un lugar a otro: no son entradas ni salidas de la empresa.
+  const flowMoves = periodMoves.filter((m) => !m.internal)
+  const entries = flowMoves.filter((m) => m.direction === 'Entrada').reduce((s, m) => s + m.kg, 0)
+  const exits = flowMoves.filter((m) => m.direction === 'Salida').reduce((s, m) => s + m.kg, 0)
   const low = db.products.filter((p) => (byProduct.get(p.id) ?? 0) < p.minStockKg)
-  const byKind = (k: StockMove['kind'], d: StockMove['direction']) => periodMoves.filter((m) => m.kind === k && m.direction === d).reduce((s, m) => s + m.kg, 0)
+  const byKind = (k: StockMove['kind'], d: StockMove['direction']) => flowMoves.filter((m) => m.kind === k && m.direction === d).reduce((s, m) => s + m.kg, 0)
   const maxLevel = Math.max(1, ...db.products.map((p) => Math.max(byProduct.get(p.id) ?? 0, p.minStockKg * 2)))
 
   const moveRows = moves.filter((m) => (!prod || m.productId === prod) && (!loc || m.locationId === loc) && (!kind || m.kind === kind) && matches(q, m.ref, m.detail, productLabel(idx.byId.product.get(m.productId))))

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createSeed } from './seed'
-import { buildIndex, crewJobTotal, latestRate, payStatus, purchaseBalance, purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels, totalCash, upcomingDues } from './selectors'
+import { buildIndex, crewJobTotal, latestRate, payStatus, purchaseBalance, purchaseTotal, saleBalance, saleTotal, stockByProduct, stockLevels, stockMoves, totalCash, upcomingDues } from './selectors'
 import { lotStats } from './production'
 import { reportRange } from '../lib/report'
 import { parseDateAR, parseNumber } from '../lib/csv'
@@ -148,5 +148,15 @@ describe('agenda: arrendamiento cedido', () => {
     d.sales = []; d.purchases = []; d.crewJobs = []; d.settlements = []; d.canonInstallments = []
     const [x] = upcomingDues(d, buildIndex(d), '2026-12-16')
     expect(x).toMatchObject({ kind: 'cobro', what: 'Arrendamiento', balance: 300, to: '/produccion/arrendamientos?pagar=ar2' })
+  })
+})
+
+describe('movimientos de stock', () => {
+  it('los traslados son internos y se compensan', () => {
+    const db = createSeed('2026-12-20')
+    const moves = stockMoves(db, buildIndex(db)).filter((m) => m.internal)
+    expect(moves.length).toBeGreaterThan(0)
+    const net = moves.reduce((t, m) => t + (m.direction === 'Entrada' ? m.kg : -m.kg), 0)
+    expect(Math.abs(net)).toBeLessThan(1)
   })
 })
