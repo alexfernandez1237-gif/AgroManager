@@ -9,6 +9,7 @@ import { productLabel, purchaseTotal, saleTotal } from '@/data/selectors'
 import { date, money } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { herdBalance, herdTotal } from '@/lib/herd'
+import { contractorBalance } from '@/lib/fieldwork'
 import { cn, matches } from '@/lib/utils'
 
 interface Hit { id: string; group: string; title: string; sub: string; right?: string; action: () => void }
@@ -61,6 +62,13 @@ export function GlobalSearch() {
     const herdParty = (id?: string) => (id ? idx.byId.client.get(id)?.name ?? idx.byId.supplier.get(id)?.name : undefined)
     for (const h of db.herdMoves.filter((h) => (h.kind === 'Venta' || h.kind === 'Compra') && matches(q, h.number, herdParty(h.partyId), h.category, h.dte)).slice(-4).reverse())
       out.push({ id: h.id, group: 'Hacienda', title: `${h.kind} ${h.number}${herdParty(h.partyId) ? ` · ${herdParty(h.partyId)}` : ''}`, sub: `${date(h.date)} · ${h.heads} ${h.category.toLowerCase()}`, right: formatMoney(herdTotal(h), h.currency ?? 'ARS'), action: to(herdBalance(db, h) > 0.5 ? `/produccion/ganaderia?pagar=${h.id}` : '/produccion/ganaderia') })
+    for (const i of db.inputs.filter((i) => matches(q, i.name, i.kind)).slice(0, 4))
+      out.push({ id: i.id, group: 'Insumos', title: i.name, sub: i.kind, action: to('/produccion/insumos') })
+    const lotName = (id: string) => { const l = idx.byId.lot.get(id); return l ? `${idx.byId.field.get(l.fieldId)?.name ?? ''} · ${l.name}` : '' }
+    for (const t of [...db.fieldTasks].sort((a, b) => a.date.localeCompare(b.date)).filter((t) => matches(q, t.kind, t.notes, lotName(t.lotId), t.contractorId && idx.byId.supplier.get(t.contractorId)?.name)).slice(-4).reverse()) {
+      const due = contractorBalance(db, t).balance
+      out.push({ id: t.id, group: 'Labores', title: `${t.kind} · ${lotName(t.lotId)}`, sub: `${date(t.date)} · ${t.hectares} ha${t.mode === 'contratista' && t.contractorId ? ` · ${idx.byId.supplier.get(t.contractorId)?.name ?? 'contratista'}` : ''}`, right: due > 0.5 ? 'A pagar' : undefined, action: to(due > 0.5 ? `/produccion/labores?pagar=${t.id}` : '/produccion/labores') })
+    }
     for (const l of db.leases.filter((l) => matches(q, l.number, l.partyName)).slice(-3).reverse())
       out.push({ id: l.id, group: 'Arrendamientos', title: `${l.number} · ${l.partyName}`, sub: `${l.direction === 'tomado' ? 'Tomado' : 'Cedido'} · ${idx.byId.campaign.get(l.campaignId)?.name ?? ''}`, action: to(`/produccion/arrendamientos?campana=${l.campaignId}`) })
     for (const e of db.employees.filter((e) => matches(q, e.name, e.cuil, e.position)).slice(0, 4))
