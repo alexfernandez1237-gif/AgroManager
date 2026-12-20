@@ -85,6 +85,17 @@ describe('labores de contratista', () => {
     // El pago no suma otra vez al costo del lote (ya está la labor)
     expect(lotStats(d, buildIndex(d)).find((s) => s.lot.id === 'lt-6')!.cost).toBe(500_000)
   })
+
+  it('al cambiar el contratista los pagos pasan al nuevo; si la labor pasa a propia, quedan a cuenta del anterior', () => {
+    const d = base()
+    const t = task({ mode: 'contratista', contractorId: 'pr-agq', costPerHa: 50_000 })
+    saveTask(d, t, [])
+    d.movements.push({ id: 'p1', number: 'M-1', type: 'egreso', date: '2026-10-20', amount: 300_000, currency: 'ARS', categoryId: 'c-man', activity: 'Producción propia', accountId: 'a-gal', method: 'Transferencia', description: '', receipt: '', notes: '', partyId: 'pr-agq', link: { kind: 'task', id: 't1' }, createdAt: '' })
+    saveTask(d, { ...t, contractorId: 'pr-ctr' }, [])
+    expect(d.movements.find((m) => m.id === 'p1')).toMatchObject({ partyId: 'pr-ctr', link: { kind: 'task', id: 't1' } })
+    saveTask(d, { ...t, contractorId: undefined, mode: 'propio', costPerHa: 0 }, [])
+    expect(d.movements.find((m) => m.id === 'p1')).toMatchObject({ partyId: 'pr-ctr', link: { kind: 'onAccount', id: 'pr-ctr' } })
+  })
 })
 
 describe('stock en campo', () => {

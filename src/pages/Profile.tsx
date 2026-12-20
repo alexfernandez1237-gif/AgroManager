@@ -179,7 +179,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
           !kgOps && ctrTasks.length
             ? { label: 'Hectáreas trabajadas', value: `${ctrTasks.reduce((s, t) => s + t.hectares, 0).toLocaleString('es-AR')} ha`, sub: plural(ctrTasks.length, 'labor', 'labores') }
             : { label: onlyFreight ? 'Kilos transportados' : 'Kilos', value: tons(kgs), sub: kgOps ? `${kg(kgs / kgOps)} por ${onlyFreight ? 'carga' : 'operación'}` : '—' },
-          { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: herdBal > 0 ? (opBalance > 0.5 ? `incluye ${moneyShort(herdBal)} ${extraLabel(extras)}` : extraLabel(extras)) : ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${plural(valid.filter((o) => o.balance > 0).length, 'operación', 'operaciones')} abiertas` : 'Sin saldo' },
+          { label: isC ? 'Saldo a cobrar' : 'Saldo a pagar', value: money(balance), tone: balance > 0 ? 'warning' : undefined, sub: herdBal > 0 ? `${opBalance > 0.5 ? `incluye ${moneyShort(herdBal)} ${extraLabel(extras)}` : extraLabel(extras)}${ledger.onAccount > 0 ? ` · menos ${moneyShort(ledger.onAccount)} a cuenta` : ''}` : ledger.onAccount > 0 ? `menos ${moneyShort(ledger.onAccount)} a cuenta` : balance ? `${plural(valid.filter((o) => o.balance > 0).length, 'operación', 'operaciones')} abiertas` : 'Sin saldo' },
           { label: 'Vencido', value: money(overdue), tone: overdue > 0 ? 'negative' : undefined, sub: overdue ? 'Requiere seguimiento' : 'Nada vencido' },
         ]} />
         {extras.length > 0 && (

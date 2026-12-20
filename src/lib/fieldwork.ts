@@ -143,8 +143,17 @@ export function saveTask(d: DB, task: FieldTask, uses: { inputId: ID; qty: numbe
     }
   }
   const i = d.fieldTasks.findIndex((t) => t.id === task.id)
+  const before = i >= 0 ? d.fieldTasks[i] : undefined
   if (i >= 0) d.fieldTasks[i] = task
   else d.fieldTasks.push(task)
+  // Los pagos ya hechos siguen al contratista: si cambió, pasan al nuevo; si la labor dejó de ser
+  // de un contratista, quedan a cuenta del anterior.
+  if (before?.mode === 'contratista') {
+    if (task.mode !== 'contratista') releaseLinks(d, 'task', task.id, before.contractorId)
+    else if (task.contractorId !== before.contractorId) {
+      for (const m of d.movements) if (m.link?.kind === 'task' && m.link.id === task.id) m.partyId = task.contractorId
+    }
+  }
   d.inputMoves = d.inputMoves.filter((m) => m.taskId !== task.id)
   for (const [inputId, qty] of merged) {
     d.inputMoves.push({ id: uid('ic-'), inputId, date: task.date, qty: -qty, currency: 'ARS', taskId: task.id, lotId: task.lotId, notes: '' })

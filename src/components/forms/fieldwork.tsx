@@ -9,7 +9,7 @@ import { ensureCategory } from './QuickPayment'
 import { useOverdraftGuard } from './guards'
 import { NeedsFirst } from './shared'
 import { useForm, num, positive, required } from '@/lib/useForm'
-import { doseCheck, INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputAvgCost, inputStock, saveTask, StockError, transferStock, usualDose } from '@/lib/fieldwork'
+import { contractorBalance, doseCheck, INPUT_CATEGORY, INPUT_EXPENSE, INPUT_UNIT_SHORT, inputAvgCost, inputStock, saveTask, StockError, transferStock, usualDose } from '@/lib/fieldwork'
 import { formatMoney, suggestedRate, validateRate } from '@/lib/currency'
 import { kg as fmtKg, money } from '@/lib/format'
 import { uid } from '@/lib/utils'
@@ -89,6 +89,15 @@ function TaskFormInner({ id, lotId, onClose }: { id?: string; lotId?: string; on
         confirmLabel: 'Registrar igual',
       })
       if (!go) return
+    }
+    // Una labor de contratista con pagos que pasa a ser propia: los pagos quedan a cuenta del contratista.
+    if (ex?.mode === 'contratista' && v.mode !== 'contratista') {
+      const paid = contractorBalance(db, ex).paid
+      if (paid > 0.5) {
+        const who = db.suppliers.find((s) => s.id === ex.contractorId)?.name ?? 'el contratista'
+        const go = await confirm({ title: 'La labor ya tiene pagos', description: `Se le pagaron ${money(paid)} a ${who}. Si la labor pasa a ser propia, ese dinero queda a cuenta de ${who}, como saldo a favor.`, confirmLabel: 'Guardar igual' })
+        if (!go) return
+      }
     }
     const task: FieldTask = {
       id: ex?.id ?? uid('ft-'), lotId: lot.id, date: v.date, kind: v.kind, mode: v.mode, contractorId: v.mode === 'contratista' ? v.contractorId : undefined,
