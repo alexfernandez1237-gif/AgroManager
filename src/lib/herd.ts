@@ -168,7 +168,16 @@ export function saveHerdMove(d: DB, x: HerdInput): HerdMove {
       ? `En ${fname} hay ${headsLabel(Math.max(0, had), c)} al ${date(x.date)}: no alcanza para ${headsLabel(x.heads, c)}.`
       : `Con este cambio, el ${date(neg.m.date)} (${neg.m.number} · ${neg.m.kind.toLowerCase()}) faltarían ${lower(c)} en ${fname}.`)
   }
-  if (ex) { Object.assign(ex, data); return ex }
+  if (ex) {
+    // Los cobros o pagos ya hechos siguen a la operación: si cambia la persona, pasan a la nueva; si deja de
+    // ser una compra o venta (o cambia de una a otra), quedan a cuenta de quien era.
+    if (ex.kind === 'Venta' || ex.kind === 'Compra') {
+      if (data.kind !== ex.kind) releaseLinks(d, 'herd', ex.id, ex.partyId)
+      else if (data.partyId !== ex.partyId) for (const m of d.movements) if (m.link?.kind === 'herd' && m.link.id === ex.id) m.partyId = data.partyId
+    }
+    Object.assign(ex, data)
+    return ex
+  }
   const m: HerdMove = { id: uid('hm-'), number: nextNo(d.herdMoves, 'H-', 4), createdAt: new Date().toISOString(), ...data }
   d.herdMoves.push(m)
   return m

@@ -56,6 +56,18 @@ describe('rodeo', () => {
     expect(err(() => saveHerdMove(d, mv({ date: '2026-02-01', kind: 'Venta', category: 'Novillos', heads: 10, kg: 4300, pricePerKg: 3000, commissionPct: 30 })))).toMatch(/comisión/)
   })
 
+  it('editar una venta: los cobros siguen al cliente nuevo; si deja de ser venta, quedan a cuenta', () => {
+    const d = base()
+    saveHerdMove(d, mv({ date: '2026-01-01', kind: 'Existencia inicial', category: 'Novillos', heads: 20 }))
+    const x = mv({ date: '2026-05-01', kind: 'Venta', category: 'Novillos', heads: 10, kg: 4_300, pricePerKg: 3_000, partyId: 'cl-fri' })
+    const v = saveHerdMove(d, x)
+    d.movements.push({ id: 'c1', number: 'M-1', type: 'ingreso', date: '2026-06-01', amount: 1_000_000, currency: 'ARS', categoryId: 'c-hac', activity: 'Ganadería', accountId: 'a-nac', method: 'Transferencia', description: '', receipt: '', notes: '', partyId: 'cl-fri', link: { kind: 'herd', id: v.id }, createdAt: '' })
+    saveHerdMove(d, { ...x, id: v.id, partyId: 'cl-cgm' })
+    expect(d.movements[0]).toMatchObject({ partyId: 'cl-cgm', link: { kind: 'herd', id: v.id } })
+    saveHerdMove(d, { ...x, id: v.id, kind: 'Muerte', partyId: undefined, kg: undefined, pricePerKg: undefined })
+    expect(d.movements[0]).toMatchObject({ partyId: 'cl-cgm', link: { kind: 'onAccount', id: 'cl-cgm' } })
+  })
+
   it('venta: total con comisión, cobrado y saldo; compra suma la comisión', () => {
     const d = base()
     saveHerdMove(d, mv({ date: '2026-01-01', kind: 'Existencia inicial', category: 'Novillos', heads: 20 }))
