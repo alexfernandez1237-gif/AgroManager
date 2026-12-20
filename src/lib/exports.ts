@@ -5,10 +5,11 @@
  */
 import type { Cheque, DB, ID, Load, Movement, Purchase, Sale } from '@/data/types'
 import { LOAD_DOCS } from '@/data/types'
-import { arsOf, buildIndex, type Due, latestRate, mvARS, payStatus, productLabel, purchaseBalance, purchaseTotal, saleAmount, saleBalance, saleTotal, stockLevels } from '@/data/selectors'
+import { arsOf, buildIndex, type Due, latestRate, mvARS, payStatus, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleAmount, saleBalance, saleTotal, stockLevels } from '@/data/selectors'
 import { presentBy, PRESENT_DAYS } from '@/lib/cheques'
 import { COST_GROUPS, groupResults, lotResults, adminShare, usdConverter, type GroupResult, type LotResult } from '@/lib/analysis'
 import { partyLedger } from '@/lib/commercial'
+import { partyExtraDues } from '@/lib/dues'
 import { inputRows } from '@/lib/fieldwork'
 import { herdTotals } from '@/lib/herd'
 import { docLabel, freightDue, isExportLoad, missingDocs, payerLabel, requiredDocs } from '@/lib/logistics'
@@ -106,8 +107,12 @@ export function ledgerDoc(db: DB, partyId: ID, kind: 'client' | 'supplier', toda
   const { lines, balance, onAccount } = partyLedger(db, partyId, kind)
   const idx = buildIndex(db)
   const pend = isC
-    ? db.sales.filter((s) => s.clientId === partyId && saleBalance(s, idx) > 0.5).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((s): XCell[] => [s.date, `Venta ${s.number}`, s.dueDate, saleTotal(s), saleTotal(s) - saleBalance(s, idx), saleBalance(s, idx), s.dueDate < today ? diffDays(today, s.dueDate) : null])
+    ? db.sales.filter((s) => s.clientId === partyId && saleBalance(s, idx) > 0.5).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((s): XCell[] => [s.date, `Venta ${s.number}`, s.dueDate, saleTotal(s), saleTotal(s) - saleBalance(s, idx), saleBalance(s, idx), s.dueDate < today && !pendingConsignment(s) ? diffDays(today, s.dueDate) : null])
     : db.purchases.filter((p) => p.supplierId === partyId && purchaseBalance(p, idx) > 0.5).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((p): XCell[] => [p.date, `Compra ${p.number}`, p.dueDate, purchaseTotal(p), purchaseTotal(p) - purchaseBalance(p, idx), purchaseBalance(p, idx), p.dueDate < today ? diffDays(today, p.dueDate) : null])
+  // Hacienda, fletes, insumos y labores: también son saldo con esta persona.
+  for (const d of partyExtraDues(db, idx, today, isC).filter((x) => x.partyId === partyId)) {
+    pend.push([null, `${(d.what ?? '').replace(/:$/, '')} ${d.number}`.trim(), d.dueDate, null, null, d.balance, d.overdue ? diffDays(today, d.dueDate) : null])
+  }
   const who = party?.name ?? (isC ? 'Cliente' : 'Proveedor')
   const info: [string, string][] = [[isC ? 'Cliente' : 'Proveedor', who], ['CUIT', party?.cuit || '—'], [isC ? 'Saldo a cobrar' : 'Saldo a pagar', formatMoney(balance, 'ARS')]]
   if (onAccount) info.push([isC ? 'Cobrado a cuenta sin imputar' : 'Anticipos sin imputar', formatMoney(onAccount, 'ARS')])
@@ -122,7 +127,7 @@ export function ledgerDoc(db: DB, partyId: ID, kind: 'client' | 'supplier', toda
         note: 'Importes en pesos. Las operaciones en dólares van al tipo de cambio de cada una.',
       },
       {
-        name: 'Pendientes', title: isC ? 'Ventas con saldo a cobrar' : 'Compras con saldo a pagar',
+        name: 'Pendientes', title: isC ? 'Operaciones con saldo a cobrar' : 'Operaciones con saldo a pagar',
         columns: [{ label: 'Fecha', type: 'date' }, { label: 'Comprobante' }, { label: 'Vence', type: 'date' }, { label: 'Total $', type: 'int' }, { label: isC ? 'Cobrado $' : 'Pagado $', type: 'int' }, { label: 'Saldo $', type: 'int' }, { label: 'Días vencido', type: 'int' }],
         rows: pend,
         total: pend.length ? ['', 'Total', '', sum(pend, (r) => r[3] as number), sum(pend, (r) => r[4] as number), sum(pend, (r) => r[5] as number), null] : undefined,

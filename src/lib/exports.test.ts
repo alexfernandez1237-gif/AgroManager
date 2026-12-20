@@ -221,3 +221,20 @@ describe('vencimientos', () => {
     expect(doc.sheets[1].total?.[4]).toBe(70)
   })
 })
+
+describe('cuenta corriente con labores y consignaciones', () => {
+  it('el contratista tiene sus labores en pendientes y suman el saldo', () => {
+    const db = createSeed('2026-12-20')
+    const doc = ledgerDoc(db, 'pr-ctr', 'supplier', '2026-12-20')
+    const pend = doc.sheets[1]
+    expect(pend.rows.length).toBeGreaterThan(0)
+    expect(pend.rows.some((r) => String(r[1]).startsWith('Labor'))).toBe(true)
+    expect(pend.total?.[5]).toBeCloseTo(4_125_000, 0)
+  })
+  it('una consignación a liquidar no tiene días de atraso', () => {
+    const db = createSeed('2026-12-20')
+    const pend = ledgerDoc(db, 'cl-ave', 'client', '2026-12-20').sheets[1]
+    const v267 = pend.rows.find((r) => String(r[1]).includes('V-0267'))
+    expect(v267?.[6]).toBeNull()
+  })
+})
