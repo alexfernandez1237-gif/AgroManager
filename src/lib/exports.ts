@@ -325,7 +325,7 @@ export function duesDoc(today: string, dues: Due[], label = 'Vencimientos'): Exp
     const sorted = [...list].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number))
     const rows = sorted.map((d): XCell[] => {
       const days = diffDays(d.dueDate, today)
-      return [d.dueDate, d.what ?? DUE_KIND[d.kind], d.number, d.party, Math.round(d.balance), days < 0 ? `Vencido hace ${-days} ${-days === 1 ? 'día' : 'días'}` : days === 0 ? 'Vence hoy' : `En ${days} ${days === 1 ? 'día' : 'días'}`]
+      return [d.dueDate, d.what?.replace(/:$/, '') ?? DUE_KIND[d.kind], d.number, d.party, Math.round(d.balance), days < 0 ? `Vencido hace ${-days} ${-days === 1 ? 'día' : 'días'}` : days === 0 ? 'Vence hoy' : `En ${days} ${days === 1 ? 'día' : 'días'}`]
     })
     const overdue = sum(list.filter((d) => d.overdue), (d) => d.balance)
     return {
