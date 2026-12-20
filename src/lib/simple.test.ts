@@ -71,6 +71,8 @@ describe('resumen del dueño', () => {
 
   it('los próximos días dicen cuándo y qué hacer', () => {
     const s = ownerSummary(demo, 'semana', 0, TODAY)
+    const week = allDues(demo, buildIndex(demo), TODAY).filter((d) => !d.overdue && d.dueDate >= TODAY && (Date.parse(d.dueDate) - Date.parse(TODAY)) / 864e5 <= 7)
+    expect(s.soon.length).toBe(week.length)
     for (const x of s.soon) expect(x.label).toMatch(/^(Hoy|Mañana|El \p{L}+( \d+)?): (cobrar a|pagarle a|pagar el riego)/u)
   })
 

@@ -143,7 +143,7 @@ function ReportDocument({ r }: { r: Report }) {
         <Section title="Cuentas por cobrar y pagar">
           <Row l="Nos deben (clientes)" r={fm(r.receivables)} strong />
           {r.overdueIn !== null && r.overdueIn > 0 && <Row l="  de eso, vencido" r={fm(r.overdueIn)} tone="neg" />}
-          <Row l="Debemos (proveedores, personal, hacienda y fletes)" r={fm(r.payables)} strong />
+          <Row l="Debemos (proveedores, contratistas, personal, hacienda y fletes)" r={fm(r.payables)} strong />
           {r.commitments >= 1 && <Row l="Canon de riego y arriendos a pagar" r={fm(r.commitments)} />}
           {r.next7.length > 0 && <div className="mt-2 text-[#5f645d] text-[11px]">Vence en los próximos 7 días</div>}
           {r.next7.map((d) => <Row key={d.id} l={`${date(d.dueDate)} · ${dueWhat(d).replace(/^./, (c) => c.toUpperCase())}`} r={fm(d.balance)} />)}

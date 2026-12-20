@@ -108,7 +108,7 @@ export function buildReport(db: DB, kind: ReportKind, offset: number, today: str
     expenses: expensesByCategory(db, range, conv).slice(0, 6),
     receivables: at(receivablesWithHerd(db, range.to)), payables: at(payablesWithHerd(db, range.to)), commitments: at(commitmentsAt(db, range.to)),
     overdueIn: isCurrent ? overdueIn : null,
-    next7: isCurrent ? next7Conv(next7.slice(0, 6)) : [],
+    next7: isCurrent ? next7Conv(next7) : [],
     cheques: isCurrent ? { deposit: sumEv('depositar'), debit: sumEv('debito'), closing: closing.length, short: at(chequeFunds(db, today).reduce((s, f) => s + f.short, 0)) } : undefined,
     harvestKg, crewCost, stock,
     isCurrent,
@@ -146,7 +146,7 @@ export function reportText(r: Report, company: string) {
     const c = r.cheques
     L.push(`🧾 Cheques esta semana: ${[c.deposit.count && `para depositar ${c.deposit.count} por ${$(c.deposit.amount)}`, c.debit.count && `se ${c.debit.count === 1 ? 'debita 1' : `debitan ${c.debit.count}`} por ${$(c.debit.amount)}`].filter(Boolean).join(' · ')}${c.closing ? ` ⚠️ ${c.closing === 1 ? '1 está' : `${c.closing} están`} por vencer el plazo` : ''}${c.short >= 1 ? ` ⚠️ faltan ${$(c.short)} en el banco` : ''}`)
   }
-  if (r.next7.length) L.push(`📅 Vence esta semana: ${r.next7.map((d) => `${dueWhat(d)} ${$(d.balance)}`).join('; ')}`)
+  if (r.next7.length) L.push(`📅 Vence esta semana: ${r.next7.slice(0, 6).map((d) => `${dueWhat(d)} ${$(d.balance)}`).join('; ')}${r.next7.length > 6 ? ` y ${r.next7.length - 6} más` : ''}`)
   if (r.stock.length) L.push(`📦 Stock: ${r.stock.map((s) => `${s.name} ${kgs(s.kg)}${s.low ? ' ⚠️ bajo' : ''}`).join(', ')}`)
   return L.join('\n')
 }
