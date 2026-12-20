@@ -201,8 +201,11 @@ function group(xs: { party: string; balance: number; overdue: boolean }[], n = 4
   for (const x of xs) { const g = m.get(x.party) ?? { v: 0, late: 0 }; g.v += x.balance; if (x.overdue) g.late += x.balance; m.set(x.party, g) }
   const all = [...m].sort((a, b) => b[1].v - a[1].v)
   // Si hay más de n, los últimos se juntan en "Y N más" para que la lista sume lo mismo que el texto.
-  const shown = all.length > n ? all.slice(0, n - 1) : all
-  const rest = all.slice(shown.length)
+  let shown = all.length > n ? all.slice(0, n - 1) : all
+  // Que el más atrasado no quede escondido en el resto.
+  const worst = [...all].sort((a, b) => b[1].late - a[1].late)[0]
+  if (worst && worst[1].late >= 1 && !shown.includes(worst)) shown = [...shown.slice(0, -1), worst]
+  const rest = all.filter((x) => !shown.includes(x))
   const line = (label: string, g: { v: number; late: number }): Line => ({ label, value: plainMoney(g.v), note: g.late >= 1 ? `${plainMoney(g.late)} vencido` : undefined, tone: g.late >= 1 ? 'warn' : undefined })
   const out = shown.map(([label, g]) => line(label, g))
   if (rest.length) out.push(line(`Y ${rest.length} más`, rest.reduce((t, [, g]) => ({ v: t.v + g.v, late: t.late + g.late }), { v: 0, late: 0 })))
