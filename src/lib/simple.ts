@@ -186,7 +186,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
     cash: { text: cashText, ars, usd, accounts },
     sales: { text: salesText, compare: salesCompare, price: salesPrice, top: topClients, count: r.sales.count },
     expenses: topExpenses,
-    debts: { owed: owedText, overdue: overdueText, owe: oweText, debtors: debtors.slice(0, 4), creditors: creditors.slice(0, 4), commitments: commitments.slice(0, 4) },
+    debts: { owed: owedText, overdue: overdueText, owe: oweText, debtors, creditors, commitments },
     soon,
     stock: { text: stockText, items: stock },
     field, herd,
@@ -196,10 +196,17 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
 export type OwnerSummary = ReturnType<typeof ownerSummary>
 
 /** Suma por persona o empresa, de mayor a menor. */
-function group(xs: { party: string; balance: number; overdue: boolean }[]): Line[] {
+function group(xs: { party: string; balance: number; overdue: boolean }[], n = 4): Line[] {
   const m = new Map<string, { v: number; late: number }>()
   for (const x of xs) { const g = m.get(x.party) ?? { v: 0, late: 0 }; g.v += x.balance; if (x.overdue) g.late += x.balance; m.set(x.party, g) }
-  return [...m].sort((a, b) => b[1].v - a[1].v).map(([label, g]) => ({ label, value: plainMoney(g.v), note: g.late >= 1 ? `${plainMoney(g.late)} vencido` : undefined, tone: g.late >= 1 ? 'warn' as const : undefined }))
+  const all = [...m].sort((a, b) => b[1].v - a[1].v)
+  // Si hay más de n, los últimos se juntan en "Y N más" para que la lista sume lo mismo que el texto.
+  const shown = all.length > n ? all.slice(0, n - 1) : all
+  const rest = all.slice(shown.length)
+  const line = (label: string, g: { v: number; late: number }): Line => ({ label, value: plainMoney(g.v), note: g.late >= 1 ? `${plainMoney(g.late)} vencido` : undefined, tone: g.late >= 1 ? 'warn' : undefined })
+  const out = shown.map(([label, g]) => line(label, g))
+  if (rest.length) out.push(line(`Y ${rest.length} más`, rest.reduce((t, [, g]) => ({ v: t.v + g.v, late: t.late + g.late }), { v: 0, late: 0 })))
+  return out
 }
 
 /** El resumen como mensaje de WhatsApp (en frases, igual que en pantalla). */

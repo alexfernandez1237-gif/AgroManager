@@ -63,6 +63,12 @@ describe('resumen del dueño', () => {
     for (const w of ['EBITDA', 'devengado', 'saldo deudor', 'cuentas a cobrar', 'NaN', 'undefined', 'Infinity']) expect(all).not.toContain(w)
   })
 
+  it('el detalle de deudas no pasa de 4 renglones y separa canon y arriendos', () => {
+    const s = ownerSummary(demo, 'mes', 0, TODAY)
+    for (const xs of [s.debts.debtors, s.debts.creditors, s.debts.commitments]) expect(xs.length).toBeLessThanOrEqual(4)
+    expect(s.debts.creditors.some((x) => /CORFO|Sucesión/.test(x.label))).toBe(false)
+  })
+
   it('los próximos días dicen cuándo y qué hacer', () => {
     const s = ownerSummary(demo, 'semana', 0, TODAY)
     for (const x of s.soon) expect(x.label).toMatch(/^(Hoy|Mañana|El \p{L}+( \d+)?): (cobrar a|pagarle a|pagar el riego)/u)
