@@ -183,7 +183,7 @@ export function SimpleHome() {
               {s.field.outlook && <p className={cn('text-[16px]', s.field.tone === 'bad' ? 'text-negative' : 'text-positive')}>{s.field.outlook}</p>}
             </>
           )}
-          {s.herd > 0 && <p className="text-ink-2 text-[16px]">Hay {s.herd.toLocaleString('es-AR')} cabezas de hacienda en los campos.</p>}
+          {s.herd > 0 && <p className="text-ink-2 text-[16px]">{s.isCurrent ? 'Hay' : 'Al final de ese período había'} {s.herd.toLocaleString('es-AR')} cabezas de hacienda en los campos.</p>}
         </Section>
       )}
 

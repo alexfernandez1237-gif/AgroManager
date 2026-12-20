@@ -141,7 +141,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
     tone: s.low ? 'warn' : undefined,
   }))
   const stockKg = r.stock.reduce((t, s) => t + s.kg, 0)
-  const stockText = stockKg ? `Hay ${plainKg(stockKg)} guardados.` : 'No hay mercadería guardada.'
+  const stockText = stockKg ? `${past ? 'Al final de ese período había' : 'Hay'} ${plainKg(stockKg)} guardados.` : past ? 'Al final de ese período no había mercadería guardada.' : 'No hay mercadería guardada.'
   const lowStock = r.stock.filter((s) => s.low).map((s) => s.name)
 
   // El campo
@@ -176,7 +176,7 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
     alerts.push(`Hay ${plainMoney(r.overdueIn)} de ventas vencidas sin cobrar${worst && worst[1] >= 1 ? ` (el más atrasado es ${worst[0]}, con ${plainMoney(worst[1])})` : ''}.`)
   }
   if (offset === 0 && ars < 0) alerts.push('La plata en pesos está en rojo: se gastó más de lo que hay.')
-  if (lowStock.length) alerts.push(`Queda poco de ${listWords(lowStock)}.`)
+  if (lowStock.length) alerts.push(`${past ? 'Quedaba' : 'Queda'} poco de ${listWords(lowStock)}.`)
   if (r.cheques?.short && r.cheques.short >= 1) alerts.push(`Para los cheques que se debitan esta semana faltan ${plainMoney(r.cheques.short)} en el banco.`)
   if (r.cheques?.closing) alerts.push(r.cheques.closing === 1 ? 'Hay un cheque que hay que depositar ya: se le termina el plazo.' : `Hay ${r.cheques.closing} cheques que hay que depositar ya: se les termina el plazo.`)
   const bigPay = soon.filter((x) => x.tone === 'warn')
