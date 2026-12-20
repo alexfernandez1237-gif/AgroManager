@@ -69,6 +69,12 @@ describe('resumen del dueño', () => {
     expect(s.debts.creditors.some((x) => /CORFO|Sucesión/.test(x.label))).toBe(false)
   })
 
+  it('un mes pasado se cuenta en pasado', () => {
+    const s = ownerSummary(demo, 'mes', -1, TODAY)
+    expect(s.debts.owed).toMatch(/^Al final de ese período (nos debían|nadie nos debía)/)
+    expect(s.debts.owe).toMatch(/^(Nosotros debíamos|No le debíamos)/)
+  })
+
   it('los próximos días dicen cuándo y qué hacer', () => {
     const s = ownerSummary(demo, 'semana', 0, TODAY)
     const week = allDues(demo, buildIndex(demo), TODAY).filter((d) => !d.overdue && d.dueDate >= TODAY && (Date.parse(d.dueDate) - Date.parse(TODAY)) / 864e5 <= 7)

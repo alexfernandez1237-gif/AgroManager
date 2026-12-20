@@ -119,9 +119,11 @@ export function ownerSummary(db: DB, kind: ReportKind, offset: number, today: st
   const debtors = group(dues.filter((x) => x.kind === 'cobro'))
   const creditors = group(dues.filter((x) => x.kind !== 'cobro' && !isCommitment(x)))
   const commitments = group(dues.filter((x) => x.kind !== 'cobro' && isCommitment(x)))
-  const owedText = r.receivables >= 1 ? `Nos deben ${plainMoney(r.receivables)}.` : 'Nadie nos debe plata.'
+  // En un período pasado se cuenta cómo quedó al cierre, en pasado.
+  const past = !r.isCurrent
+  const owedText = r.receivables >= 1 ? `${past ? 'Al final de ese período nos debían' : 'Nos deben'} ${plainMoney(r.receivables)}.` : past ? 'Al final de ese período nadie nos debía plata.' : 'Nadie nos debe plata.'
   const overdueText = r.overdueIn && r.overdueIn >= 1 ? `De eso, ${plainMoney(r.overdueIn)} ya se tendría que haber cobrado.` : undefined
-  const oweText = (r.payables >= 1 ? `Nosotros debemos ${plainMoney(r.payables)}.` : 'No le debemos plata a nadie.') + (r.commitments >= 1 ? ` Aparte, hay ${plainMoney(r.commitments)} de canon de riego y arriendos para pagar.` : '')
+  const oweText = (r.payables >= 1 ? `Nosotros ${past ? 'debíamos' : 'debemos'} ${plainMoney(r.payables)}.` : past ? 'No le debíamos plata a nadie.' : 'No le debemos plata a nadie.') + (r.commitments >= 1 ? ` Aparte, ${past ? 'había' : 'hay'} ${plainMoney(r.commitments)} de canon de riego y arriendos para pagar.` : '')
 
   // Próximos días
   const soon = r.next7.map((x) => ({
