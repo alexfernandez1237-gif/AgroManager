@@ -318,3 +318,16 @@ describe('cuenta corriente de un contratista', () => {
     expect(balance).toBe(4_125_000)
   })
 })
+
+describe('anticipo a un contratista', () => {
+  it('se imputa a una labor pendiente y, si sobra, el resto sigue a cuenta', () => {
+    const d = createSeed('2026-12-19')
+    const t = d.fieldTasks.find((x) => x.mode === 'contratista' && x.contractorId === 'pr-ctr' && x.kind === 'Cosecha')!
+    const due = t.hectares * t.costPerHa
+    const { id } = registerOnAccount(d, { kind: 'supplier', partyId: 'pr-ctr', date: '2026-12-19', amount: due + 100_000, accountId: d.accounts.find((a) => a.currency === 'ARS')!.id, method: 'Transferencia', notes: '' })
+    const r = applyOnAccount(d, id, t.id)
+    expect(r.rest).toBe(100_000)
+    expect(d.movements.filter((m) => m.link?.kind === 'task' && m.link.id === t.id).reduce((s, m) => s + m.amount, 0)).toBe(due)
+    expect(() => applyOnAccount(d, id, t.id)).toThrow(/ya está saldada/)
+  })
+})

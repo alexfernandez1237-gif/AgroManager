@@ -7,7 +7,7 @@
  *   se imputó a ninguna operación. Se imputa después; si sobra, el resto queda a cuenta.
  * - Cuenta corriente: debe y haber en pesos (las operaciones en dólares al tipo de cambio de la operación).
  */
-import type { Cheque, Currency, DB, HerdMove, ID, Movement, PaymentMethod, Purchase, Sale, SaleType } from '@/data/types'
+import type { Cheque, Currency, DB, ID, Movement, PaymentMethod, Purchase, Sale, SaleType } from '@/data/types'
 import {
   arsOf, buildIndex, consignmentInfo, latestRate, mvARS, nextNo, pendingConsignment, productLabel, purchaseBalance, purchaseTotal, saleBalance, saleTotal, settledARS, type Alert,
 } from '@/data/selectors'
@@ -16,7 +16,7 @@ import { convert, formatMoney } from '@/lib/currency'
 import { uid } from '@/lib/utils'
 import { headsLabel, herdBalance, herdTotal, herdTotalARS } from '@/lib/herd'
 import { freightARS } from '@/lib/logistics'
-import { INPUT_UNIT_SHORT } from '@/lib/fieldwork'
+import { contractorBalance, INPUT_UNIT_SHORT, inputBalance } from '@/lib/fieldwork'
 
 export class CommercialError extends Error {}
 
@@ -142,7 +142,12 @@ export function applyOnAccount(d: DB, movementId: ID, opId: ID) {
   if (!m || m.link?.kind !== 'onAccount') throw new CommercialError('El movimiento no está a cuenta.')
   const isSale = m.type === 'ingreso'
   const herd = d.herdMoves.find((h) => h.id === opId && h.kind === (isSale ? 'Venta' : 'Compra'))
-  if (herd) return applyToHerd(d, m, herd)
+  if (herd) return applyToOther(d, m, { partyId: herd.partyId, bal: herdBalance(d, herd), cur: herd.currency ?? 'ARS', fxRate: herd.fxRate, link: { kind: 'herd', id: herd.id }, label: `la ${herd.kind.toLowerCase()} de hacienda ${herd.number}` })
+  // Labores de contratista y compras de insumos: también se les puede imputar un anticipo.
+  const task = isSale ? undefined : d.fieldTasks.find((t) => t.id === opId && t.mode === 'contratista')
+  if (task) return applyToOther(d, m, { partyId: task.contractorId, bal: contractorBalance(d, task).balance, cur: task.currency, fxRate: task.fxRate, link: { kind: 'task', id: task.id }, label: `la labor ${task.kind.toLowerCase()} del ${date(task.date)}` })
+  const im = isSale ? undefined : d.inputMoves.find((x) => x.id === opId && x.qty > 0 && x.unitCost)
+  if (im) return applyToOther(d, m, { partyId: im.supplierId, bal: inputBalance(d, im).balance, cur: im.currency, fxRate: im.fxRate, link: { kind: 'input', id: im.id }, label: `la compra de ${d.inputs.find((i) => i.id === im.inputId)?.name ?? 'insumos'} del ${date(im.date)}` })
   const op: Purchase | Sale | undefined = isSale ? d.sales.find((s) => s.id === opId) : d.purchases.find((p) => p.id === opId)
   if (!op) throw new CommercialError('No se encontró la operación.')
   if ((isSale ? (op as Sale).clientId : (op as Purchase).supplierId) !== m.link.id) throw new CommercialError('La operación es de otro cliente o proveedor.')
@@ -211,16 +216,14 @@ export function applyCredits(d: DB, opId: ID) {
 }
 
 /** Imputación a una venta o compra de hacienda (mismo criterio: si sobra, el resto queda a cuenta). */
-function applyToHerd(d: DB, m: Movement, h: HerdMove) {
-  if (h.partyId !== m.link!.id) throw new CommercialError('La operación es de otro cliente o proveedor.')
-  const bal = herdBalance(d, h)
-  if (bal <= 0.005) throw new CommercialError(`La ${h.kind.toLowerCase()} de hacienda ${h.number} ya está saldada.`)
-  const cur: Currency = h.currency ?? 'ARS'
-  const rate = m.fxRate || h.fxRate || 0
+/** Imputa un movimiento a cuenta a una operación que no es venta ni compra común (hacienda, labor, insumo). */
+function applyToOther(d: DB, m: Movement, o: { partyId?: ID; bal: number; cur: Currency; fxRate?: number; link: { kind: 'herd' | 'task' | 'input'; id: ID }; label: string }) {
+  if (o.partyId !== m.link!.id) throw new CommercialError('La operación es de otro cliente o proveedor.')
+  const { bal, cur, link, label } = o
+  if (bal <= 0.005) throw new CommercialError(`${label[0].toUpperCase()}${label.slice(1)} ya está saldada.`)
+  const rate = m.fxRate || o.fxRate || 0
   const value = m.currency === cur ? m.amount : rate ? convert(m.amount, m.currency, cur, rate) : 0
   if (!value) throw new CommercialError('Falta el tipo de cambio para imputar este importe.')
-  const link = { kind: 'herd', id: h.id } as const
-  const label = `${h.kind.toLowerCase()} de hacienda ${h.number}`
   if (value <= bal + (cur === 'USD' ? 0.01 : 1)) {
     m.link = link
     m.description = `${m.description} — imputado a ${label}`

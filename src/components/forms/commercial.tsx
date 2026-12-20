@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { ArrowRightLeft, Scale } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { balanceInOpCurrency, productLabel, purchaseBalance, saleBalance, settledARS } from '@/data/selectors'
-import type { Purchase, Sale } from '@/data/types'
+import type { Currency, Purchase, Sale } from '@/data/types'
 import { useUI } from '@/components/layout/ui-state'
 import { Button, Field, Input, Modal, NumberInput, useToast } from '@/components/ui'
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { applyOnAccount, CommercialError, settleConsignment, type ConsignmentInput } from '@/lib/commercial'
 import { convert, formatMoney } from '@/lib/currency'
 import { headsLabel, herdBalance } from '@/lib/herd'
+import { contractorBalance, INPUT_UNIT_SHORT, inputBalance } from '@/lib/fieldwork'
 import { unitInfo } from '@/lib/units'
 import { addDays, date, kg, number as fmtNum } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -125,15 +126,28 @@ export function ApplyOnAccountForm({ movementId, onClose }: { movementId: string
     const list = isSale
       ? db.sales.filter((s) => s.clientId === pid && s.status !== 'Anulada' && saleBalance(s, idx) > 0.5).map((s) => ({ ...trade(s, saleBalance(s, idx)), number: `Venta ${s.number}` }))
       : db.purchases.filter((p) => p.supplierId === pid && purchaseBalance(p, idx) > 0.5).map((p) => ({ ...trade(p, purchaseBalance(p, idx)), number: `Compra ${p.number}` }))
+    const other = (id: string, number: string, day: string, label: string, bal: number, cur: Currency, fxRate?: number) => {
+      if (bal <= 0.005) return
+      const rate = m.fxRate || fxRate || 0
+      const val = m.currency === cur ? m.amount : rate ? convert(m.amount, m.currency, cur, rate) : 0
+      list.push({ id, number, date: day, label, bal, cur, over: val > bal + 0.5 })
+    }
     // ventas y compras de hacienda del mismo cliente o proveedor
     for (const h of db.herdMoves) {
       if (h.partyId !== pid || h.kind !== (isSale ? 'Venta' : 'Compra')) continue
-      const bal = herdBalance(db, h)
-      if (bal <= 0.005) continue
-      const cur = h.currency ?? 'ARS'
-      const rate = m.fxRate || h.fxRate || 0
-      const val = m.currency === cur ? m.amount : rate ? convert(m.amount, m.currency, cur, rate) : 0
-      list.push({ id: h.id, number: `${h.kind} de hacienda ${h.number}`, date: h.date, label: headsLabel(h.heads, h.category), bal, cur, over: val > bal + 0.5 })
+      other(h.id, `${h.kind} de hacienda ${h.number}`, h.date, headsLabel(h.heads, h.category), herdBalance(db, h), h.currency ?? 'ARS', h.fxRate)
+    }
+    // labores que nos hizo como contratista y compras de insumos
+    if (!isSale) {
+      for (const t of db.fieldTasks) {
+        if (t.contractorId !== pid || t.mode !== 'contratista') continue
+        other(t.id, `Labor: ${t.kind}`, t.date, `${t.hectares.toLocaleString('es-AR')} ha`, contractorBalance(db, t).balance, t.currency, t.fxRate)
+      }
+      for (const x of db.inputMoves) {
+        if (x.supplierId !== pid || !(x.qty > 0) || !x.unitCost) continue
+        const i = db.inputs.find((y) => y.id === x.inputId)
+        other(x.id, `Compra de ${i?.name ?? 'insumos'}`, x.date, `${x.qty.toLocaleString('es-AR')} ${INPUT_UNIT_SHORT[i?.unit ?? 'kg']}`, inputBalance(db, x).balance, x.currency, x.fxRate)
+      }
     }
     return list.sort((x, y) => x.date.localeCompare(y.date))
   }, [db, idx, m, isSale])
@@ -145,7 +159,7 @@ export function ApplyOnAccountForm({ movementId, onClose }: { movementId: string
     try { applyOnAccount(structuredClone(db), m.id, sel.id) } catch (e) { if (e instanceof CommercialError) return toast({ tone: 'error', title: 'No se pudo imputar', description: e.message }); throw e }
     let r = { applied: 0, rest: 0 }
     transact((d) => { r = applyOnAccount(d, m.id, sel.id) })
-    toast({ tone: 'success', title: `Imputado a: ${sel.number.charAt(0).toLowerCase()}${sel.number.slice(1)}`, description: r.rest > 0 ? `Quedan ${formatMoney(r.rest, m.currency)} a cuenta.` : `${formatMoney(r.applied, m.currency)} aplicados.` })
+    toast({ tone: 'success', title: `Imputado a ${sel.number.replace(/^Labor: /, 'la labor de ').replace(/^\w/, (c) => c.toLowerCase())}`, description: r.rest > 0 ? `Quedan ${formatMoney(r.rest, m.currency)} a cuenta.` : `${formatMoney(r.applied, m.currency)} aplicados.` })
     onClose()
   }
   return (
