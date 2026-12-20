@@ -165,7 +165,7 @@ export function Precios() {
         {salesRows.length ? (
           <>
             <div className="px-5 pb-3 text-[13px] text-ink-2">
-              {vs.diff !== undefined && <>En promedio vendiste <b className={cn(vs.diff >= 0 ? 'text-positive' : 'text-negative')}>{diffText(vs.diff)}</b> de la referencia{vs.amountARS ? <> ({vs.amountARS > 0 ? '+' : '−'}{fmtPrice(Math.abs(vs.amountARS), 'ARS', 'kg')} sobre esos kilos)</> : null}. </>}
+              {vs.diff !== undefined && <>En promedio vendiste <b className={cn(vs.diff >= 0 ? 'text-positive' : 'text-negative')}>{diffText(vs.diff)}</b>{diffText(vs.diff).endsWith('referencia') ? '' : ' de la referencia'}{vs.amountARS ? <> ({vs.amountARS > 0 ? '+' : '−'}{fmtPrice(Math.abs(vs.amountARS), 'ARS', 'kg')} sobre esos kilos)</> : null}. </>}
               {vs.above} {vs.above === 1 ? 'venta' : 'ventas'} arriba, {vs.below} abajo{vs.without ? ` · ${vs.without} sin precio de referencia` : ''}.
             </div>
             <div className="hidden md:block border-t border-line">
