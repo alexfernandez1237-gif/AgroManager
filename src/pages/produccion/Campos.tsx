@@ -19,6 +19,9 @@ import { cn, matches } from '@/lib/utils'
 const FieldMap = lazy(() => import('@/components/FieldMap'))
 
 
+/** Rinde en t/ha: con un decimal si es bajo (2,6 t/ha de trigo), entero si es alto (52 t/ha de cebolla). */
+const tHa = (kgHa: number) => `${(kgHa / 1000).toLocaleString('es-AR', { maximumFractionDigits: kgHa < 10000 ? 1 : 0 })}\u00a0t/ha`
+
 export const lotTone = (s: LotStatus): Tone => (s === 'Cosechado' ? 'neutral' : s === 'En crecimiento' ? 'positive' : s === 'En cosecha' ? 'warning' : s === 'Sembrado' ? 'brand' : 'info')
 
 type Form = { k: 'field'; id?: string } | { k: 'lot'; id?: string; fieldId?: string } | { k: 'harvest'; lotId?: string } | null
@@ -194,7 +197,7 @@ export function Campos() {
                   </div>
                   <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px]">
                     <div><div className="text-muted">{s.harvestedKg ? 'Cosechado' : 'Esperado'}</div><div className="text-[14px] font-semibold tabular text-ink">{tons(s.harvestedKg || s.expectedKg)}</div></div>
-                    <div><div className="text-muted">Rinde</div><div className={cn('text-[14px] font-semibold tabular', yieldPct !== null && (yieldPct >= 100 ? 'text-positive' : 'text-warning'))}>{s.harvestedKg ? `${number(s.yieldKgHa / 1000)} t/ha` : `${number(s.lot.expectedYieldKgHa / 1000)} t/ha`}</div><div className="text-faint">{yieldPct !== null ? `${number(yieldPct)}% de lo esperado` : 'esperado'}</div></div>
+                    <div><div className="text-muted">Rinde</div><div className={cn('text-[14px] font-semibold tabular', yieldPct !== null && (yieldPct >= 100 ? 'text-positive' : 'text-warning'))}>{tHa(s.harvestedKg ? s.yieldKgHa : s.lot.expectedYieldKgHa)}</div><div className="text-faint">{yieldPct !== null ? `${number(yieldPct)}% de lo esperado` : 'esperado'}</div></div>
                     <div><div className="text-muted">Costo</div><div className="text-[14px] font-semibold tabular text-ink">{moneyShort(s.cost)}</div><div className="text-faint">{s.cost ? `${moneyShort(s.costPerHa)}/ha` : 'sin gastos'}</div></div>
                   </div>
                   {canHarvest && s.lot.status !== 'Cosechado' && (
