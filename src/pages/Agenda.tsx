@@ -16,7 +16,7 @@ const WEEK = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const kindStyle = {
   cobro: { dot: 'bg-positive', chip: 'bg-positive-soft text-positive', label: 'Cobro' },
   pago: { dot: 'bg-warning', chip: 'bg-warning-soft text-warning', label: 'Pago' },
-  jornal: { dot: 'bg-brand-500', chip: 'bg-brand-50 text-brand-700', label: 'Jornales' },
+  jornal: { dot: 'bg-transfer', chip: 'bg-transfer-soft text-transfer', label: 'Jornales' },
   liquidacion: { dot: 'bg-info', chip: 'bg-info-soft text-info', label: 'Liquidación' },
   arrendamiento: { dot: 'bg-ink', chip: 'bg-ink/[0.07] text-ink', label: 'Arrendamiento' },
   canon: { dot: 'bg-accent', chip: 'bg-accent-soft text-ink', label: 'Canon de riego' },
