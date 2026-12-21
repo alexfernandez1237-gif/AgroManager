@@ -5,6 +5,7 @@ import { backupsAvailable, getBackup, listBackups, type BackupInfo } from '@/dat
 import { CURRENT_VERSION } from '@/data/migrations'
 import { Badge, Button, Card, CardHeader, useConfirm, useToast } from '@/components/ui'
 import { downloadFile } from '@/lib/utils'
+import { toISO } from '@/lib/format'
 
 /** Copias de seguridad automáticas: antes de migrar, restaurar o borrar datos. */
 export function BackupsSection() {
@@ -28,7 +29,7 @@ export function BackupsSection() {
   }
   const download = async (b: BackupInfo) => {
     const full = await getBackup(b.id)
-    if (full) downloadFile(`agromanager_copia_${b.at.slice(0, 10)}_v${b.version}.json`, JSON.stringify(full.data, null, 2), 'application/json')
+    if (full) downloadFile(`agromanager_copia_${toISO(new Date(b.at))}_v${b.version}.json`, JSON.stringify(full.data, null, 2), 'application/json')
   }
 
   return (

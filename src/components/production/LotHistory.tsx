@@ -9,7 +9,7 @@ import { Badge, Button, Drawer, EmptyState, Ring, StackBar, StatStrip, Timeline,
 import { SERIES } from '@/components/charts'
 import { useMedia } from '@/lib/media'
 import { MediaGallery } from '@/components/media'
-import { date, kg, money, moneyShort, number } from '@/lib/format'
+import { date, kg, money, moneyShort, number, toISO } from '@/lib/format'
 import { formatMoney } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 import { INPUT_UNIT_SHORT, taskCost } from '@/lib/fieldwork'
@@ -62,7 +62,7 @@ export function LotHistory({ id, onClose, onEdit }: { id: string; onClose: () =>
       if (r.origin.kind !== 'lot' || r.origin.lotId !== id) continue
       out.push({ id: r.id, date: r.date, icon: <Package />, tone: 'info', title: `Empaque · partida ${r.number}`, sub: `Entraron ${kg(r.kgIn)}, se empacaron ${kg(packedKg(r))} (${Math.round(packYield(r) * 100)} %)`, onClick: () => open({ kind: 'view-packRun', id: r.id }) })
     }
-    for (const p of photos) out.push({ id: p.id, date: p.date.slice(0, 10), icon: <Camera />, tone: 'info', title: p.caption || 'Foto del lote', sub: p.name })
+    for (const p of photos) out.push({ id: p.id, date: toISO(new Date(p.date)), icon: <Camera />, tone: 'info', title: p.caption || 'Foto del lote', sub: p.name })
     return out.sort((a, b) => b.date.localeCompare(a.date))
   }, [st, db, idx, id, photos, open])
 
