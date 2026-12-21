@@ -139,7 +139,7 @@ function fixNegativeBalances(db: DB) {
 function fase2(db: DB, today: string) {
   const info: Record<string, { renspa: string; irrigable: number; soil: string }> = {
     'f-esp': { renspa: '06.876.0.00412/00', irrigable: 110, soil: 'Franco arenoso' },
-    'f-tri': { renspa: '06.876.0.00987/00', irrigable: 80, soil: 'Franco' },
+    'f-tri': { renspa: '06.876.0.00987/00', irrigable: 55, soil: 'Franco' },
     'f-sjv': { renspa: '06.876.0.01533/00', irrigable: 55, soil: 'Arenoso franco' },
   }
   for (const f of db.fields) { const x = info[f.id]; if (x) { f.renspa = x.renspa; f.irrigableHa = x.irrigable } }
