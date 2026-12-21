@@ -201,7 +201,7 @@ export function Ventas() {
                   : { label: 'Facturar', icon: <FileCheck2 />, tone: 'brand' as const, onClick: () => open({ kind: 'invoice', saleId: r.id }) },
               ]}>
               <OperationRow number={r.number} date={r.date} party={r.client} product={r.product} kgs={r.kg} price={r.pricePerKg * opRate(r)} op={r} total={r.total} settled={r.collected} balance={r.balance}
-                status={r.pay} settledLabel="Cobrado" icon={<Receipt />} tone="brand" voided={r.status === 'Anulada'} onClick={() => open({ kind: 'view-sale', id: r.id })}
+                status={r.pay} hideStatus={r.consig} settledLabel="Cobrado" icon={<Receipt />} tone="brand" voided={r.status === 'Anulada'} onClick={() => open({ kind: 'view-sale', id: r.id })}
                 extra={r.consig ? <Badge tone="warning">A liquidar</Badge> : r.saleType === 'Consignación' ? <Badge tone="neutral">Consignación</Badge> : r.saleType === 'Contado' ? <Badge tone="neutral">Contado</Badge> : undefined}
                 inline={r.status !== 'Anulada' ? <InlineSelect label="Estado" value={r.status} options={SALE_STATUSES} onChange={(v) => changeStatus(r, v)} tone={r.status === 'Pendiente de entrega' ? 'warning' : r.status === 'Entregada' ? 'info' : 'positive'} /> : undefined} />
               </SwipeRow>

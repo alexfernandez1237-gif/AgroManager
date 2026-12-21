@@ -7,11 +7,13 @@ import { cn } from '@/lib/utils'
 
 /** Fila visual de una operación comercial (compra o venta). */
 /** `op` (opcional): la operación, para mostrar la cantidad en su unidad y el precio en su moneda. */
-export function OperationRow({ number, date: d, party, product, kgs, price, total, settled, balance, status, extra, icon, tone, onClick, settledLabel, voided, inline, op }: {
+export function OperationRow({ number, date: d, party, product, kgs, price, total, settled, balance, status, extra, icon, tone, onClick, settledLabel, voided, inline, op, hideStatus }: {
   number: string; date: string; party: string; product: string; kgs: number; price: number; total: number; settled: number; balance: number
   status: PayStatus; extra?: ReactNode; icon: ReactNode; tone: IconTone; onClick: () => void; settledLabel: string; voided?: boolean
   /** Control editable en línea (p. ej. estado), se muestra debajo del cliente/proveedor. */
   inline?: ReactNode
+  /** Oculta la etiqueta de cobro/pago (p. ej. consignación sin liquidar, que todavía no tiene importe a cobrar). */
+  hideStatus?: boolean
   op?: Pick<TradeTerms, 'unit' | 'unitKg' | 'currency' | 'fxRate'> & { kg: number; pricePerKg: number }
 }) {
   const usd = op?.currency === 'USD'
@@ -45,7 +47,7 @@ export function OperationRow({ number, date: d, party, product, kgs, price, tota
       </div>
       <div className="text-right row-span-2 md:row-span-1">
         <div className={cn('text-[14px] font-semibold tabular whitespace-nowrap', voided ? 'line-through text-faint' : 'text-ink')}>{money(total)}</div>
-        <div className="mt-0.5 flex justify-end gap-1">{usd && <Badge tone="info">US$ {Math.round(op!.kg * op!.pricePerKg).toLocaleString('es-AR')}</Badge>}{extra}{!voided && status !== 'Pagado' && <Badge tone={status === 'Vencido' ? 'negative' : 'warning'}>{status === 'Pendiente' ? (settledLabel === 'Cobrado' ? 'A cobrar' : 'A pagar') : status}</Badge>}</div>
+        <div className="mt-0.5 flex justify-end gap-1">{usd && <Badge tone="info">US$ {Math.round(op!.kg * op!.pricePerKg).toLocaleString('es-AR')}</Badge>}{extra}{!voided && !hideStatus && status !== 'Pagado' && <Badge tone={status === 'Vencido' ? 'negative' : 'warning'}>{status === 'Pendiente' ? (settledLabel === 'Cobrado' ? 'A cobrar' : 'A pagar') : status}</Badge>}</div>
       </div>
     </div>
   )

@@ -221,7 +221,7 @@ function ProfilePage({ kind }: { kind: 'client' | 'supplier' }) {
                 <div className="divide-y divide-line/70">
                   {[...ops].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit).map((o) => (
                     <OperationRow key={o.id} number={o.number} date={o.date} party={o.product} product={`vence ${date(o.dueDate)}`} kgs={o.kg} price={o.price} total={o.total} settled={o.settled} balance={o.balance}
-                      status={o.status} settledLabel={isC ? 'Cobrado' : 'Pagado'} icon={isC ? <Receipt /> : <ShoppingCart />} tone={isC ? 'brand' : 'info'} voided={o.voided}
+                      status={o.status} hideStatus={o.consignment} settledLabel={isC ? 'Cobrado' : 'Pagado'} icon={isC ? <Receipt /> : <ShoppingCart />} tone={isC ? 'brand' : 'info'} voided={o.voided}
                       extra={o.pendingDelivery || o.tag ? <>{o.pendingDelivery && <Badge tone="info">Sin entregar</Badge>}{o.consignment ? <Badge tone="warning">A liquidar</Badge> : o.tag && <Badge tone="neutral">{o.tag}</Badge>}</> : undefined}
                       onClick={() => open({ kind: isC ? 'view-sale' : 'view-purchase', id: o.id })} />
                   ))}
