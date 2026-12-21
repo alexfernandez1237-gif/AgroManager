@@ -56,12 +56,12 @@ export function CampaignBudget({ camp, lots, progress }: { camp: Campaign; lots:
   }
   return (
     <Card className="mb-5">
-      <CardHeader title={<span className="inline-flex items-center gap-2"><Target className="size-4 text-brand-600" /> Presupuesto vs. gastado</span>}
+      <CardHeader title={<span className="inline-flex items-center gap-2"><Target className="size-4 text-brand-600" /> Presupuesto vs. costo imputado</span>}
         subtitle={canProject ? `La campaña lleva ${Math.round(progress)}% del calendario; la rayita marca dónde deberías estar.` : 'Cargá cuánto pensás gastar en cada rubro y compará con lo imputado a los lotes.'} />
       <div className="px-5 pb-5">
         <div className="grid grid-cols-3 gap-3 mb-4 text-[12px] text-muted [&>div]:min-w-0">
           <div><div>Presupuestado</div><div className="text-[16px] font-semibold text-ink tabular">{totB ? <FitValue value={money(totB)} /> : '—'}</div></div>
-          <div><div>{totB && budgeted.length < rubros.length ? 'Gastado en esos rubros' : 'Gastado'}</div><div className={cn('text-[16px] font-semibold tabular', totB && totS > totB ? 'text-negative' : 'text-ink')}><FitValue value={money(totS)} /></div>{totB > 0 && <div className="text-faint">{Math.round((totS / totB) * 100)}% del presupuesto{budgeted.length < rubros.length ? ` · total ${moneyShort(totAll)}` : ''}</div>}</div>
+          <div><div>{totB && budgeted.length < rubros.length ? 'Imputado en esos rubros' : 'Imputado'}</div><div className={cn('text-[16px] font-semibold tabular', totB && totS > totB ? 'text-negative' : 'text-ink')}><FitValue value={money(totS)} /></div>{totB > 0 && <div className="text-faint">{Math.round((totS / totB) * 100)}% del presupuesto{budgeted.length < rubros.length ? ` · total ${moneyShort(totAll)}` : ''}</div>}</div>
           <div><div>Proyección al cierre</div><div className={cn('text-[16px] font-semibold tabular', proj && totB && proj > totB ? 'text-warning' : 'text-ink')}>{proj ? <FitValue value={money(proj)} /> : '—'}</div>{proj && totB > 0 && <div className={proj > totB ? 'text-warning' : 'text-positive'}>{proj > totB ? `se pasaría ${moneyShort(proj - totB)}` : `sobrarían ${moneyShort(totB - proj)}`}</div>}</div>
         </div>
         <div className="flex flex-col divide-y divide-line/70">
@@ -73,7 +73,7 @@ export function CampaignBudget({ camp, lots, progress }: { camp: Campaign; lots:
                 <div className="sm:order-none order-3 col-span-2 sm:col-span-1"><NumberInput value={b || ''} onChange={(v) => set(k, v === '' ? 0 : v)} prefix="$" placeholder="Sin presupuesto" /></div>
                 <div className="col-span-2 sm:col-span-1 order-4 sm:order-none">
                   {bar(b, s)}
-                  <div className="flex justify-between text-[11.5px] mt-1 text-muted tabular"><span>{money(s)} gastado</span><span className={cn(b > 0 && s > b && 'text-negative font-medium')}>{b ? (s > b ? `excedido ${moneyShort(s - b)}` : `quedan ${moneyShort(b - s)}`) : ''}</span></div>
+                  <div className="flex justify-between text-[11.5px] mt-1 text-muted tabular"><span>{money(s)} imputado</span><span className={cn(b > 0 && s > b && 'text-negative font-medium')}>{b ? (s > b ? `excedido ${moneyShort(s - b)}` : `quedan ${moneyShort(b - s)}`) : ''}</span></div>
                 </div>
                 <button type="button" onClick={() => set(k, null)} disabled={!(k in budget)} aria-label={`Quitar presupuesto de ${k}`} className="row-start-1 col-start-2 sm:row-auto sm:col-auto size-7 grid place-items-center rounded-full text-faint hover:text-ink hover:bg-ink/[0.05] disabled:opacity-0 cursor-pointer"><X className="size-3.5" /></button>
               </div>
