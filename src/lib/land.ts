@@ -3,7 +3,7 @@
  */
 import type { CanonInstallment, Currency, DB, ID, Lease, Movement, Tenancy, TenureKind } from '@/data/types'
 import { arsOf, latestRate, mvARS, type Alert } from '@/data/selectors'
-import { addDays, diffDays } from '@/lib/format'
+import { addDays, diffDays, toISO } from '@/lib/format'
 import { formatQty } from '@/lib/units'
 import { uid } from '@/lib/utils'
 
@@ -83,7 +83,7 @@ export function splitInstallments(total: number, count: number, first: string, e
     const d = new Date(first + 'T00:00:00')
     d.setMonth(d.getMonth() + i * everyMonths)
     const amount = i === n - 1 ? Math.round((total - each * (n - 1)) * f) / f : each
-    return { id: uid('cu-'), dueDate: d.toISOString().slice(0, 10), amount, note: `Cuota ${i + 1} de ${n}` }
+    return { id: uid('cu-'), dueDate: toISO(d), amount, note: `Cuota ${i + 1} de ${n}` }
   })
 }
 

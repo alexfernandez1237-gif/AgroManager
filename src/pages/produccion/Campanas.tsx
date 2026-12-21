@@ -5,7 +5,7 @@ import { fullLotStats } from '@/lib/analysis'
 import { Badge, Button, Card, CardHeader, DataTable, Metric, PageHeader, Progress, Tip, type Column } from '@/components/ui'
 import { CampaignForm } from '@/components/forms/production'
 import { BarsChart, SERIES } from '@/components/charts'
-import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons, plural } from '@/lib/format'
+import { date, diffDays, kg, money, money2, monthLabel, moneyShort, number, tons, plural, toISO } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { lotTone } from './Campos'
 import { CampaignBudget } from '@/components/production/CampaignBudget'
@@ -149,7 +149,7 @@ export function Campanas() {
                 const pos = (d: string) => Math.max(0, Math.min(100, (diffDays(d, from) / span) * 100))
                 const months: string[] = []
                 const t0 = new Date(from + 'T00:00:00')
-                for (let d = new Date(t0.getFullYear(), t0.getMonth() + 1, 1); d.toISOString().slice(0, 10) < to; d.setMonth(d.getMonth() + 1)) months.push(d.toISOString().slice(0, 10))
+                for (let d = new Date(t0.getFullYear(), t0.getMonth() + 1, 1); toISO(d) < to; d.setMonth(d.getMonth() + 1)) months.push(toISO(d))
                 return (
                   <div className="relative mt-3">
                     <div className="relative h-5 ml-[168px] text-[10.5px] text-faint">

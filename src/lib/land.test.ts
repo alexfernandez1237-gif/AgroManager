@@ -169,3 +169,9 @@ describe('datos de ejemplo y migración v6', () => {
     for (const ids of byName.values()) expect(ids.size).toBe(1)
   })
 })
+
+describe('cuotas en cualquier zona horaria', () => {
+  it('la fecha de cada cuota no se corre un día', () => {
+    expect(splitInstallments(300, 3, '2026-01-15', 1).map((c) => c.dueDate)).toEqual(['2026-01-15', '2026-02-15', '2026-03-15'])
+  })
+})
