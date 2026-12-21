@@ -70,7 +70,7 @@ export function Labores() {
         <Tabs value={campaign} onChange={(v) => { setCampaign(v); setLotId('') }} items={[...db.campaigns.map((c) => ({ value: c.id, label: c.name })), { value: '', label: 'Todas' }]} />
         <FilterSelect label="Lote" value={lotId} onChange={setLotId} options={[{ value: '', label: 'Todos los lotes' }, ...lots.map((l) => ({ value: l.id, label: `${name(l.id)} — ${productLabel(db.products.find((p) => p.id === l.productId))}` }))]} />
         <FilterSelect label="Labor" value={kind} onChange={setKind} options={[{ value: '', label: 'Todas las labores' }, ...TASK_KINDS.map((k) => ({ value: k, label: k }))]} />
-        <SearchInput value={q} onChange={setQ} placeholder="Buscar labor, contratista…" className="sm:w-60" />
+        <SearchInput value={q} onChange={setQ} placeholder="Buscar labor, contratista…" className="w-full sm:w-60" />
       </div>
 
       {rows.length === 0 ? (

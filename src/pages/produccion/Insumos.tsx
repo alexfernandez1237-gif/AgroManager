@@ -73,7 +73,7 @@ export function Insumos() {
       </div>
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <FilterSelect label="Tipo" value={kind} onChange={setKind} options={[{ value: '', label: 'Todos los tipos' }, ...INPUT_KINDS.map((k) => ({ value: k, label: k }))]} />
-        <SearchInput value={q} onChange={setQ} placeholder="Buscar insumo…" className="sm:w-60" />
+        <SearchInput value={q} onChange={setQ} placeholder="Buscar insumo…" className="w-full sm:w-60" />
       </div>
       {list.length === 0 ? (
         <Card className="py-14"><EmptyState icon={<FlaskConical />} title="No hay insumos" description="Cargá las semillas, fertilizantes y fitosanitarios que usás." action={<Button variant="primary" onClick={() => setForm({ k: 'input' })}>Nuevo insumo</Button>} /></Card>
