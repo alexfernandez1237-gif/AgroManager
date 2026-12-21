@@ -9,8 +9,8 @@ const NB = '\u00a0'
 export const money = (n: number) => ars.format(Math.round(n || 0) || 0).replace(/\s/g, NB).replace(/^-/, '−')
 export const money2 = (n: number) => ars2.format(n || 0).replace(/\s/g, NB).replace(/^-/, '−')
 export const number = (n: number) => num.format(n || 0)
-export const kg = (n: number) => `${num.format(Math.round(n || 0))} kg`
-export const tons = (n: number) => `${num1.format((n || 0) / 1000)} t`
+export const kg = (n: number) => `${num.format(Math.round(n || 0))}${NB}kg`
+export const tons = (n: number) => `${num1.format((n || 0) / 1000)}${NB}t`
 export const pct = (n: number, digits = 1) =>
   `${n > 0 ? '+' : ''}${n.toLocaleString('es-AR', { maximumFractionDigits: digits, minimumFractionDigits: 0 })}%`
 
