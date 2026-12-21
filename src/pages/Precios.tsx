@@ -160,13 +160,14 @@ export function Precios() {
       </div>
 
       <Card className="mb-5">
-        <CardHeader title="Tus ventas contra la referencia" subtitle={`${productLabel(db.products.find((p) => p.id === pid))} · últimos 90 días · ventas en zona contra ${refs.local}, consignaciones contra ${refs.consignment} y exportaciones contra ${refs.export}`}
+        <CardHeader title="Tus ventas contra la referencia" subtitle={`${productLabel(db.products.find((p) => p.id === pid))} · últimos 90 días`}
           actions={<Button size="sm" icon={<Settings2 className="size-3.5" />} onClick={() => setRefsOpen(true)}>Referencias</Button>} />
         {salesRows.length ? (
           <>
             <div className="px-5 pb-3 text-[13px] text-ink-2">
               {vs.diff !== undefined && <>En promedio vendiste <b className={cn(vs.diff >= 0 ? 'text-positive' : 'text-negative')}>{diffText(vs.diff)}</b>{diffText(vs.diff).endsWith('referencia') ? '' : ' de la referencia'}{vs.amountARS ? <> ({vs.amountARS > 0 ? '+' : '−'}{fmtPrice(Math.abs(vs.amountARS), 'ARS', 'kg')} sobre esos kilos)</> : null}. </>}
-              {vs.above} {vs.above === 1 ? 'venta' : 'ventas'} arriba, {vs.below} abajo{vs.without ? ` · ${vs.without} sin precio de referencia` : ''}.
+              {vs.above} {vs.above === 1 ? 'venta' : 'ventas'} arriba, {vs.below} abajo{vs.withRef - vs.above - vs.below > 0 ? ` y ${vs.withRef - vs.above - vs.below} en línea (±3 %)` : ''}{vs.without ? ` · ${vs.without} sin precio de referencia` : ''}.
+                          <p className="text-[12px] text-muted mt-1">Se comparan las ventas en zona contra {refs.local}, las consignaciones contra {refs.consignment} y las exportaciones contra {refs.export}.</p>
             </div>
             <div className="hidden md:block border-t border-line">
               <table className="w-full text-[13px]">
