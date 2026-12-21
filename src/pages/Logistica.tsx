@@ -56,7 +56,7 @@ export function Logistica() {
         description="Cargas y viajes: camión, chofer, transportista, flete y papeles (remito, DTV-e y, para exportar, certificado de origen y fitosanitario)." actions={<><ExportButtons size="md" build={() => loadsDoc(db, today, list, 'Cargas')} />{newLoad}</>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Metric label="Despachado este mes" value={tn(st.kg)} sub={`${st.count} carga${st.count === 1 ? '' : 's'}${st.exports ? ` · ${st.exports} de exportación` : ''}`} />
-        <Metric label="Fletes a nuestro cargo" value={money(st.freightARS)} sub={st.perKg ? `${formatMoney(st.perKg, 'ARS')}/kg en promedio` : 'este mes'} />
+        <Metric label="Fletes a nuestro cargo" value={money(st.freightARS)} sub={st.perKg ? `${formatMoney(st.perKg, 'ARS')}/kg en las cargas que pagamos` : 'este mes'} />
         <Metric label="Papeles faltantes" value={String(pending.length)} sub={pending.length ? `${pending.filter((l) => l.status !== 'Programada').length} ya salieron` : 'todo en regla'} tone={pending.some((l) => l.status !== 'Programada') ? 'negative' : pending.length ? 'warning' : undefined} />
         <Metric label="Fletes a pagar" value={money(due)} sub={[due ? `${owed.length === 1 ? '1 carga' : `${owed.length} cargas`} ya salidas` : 'nada pendiente', planned > 0.5 ? `+\u00a0${money(planned)} de programadas` : ''].filter(Boolean).join(' · ')} tone={due ? 'warning' : undefined} />
       </div>
