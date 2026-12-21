@@ -153,7 +153,7 @@ export function reportText(r: Report, company: string) {
 
 /** Qué hay que hacer con un vencimiento, en palabras: «cobrar a…», «pagar a…» o, el canon, «pagar el riego de <campo> (<consorcio>)». */
 export function dueWhat(d: { kind: string; party: string; number: string }): string {
-  if (d.kind === 'cobro') return `cobrar a ${d.party}`
+  if (d.kind === 'cobro') return d.number.includes('consignación a liquidar') ? `liquidar la consignación de ${d.party} (importe estimado)` : `cobrar a ${d.party}`
   if (d.kind === 'canon') {
     const field = d.number.includes(' · ') ? d.number.split(' · ').pop() : ''
     return field ? `pagar el riego de ${field} (${d.party})` : `pagar el riego (${d.party})`

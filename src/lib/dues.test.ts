@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createSeed } from '@/data/seed'
 import { buildIndex } from '@/data/selectors'
 import { allDues, commitmentsAt, isCommitment, payablesWithHerd } from './dues'
+import { dueWhat } from './report'
 
 describe('allDues', () => {
   it('suma la hacienda a cobrar y los fletes a pagar, con la pantalla donde se registran', () => {
@@ -42,5 +43,12 @@ describe('insumos y labores sin pagar', () => {
     d.movements.push({ id: 'mv-x', type: 'egreso', date: '2026-12-10', amount: 4_000, currency: 'ARS', account: d.accounts[0]?.id ?? '', category: 'Insumos', description: 'Pago', link: { kind: 'input', id: 'im-x' } } as never)
     expect(allDues(d, buildIndex(d), '2026-12-16').find((x) => x.id === 'i-im-x')?.balance).toBe(6_000)
     expect(payablesWithHerd(d, '2026-12-16')).toBeCloseTo(before - 4_000, 0)
+  })
+})
+
+describe('dueWhat', () => {
+  it('una consignación sin liquidar se lee como liquidación, no como cobro', () => {
+    expect(dueWhat({ kind: 'cobro', party: 'Frutihortícola', number: 'V-0291 (consignación a liquidar)' })).toBe('liquidar la consignación de Frutihortícola (importe estimado)')
+    expect(dueWhat({ kind: 'cobro', party: 'Frutihortícola', number: 'V-0292' })).toBe('cobrar a Frutihortícola')
   })
 })
