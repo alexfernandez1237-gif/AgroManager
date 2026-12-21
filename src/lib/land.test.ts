@@ -174,4 +174,8 @@ describe('cuotas en cualquier zona horaria', () => {
   it('la fecha de cada cuota no se corre un día', () => {
     expect(splitInstallments(300, 3, '2026-01-15', 1).map((c) => c.dueDate)).toEqual(['2026-01-15', '2026-02-15', '2026-03-15'])
   })
+  it('las cuotas que arrancan un 31 caen el último día de los meses cortos', () => {
+    expect(splitInstallments(400, 4, '2026-01-31', 1).map((c) => c.dueDate)).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30'])
+    expect(splitInstallments(200, 2, '2027-11-30', 3).map((c) => c.dueDate)).toEqual(['2027-11-30', '2028-02-29'])
+  })
 })

@@ -7,7 +7,7 @@ import { Button, Checkbox, Field, Input, Modal, NumberInput, Select, Textarea, u
 import { useForm, num, positive, required } from '@/lib/useForm'
 import { setTenancy, splitInstallments } from '@/lib/land'
 import { formatQty, kgPerUnit, WEIGHT_UNITS } from '@/lib/units'
-import { addDays, plural, toISO } from '@/lib/format'
+import { addDays, addMonths, plural } from '@/lib/format'
 import { uid } from '@/lib/utils'
 
 const footer = (onClose: () => void, save: () => void, label: string) => <><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>{label}</Button></>
@@ -209,9 +209,7 @@ export function CanonForm({ waterRightId, onClose }: { waterRightId?: string; on
     const n = num(v.count)
     transact((d) => {
       for (let i = 0; i < n; i++) {
-        const dt = new Date(v.first + 'T00:00:00')
-        dt.setMonth(dt.getMonth() + i * (num(v.every) || 1))
-        d.canonInstallments.push({ id: uid('cn-'), waterRightId: v.waterRightId, period: n > 1 ? `${v.label} · ${i + 1}/${n}` : v.label, dueDate: toISO(dt), amount: num(v.amount), currency: v.currency })
+        d.canonInstallments.push({ id: uid('cn-'), waterRightId: v.waterRightId, period: n > 1 ? `${v.label} · ${i + 1}/${n}` : v.label, dueDate: addMonths(v.first, i * (num(v.every) || 1)), amount: num(v.amount), currency: v.currency })
       }
     })
     toast({ tone: 'success', title: n > 1 ? `${plural(n, 'cuota', 'cuotas')} de canon cargadas` : 'Cuota de canon cargada' })

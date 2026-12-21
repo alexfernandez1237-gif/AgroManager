@@ -63,6 +63,14 @@ export function addDays(iso: string, days: number) {
   d.setDate(d.getDate() + days)
   return toISO(d)
 }
+/** Suma meses sin desbordar: 31/01 + 1 mes = 28/02 (o 29/02), no 3/03. */
+export function addMonths(iso: string, months: number) {
+  const [y, m, d] = iso.split('-').map(Number)
+  const target = new Date(y, (m || 1) - 1 + months, 1)
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+  target.setDate(Math.min(d || 1, last))
+  return toISO(target)
+}
 export function diffDays(a: string, b: string) {
   return Math.round((parseDate(a).getTime() - parseDate(b).getTime()) / 86400000)
 }

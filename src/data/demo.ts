@@ -6,7 +6,7 @@
  */
 import type { CanonInstallment, Cheque, CrewJob, DB, Employee, FieldTask, InputMove, Lease, Lot, Movement, Sale, Settlement, UnitKey } from './types.ts'
 import { rateOn } from '../lib/currency.ts'
-import { addDays, toISO } from '../lib/format.ts'
+import { addDays, addMonths, parseDate } from '../lib/format.ts'
 import { allocate, openLines, savePackRun, suggestLines, type PackLineInput } from '../lib/packing.ts'
 import { deliverLoad, dispatchLoad, saveLoad, suggestRemito, type LoadInput } from '../lib/logistics.ts'
 import { herdTotal, saveHerdMove, type HerdInput } from '../lib/herd.ts'
@@ -155,7 +155,7 @@ function fase2(db: DB, today: string) {
     const camps = [...db.campaigns].sort((a, b) => a.startDate.localeCompare(b.startDate))
     const campOf = (day: string) => camps.find((c, i) => day > (camps[i - 1]?.endDate ?? '0000') && day <= (c.endDate ?? '9999')) ?? current
     const last = pays.at(-1)!
-    const future = [1, 2].map((q) => { const d = new Date(last.date + 'T00:00:00'); d.setMonth(d.getMonth() + 3 * q); return toISO(d) })
+    const future = [1, 2].map((q) => addMonths(last.date, 3 * q))
     const groups = camps.map((c) => ({ c, ms: pays.filter((m) => campOf(m.date).id === c.id) })).filter((g) => g.ms.length || g.c.id === current.id)
     groups.forEach(({ c, ms }, k) => {
       const isCur = c.id === current.id
@@ -179,8 +179,8 @@ function fase2(db: DB, today: string) {
     const ha = f.irrigableHa ?? f.hectares
     const w = { id: `ri-${f.id}`, fieldId: f.id, consortium: 'CORFO Río Colorado', rightHa: ha, notes: 'Riego gravitacional por canal secundario.' }
     db.waterRights.push(w)
-    for (let d = new Date(START + 'T00:00:00'), i = 0; toISO(d) <= addDays(today, 90); d.setMonth(d.getMonth() + 3), i++) {
-      const due = toISO(d)
+    for (let i = 0, due = START; due <= addDays(today, 90); i++, due = addMonths(START, 3 * i)) {
+      const d = parseDate(due)
       const amount = Math.round(ha * 38_000 * Math.pow(1.025, i) / 1000) * 1000
       const c: CanonInstallment = { id: `cn-${f.id}-${i}`, waterRightId: w.id, period: `${Math.floor(d.getMonth() / 3) + 1}º trimestre ${d.getFullYear()}`, dueDate: due, amount, currency: 'ARS' }
       db.canonInstallments.push(c)
