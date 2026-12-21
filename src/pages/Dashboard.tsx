@@ -222,7 +222,7 @@ export function Dashboard() {
           <div className="px-6 pt-5 pb-2 flex items-center justify-between">
             <div>
               <h2 className="text-[15px] font-semibold text-ink">Para resolver hoy</h2>
-              <p className="text-[12.5px] text-muted mt-0.5">{urgent.length ? `${plural(urgent.length, 'tema', 'temas')}, del más urgente al menos` : 'Nada urgente'}</p>
+              <p className="text-[12.5px] text-muted mt-0.5">{urgent.length ? `${plural(urgent.length, 'urgente', 'urgentes')}${alerts.length > urgent.length ? ` de ${plural(alerts.length, 'aviso', 'avisos')}` : ''}, del más urgente al menos` : alerts.length ? `Nada urgente · ${plural(alerts.length, 'aviso', 'avisos')}` : 'Nada urgente'}</p>
             </div>
             {urgent.length > 0 && <span className="min-w-8 h-8 px-2 rounded-full bg-negative-soft text-negative grid place-items-center text-[13px] font-semibold tabular">{urgent.length}</span>}
           </div>
