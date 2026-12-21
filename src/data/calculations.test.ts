@@ -114,6 +114,8 @@ describe('lectura de planillas', () => {
   it('números en formato argentino e internacional', () => {
     expect(parseNumber('1.234.567,89')).toBe(1234567.89)
     expect(parseNumber('$ -185.500,50')).toBe(-185500.5)
+    expect(parseNumber('1,234,567')).toBe(1234567)
+    expect(parseNumber('12,5')).toBe(12.5)
     expect(parseNumber('1234567.89')).toBe(1234567.89)
     expect(parseNumber('1.250.000')).toBe(1250000)
     expect(parseNumber('(1.500)')).toBe(-1500)

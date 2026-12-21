@@ -35,7 +35,7 @@ export function parseNumber(raw: string): number | null {
   if (!s) return null
   const hasC = s.includes(','), hasD = s.includes('.')
   if (hasC && hasD) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
-  else if (hasC) s = s.replace(',', '.')
+  else if (hasC) s = s.split(',').length > 2 ? s.replace(/,/g, '') : s.replace(',', '.')
   else if (hasD && (s.split('.').length > 2 || /\.\d{3}$/.test(s))) s = s.replace(/\./g, '')
   const n = Number(s)
   return Number.isFinite(n) ? n : null
