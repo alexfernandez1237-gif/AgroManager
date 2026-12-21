@@ -106,10 +106,13 @@ export function Riego() {
           {db.plots.filter((p) => p.irrigable).map((p) => {
             const last = lastByPlot.get(p.id)
             const days = last ? Math.round((Date.parse(today) - Date.parse(last)) / 86400000) : null
+            // Sólo avisa si el lote tiene un cultivo en pie (sembrado, creciendo o en cosecha).
+            const growing = db.lots.find((l) => l.plotId === p.id && ['Sembrado', 'En crecimiento', 'En cosecha'].includes(l.status))
+            const idle = !growing && (days === null || days > 12)
             return (
-              <button key={p.id} onClick={() => setTurn({ plotId: p.id })} className={cn('text-left rounded-xl border px-3 py-2 text-[12.5px] cursor-pointer hover:bg-subtle', days === null || days > 12 ? 'border-warning/50' : 'border-line')}>
+              <button key={p.id} onClick={() => setTurn({ plotId: p.id })} className={cn('text-left rounded-xl border px-3 py-2 text-[12.5px] cursor-pointer hover:bg-subtle', !idle && (days === null || days > 12) ? 'border-warning/50' : 'border-line')}>
                 <div className="font-medium text-ink">{plotName(p.id)}</div>
-                <div className="text-muted">{last ? (days === 0 ? 'Regado hoy' : days === 1 ? 'Regado ayer' : `Regado hace ${plural(days ?? 0, 'día', 'días')}`) : 'Sin turnos registrados'}</div>
+                <div className="text-muted">{last ? (days === 0 ? 'Regado hoy' : days === 1 ? 'Regado ayer' : `Regado hace ${plural(days ?? 0, 'día', 'días')}`) : 'Sin turnos registrados'}{idle && <span className="text-faint"> · sin cultivo</span>}</div>
               </button>
             )
           })}
