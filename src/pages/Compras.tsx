@@ -121,7 +121,7 @@ export function Compras() {
       <div id="historial" className="flex flex-wrap items-end justify-between gap-3 mb-3 scroll-mt-20">
         <div>
           <h2 className="text-[17px] font-semibold text-ink tracking-[-0.01em]">Historial de compras</h2>
-          <p className="text-[12.5px] text-muted mt-0.5">{rows.length} compras · {kg(rows.reduce((s, r) => s + r.kg, 0))} · {money(rows.reduce((s, r) => s + r.total, 0))}</p>
+          <p className="text-[12.5px] text-muted mt-0.5">{plural(rows.length, 'compra', 'compras')} · {kg(rows.reduce((s, r) => s + r.kg, 0))} · {money(rows.reduce((s, r) => s + r.total, 0))}</p>
         </div>
       </div>
       <Card className="overflow-hidden">

@@ -9,7 +9,7 @@ import { herdTotalARS } from '@/lib/herd'
 import { freightARS } from '@/lib/logistics'
 import type { Party } from '@/data/types'
 import { Avatar, Badge, Button, Card, EmptyState, FilterSelect, Metric, PageHeader, SearchInput, Sparkline, Tabs, Toolbar } from '@/components/ui'
-import { date, money, moneyShort } from '@/lib/format'
+import { date, money, moneyShort, plural } from '@/lib/format'
 import { cn, matches } from '@/lib/utils'
 import { ExportButtons } from '@/components/ExportButtons'
 import { partiesDoc } from '@/lib/exports'
@@ -125,7 +125,7 @@ function PartyPage({ kind }: { kind: 'client' | 'supplier' }) {
                     <div className="w-28"><Sparkline data={r.spark} color={isC ? SERIES[0] : SERIES[1]} height={30} width={112} /></div>
                   </div>
                   <div className="flex items-center justify-between text-[12px] text-muted border-t border-line/70 pt-2.5">
-                    <span>{r.ops} operaciones · {money(r.total)}</span>
+                    <span>{plural(r.ops, 'operación', 'operaciones')} · {money(r.total)}</span>
                     <span>{r.last ? `Últ. ${date(r.last)}` : 'Sin operaciones'}</span>
                   </div>
                 </button>

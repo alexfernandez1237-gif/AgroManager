@@ -47,7 +47,7 @@ export function OperationRow({ number, date: d, party, product, kgs, price, tota
       </div>
       <div className="text-right row-span-2 md:row-span-1">
         <div className={cn('text-[14px] font-semibold tabular whitespace-nowrap', voided ? 'line-through text-faint' : 'text-ink')}>{money(total)}</div>
-        <div className="mt-0.5 flex justify-end gap-1">{usd && <Badge tone="info">US$ {Math.round(op!.kg * op!.pricePerKg).toLocaleString('es-AR')}</Badge>}{extra}{!voided && !hideStatus && status !== 'Pagado' && <Badge tone={status === 'Vencido' ? 'negative' : 'warning'}>{status === 'Pendiente' ? (settledLabel === 'Cobrado' ? 'A cobrar' : 'A pagar') : status}</Badge>}</div>
+        <div className="mt-0.5 flex flex-wrap justify-end gap-1 max-w-[7.5rem] ml-auto md:max-w-none">{usd && <Badge tone="info">US$ {Math.round(op!.kg * op!.pricePerKg).toLocaleString('es-AR')}</Badge>}{extra}{!voided && !hideStatus && status !== 'Pagado' && <Badge tone={status === 'Vencido' ? 'negative' : 'warning'}>{status === 'Pendiente' ? (settledLabel === 'Cobrado' ? 'A cobrar' : 'A pagar') : status}</Badge>}</div>
       </div>
     </div>
   )

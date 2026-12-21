@@ -70,7 +70,7 @@ export function Cuentas() {
               </div>
               <div className={`mt-4 text-[26px] font-semibold tabular tracking-tight ${bal < 0 ? 'text-negative' : 'text-ink'}`}>{formatMoney(bal, a.currency)}</div>
               <div className="flex items-center justify-between mt-2 text-[12.5px] text-muted">
-                <span>Saldo inicial {formatMoney(a.openingBalance, a.currency)} · {movs.length} movimientos{last && ` · último ${date(last)}`}</span>
+                <span>Saldo inicial {formatMoney(a.openingBalance, a.currency)} · {plural(movs.length, 'movimiento', 'movimientos')}{last && ` · último ${date(last)}`}</span>
                 <button className="text-brand-700 hover:underline cursor-pointer whitespace-nowrap shrink-0" onClick={() => navigate(`/finanzas?cuenta=${a.id}`)}>Ver movimientos</button>
               </div>
             </Card>
