@@ -79,7 +79,7 @@ describe('resumen del dueño', () => {
     const s = ownerSummary(demo, 'semana', 0, TODAY)
     const week = allDues(demo, buildIndex(demo), TODAY).filter((d) => !d.overdue && d.dueDate >= TODAY && (Date.parse(d.dueDate) - Date.parse(TODAY)) / 864e5 <= 7)
     expect(s.soon.length).toBe(week.length)
-    for (const x of s.soon) expect(x.label).toMatch(/^(Hoy|Mañana|El \p{L}+( \d+)?): (cobrar a|pagarle a|pagar el riego)/u)
+    for (const x of s.soon) expect(x.label).toMatch(/^(Hoy|Mañana|El \p{L}+( \d+)?): (cobrar a|pagarle a|pagar el riego|liquidar la consignación de)/u)
   })
 
   it('el galpón ordena de más a menos y habla de bolsas o toneladas', () => {
