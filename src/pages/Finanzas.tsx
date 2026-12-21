@@ -292,9 +292,9 @@ export function Finanzas() {
                     <div key={m.id} onClick={() => open({ kind: 'view-movement', id: m.id })} className="group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-ink/[0.03] cursor-pointer">
                       <IconBox tone={v.tone}>{v.icon}</IconBox>
                       <div className="flex-1 min-w-0">
-                        <div className="text-[13.5px] text-ink font-medium truncate flex items-center gap-1.5">
+                        <div className="text-[13.5px] text-ink font-medium flex items-center gap-1.5 min-w-0">
                           {m.link && <Link2 className="size-3.5 text-faint shrink-0" />}
-                          {m.description}
+                          <span className="truncate">{m.description}</span>
                         </div>
                         <div className="text-[12px] text-muted truncate">
                           {m.transferId ? 'Transferencia interna' : idx.byId.category.get(m.categoryId)?.name} · {idx.byId.account.get(m.accountId)?.name} · {m.method}
@@ -304,7 +304,7 @@ export function Finanzas() {
                         <Badge tone="neutral">{m.activity}</Badge>
                         {!m.receipt && !m.link && !m.transferId && m.type === 'egreso' ? <Badge tone="warning"><FileWarning className="size-3" />Sin comprobante</Badge> : m.receipt ? <span title={m.receipt}><Paperclip className="size-3.5 text-faint" /></span> : null}
                       </div>
-                      <span className={cn('text-[14px] font-semibold tabular whitespace-nowrap w-[130px] text-right', m.transferId ? 'text-transfer' : m.type === 'ingreso' ? 'text-positive' : 'text-ink')}>
+                      <span className={cn('text-[14px] font-semibold tabular whitespace-nowrap shrink-0 sm:w-[130px] text-right', m.transferId ? 'text-transfer' : m.type === 'ingreso' ? 'text-positive' : 'text-ink')}>
                         {m.type === 'ingreso' ? '+' : '−'} {formatMoney(m.amount, m.currency)}
                       </span>
                       <RowMenu m={m} />
